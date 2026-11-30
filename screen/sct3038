@@ -1,0 +1,131 @@
+SCREEN  3038  QUERY_TYPE t.ResetSidikJari          
+SCR_FILE hrm
+SCR_LOGFLD hrmnobuk
+SCR_APR capprove
+SCR_APR_COND cstsOPEN
+SCR_APRFLD hrmnobuk
+SCR_NXT_MAP mnext
+SCR_NXT_COND cOPEN_OK
+SCR_NXT_POSTING 4294
+
+LOCAL
+PGM_FIELDS
+lnama		STRING		31
+lkodebukti              STRING          21
+lnamafldsts             STRING          30
+lnamafldfak             STRING          30
+lnamaidxfak             STRING          30
+lyturutapr              STRING          3
+lnamacab		STRING		21
+lblanks			STRING		21
+ltotal          DFLOAT          8
+lnamfldtot_mst		STRING		30
+
+IMAGE(master)
+/------t.ResetSidikJari--------\
+|/----------------------------\|
+||t.Tgl   : ________ ________ ||
+||t.NoBuk : _________________ ||    
+||t.Sts   : ______            ||    
+||t.Nip   : _________         ||
+||t.Nama  : __________________||                       
+||t.Cab   : _____ ____________||                              
+||t.Jab	  : __________________||                              
+||t.Ket   : __________________||                               
+|\----------------------------/|
+|/----------------------------\|
+||t.KdApr : ________________  ||
+||t.StsApr: ___ ____________  ||
+|\----------------------------/|
+\------------------------------/
+
+FIELD(master)
+   hrmtgl             PROTECT NOLIMIT {DD-MM-YY} INPUTRI              1 /* user group */
+   hrmdata            PROTECT QPROTECT          INPUTRI          2 /* user name */
+   hrmnobuk           PROTECT          INPUTRI          3 /* user name */
+   hrmsts             PROTECT          INPUTRI             4 /* user password */
+   hrmnip1            ALLCAPS          INPUTRI             5 /* user password */
+   lnama              PROTECT	       INPUTRI		6
+   hrmcab	      PROTECT          INPUTRI		7
+   lnamacab	      PROTECT	       INPUTRI		8
+   hrmkep	      PROTECT	       INPUTRI		9 
+   hrmket1	      TEXTAREA ALLCAPS INPUTRI		10
+   hrmkodeapr	      PROTECT 	       INPUTRI		11
+   hrmstsapr	      PROTECT	       INPUTRI		12
+   hrmusrapr	      PROTECT	       INPUTRI		13
+
+DEFAULTS(master)
+hrmdata		INIT_QUERY	       RESETSJ
+hrmdata		INIT_ADD	       RESETSJ	
+hrmtgl		INIT_ADD	       {g_tgltrn}
+hrmnip1		INIT_ADD	       {g_usrkode}
+hrmsts		INIT_ADD	       OPEN
+hrmscr          INIT                    {g_scrnumstr}
+lnamafldsts     INIT                    "hrmstsapr"
+lnamafldfak     INIT                    "hrmnobuk"
+lnamaidxfak     INIT                    "hrmbukidx"
+lyturutapr      INIT                    Y
+lblanks		INIT			BLANKS
+lnamfldtot_mst  INIT            "ltotal"
+ltotal		INIT			1
+
+EDITS(master)
+t.ValidateNip   hrmnip1 VALIDATE psikodidx mpsix 0
+t.ValidateTbd   hrmkep VALIDATE tbddatkodidx mtbd2  {Pgv_dttabel} {Pgv_personal} {Pgv_jabatan}
+t.ValidateCab   hrmcab VALIDATE cabkodidx mcab  
+t.MandatoryNip  hrmnip1 MANDATORY
+t.Mandatory hrmket1 MANDATORY
+
+CALCS()
+cstsOPEN        hrmsts == "OPEN" && hrmstsapr == "" 
+cOPEN_OK        hrmsts=="OPEN" && hrmstsapr=="OK"
+capprove        DO_LIB ap_aprmt(hrmnobuk,gv_aprumum,lblanks,hrmkodeapr,ltotal,lnamafldsts,lnamafldfak,lnamaidxfak,hrmjmltlk,lyturutapr,g_usrstr,g_usrstr);
+
+MAP(mnext)
+hrmnobuk        r_string1       REPLACE
+ 
+MAP(mpsix)
+psikode		hrmnip1		REPLACE
+psinama		lnama		REPLACE
+psidvs		hrmdvs		REPLACE
+psijabatan	hrmkep		REPLACE
+psicabskr	hrmcab		REPLACE
+
+MAP(mcab)
+cabkode		hrmcab		REPLACE
+cabnama		lnamacab	REPLACE
+
+MAP(mtbd2)
+tbdrekbrg	hrmkodeapr	REPLACE
+
+CALCS()
+cotY		g_curcmd==1
+ckodebukti      DO_LIB ap_amdvs(hrmdvs,hrmscr,lkodebukti);
+ckode           STRIP(lkodebukti) + STRIP(cabkdfak) + THBLS(hrmtgl)
+cdvs1           hrmdvs != BLANKS
+
+MAP(mkode)
+ckodebukti      lkodebukti      DO_CALC_IF cdvs1
+ckode           hrmnobuk        DO_CALC_IF cotY    
+
+HOOKS(master)
+AFTER_INPUT	cur_field=hrmnip1	DO_MAP SHOW mkode
+
+MAP(maddbuk)
+hrmnobuk        hrmnobuk        REPLACE
+
+SPCALCS(sadd)
+DO_LIB_IF cotY          ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE hrm,DLTARGET hrmbukidx hrmnobuk,DLLEN {stspjbuk},DMAP maddbuk);
+
+POSTING(master)
+        PST_SUB_ADDCMD  sadd
+
+CALCS()
+cboleh			hrmsts=="OPEN" && hrmstsapr==""
+c0			0
+
+PERMIT(master)
+PMT_UPDALL_COND		cboleh
+PMT_DEL_COND		c0
+
+END_SCREEN

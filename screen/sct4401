@@ -1,0 +1,125 @@
+SCREEN 4401  APP_TYPE  s.PostingPO
+
+LOCAL
+PGM_FIELDS
+lawlsa             	STRING          21
+lnobatal           	STRING          21
+lPB                	STRING          11
+lD                 	STRING          3
+lversi             	STRING          21
+
+/*---------------djoinbrg--------------*/
+DBCALCS(djoinbrg)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	brgdatkodidx   gv_dtbarang tldbrg
+
+/*---------------djoinmtd--------------*/
+DBCALCS(djoinmtd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	mtdbukbrgoto   gv_INPG tldnoll
+
+IMAGE(master) 
+/-------------------------------------------------------------------------------------------------\
+     i.Po : _____________________
+---------------------------------------------------------------------------------------------------
+     i.Po       i.Sts       i.KodeBrg             i.Jml            i.Hrg  
+\-------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+     lawlsa             ALLCAPS SCROLL                INPUTRI    2
+
+DEFAULTS(master)
+lawlsa		INIT		{r_string10}
+lnobatal	INIT		{r_string2}
+lPB		INIT		PB
+lD 		INIT		D 
+lversi		INIT		v.19.02.25.1115
+
+IMAGE(trans) 
+ _________________ ____ _________________________ ___________.__ ____________.__
+
+FIELD(trans)
+tldnobuk      NOCHANGE SCROLL		INPUTRI    1
+tldsts        NOCHANGE 			INPUTRI    2
+tldbrg        NOCHANGE SCROLL    	INPUTRI    3
+tldjml        PROTECT {DD-MM-YY} 	INPUTRI    4
+tldsubtot     PROTECT 			INPUTRI    5
+
+CALCS()
+cjoinbrg1     djoinbrg == 1
+
+EDITS(trans)
+No.PO tidak ada tldnobuk VALIDATE tlmbukidx mtlmd
+Kode Barang tidak ada tldbrg VALIDATE_IF cjoinbrg1 brgdatkodidx mbrg {Pgv_dtbarang}
+
+MAP(mbrg)
+brgkode		brgkode		REPLACE
+
+MAP(mtlmd)
+tlmtgl          tlmtgl          REPLACE         
+
+SUBFILE(trans)
+SFL_LINES(6)    
+SFL_TARGET
+tldbukbrgoto   lawlsa gv_OPEN 
+
+CALCS()
+cbatalpst 	g_batalpst == 1
+ctglOK	     	CHKTG(tlmtgl) == 1
+cPP1	        tldnoll != BLANKS && tldppdoto != BLANKS
+cjml2		mtdjmlren - tldjml
+cjml3		mtdjmlpos + tldjml
+csisa0		mtdjml == mtdjmlpos 
+cjoinmtd0	djoinmtd == 0
+c502		"502"
+cPB		"PB"
+cD		"D"
+ctgl2		tlmtgl + 90
+
+MAP(mupdtld)
+gv_INPG		tldsts	   	REPLACE
+gv_OPEN		tldsts	   	REPLACE_IF cbatalpst
+
+MAP(mupdtlm)
+gv_INPG		tlmsts	   	REPLACE
+gv_OPEN		tlmsts		REPLACE_IF cbatalpst
+ctgl2		tlmtgl2		DO_CALC
+
+MAP(mupdmtd)
+cjml2		mtdjmlren	DO_CALC
+cjml3		mtdjmlpos	DO_CALC
+gv_CLSD		mtdsts		REPLACE_IF csisa0
+
+MAP(mupdmts)
+gv_CLSD		mtssts 		REPLACE_IF cjoinmtd0
+
+MAP(maddbrt)
+tldnobuk                        brtnobuk                	REPLACE
+tldbrg                          brtbrg                          REPLACE
+tldukrwrn                       brtukrwrn                       REPLACE
+tldsat                          brtsat                          REPLACE
+tldoto                          brtbrdoto                       REPLACE
+c502                            brtscr                          DO_CALC
+cPB				brttype				DO_CALC
+cD				brtdk				DO_CALC
+tldplg                          brtplg                          REPLACE
+tldjml                          brtjml                          REPLACE
+tldsubtot                       brthrg                          REPLACE
+tldtglfak                       brttgl                          REPLACE
+tldtglfak                       brttglpos                       REPLACE
+tldtglfak                       brttgltrn                       REPLACE
+/*---------SUPER CALCULATIONS--------*/
+SPCALCS(mstsp1)
+DO_LIB ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmbukidx tldnobuk,DMAP mupdtlm);
+DO_LIB ap_dbclc(DNAME dupdtld,DCOMMAND UPDATE,DTARGET tldprmidx tldprm,DMAP mupdtld);
+DO_LIB_IF cPP1 ap_dbclc(DNAME dupdmtd,DCOMMAND UPDATE,DTARGET mtdotoidx tldppdoto,DMAP mupdmtd);
+DO_LIB_IF cPP1 ap_dbclc(DNAME dupdmts,DCOMMAND UPDATE,DTARGET mtsbukidx tldnoll,DMAP mupdmts);
+DO_LIB_IF cPP1 ap_adjrt(tldnobuk,tldoto,tldnoll,tldppdoto,tldbrg,tldlok,tldukrwrn,tldsat,tlmscr,tlmdata,lPB,lD,tldjml,tldhrg);
+DO_LIB ap_dbclc(DNAME daddbrt, DCOMMAND ADD, DFILE brt, DMAP maddbrt);
+
+/*---------POSTING SECTION-----------*/
+POSTING(trans)
+	PST_COMMAND mstsp1
+	PST_COND ctglOK
+      
+END_SCREEN

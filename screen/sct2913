@@ -1,0 +1,101 @@
+SCREEN 2913 APP_TYPE t.1000635ProsesCekPiutang
+
+LOCAL
+PGM_FIELDS
+lpil		INT2		2
+ltanggal	DATE		4
+l4221		INT2		2
+lm4221		STRING		15
+
+DBCALCS(djoinpsi)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      psikodidx 	abdkym
+
+IMAGE(master) 
+/---------------------------------------------------------\
+| i.Pil  ___            i.Tgl __________                  |
+\---------------------------------------------------------/
+
+FIELD(master)
+   lpil    	NOCHANGE		    INPUTRI  	1
+   ltanggal	NONE NOLIMIT {DD-MM-YYYY} 	INPUTRI	2
+
+DEFAULTS(master)
+lpil            DFALT_SCAN	1 "proses jsonabd pertanggal"
+				2 "proses jsonabd inpg pertanggal"
+ltanggal	INIT		{g_tgltrn}
+
+CALCS()
+cpil1		lpil == 1
+cpil2		lpil == 2
+
+EDITS(master)
+e.Mandatory lpil MANDATORY
+e.Mandatory ltanggal MANDATORY_IF cpil1
+
+IMAGE(trans)
+ __________________ ________________ _______________ 
+
+FIELD(trans)
+   abdkym        NOCHANGE SCROLL         INPUTRI         1
+   abdsts        PROTECT  SCROLL         INPUTRI         2
+   abdoto        PROTECT  SCROLL         INPUTRI         3
+
+MAP(m4221)
+abdoto		r_string1	REPLACE
+
+DEFAULTS(trans)
+l4221		INIT	4221
+lm4221		INIT	m4221
+
+CALCS()
+cpil1ok		djoinpsi == 1 
+
+SUBFILE(trans)
+SFL_COND	cpil1
+SFL_SELECT	cpil1ok
+SFL_LINES(8)
+SFL_TARGET
+     abdtglkymidx   ltanggal
+
+
+IMAGE(transg1)
+ __________________ ________________ _______________
+
+FIELD(transg1)
+   abdkym        NOCHANGE SCROLL         INPUTRI         1
+   abdsts        PROTECT  SCROLL         INPUTRI         2
+   abdoto        PROTECT  SCROLL         INPUTRI         3
+
+DEFAULTS(transg1)
+l4221           INIT    4221
+lm4221          INIT    m4221
+
+CALCS()
+cpil2ok         djoinpsi == 1 && abdsts=="INPG"
+
+SUBFILE(transg1)
+SFL_COND        cpil2
+SFL_SELECT      cpil2ok
+SFL_LINES(8)
+SFL_TARGET
+     abdtglkymidx   ltanggal
+
+MAP(mmapmap)
+abdoto		abdoto		REPLACE
+
+DBCALCS(dmapmap)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmap
+
+SPCALCS(sptrans)
+dmapmap
+DO_LIB	ap_nxpst(l4221,lm4221);
+
+POSTING(trans)
+    PST_COMMAND sptrans
+
+POSTING(transg1)
+    PST_COMMAND sptrans
+
+END_SCREEN

@@ -1,0 +1,73 @@
+SCREEN 4564 APP_TYPE  t.Nxt609 
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING 		21
+lversi 		STRING 		11
+
+
+
+/* ------------------ djoinppm --------------*/
+DBCALCS(djoinppm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	ppmbukidx tldnoll 
+
+
+IMAGE(master)
+/--------------------------------------------------------------------------------------------------\
+ /------------------------------------------------------------------------------------------------\
+  i.Nobuk : _______________________________                        i.versi   : ________     
+ \------------------------------------------------------------------------------------------------/
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk               ALLCAPS SCROLL                  INPUTRI 1
+lversi 		     PROTECT SCROLL 		     INPUTRI 2
+
+
+DEFAULTS(master)
+lnobuk      	INIT		{r_string1}
+lversi          INIT            v07.04.22 
+
+
+EDITS(master)
+e.Validate      lnobuk          VALIDATE tlmbukidx mtlm
+
+
+MAP(mtlm)
+tlmnobuk        lnobuk          REPLACE
+
+
+
+
+IMAGE(trans)
+|____________________ ____________________ |
+
+FIELD(trans)
+tldnobuk  		NOCHANGE SCROLL		INPUTRI	1
+tldnoll  		NOCHANGE SCROLL 	INPUTRI 2
+
+
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_TARGET_GTE
+	tldbukurtidx lnobuk  {lnobuk}  	
+
+CALCS()
+cblanks 	BLANKS 
+cisinol		0
+cjoinppmtacc	djoinppm == 1 
+
+MAP(mupdppmtacc)
+cblanks         ppmkdpiu        DO_CALC
+cisinol         ppmtothutll     DO_CALC
+
+SPCALCS(sptrans)
+DO_LIB_IF cjoinppmtacc ap_dbclc(DNAME dupdppmtacc,DCOMMAND UPDATE,DTARGET ppmbukidx tldnoll,DMAP mupdppmtacc);
+
+POSTING(trans)
+	PST_COMMAND sptrans
+
+END_SCREEN
+

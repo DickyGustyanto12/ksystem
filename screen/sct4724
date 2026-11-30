@@ -1,0 +1,72 @@
+SCREEN 4724 APP_TYPE  t.LayarCekHitByr
+SCR_NXT_POSTING_IF ctotsama 4227
+SCR_NXT_MAP mnext
+
+LOCAL
+PGM_FIELDS
+lnobuk          STRING          21
+llayar          STRING          5
+ltotalbkm       DFLOAT          8
+lbkddf9		DFLOAT		8
+lbkddf10	DFLOAT		8
+ldum		STRING		5
+lblanks		STRING		5
+
+CALCS()
+ctotsama        ltotalbkm == lbkddf9 + lbkddf10
+MAP(mnext)
+lnobuk  r_string1       REPLACE
+llayar  r_string2       REPLACE
+
+IMAGE(master)
+/------------------------------------------------------------------------\
+|/----------------------------------------------------------------------\|
+||        i.NoBuk    : _____________________                            ||
+|\----------------------------------------------------------------------/|
+\------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS             INPUTRI     1
+
+DEFAULTS(master)
+lnobuk          INIT    {r_string1}
+llayar          INIT    {r_string2}
+lblanks		INIT	BLANKS
+
+/*----------------DETAIL--------------------------------*/
+
+IMAGE(trans)
+ ______________
+
+FIELD(trans)
+   bkmnobuk         NOCHANGE SCROLL     INPUTRI         1 /* jumlah */
+
+EDITS(trans)
+. bkmnobuk VALIDATE bkmbukidx mbkm
+
+MAP(mbkm)
+bkmnobuk         bkmnobuk       REPLACE
+
+SUBFILE(trans)
+SFL_LINES(3)
+SFL_TARGET bkmbukidx    lnobuk
+
+
+/*--------------SCANSCAN--------------*/
+
+MAP(mscanbkd)
+bkddf9		lbkddf9		REPLACE
+bkddf10		lbkddf10	REPLACE
+
+MAP(mscanbkm)
+bkmjmld         ltotalbkm       REPLACE
+DEBUG ldum	ldum		REPLACE
+
+SPCALCS(spdetail)
+DO_LIB ap_dbclc(DNAME dbscanbkd,DCOMMAND SCANSCAN,DTARGET bkdbukbbmidx lnobuk,DBC_SUM_MAP mscanbkd);
+DO_LIB ap_dbclc(DNAME dbscanbkm,DCOMMAND SCANSCAN,DTARGET bkmbukidx lnobuk,DBC_SUM_MAP mscanbkm);
+
+POSTING(trans)
+    PST_COMMAND spdetail
+
+END_SCREEN

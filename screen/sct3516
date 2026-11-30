@@ -1,0 +1,166 @@
+SCREEN 3516 APP_TYPE s.Prosesawaldatamixexpress
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		 21 
+lDTTABEL	STRING		11
+lDTTABEL21	STRING		21
+lINFOEXP	STRING		21
+lRUTESRUTE	STRING		21
+lokmix		INT2		2
+lrutemix	STRING		21
+lDTPIU		STRING		11
+lDTRUTE		STRING		11
+l3517		INT2		2
+lm3517		STRING		15
+lscr		STRING		11
+ldum		STRING		11
+
+DBCALCS(djointkd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tkddatbukll   lDTRUTE tbdkode ppmnobuk
+
+DBCALCS(djointkd485)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tkddatbukll   lDTRUTE tlmnobbm ppmnobuk
+
+DBCALCS(djointbt)
+	DBC_COMMAND		JOIN	
+	DBC_TARGET		tbtdattypkod   lDTTABEL lDTTABEL21 lINFOEXP lRUTESRUTE tbdkode
+
+DBCALCS(djointbt485)
+	DBC_COMMAND		JOIN	
+	DBC_TARGET		tbtdattypkod   lDTTABEL lDTTABEL21 lINFOEXP lRUTESRUTE tlmplg
+	
+IMAGE(master) 
+/-----------------------------------------------------\
+| /--------------------------------------------------\|
+| |            i.NoBuk    : ______________           ||
+| \--------------------------------------------------/|
+\-----------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	3 
+
+DEFAULTS(master)
+lnobuk		INIT		{r_string1}
+lscr		INIT		{r_string2}
+lDTTABEL	INIT		DTTABEL
+lINFOEXP	INIT		INFOEXP
+lRUTESRUTE	INIT		RUTESUBRUTE
+lDTTABEL21	INIT		DTTABEL
+lDTPIU		INIT		DTPIU
+lDTRUTE		INIT		DTRUTE
+l3517		INIT		3517
+lm3517		INIT		m3517
+
+CALCS()
+ckgw13			tbdkode2 == "KGW13" || tbdkode2 == "KGI13"
+cbkn485			lscr != "485"
+c485			lscr == "485"
+
+MAP(m3517)
+tbdkode		r_string1	REPLACE_IF cbkn485
+tlmnobbm	r_string1	REPLACE_IF c485
+ppmnobuk	r_string2	REPLACE
+
+IMAGE(trans) 
+|___________________________|
+    
+FIELD(trans)
+tbdkode			NOCHANGE	INPUTRI 1
+
+SUBFILE(trans)
+SFL_SELECT ckgw13
+SFL_LINES(10)
+SFL_COND cbkn485
+
+SFL_TARGET
+tbddatkodidx   lDTTABEL lINFOEXP lRUTESRUTE
+
+IMAGE(transg1) 
+|___________________________|
+    
+FIELD(transg1)
+tlmnobuk		NOCHANGE	INPUTRI 1
+
+SUBFILE(transg1)
+SFL_LINES(10)
+SFL_COND c485
+
+SFL_TARGET
+tlmbukidx	lnobuk
+
+IMAGE(trans2) 
+|___________________________|________|
+    
+FIELD(trans2)
+ppmnobuk                 NOCHANGE        INPUTRI 1
+ppmstskrm		NOCHANGE	INPUTRI 2
+
+CALCS()
+csiaploading		ppmtglfak >= 01082025 && (ppmcabon == "KGW13" || ppmcabon == "KGI13") && ppmgrup2 == BLANKS && (ppmsts == "INPG" || ppmsts == "CLSD") && (ppmstskrm == "459" || ppmstskrm == "471") 
+
+SUBFILE(trans2)
+SFL_SELECT csiaploading
+SFL_LINES(10)
+
+
+SFL_TARGET_IF cbkn485
+ppmdatindsts   lDTPIU 	tbdkode 
+SFL_TARGET_IF c485
+ppmdatindsts   lDTPIU 	tlmnobbm
+
+CALCS()
+cDTRUTE		"DTRUTE"
+
+MAP(maddtkdruteutama)
+cDTRUTE		tkddata		DO_CALC
+tbdkode		tkdnobuk	REPLACE_IF cbkn485
+tlmnobbm	tkdnobuk	REPLACE_IF c485
+ppmnobuk	tkdnoll		REPLACE
+ppmtglfak	tkdtgl		REPLACE
+ppmcabinduk	tkdjenisaw	REPLACE
+ppmsts		tkdsts		REPLACE
+g_tgltrn	tkdtgl2		REPLACE
+DEBUG ldum ldum REPLACE
+
+CALCS()
+c0		0
+cdjointbt1	(djointbt == 1 && lscr != "485") || (djointbt485 == 1 && lscr == "485")
+cBLANKS		BLANKS
+cdjointkd0	(djointkd == 0 && lscr != "485") || (djointkd485 == 0 && lscr == "485")
+
+MAP(mmapmaptrans2)
+c0		lokmix		DO_CALC
+cBLANKS		lrutemix	DO_CALC
+
+MAP(mmapmap)
+DEBUG		ldum	ldum 	REPLACE
+
+DBCALCS(dmapmap)
+DBC_COMMAND	MAPMAP
+DBC_MAP		mmapmap
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmaptrans,DCOMMAND MAPMAP,DMAP mmapmaptrans2);
+
+SPCALCS(sptransg1)
+DO_LIB ap_dbclc(DNAME dmapmaptransg1,DCOMMAND MAPMAP,DMAP mmapmaptrans2);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME dmapmaptrans2,DCOMMAND MAPMAP,DMAP mmapmaptrans2);
+DO_LIB_IF cdjointkd0 ap_dbclc(DNAME daddruteutama,DCOMMAND ADD,DFILE tkd,DMAP maddtkdruteutama);
+DO_LIB_IF cdjointbt1 ap_nxpst(l3517,lm3517);
+dmapmap
+
+POSTING(trans2)
+	PST_COMMAND sptrans2
+
+POSTING(trans)
+	PST_COMMAND sptrans
+
+POSTING(transg1)
+	PST_COMMAND sptransg1	
+
+END_SCREEN

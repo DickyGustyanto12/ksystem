@@ -1,0 +1,348 @@
+SCREEN 4725 APP_TYPE   s.Nxt663         
+
+LOCAL
+PGM_FIELDS
+lnobuksblm	STRING		21
+ltbtkode	STRING		21
+lblanks         STRING          5
+lnobuk663       STRING          21
+lkunciabsen     STRING          11      
+lNOPOLARMADA	STRING		21
+ltbdtblkode	STRING		21
+lCHECKARMD	STRING		11
+ltlmnobuk       STRING          21
+l663		STRING		5
+lnobuk		STRING		21
+ltype		STRING		21
+lINRL		STRING		5
+lversi		STRING		31
+lINPG		STRING		5
+lCLSD		STRING		5
+lOPEN		STRING		5
+lVOID		STRING		5
+lCHECK1		STRING		21
+lCHECK2		STRING		21
+lDTTABEL        STRING          11
+lDTTABEL21      STRING          21
+lINFOEXP        STRING          21
+lFORMCHECKLISTARMADA    STRING  21
+lnipbexpmngexp  STRING          21
+lDLPARTS        STRING          21
+lXPDC           STRING          21
+lB.EXPMNG       STRING          21
+lthbl           STRING          21
+
+/*CALCS()
+crusak		tldket == "RUSAK"
+
+MAP(mdetail1rusak)
+tldbrg		ltldbrg		REPLACE
+
+DBCALCS(djointldcheck1)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tldbukbbmidx   lnobuk lCHECK1
+	DBC_SELECT	crusak
+	DBC_MAP		mdetail1rusak*/
+
+/*DBCALCS(djointldcheck2)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tldbukbbmidx   lnobuk lCHECK2*/
+
+CALCS()
+cjknopolsama            tbtkode == mtsgrup
+
+MAP(mjenisform)
+tbttbdkode              ltbdtblkode     REPLACE
+
+DBCALCS(djointbdarmd)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tbtdattypkod   lDTTABEL lDTTABEL21 lINFOEXP lNOPOLARMADA
+        DBC_SELECT      cjknopolsama
+        DBC_MAP         mjenisform
+
+
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/-------------------------------------------------------------------------------\
+               t.NoBuk      : ___________________ ________
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk             ALLCAPS             INPUTRI     1
+ltype		   ALLCAPS	       INPUTRI	   2
+
+CALCS()
+cthbl           THBLS(g_tgltrn)
+/*cbkn459		ltype != "459"*/
+
+DEFAULT(master)
+lblanks         INIT		BLANKS
+lkunciabsen     INIT    	KUNCIABSEN
+lNOPOLARMADA	INIT		NOPOLARMADA
+lCHECKARMD	INIT		CHECKARMD
+l663		INIT		663
+lINRL		INIT		INRL
+lnobuk          INIT            {r_string1}
+ltype		INIT		{r_string2}
+lversi		INIT		v.21.06.25.0939
+lINPG		INIT		INPG
+lOPEN		INIT		OPEN
+lCLSD		INIT		CLSD
+lVOID		INIT		VOID
+lCHECK1		INIT		CHECK1
+lCHECK2		INIT		CHECK2
+lDTTABEL        INIT    	DTTABEL
+lDTTABEL21      INIT    	DTTABEL
+lINFOEXP        INIT    	INFOEXP
+lFORMCHECKLISTARMADA    INIT    FORMCHECKLISTARMADA
+lthbl           INIT    	{cthbl}
+lDLPARTS        INIT    	DLPARTS
+lXPDC           INIT    	XPDC
+lB.EXPMNG       INIT    	B.EXPMNG
+
+/*EDITS(master)
+t.Validate      lnobuk VALIDATE_IF cbkn459 tlmbukidx mnobuk
+
+MAP(mnobuk)
+tlmnobuk       lnobuk          REPLACE*/
+
+IMAGE(trans)
+| _______________   | _______________ | _________ |_________|___________________|
+
+FIELD(trans)
+   tldnobuk      NOCHANGE               INPUTRI     1
+   tldnobbm      NOCHANGE SCROLL        INPUTRI     2
+   tldtglfak     PROTECT SCROLL         INPUTRI     3
+   tldbrg        PROTECT                INPUTRI     4
+   tldkirim      PROTECT                INPUTRI     5
+
+CALCS()
+cposting1	tlmsts == "OPEN"
+
+SUBFILE(trans)
+SFL_LINES(15)  
+SFL_COND	cposting1
+SFL_TARGET
+tldbukurtidx     lnobuk
+
+IMAGE(transg1)
+| _______________   | _______________ | _________ |_________|___________________|
+
+FIELD(transg1)
+   tlmnobuk      NOCHANGE               INPUTRI     1
+   tlmnoasal     NOCHANGE SCROLL        INPUTRI     2
+   tlmtgl        PROTECT SCROLL         INPUTRI     3
+   tlmcab        PROTECT                INPUTRI     4
+   tlmuntuk      PROTECT                INPUTRI     5
+
+CALCS()
+cposting2	tlmsts == "INPG"
+
+SUBFILE(transg1)
+SFL_LINES(15)  
+SFL_COND	cposting2
+SFL_TARGET
+tlmbukidx   lnobuk
+
+IMAGE(transg2)
+| _______________   | _______________ | _________ |
+
+FIELD(transg2)
+   mtsnobuk      NOCHANGE               INPUTRI     1
+   mtsgrup       NOCHANGE SCROLL        INPUTRI     2
+   mtstgl        PROTECT SCROLL         INPUTRI     3
+
+CALCS()
+c459		ltype == "459"
+
+SUBFILE(transg2)
+SFL_LINES(2)  
+SFL_COND 	c459
+SFL_TARGET
+mtsbukidx   lnobuk  
+
+IMAGE(trans2)
+___________ ______________ ______________
+
+FIELD(trans2)
+tbtkode         NOCHANGE        INPUTRI 1
+tbttbdkode      NOCHANGE        INPUTRI 2
+tbtdtmkode      NOCHANGE        INPUTRI 3
+
+SUBFILE(trans2)
+SFL_LINES(5)
+SFL_COND c459
+SFL_TARGET
+        tbtdattypkod   lDTTABEL lDTTABEL21 lINFOEXP lFORMCHECKLISTARMADA ltbdtblkode
+
+MAP(mjoinsgmbexpmngexp)
+sgmstr5         lnipbexpmngexp         REPLACE
+
+DBCALCS(djoinsgmbexpmngexp)
+    DBC_COMMAND JOIN
+    DBC_TARGET  sgmdatstrbrg gv_dtpiccab lXPDC lB.EXPMNG lthbl mtscab mtscab
+    DBC_MAP     mjoinsgmbexpmngexp
+
+MAP(mtlm663)
+tlmnobuk                ltlmnobuk       REPLACE
+
+DBCALCS(djointlm663)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tlmdataslsts   lCHECKARMD mtsgrup gv_OPEN
+        DBC_MAP         mtlm663
+
+/*DBCALCS(djoinabkpic663)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatstskym   lCHECKARMD gv_INPG lnipbexpmngexp l663 mtstgljtp lnobuk663*/
+
+DBCALCS(djoinabkdrv663)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatstskym   lCHECKARMD gv_INPG mtshcex l663 mtstgljtp lnobuk663
+
+MAP(mformarmd)
+tbtkode         ltbtkode        REPLACE
+
+DBCALCS(djointbtitem)   
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tbtdattypkod   lDTTABEL lDTTABEL21 lINFOEXP lFORMCHECKLISTARMADA tlmdari
+        DBC_MAP         mformarmd
+
+MAP(mtlmsblm)
+tlmnobuk        lnobuksblm      REPLACE
+
+DBCALCS(djointlmsblm)
+        DBC_COMMAND     JOIN_LAST_SFL
+        DBC_TARGET      tlmdatstsasl   lCHECKARMD gv_CLSD mtsgrup
+        DBC_MAP         mtlmsblm
+
+MAP(mupdtlm)
+gv_INPG		tlmsts		REPLACE
+
+MAP(mupdtld)
+gv_INPG		tldsts		REPLACE
+
+MAP(mupdtlm2)
+gv_CLSD		tlmsts		REPLACE
+
+MAP(mupdtld2)
+gv_CLSD		tldsts		REPLACE
+
+MAP(mupdabk663)
+gv_CLSD		abksts		REPLACE
+
+CALCS()
+cjkrusak		tldkirim == "RUSAK"
+cgabtldbrg      	STRIP(tldbrg) + STRIP(tldplg) + "1"
+cnobuk663       	"CHECK" + THBLS(g_tgltrn)
+cdjoinsgmbexpmngexp     djoinsgmbexpmngexp == 1
+cjointlm663     	djointlm663 == 0 && mtsuntuk == "DRS"
+/*cjoinabkpic663	djoinabkpic663 == 0 && djointlm663 == 1  && mtsuntuk == "DRS"*/
+cdjoinabkdrv663 	djoinabkdrv663 == 0 && djointlm663 == 1  && mtsuntuk == "DRS"
+cdjointbdarmd  		djointbdarmd == 1
+cnobukabk663    	STRIP(ltlmnobuk)
+cdjointlm6631   	djointlm663 == 1
+cketabk663      	"PENGECEKAN ARMADA"
+cdjointbtitem  		djointbtitem == 1
+cdjointlmsblm		djointlmsblm == 1
+c663			"663"
+
+MAP(maddalm)
+tldnobuk        almnobuk        REPLACE
+c663            almscr          DO_CALC
+lCHECKARMD      almdata         REPLACE
+tldnoll         almkota         REPLACE
+tldplg 	        almprop         REPLACE
+tldkat          almkec          REPLACE
+tldbrg          almbukoto       REPLACE_IF cdjointbtitem
+lCHECK2         almutama        REPLACE
+cgabtldbrg      almnama         DO_CALC
+ 
+MAP(mmap663)
+cnobuk663       tlmnobuk        DO_CALC
+lblanks         lnipbexpmngexp  REPLACE
+lnipbexpmngexp  lnipbexpmngexp  REPLACE_IF cdjoinsgmbexpmngexp
+
+MAP(maddtlm663)
+tlmnobuk        tlmnobuk        REPLACE
+mtstgljtp       tlmtgl          REPLACE
+gv_OPEN         tlmsts          REPLACE
+lCHECKARMD      tlmdata         REPLACE
+mtscab          tlmcab          REPLACE
+mtshcex         tlmuntuk        REPLACE
+mtsgrup         tlmnoasal       REPLACE
+mtsnobuk        tlmdvs          REPLACE
+mtsbisnis       tlmgrup2        REPLACE
+ltbdtblkode     tlmdari         REPLACE_IF cdjointbdarmd
+
+MAP(maddabkdriver663)
+mtshcex         abkkym          REPLACE
+lkunciabsen     abkdata         REPLACE
+gv_INPG         abksts          REPLACE
+l663            abkscr          REPLACE
+mtstgljtp       abktgl          REPLACE
+lblanks         lnobuk663       REPLACE
+cnobukabk663    lnobuk663       DO_CALC_IF cdjointlm6631
+lnobuk663       abknobuk        REPLACE
+cketabk663      abkkym2         DO_CALC
+
+/*MAP(maddabkpic663)
+lnipbexpmngexp  abkkym          REPLACE
+lkunciabsen     abkdata         REPLACE
+gv_INPG         abksts          REPLACE
+l663            abkscr          REPLACE
+mtstgljtp       abktgl          REPLACE
+lblanks         lnobuk663       REPLACE
+cnobukabk663    lnobuk663       DO_CALC_IF cdjointlm6631
+lnobuk663       abknobuk        REPLACE
+cketabk663      abkkym2         DO_CALC*/
+
+MAP(maddtld663)
+tlmnobuk        tldnobuk        REPLACE
+mtstgljtp       tldtglfak       REPLACE
+gv_INPG         tldsts          REPLACE
+lCHECKARMD      tlddata         REPLACE
+mtscab          tldcab          REPLACE
+mtshcex         tldnoll         REPLACE
+mtsgrup         tldplg          REPLACE
+mtsnobuk        tldstr2         REPLACE
+mtsbisnis       tldstr3         REPLACE
+ltbdtblkode     tldkat          REPLACE_IF cdjointbdarmd
+tbtkode         tldbrg          REPLACE_IF cdjointbtitem
+lCHECK1         tldnobbm        REPLACE
+lnobuksblm      tldstr1         REPLACE_IF cdjointlmsblm
+cgabtldbrg      tldket2         DO_CALC
+
+
+SPCALCS(sptrans)
+	DO_LIB	ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmbukidx lnobuk,DMAP mupdtlm);
+	DO_LIB	ap_dbclc(DNAME dupdtld,DCOMMAND UPDATE_RANGE,DTARGET tldbukbbmidx   lnobuk lCHECK1,DMAP mupdtld);
+	DO_LIB	ap_dbclc(DNAME dupdabk663drv,DCOMMAND UPDATE_RANGE,DTARGET abkdatstskym   lkunciabsen gv_INPG tlmuntuk l663 tlmtgl lnobuk, DMAP mupdabk663);
+	DO_LIB_IF cjkrusak ap_dbclc(DNAME daddalm,DCOMMAND ADD,DFILE alm, DMAP maddalm);
+
+SPCALCS(sptransg1)
+	DO_LIB	ap_dbclc(DNAME dupdtlm2,DCOMMAND UPDATE,DTARGET tlmbukidx lnobuk,DMAP mupdtlm2);
+	DO_LIB	ap_dbclc(DNAME dupdtld2,DCOMMAND UPDATE_RANGE,DTARGET tldbukbbmidx   lnobuk lCHECK1,DMAP mupdtld2);
+	DO_LIB	ap_dbclc(DNAME dupdabk663,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen lnobuk, DMAP mupdabk663);
+
+SPCALCS(sptransg2)
+	DO_LIB                          ap_dbclc(DNAME dmap663,DCOMMAND MAPMAP,DMAP mmap663);
+	DO_LIB_IF cjointlm663           ap_dbclc(DNAME daddtlm663,DCOMMAND ADD,DFILE tlm, DLTARGET tlmbukidx   tlmnobuk,DLLEN {stspjbuk},DMAP maddtlm663);
+	/*DO_LIB_IF cjoinabkpic663        ap_dbclc(DNAME daddabk663,DCOMMAND ADD,DFILE abk, DMAP maddabkpic663);*/    
+	DO_LIB_IF cdjoinabkdrv663       ap_dbclc(DNAME daddabk663,DCOMMAND ADD,DFILE abk, DMAP maddabkdriver663);
+	
+SPCALCS(sptrans2)
+	DO_LIB_IF cdjointbtitem         ap_dbclc(DNAME daddtld663,DCOMMAND ADD,DFILE tld, DMAP maddtld663);
+
+POSTING(trans)
+        PST_COMMAND sptrans
+
+POSTING(transg1)
+        PST_COMMAND sptransg1
+
+POSTING(transg2)
+        PST_COMMAND sptransg2
+
+POSTING(trans2)
+        PST_COMMAND sptrans2
+
+END_SCREEN

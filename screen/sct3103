@@ -1,0 +1,158 @@
+SCREEN 3103 QUERY_TYPE s.DvsNoBuk
+SCR_FILE dtm
+SCR_LOGFLD dtmoto   
+
+LOCAL
+PGM_FIELDS
+ltomdet_d    	    	STRING		  30
+ldtmkode11              STRING            11
+lversi                  STRING            21
+
+DBCALCS(djoindtdBUK)
+DBC_COMMAND	JOIN
+DBC_TARGET 	dtdkodtypurt   dtmkode gv_kdbukti21
+
+DBCALCS(djoincab)
+DBC_COMMAND	JOIN
+DBC_TARGET 	cabkodidx   dtmkode 
+
+IMAGE(master) {BASE_ROW=2} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/------------------------------------------------------------------------------\
+| /-----------i.Dvs---------------------\/------------i.Bisnis---------------\ |
+| |i.Kode  :__________________________  ||i.Kode :___________________________| |
+| |i.Ket   :__________________________  ||i.Ket  :___________________________| |
+| \-------------------------------------/\-----------------------------------/ |
+| ______________________                                    _____  ___         |
+\------------------------------------------------------------------------------/
+
+FIELD(master)
+dtmkode      NOCHANGE        	INPUTRI          1
+dtmcab       NOCHANGE        	INPUTRI          2
+dtmket       NOCHANGE        	INPUTRI          3
+tbdket       PROTECT         	INPUTRI          4
+ltomdet_d    TOMBOL	      	INPUTRI	  	20 
+dtmdata      PROTECT QPROTECT UNSEEN INPUTRI    22
+dtmytppn     PROTECT QPROTECT UNSEEN INPUTRI    23
+
+DEFAULTS(master)
+ltomdet_d	INIT		"d.Input No.Bukti Per Bisnis"
+dtmdata		INIT            {gv_bisnis} 
+dtmdata		INIT_UPDATE     {gv_bisnis} 
+dtmdata		INIT_QUERY      {gv_bisnis} 
+dtmscr         	INIT            {g_scrnumstr}
+ldtmkode11      INIT            {dtmkode}
+lversi		INIT		06072026
+
+EDITS(master)
+e.Mandatory dtmcab MANDATORY
+e.Mandatory dtmkode MANDATORY
+e.Mandatory dtmket MANDATORY
+e.Dupkey dtmkode DUPKEY dtmkodidx  
+e.Validate dtmkode VALIDATE dtmkodidx   mdtm 0
+
+MAP(mdtm)
+dtmkode    ldtmkode11 REPLACE
+
+IMAGE(transt) 
+/------------t-------------------------------t------------\
+|   i.NoScr  | i.Keterangan                  |i.KodeBukti |
+\------------.-------------------------------.------------/
+
+IMAGE(trans) 
+|____________|_______________________________|____________|
+    
+FIELD(trans)
+   dtdkode           ALLCAPS SCROLL 	INPUTRI     1 
+   dtdket            PROTECT SCROLL	INPUTRI     2 
+   dtdno             ALLCAPS        	INPUTRI     3 
+
+EDITS(trans)
+e.Mandatory dtdno MANDATORY
+e.Dupkey dtdkode DUPKEY dtddatkodidx {Pgv_kdbukti} {Pdtmkode}
+e.Validate dtdkode VALIDATE_DUP tbldtkodidx mtblA stblDT {Pgv_kdbukti} 
+
+CALCS()
+
+MAP(mtblA)
+tblkode			dtdkode		REPLACE
+tbldtmkode		dtdno		NO_REPLACE
+tblket			dtdket		REPLACE
+
+CALCS()
+cdjoincab0        djoincab==0
+
+SUBFILE(trans)
+SFL_COND cdjoincab0
+SFL_LINES(12)       	/*Rumusnya: 22-base_row trans*/
+SFL_TITLE(transt)
+
+SFL_TARGET
+dtdkodtypurt   dtmkode  gv_kdbukti21
+
+SFL_MAP
+gv_dtdivisi 	dtddata       	REPLACE
+gv_kdbukti21	dtdtype2      	REPLACE
+dtmkode 	dtddtmkode    	REPLACE
+
+IMAGE(transg1t) 
+/------------t----------t-------------------------------t------------t-------------\
+|   i.NoScr  | i.Dvs    | i.Keterangan                  |i.KodeBukti |t.KodeBukLama|
+\------------.----------.-------------------------------.------------.-------------/
+
+IMAGE(transg1) 
+|____________|__________|_______________________________|____________|_____________|
+    
+FIELD(transg1)
+   dtdkode           ALLCAPS SCROLL 	INPUTRI     1 
+   dtdstr1           ALLCAPS SCROLL 	INPUTRI     2 
+   dtdket            PROTECT SCROLL	INPUTRI     3 
+   dtdno             ALLCAPS        	INPUTRI     4 
+   dtdno2            ALLCAPS        	INPUTRI     5 
+
+EDITS(transg1)
+e.Mandatory dtdno MANDATORY
+e.Mandatory dtdstr1 MANDATORY
+e.Dupkey dtdkode DUPKEY dtddatkodidx {Pgv_kdbukti} {Pdtmkode}
+e.Validate dtdkode VALIDATE_DUP tbldtkodidx mtblAg1 stblDT {Pgv_kdbukti} 
+
+DEFAULTS(transg1)
+dtdkode	    DUP_INIT	
+
+CALCS()
+cdtddtmkode     STRIP(dtmkode) + STRIP(dtdstr1)
+
+MAP(mtblAg1)
+tblkode			dtdkode		REPLACE
+tbldtmkode		dtdno		NO_REPLACE
+tblket			dtdket		REPLACE
+cdtddtmkode             dtddtmkode      DO_CALC
+
+CALCS()
+cdjoincab1        djoincab==1
+cdtdstr2          dtdstr2==dtmkode
+
+SUBFILE(transg1)
+SFL_COND     cdjoincab1
+SFL_SELECT   cdtdstr2
+SFL_LINES(12)       	/*Rumusnya: 22-base_row trans*/
+SFL_TITLE(transg1t)
+
+SFL_TARGET
+dtddatkodidx   gv_dtdivisi  
+
+SFL_MAP
+gv_dtdivisi 	dtddata       	REPLACE
+dtmkode 	dtdstr2     	REPLACE
+gv_kdbukti21	dtdtype2      	REPLACE
+
+CALCS()
+cjoindtdBUK0	 djoindtdBUK == 0
+c0		 0
+
+PERMIT(master)
+PMT_ADD_COND c0
+PMT_UPDALL_COND c0
+PMT_DEL_COND c0
+PMT_IGNDET_COND cjoindtdBUK0   
+
+END_SCREEN

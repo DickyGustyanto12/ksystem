@@ -1,0 +1,231 @@
+SCREEN 3183 QUERY_TYPE t.MonitoringProg
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk
+
+LOCAL
+PGM_FIELDS
+ltombol1d	STRING		21
+lmtcrp		DFLOAT		8
+lnmtcrp		DFLOAT		8
+lrcrp		DFLOAT		8
+lkunciabsen     STRING          11
+lsgmpic		STRING		21
+lsgmadh		STRING		21
+lmanager	STRING		21
+ladh    	STRING		21
+
+MAP(mjoinsgmpic)
+sgmstr5         lsgmpic         REPLACE
+
+DBCALCS(djoinsgmpic)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      sgmdatplgth    gv_dtpiccab tlmdvs tlmcab tlmthbl lmanager
+        DBC_MAP         mjoinsgmpic
+
+MAP(mjoinsgmadh)
+sgmstr5         lsgmadh         REPLACE
+
+DBCALCS(djoinsgmadh)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      sgmdatplgth    gv_dtpiccab tlmdvs tlmcab tlmthbl ladh
+        DBC_MAP         mjoinsgmadh
+
+IMAGE(master)
+/----------------------------------------------------------------\
+ /--------------------------------------------------------------\
+ |t.NoBuk  __ : _________________               t.Sts _________ |   
+ |t.NoSurat   : _________________  t.Kondisi __ t.Tgl _________ |
+ |t.Grup      : _________________  t.Cab  _____ t.Dvs _________ |   
+ |t.Ket       : ________________________________________________|
+ |t.Periode   : ___________ t.sd : _________                    |
+ |t.Capai     : ___________                                     |
+ |t.mtc       : ____.__t./____.__ t.Rp   ______________.__      |    
+ |t.nmtc      : ____.__t./____.__ t.Rp   ______________.__      |    
+ |t.rc        : ____.__t./____.__ t.Rp   ______________.__      |    
+ |t.Total     : ____.__t./____.__ t.Poin _________              |    
+ |t.TtlRp     : ______________.__ t.DanaCair ___ t./ ___    ___ |    
+ \--------------------------------------------------------------/
+  ____________ 
+\----------------------------------------------------------------/
+
+FIELD(master)
+tlmgrup 	PROTECT	SCROLL		INPUTRI		1
+tlmnobuk	PROTECT			INPUTRI		2
+tlmsts		PROTECT			INPUTRI		4
+tlmnoasal	PROTECT			INPUTRI		6
+tlmtypbrg	PROTECT			INPUTRI		6
+tlmtgl		PROTECT	{DD-MM-YY}	INPUTRI		7
+tlmplg		PROTECT			INPUTRI		8
+tlmcab		PROTECT			INPUTRI		9
+tlmdvs		PROTECT			INPUTRI		10
+vcrket		PROTECT			INPUTRI		11
+vcrtgljtp	PROTECT	{DD-MM-YY}	INPUTRI		12
+vcrtglklr	PROTECT	{DD-MM-YY}	INPUTRI		13
+
+tlmgrup2	PROTECT			INPUTRI		14
+
+ubrawl		PROTECT			INPUTRI		14
+tlmtothrg	PROTECT			INPUTRI		15
+lmtcrp		PROTECT			INPUTRI		16
+
+ubrmsk		PROTECT			INPUTRI		17
+tlmtotdis	PROTECT			INPUTRI		18
+lnmtcrp		PROTECT			INPUTRI		19
+
+ubrklr		PROTECT			INPUTRI		20
+tlmtotppn	PROTECT			INPUTRI		21
+lrcrp		PROTECT			INPUTRI		22
+
+ubrhrg		PROTECT			INPUTRI		23
+tlmjml   	PROTECT			INPUTRI		24
+tlmperdis	PROTECT			INPUTRI		25
+tlmtotal	PROTECT	BIG		INPUTRI		26
+tlmtype1	PROTECT			INPUTRI		27
+tlmtype2	PROTECT			INPUTRI		28
+
+
+tlmdata		QPROTECT SCROLL UNSEEN	INPUTRI		49
+ltombol1d	TOMBOL			INPUTRI		50
+
+CALCS()
+c0		0
+cmtcRp		tlmtothrg * 15000
+cnmtcRp		tlmtotdis * 15000
+crcRp		tlmtotppn * 15000
+/*cjmlisi		tlmjml >= 1*/
+
+DEFAULT(master)
+tlmdata		INIT_QUERY		PROMO
+tlmdata		INIT			PROMO
+ltombol1d       INIT                    "1d.reward Cair"
+
+lmanager	INIT			MANAGER
+ladh		INIT			ADH
+lkunciabsen	INIT			KUNCIABSEN
+
+EDITS(master)
+t.Validate tlmnoasal VALIDATE vcrnoidx mvcr 0 
+t.Validate tlmnoasal VALIDATE ubrbrgdatkod mubr 0 {Ptlmplg} {Ptlmdata}
+
+MAP(mvcr)
+vcrno		tlmnoasal	REPLACE
+
+MAP(mubr)
+ubrkode		tlmnoasal	REPLACE
+c0		lmtcrp		DO_CALC
+c0		lnmtcrp		DO_CALC
+c0		lrcrp		DO_CALC
+cmtcRp		lmtcrp		DO_CALC/*_IF cjmlisi*/
+cnmtcRp		lnmtcrp		DO_CALC/*_IF cjmlisi*/
+crcRp		lrcrp		DO_CALC/*_IF cjmlisi*/
+
+IMAGE(transt)
+/---------------t------------t-----------------t-------t------\
+|t.GrTk         |t.TglcairRwd|t.NominalCair    |t.Poin |t.acc |
+\---------------.------------.-----------------.-------.------/
+IMAGE(trans)
+|_______________|____________|_________________|_______|______|
+
+FIELD(trans)
+tkdnoll         PROTECT SCROLL          INPUTRI         1
+tkdtgl		ALLCAPS {DD-MM-YY}	INPUTRI		2
+tkdjml		NUMERIC			INPUTRI		3
+tkdjml2		NUMERIC			INPUTRI		4
+tkdjwbstr1	NOCHANGE		INPUTRI		5
+
+CALCS()
+cAdh		g_grpnam != "ADH" && g_grpnam != "ADHSPV" && g_grpnam != "ADHHEAD" && g_grpnam != "RI"
+cnAdh		g_grpnam == "ADH" || g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD" || g_grpnam == "RI"
+
+DEFAULTS(trans)
+tkdjwbstr1	DFALT_SCAN_BLANKS	Y T
+
+EDITS(trans)
+e.Mandatory tkdtgl MANDATORY
+e.Validate tkdnoll VALIDATE cmpplgkodidx mcmp scmp {Pgv_dtplg}
+
+MAP(mcmp)
+cmpkode         tkdnoll         REPLACE
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_LINES(10)
+SFL_TARGET
+tkddatbukll     tlmdata tlmnobuk
+
+SFL_MAP
+tlmplg		tkdnoll		REPLACE
+tlmnobuk        tkdnobuk        REPLACE
+tlmdata         tkddata         REPLACE
+
+HOOKS(trans)
+BEFORE_INPUT	cur_field=tkdjwbstr1	DO_SKIP_IF cAdh
+BEFORE_INPUT	cur_field=tkdtgl    	DO_SKIP_IF cnAdh
+BEFORE_INPUT	cur_field=tkdjml    	DO_SKIP_IF cnAdh
+BEFORE_INPUT	cur_field=tkdjml2   	DO_SKIP_IF cnAdh
+		
+/************************************************/
+CALCS()
+cjoinsgmadh1		djoinsgmadh == 1
+cjoinsgmpic1		djoinsgmpic == 1
+
+cY	"Y"
+cblanks	BLANKS
+c7hr	g_tgltrn + 7
+
+MAP(mupdtlmd)
+cY		tlmtype1	DO_CALC
+
+MAP(mupdtlmdu)
+tkdjwbstr1	tlmtype2	REPLACE
+gv_CLSD		tlmsts		REPLACE
+
+MAP(mupdtlmdel)
+cblanks		tlmtype1	DO_CALC
+
+MAP(mupdabkPK)
+lsgmadh		abkkym		REPLACE_IF cjoinsgmadh1
+c7hr		abktgl		DO_CALC
+
+MAP(mupdabkPKu)
+gv_CLSD		abksts		REPLACE
+
+MAP(mupdabkPKdel)
+lsgmpic		abkkym		REPLACE_IF cjoinsgmpic1
+
+SPCALCS(sptransadd)
+DO_LIB ap_dbclc(DNAME dupdtlmd,DCOMMAND UPDATE,DTARGET tlmprmidx tlmprm,DMAP mupdtlmd);
+DO_LIB ap_dbclc(DNAME dupdabkPK, DCOMMAND UPDATE_RANGE, DTARGET abkdatbukidx lkunciabsen tlmnobuk, DMAP mupdabkPK);
+
+SPCALCS(sptransupd)
+DO_LIB ap_dbclc(DNAME dupdtlmdu,DCOMMAND UPDATE,DTARGET tlmprmidx tlmprm,DMAP mupdtlmdu);
+DO_LIB ap_dbclc(DNAME dupdabkPKu, DCOMMAND UPDATE_RANGE, DTARGET abkdatbukidx lkunciabsen tlmnobuk, DMAP mupdabkPKu);
+
+SPCALCS(sptransdel)
+DO_LIB ap_dbclc(DNAME dupdtlmdel,DCOMMAND UPDATE,DTARGET tlmprmidx tlmprm,DMAP mupdtlmdel);
+DO_LIB ap_dbclc(DNAME dupdabkPKdel, DCOMMAND UPDATE_RANGE, DTARGET abkdatbukidx lkunciabsen tlmnobuk, DMAP mupdabkPKdel);
+
+POSTING(trans)
+PST_ADDCMD 	sptransadd
+PST_UPDCMD 	sptransupd
+PST_DELCMD 	sptransdel
+
+/************************************************/
+CALCS()
+c1		1
+cblh		tlmsts == "INPG" 
+cblh2		tlmsts == "INPG" && (g_grpnam == "ADH" || g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD" || g_grpnam == "RI" || g_grpnam == "IT")
+
+PERMIT(master)
+      	PMT_ADD_COND          c1
+        PMT_UPDALL_COND       c1  
+        PMT_DEL_COND          c1
+
+PERMIT(trans)
+      	PMT_ADD_COND          cblh   
+        PMT_UPDALL_COND       cblh2
+        PMT_DEL_COND          cblh   
+
+
+END_SCREEN
+

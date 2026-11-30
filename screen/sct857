@@ -1,0 +1,144 @@
+SCREEN 857 QUERY_TYPE t.TerimaPaketAtm
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk
+SCR_JOIN_FILE1 tldbukurtidx tlmnobuk
+SCR_NXT_POSTING 4655
+SCR_NXT_MAP mnext
+SCR_NXT_COND cpost
+SCR_QRY_CABFLD  tlmuntuk
+
+MAP(mnext)
+tlmnobuk	r_string1	REPLACE
+tldkat_1	r_string2	REPLACE
+g_scrnumstr	r_string3	REPLACE
+tldplg_1	r_string4	REPLACE
+
+LOCAL
+PGM_FIELDS
+lnamacab                 STRING               21
+lnamacab2                STRING               21
+lnippengajuan		 STRING		      21
+ltes			 STRING		      21
+ltomdet_1d               STRING               21
+lversi			 STRING		      21
+
+IMAGE(master)
+/----------------------------------\
+|/--------------------------------\|
+||i.Tgl     : ________ i.Type_____||
+||i.Sts     : _____               ||
+||i.NoBuk   : ____________________||
+||t.JnsPkt  : _______             ||
+||t.Type    : _______             ||
+||t.CabAsl  : _____  _____________||
+||t.Pengrm  : __________          ||
+||t.CabTjn  : _____  _____________||
+||t.Up      : __________          ||
+||t.NoPeng  : ____________________||
+||t.Ket     : ____________________||
+||t.Via     : ____________        ||
+||t.NoResi  : ____________        ||
+||t.Penerima: ____________ ___    ||
+||t.TglTrm  : ________            ||
+|\--------------------------------/|
+|_______________		   |
+\----------------------------------/
+
+FIELD(master)
+tlmtgl          PROTECT {DD-MM-YYYY}    INPUTRI         1    /* Tanggal       */
+tlmdata         PROTECT QPROTECT        INPUTRI         2    /* PAKET         */
+tlmsts          PROTECT                 INPUTRI         3    /* Status        */
+tlmnobuk        PROTECT                 INPUTRI         4    /* No Bukti      */
+tldkat_1          PROTECT        INPUTRI         5    /* Jenis Paket   */
+tlmtypbrg       PROTECT                 INPUTRI         6    /* Tipe  Paket   */
+tlmcab          PROTECT                 INPUTRI         7    /* Cabang Asal   */
+lnamacab        PROTECT                 INPUTRI         7    /* Nama Cabang   */
+tlmdari         PROTECT                 INPUTRI         8    /* Pengirim      */
+tlmuntuk        PROTECT                 INPUTRI         9    /* Cabang Tujuan */
+lnamacab2       PROTECT                 INPUTRI         9    /* Nama Cabang   */
+tlmbisnis        PROTECT                 INPUTRI         10   /* Penerima      */
+tldplg_1        PROTECT                 INPUTRI         11    /* nobuk pengajuan*/
+tlmket          PROTECT                 INPUTRI         12    /* Keterangan   */
+tlmgrup         PROTECT                 INPUTRI         13   /* Via           */
+tlmplg          PROTECT                 INPUTRI         14   /* No Resi       */
+tldgrup2_1      PROTECT                 INPUTRI         15   /* Penerima      */
+tlmytppn        NOCHANGE                INPUTRI         16   /* Y/T           */
+tlmtgljtp       NOCHANGE {DD-MM-YYYY}   INPUTRI         17   /* Tgl Terima    */
+
+ltomdet_1d      TOMBOL                  INPUTRI         24   /* DEtail 1      */
+
+DEFAULTS(master)
+tlmsts          INIT_QUERY              INPG
+tlmdata         INIT_QUERY              PAKET
+tlmdata         INIT                    PAKET
+tlmtgl          INIT_QUERY              {g_tgltrn}
+tldkat_1        INIT_QUERY              ATM
+tldkat_1        DFALT_SCAN              ATM FLEETCARD
+tlmbisnis	INIT_QUERY		{g_usrkode}
+tlmytppn        DFALT_SCAN_BLANKS       Y T
+tldgrup2_1      INIT_UPDATE             {g_usrkode}
+tlmtgljtp       INIT_UPDATE             {g_tgltrn}
+ltes		INIT			"TES"
+tlmtypbrg       DFALT_SCAN_BLANKS       IC "Intern Company"
+                                        EC "Extern Company"
+ltomdet_1d      INIT                    1d. Ubah Nip Terima
+
+lversi		INIT			v19052026
+
+CALCS()
+cpost		tlmsts == "INPG" && tlmytppn == "Y" && (tlmbisnis == tldgrup2_1 || g_grpnam == "ADH" || g_usrkode == lnippengajuan)
+
+EDITS(master)
+e.ValidateCab tidak ada tlmcab VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+e.ValidateCab tidak ada tlmuntuk VALIDATE cabstskodidx mcab2 scab {Pgv_INPG}
+e.ValidateTlm tldplg_1 VALIDATE_BUF3 tlmbukidx mtlm 0
+
+MAP(mcab)
+cabkode         tlmcab          REPLACE
+cabnama         lnamacab        REPLACE
+
+MAP(mcab2)
+cabkode         tlmuntuk        REPLACE
+cabnama         lnamacab2       REPLACE
+
+MAP(mtlm)
+#tlmnobuk	tldplg_1	REPLACE
+#tlmkode	lnippengajuan	REPLACE
+
+IMAGE(transt)
+/--------------------------------\
+|/------------------------------\|
+||t.Up		: ____________	||
+|\------------------------------/|
+\--------------------------------/
+
+IMAGE(trans)
+
+FIELDS(transt)
+tlmbisnis	ALLCAPS		INPUTRI 1
+
+CALCS()
+catm_finbank	tlmsts == "INPG" && (g_grpnam == "FINBANK" || g_grpnam == "FINBANKCO" || g_grpnam == "IT")
+
+SUBFILE(trans)
+SFL_LINES(1)
+SFL_TITLE(transt)
+SFL_COND	catm_finbank
+SFL_TARGET
+tlmbukidx tlmnobuk
+
+CALCS()
+c0              0
+cINPG          tlmsts == "INPG" && (tlmbisnis == g_usrkode || g_grpnam == "ADH" || g_usrkode == lnippengajuan)
+
+PERMIT(master)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND cINPG
+        PMT_DEL_COND    c0
+
+PERMIT(trans)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND catm_finbank
+        PMT_DEL_COND    c0
+
+END_SCREEN

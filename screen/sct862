@@ -1,0 +1,1158 @@
+SCREEN 862 QUERY_TYPE t.InputPaket
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk
+SCR_QRYCMD_IGNORE_CABDVS
+SCR_NXT_POSTING 4655
+SCR_NXT_MAP mnext
+SCR_NXT_COND cOPEN_OK
+SCR_NXT_MSG     	      IF ctdkadalt  Belum Ada LEADTIME Kirim Paket. Minta tolong ditambahkan oleh ADH Pusat terlebih dahulu
+			      IF cDetail    Detail Belum Di Isi
+			      IF cuplbukti  Harus Upload Bukti Resi Terlebih Dahulu
+			      IF cblmOK	    Status Approval Belum OK
+				
+SCR_UPLFLD tlmnobuk            /* Nama Upload Foto  */
+SCR_UPL_DIRFLD tlmtgl          /* Nama Upload Foto  */
+SCR_UPLFLD_DBCALCS dupdtlm     /* Update Nil Upload */
+SCR_UPL_DELCOND c0
+SCR_APR capprove
+SCR_APRFLD tlmnobuk
+SCR_APR_COND cAPR_OK
+SCR_APR_MSG		      	IF cuplbukti  	Harus Upload Bukti Resi Terlebih Dahulu
+				IF cDetail2    	Detail Belum Di Isi
+				IF cstsapr	Status Approval sudah terisi
+
+DBCALCS(djoinapr)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	aprbukkeurt	tlmnobuk
+
+LOCAL 
+PGM_FIELDS
+lnamacab		 STRING		      21
+lnamacab2		 STRING		      21
+ltomdet_1d               STRING               21		  
+ltomdet_2d		 STRING		      21
+ltomdet_3d		 STRING		      21
+lurut			 INT2		      2
+lARSIP			 STRING		      11
+lbbn			 STRING		      21
+lFJ			 STRING		      11
+lrekening		 STRING		      21
+lkwitansi		 STRING		      21
+lup			 STRING		      21
+lup1			 STRING		      21
+lup2                     STRING               21
+/*lupbbn			 STRING		      21*/
+lpos			 STRING		      21
+lcabkode		 STRING		      21
+lkgw31			 STRING		      21
+lpst20                   STRING               21
+ldtatm			 STRING		      11
+lkwi			 STRING		      5
+lbia			 STRING		      5
+lkwibia			 STRING		      11 
+lbuktibia		 STRING		      21
+lcabterima		 STRING		      21
+lkodebukti      	 STRING               21
+
+lcabup			 STRING		      21
+lpsipengirim		 STRING		      21
+
+lclaimass                STRING               11
+l862                     STRING               5
+lclaim                   STRING               21
+lclaimbrks               STRING               21
+lclaimbpkb               STRING               21
+lclaimkurang             STRING               21
+ltlmnobbm		 STRING		      21
+ldum			 STRING		      11
+ltldplg			 STRING		      21
+lINPT_PAKET		 STRING		      11
+ltes3			 STRING		      21
+
+lpanjang               	 INT2                 2
+ln1			 INT2		      2
+ln2			 INT2		      2
+ld1                      STRING               21
+ld11                     STRING  	      21
+ltlmdata		 STRING		      11
+
+lDBLANKOCF		 STRING		      11
+lDREKOMPLD		 STRING		      11
+lhp			 STRING		      21
+l835sts			 STRING		      5
+ldtkwi			 STRING		      11
+lsts2			 STRING		      5
+lplg			 STRING		      21
+lthbl			 STRING		      21
+ladh2			 STRING		      21
+lnipadh			 STRING		      21
+lpsicab			 STRING		      21
+lLTKIRIMPAKET		 STRING		      21
+lgabkrmpkt		 STRING		      21
+
+lblanks			 STRING		      5
+lcabasal860		 STRING		      21
+lenter			 STRING		      31
+
+lnamafldsts		STRING		31
+lnamafldfak		STRING		31
+lnamaidxfak		STRING		31
+lyturutapr		STRING		2
+lusr			STRING		21
+lATCOLLECT		STRING		11
+
+lversi			STRING		21
+
+MAP(mnext)
+tlmnobuk               r_string1             REPLACE
+g_scrnumstr	       r_string3	     REPLACE
+
+/* ------------------ djointldu --------------*/
+MAP(mjointldu)
+tldnourt                lurut   REPLACE
+
+
+DBCALCS(djointldu)
+        DBC_COMMAND     JOIN_LAST_SFL
+        DBC_TARGET      tldbukurtidx   tlmnobuk
+        DBC_MAP         mjointldu
+
+
+/*--------------------djointlddetail----------*/
+DBCALCS(djointld)
+	DBC_COMMAND     JOIN
+	DBC_TARGET      tldbukurtidx   tlmnobuk
+
+DBCALCS(djointbdltkrmpkt)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tbddatkodidx	gv_dttabel gv_infoumum lLTKIRIMPAKET lgabkrmpkt
+
+CALCS()
+cOPEN_OK               (tlmsts == "OPEN" && djointld == 1) ||
+		       (tlmsts == "OPEN" && (tlmnoasal == "DOKUMEN" || tlmnoasal == "SRT_SOMASI" || tlmnoasal == "SRT_MD" || tlmnoasal == "LELANG_GADAI")) ||
+
+                       (tlmsts == "RINP" && tlmperdis == 1  && djointld == 1 && tlmkodeapr != BLANKS && tlmstsapr == "OK" && djointbdltkrmpkt == 1 ) ||
+                       (tlmsts == "RINP" && tlmperdis == 1  && djointld == 1 && tlmkodeapr != BLANKS && tlmstsapr == "OK" 
+			&& tlmnoasal != "BUKTI_BIAYA" &&  tlmnoasal != "KWITANSI" ) ||
+
+	               (tlmsts == "RINP" && (tlmcab == "KGW31" || tlmcab == "SMG21" || tlmcab == "SMG30" || tlmcab == "PST20" || lpsicab == "KGW31")) ||
+		       (tlmsts == "RINP" && (tlmnoasal == "DOKUMEN" || tlmnoasal == "SRT_SOMASI" || tlmnoasal == "SRT_MD" || tlmnoasal == "LELANG_GADAI"))
+
+cAPR_OK		       (tlmsts == "RINP" && tlmperdis == 1 && djointld == 1 && tlmstsapr == BLANKS)
+
+capprove	       DO_LIB ap_aprmt(tlmnobuk,gv_aprumum,tlmcab,tlmkodeapr,tlmperdis,lnamafldsts,lnamafldfak,lnamaidxfak,tlmjmltlk,lyturutapr,g_strksg,g_strksg);
+
+cuplbukti              tlmsts == "RINP" && tlmperdis == 0 
+cblmOK		       tlmsts == "RINP" && tlmstsapr != "OK"
+cDetail		       (tlmsts == "OPEN" && djointld == 0) && tlmnoasal != "DOKUMEN" && tlmnoasal != "SRT_SOMASI" && tlmnoasal != "SRT_MD" && tlmnoasal != "LELANG_GADAI"
+cDetail2	       tlmsts == "RINP" && djointld == 0
+cstsapr		       tlmsts == "RINP" && tlmstsapr != BLANKS
+ctdkadalt              tlmsts == "RINP" && djointbdltkrmpkt == 0 && (tlmnoasal == "BUKTI_BIAYA" || tlmnoasal == "KWITANSI")
+cthbl		       THBLS(g_tgltrn)
+
+DBCALCS(djointld2)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tldplgbrgidx lINPT_PAKET gv_OPEN ltldplg
+
+DBCALCS(djointlm867)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tlmdatstsbuk lARSIP gv_INPG tldplg
+
+DBCALCS(djointlm867a)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tlmdatstsbuk lARSIP gv_CLSD tldplg
+
+MAP(mjointlm865)
+tlmdata		ltlmdata	REPLACE
+
+DBCALCS(djointlm865)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tlmbukidx tldplg
+	DBC_MAP		mjointlm865
+
+MAP(mjointlm835)
+tlmsts		l835sts		REPLACE
+
+DBCALCS(djointlm835)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tlmbukidx tldplg
+	DBC_MAP		mjointlm835
+
+
+MAP(mjointlm860)
+tlmcab		lcabasal860         REPLACE
+
+DBCALCS(djointlm860)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tlmbukidx tldplg
+        DBC_MAP         mjointlm860
+
+
+MAP(mjoinsgmadh)
+sgmstr5         lnipadh         REPLACE
+
+DBCALCS(djoinsgmadh)
+DBC_COMMAND     JOIN
+DBC_TARGET      sgmdatstrbrg    gv_dtpiccab tlmgrup2 ladh2 lthbl tlmuntuk tlmuntuk
+DBC_MAP         mjoinsgmadh
+
+MAP(mjoinpsi)
+psicab		lpsicab		REPLACE
+
+DBCALCS(djoinpsi)
+DBC_COMMAND	JOIN
+DBC_TARGET	psikodidx	g_usrkode
+DBC_MAP		mjoinpsi
+
+IMAGE(master)
+/----------------------------------\
+|/--------------------------------\|
+||t.UtkStsOPEN                    ||
+||i.Tgl     : ________ i.Type_____||
+||i.Sts     : _____               ||
+||i.NoBuk   : ____________________||
+||t.Type    : _______             ||
+||t.TypePkt : ____________________||
+||t.Pengrm  : __________          ||
+||t.CabAsl  : _____  _____________||
+||t.DvsAsl  : _____		  ||
+||t.CabTjn  : _____  _____________||
+||t.DvsTuj  : _____		  ||
+||t.Up      : __________          ||
+||t.Ket	    : ____________________||
+|\--------------------------------/|
+|/--------------------------------\|
+||t.UtkStsRINP                    ||
+||t.Via     : ___________         ||
+||t.NoResi  : ___________________ ||
+||t.NipPngrm: ___________         ||
+||t.Berat   : _________.__ t.Kg   ||
+||t.TypByr  : ___________	  ||
+||t.Tot	    : ____________        ||
+||i.Apr     : ____________  ______||
+|\--------------------------------/|
+|_______________ ______________    |
+|______________                    |
+|spasi                             |
+|/---s.UPLOAD---------------------\|
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+|\--------------------------------/|
+|t.862StsOpenKeRinp                |
+|t.862StsOpenIsiPktDanCab          |
+|t.862StsOpenTbhDtl                |
+|t.862StsOpenPstKeRinp             |
+|t.862StsRinpIsiViaKrm             |
+|t.862StsRinpUplFotoResi           |
+|t.862StsRinpHrsApr                |
+|t.862StsRinpPstKeInpg             |
+\----------------------------------/
+
+
+FIELD(master)
+tlmtgl		PROTECT {DD-MM-YYYY}	INPUTRI		1    /* Tanggal       */
+tlmdata		PROTECT	QPROTECT	INPUTRI		2    /* PAKET         */
+tlmsts		PROTECT			INPUTRI		3    /* Status        */
+tlmnobuk	PROTECT                	INPUTRI         4    /* No Bukti      */
+tlmtype1	NOCHANGE		INPUTRI		5    /* Tipe  Paket   */
+tlmnoasal	NOCHANGE		INPUTRI		6    /* Tipe  Paket2  */	
+tlmdari		PROTECT			INPUTRI		7    /* Pengirim      */
+tlmcab		ALLCAPS			INPUTRI		8    /* Cabang Asal   */
+lnamacab	PROTECT			INPUTRI		9    /* Nama Cabang   */
+tlmdvs		ALLCAPS			INPUTRI 	10    /* divisi cabang asal */
+tlmuntuk	ALLCAPS			INPUTRI		11    /* Cabang Tujuan */
+lnamacab2	PROTECT			INPUTRI         12    /* Nama Cabang   */
+tlmgrup2	ALLCAPS			INPUTRI 	13    /* divisi cabang tujuan */
+tlmbisnis	ALLCAPS			INPUTRI		14   /* Penerima      */
+tlmket		ALLCAPS SCROLL		INPUTRI		16    /* Keterangan   */
+tlmgrup 	ALLCAPS SCROLL		INPUTRI		17   /* Via           */
+tlmplg   	ALLCAPS SCROLL		INPUTRI		18   /* No Resi       */
+tlmbrdoto   	ALLCAPS SCROLL		INPUTRI		18   /* NIP Pengirim  */
+tlmperdisd	NUMERIC			INPUTRI		19   /* Berat	      */
+tlmkode		ALLCAPS			INPUTRI		20   /* type bayar    */
+tlmjml		NUMERIC			INPUTRI		21   /* Total         */
+tlmkodeapr	PROTECT SCROLL		INPUTRI		22   /* Kode Approval */
+tlmstsapr	PROTECT SCROLL		INPUTRI		23   /* Sts Approval  */
+ltomdet_1d      TOMBOL              	INPUTRI		24   /* DEtail 1      */
+ltomdet_2d	TOMBOL			INPUTRI		25   /* Detail 2      */
+ltomdet_3d	TOMBOL			INPUTRI		26   /* Detail 3      */
+
+
+CALCS()
+cjkIC		tlmtype1 == "IC"
+cjkEC		tlmtype1 == "EC"
+
+cbknM4W		tlmdvs != "M4W"
+cjkM4W		tlmdvs == "M4W"
+
+DEFAULTS(master)
+tlmsts		INIT			OPEN
+tlmdata		INIT_QUERY		PAKET
+tlmdata		INIT     		PAKET
+tlmdari	        INIT_ADD                {g_usrkode}
+tlmtgl		INIT_ADD		{g_tgltrn}
+tlmscr          INIT            	{g_scrnumstr}
+
+tlmtype1       DFALT_SCAN_BLANKS        IC "Intern Company"
+ 					EC "Extern Company"
+
+IF cjkIC tlmnoasal DFALT_SCAN_BLANKS    ATM
+					FLEETCARD
+					/*BBN
+                                        BPKB
+                                        ARSIP
+                                        CETAKAN
+                                        DOKUMEN
+                                        KWITANSI
+                                        BUKTI_BIAYA
+                                        CEKFISIK
+                                        CLAIM_BERKAS "Kirim Berkas 891"
+					STNK/PLAT
+					HRD
+					CUG
+					POLIS
+					REKOM "REKOM POLDA"
+					BERKAS_ASS "Brks Lengkap Ass"
+					LELANG_GADAI
+					AUTOCOLLECT*/
+
+IF cjkEC tlmnoasal DFALT_SCAN_BLANKS    ATM
+					FLEETCARD
+					/*BBN
+                                        BPKB
+                                        ARSIP
+                                        CETAKAN
+                                        DOKUMEN
+                                        KWITANSI
+                                        BUKTI_BIAYA
+                                        CEKFISIK
+                                        CLAIM_BERKAS "Kirim Berkas 891"
+                                        STNK/PLAT
+                                        HRD
+                                        SRT_SOMASI
+                                        SRT_MD
+                                        CUG
+                                        POLIS
+                                        REKOM "REKOM POLDA"
+					BERKAS_ASS "Brks Lengkap Ass"
+					LELANG_GADAI
+					AUTOCOLLECT*/
+
+tlmgrup		DFALT_SCAN_BLANKS	POS
+					NSS_EXPRESS
+                                        JNE
+					SDM
+
+tlmkode		DFALT_SCAN_BLANKS	TUNAI
+					SINGLE_BILLING
+
+IF cbknM4W tlmkodeapr	INIT_UPDATE	APR_KRMPKT
+IF cjkM4W  tlmkodeapr	INIT_UPDATE	APR_KRMPKTM4W
+
+ltomdet_1d	INIT			1d. Detail
+ltomdet_2d	INIT			2d.Ubah No Resi
+ltomdet_3d	INIT			3d.Hapus Approval
+lrekening	INIT			"511.09.1001"
+lup		INIT			"1000151"
+lup1		INIT			"1000898"
+lup2            INIT                    "1052375"
+/*lupbbn		INIT			"1919682"*/
+lpos		INIT			POS
+lkgw31		INIT			"KGW31"
+lpst20		INIT			"PST20"
+ldtatm		INIT			"DTATM"
+lkwibia		INIT			KWIBIA
+lkwi		INIT			KWI
+lbia		INIT			BIA
+lclaimass	INIT			CLAIMASS
+l862		INIT			862
+lINPT_PAKET	INIT			INPT_PAKET
+ltes3		INIT			TES
+
+ln1             INIT            	1
+ln2             INIT            	11
+
+lDBLANKOCF	INIT			DBLANKOCF
+lDREKOMPLD	INIT			DREKOMPLD
+lhp		INIT			HP
+ldtkwi		INIT			DTKWI
+lsts2		INIT			BLANKS
+lplg		INIT			BLANKS
+ladh2		INIT			ADH
+lthbl		INIT			{cthbl}
+lLTKIRIMPAKET	INIT			LTKIRIMPAKET
+lATCOLLECT	INIT			ATCOLLECT
+
+lblanks		INIT			BLANKS
+
+lnamafldsts	INIT	"tlmstsapr"
+lnamafldfak	INIT	"tlmnobuk"
+lnamaidxfak	INIT	"tlmbukidx"
+
+lversi		INIT			v19052026
+
+CALCS()
+cIN		tlmtype1 == "IN"
+cOPEN2          tlmsts == "RINP" && tlmgrup != "SDM"
+cOPEN3		tlmsts == "RINP" && (g_curcmd == 1 || g_curcmd == 2) && tlmgrup != "SDM"
+cOPEN		tlmsts == "OPEN"
+cjoinpsi	djoinpsi == 1
+
+cstsRINP	tlmsts == "RINP"
+cbknsdm		tlmgrup != "SDM" && tlmsts == "RINP"
+cjkviaSDM	tlmgrup == "SDM" && tlmsts == "RINP"
+
+EDITS(master)
+e.Mandatory tlmtype1  	MANDATORY
+e.Mandatory tlmcab   	MANDATORY
+e.Mandatory tlmplg 	MANDATORY_IF cbknsdm
+e.Mandatory tlmket   	MANDATORY
+e.Mandatory tlmgrup   	MANDATORY_IF cstsRINP
+e.Mandatory tlmbrdoto  	MANDATORY_IF cjkviaSDM
+e.Mandatory tlmperdisd	MANDATORY_IF cOPEN2
+e.Mandatory tlmnoasal	MANDATORY_IF cOPEN
+e.MandatoryByr tlmkode	MANDATORY_IF cOPEN3
+e.Mandatory tlmjml	MANDATORY_IF cbknsdm
+e.Mandatory tlmdvs	MANDATORY
+e.Mandatory tlmgrup2	MANDATORY_IF cIN
+e.Mandatory tlmuntuk	MANDATORY_IF cIN
+e.ValidatePembuat tidak ada  tlmdari VALIDATE psmkodidx   mpsm 0
+e.ValidatePsiPembuat tlmdari VALIDATE psikodidx mpsi 0
+e.ValidatePenerima tidak ada tlmbisnis VALIDATE psmdtkodidx mpsm2 spsm {Pgv_dtkaryawan} {Pgv_INPG}
+e.ValidatePsiUp tlmbisnis VALIDATE psikodidx mpsiup 0
+e.ValidateCab tidak ada tlmcab VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+e.ValidateCab tidak ada tlmuntuk VALIDATE cabstskodidx mcab2 scab {Pgv_INPG}
+e.ValidateCad tidak ada tlmdvs VALIDATE cadcabdtidx mcad scad {Ptlmcab} {Pgv_cabbis} {Ptlmcab}
+e.ValidateCad tidak ada tlmgrup2 VALIDATE cadcabdtidx mcad2 scad {Ptlmuntuk} {Pgv_cabbis} {Ptlmuntuk}
+e.ValidatePengirim tidak ada tlmbrdoto VALIDATE psmdtkodidx mpsmkrm spsm {Pgv_dtkaryawan} {Pgv_INPG}
+
+MAP(mcad)
+cadkode		tlmdvs		REPLACE
+
+MAP(mcad2)
+cadkode		tlmgrup2	REPLACE
+
+MAP(mcab)
+cabkode		tlmcab		REPLACE
+cabkode		lcabkode	REPLACE
+cabnama		lnamacab	REPLACE
+lpsicab		lpsicab		REPLACE_IF cjoinpsi
+
+CALCS()
+cgabkrmpkt	STRIP(tlmcab) + STRIP(tlmuntuk) + STRIP(tlmgrup)
+
+MAP(mcab2)
+cabkode		tlmuntuk	REPLACE
+cabkode		lcabterima	REPLACE
+cabnama		lnamacab2	REPLACE
+cgabkrmpkt	lgabkrmpkt	DO_CALC
+
+MAP(mpsm)
+psmkode		tlmdari		REPLACE
+
+MAP(mpsi)
+psikode         psikode         REPLACE
+psidvs          tlmpst          REPLACE
+psicab		lpsipengirim	REPLACE
+
+MAP(mpsm2)
+psmkode		tlmbisnis	REPLACE
+
+MAP(mpsiup)
+psikode		psikode		REPLACE
+psicab		lcabup		REPLACE
+
+MAP(mpsmkrm)
+psmkode		tlmbrdoto	REPLACE
+
+
+/** No Bukti **/ 
+CALCS()
+ctambah          g_curcmd == 1 && stsotobukti == "Y"
+cotY             stsotobukti == "Y"
+ckodebukti       DO_LIB ap_amdvs(tlmpst,tlmscr,lkodebukti);
+ckode            STRIP(lkodebukti) + STRIP(cabkdfak) +  THBLS(tlmtgl) + "-"
+c1		 1
+c0		 0
+crekening	 tlmtype1 == "IC"/* && (tlmuntuk == "PST10" || tlmuntuk == "PST20" || tlmuntuk == "PST30" || tlmuntuk == "KGW31")*/
+cbknblank1	 tlmtype1 == "EC"
+cEC		 tlmtype1 == "EC"
+cuparsip	 (tlmuntuk == "KGW31" && (tlmbisnis == "1000898" || tlmbisnis == "1000096" || tlmbisnis == "1000151" || tlmbisnis == "1029872" || tlmbisnis == "1523157" || tlmbisnis == "1000021")) || tlmuntuk != "KGW31"
+ctipearsip      tlmnoasal == "ARSIP"
+cHMC            "HMC"
+
+ccabsama	tlmcab != tlmuntuk
+
+/*--------Nomor Resi-------*/
+
+cpanjang                DO_LIB ap_strln(tlmplg,&lpanjang);
+cpjgresi                (lpanjang >= 6 && lpanjang <= 16 && tlmgrup == "POS") || tlmgrup != "POS"
+cresiawal               DO_LIB ap_amstr(tlmplg,ln1,ln1,&ld1);
+cresiakhir              DO_LIB ap_amstr(tlmplg,ln2,ln2,&ld11);
+cjoinsgmadh		djoinsgmadh == 1 && (tlmnoasal == "BPKB" || tlmnoasal == "CETAKAN") && (tlmcab == "KGW31" || tlmcab == "SMG30" || 
+			tlmcab == "PST30" || tlmcab == "PST20" || tlmcab == "PST10")
+ccabkrmbpkb		tlmuntuk == "KGW31" && tlmnoasal == "BPKB"
+cdokumen		tlmnoasal == "DOKUMEN" || tlmnoasal == "SRT_SOMASI" || tlmnoasal == "SRT_MD"
+
+cberkasfinass		((g_grpnam=="FINASS" || g_grpnam=="FINASSCO" || g_grpnam=="RI" || g_grpnam =="IT") && tlmnoasal == "BERKAS_ASS") || tlmnoasal != "BERKAS_ASS"
+
+MAP(mpanjangresi)
+cpanjang        lpanjang        DO_CALC
+
+MAP(maturanresi)
+cresiawal        ld1             DO_CALC
+cresiakhir       ld11            DO_CALC
+
+
+
+MAP(mupdtlm)
+c1         tlmperdis	DO_CALC
+
+DBCALCS(dupdtlm)
+        DCOMMAND UPDATE
+        DTARGET  tlmprmidx   tlmprm
+        DMAP mupdtlm
+
+
+MAP(mnomer)
+ckodebukti      lkodebukti     	 DO_CALC
+ckode           tlmnobuk         DO_CALC_IF      ctambah
+
+MAP(mnobuk)
+tlmnobuk        tlmnobuk         REPLACE
+
+MAP(mrekening)
+lrekening	tlmnobbm	REPLACE
+
+MAP(mnipadh)
+lnipadh		tlmbisnis	REPLACE_IF cjoinsgmadh
+lup		tlmbisnis	REPLACE_IF ccabkrmbpkb
+
+MAP(mnippenerima)
+tlmdari		tlmbisnis	REPLACE_IF cdokumen
+
+MAP(mtjnkgw)
+lkgw31          tlmuntuk        REPLACE_IF ctipearsip
+cHMC            tlmgrup2        DO_CALC_IF ctipearsip
+
+MAP(mdum)
+ldum		ldum		REPLACE
+
+CALCS()
+cstsnoOPEN	tlmsts != "OPEN"
+cstsnoRINP	tlmsts != "RINP"
+cadaisidet	tlmnobuk != BLANKS && g_curcmd == 2 && djointld == 1
+
+cbknusrkgw      (tlmcab == "KGW31" && lpsipengirim == "KGW31") || tlmcab != "KGW31"
+
+HOOKS(master)
+BEFORE_INPUT	cur_field=tlmtype1	DO_SKIP_IF cstsnoOPEN
+BEFORE_INPUT	cur_field=tlmtype1	DO_SKIP_IF cadaisidet
+BEFORE_INPUT	cur_field=tlmnoasal	DO_SKIP_IF cadaisidet
+BEFORE_INPUT	cur_field=tlmnoasal	DO_SKIP_IF cstsnoOPEN
+BEFORE_INPUT	cur_field=tlmcab	DO_SKIP_IF cstsnoOPEN
+BEFORE_INPUT	cur_field=tlmdvs	DO_SKIP_IF cstsnoOPEN
+BEFORE_INPUT	cur_field=tlmuntuk	DO_SKIP_IF cstsnoOPEN
+BEFORE_INPUT	cur_field=tlmgrup2	DO_SKIP_IF cstsnoOPEN
+BEFORE_INPUT	cur_field=tlmbisnis	DO_SKIP_IF cstsnoOPEN
+BEFORE_INPUT	cur_field=tlmket	DO_SKIP_IF cstsnoOPEN
+
+BEFORE_INPUT	cur_field=tlmgrup	DO_SKIP_IF cstsnoRINP
+BEFORE_INPUT	cur_field=tlmplg	DO_SKIP_IF cstsnoRINP
+BEFORE_INPUT	cur_field=tlmbrdoto	DO_SKIP_IF cstsnoRINP
+BEFORE_INPUT	cur_field=tlmperdisd	DO_SKIP_IF cstsnoRINP
+BEFORE_INPUT	cur_field=tlmkode	DO_SKIP_IF cstsnoRINP
+BEFORE_INPUT	cur_field=tlmjml	DO_SKIP_IF cstsnoRINP
+
+AFTER_INPUT     cur_field=tlmcab   DO_MAP SHOW mnomer
+BEFORE_INPUT	cur_field=tlmbisnis DO_SKIP_IF cbknblank1
+BEFORE_INPUT	cur_field=tlmuntuk DO_SKIP_IF cEC
+BEFORE_INPUT	cur_field=tlmgrup2 DO_SKIP_IF cEC
+BEFORE_INPUT    cur_field=tlmbrdoto DO_SKIP_IF cbknsdm
+BEFORE_INPUT    cur_field=tlmplg DO_SKIP_IF cjkviaSDM
+BEFORE_INPUT    cur_field=tlmperdisd DO_SKIP_IF cjkviaSDM
+BEFORE_INPUT    cur_field=tlmkode DO_SKIP_IF cjkviaSDM
+BEFORE_INPUT    cur_field=tlmjml DO_SKIP_IF cjkviaSDM
+AFTER_INPUT	cur_field=tlmgrup2 DO_MAP SHOW mnipadh
+AFTER_INPUT	cur_field=tlmdvs     DO_MAP SHOW mnippenerima
+AFTER_INPUT     cur_field=tlmnoasal     DO_MAP SHOW mtjnkgw
+BEFORE_INPUT    cur_field=tlmuntuk      DO_SKIP_IF ctipearsip
+BEFORE_INPUT    cur_field=tlmgrup2      DO_SKIP_IF ctipearsip
+
+AFTER_INPUT     cur_field=tlmcab  DO_MAP SHOW
+                IF cbknusrkgw mdum
+                ELSE HKCURSOR STAY
+                HKMSG Cabang Anda Bukan Kaligawe, Tidak Boleh Input Cab Asal KGW31
+
+
+AFTER_INPUT	cur_field=tlmuntuk   DO_MAP SHOW
+		IF crekening mrekening
+
+AFTER_INPUT	cur_keybd=EN	   DO_MAP SHOW
+		IF cuparsip mdum
+		ELSE HKCURSOR STAY
+		HKMSG UP harus 1000898, 1000096, 1000151, 1029872, 1523157, 1000021
+
+AFTER_INPUT     cur_field=tlmplg        DO_MAP SHOW mpanjangresi
+AFTER_INPUT     cur_field=tlmplg        DO_MAP SHOW
+                IF cpjgresi mdum
+                ELSE HKCURSOR STAY
+                HKMSG Nomor Resi Min 6 Digit & Max 16 Digit
+
+AFTER_INPUT     cur_field=tlmuntuk  DO_MAP SHOW
+                IF ccabsama mdum
+                ELSE HKCURSOR STAY
+                HKMSG Cabang Asal Dan Cabang Tujuan Tidak Boleh Sama
+
+AFTER_INPUT    cur_field=tlmplg        DO_MAP SHOW maturanresi
+
+AFTER_INPUT     cur_field=tlmnoasal	DO_MAP SHOW
+                IF cberkasfinass mdum
+                ELSE HKCURSOR STAY
+                HKMSG Tipe Paket Berkas Ass Hanya Untuk FINASS
+
+AFTER_INPUT	cur_keybd=EN		DO_MAP SHOW
+		IF cberkasfinass mdum
+		ELSE HKCURSOR STAY
+		HKMSG Tipe Paket Berkas Ass Hanya Untuk FINASS
+
+
+IMAGE(master2)
+/----------------------------------\
+|/--------------------------------\|
+||i.Tgl     : ________ i.Type_____||
+||i.Sts     : _____               ||
+||i.NoBuk   : ____________________||
+||t.Type    : _______             ||
+||t.TypePkt : ____________________||
+||t.Pengrm  : __________          ||
+||t.CabAsl  : ______ _____________||
+||t.CabTjn  : ______ _____________||
+||t.Up      : __________          ||
+||i.Rek     : ____________________||
+||t.Ket     : ____________________||
+||t.Via     : ____________        ||
+||t.NoResi  : ____________        ||
+||t.Tot     : ____________        ||
+||spasi                           ||
+|\--------------------------------/|
+\----------------------------------/
+
+FIELD(master2)
+tlmtgl          PROTECT {DD-MM-YYYY}    INPUTRI         1    /* Tanggal       */
+tlmdata         PROTECT                 INPUTRI         2    /* PAKET         */
+tlmsts          PROTECT                 INPUTRI         3    /* Status        */
+tlmnobuk        PROTECT                 INPUTRI         4    /* No Bukti      */
+tlmtype1        NOCHANGE                INPUTRI         5    /* Tipe  Paket   */
+tlmnoasal	NOCHANGE		INPUTRI		6    /* Tipe  Paket 2 */
+tlmdari	        PROTECT	                INPUTRI         7    /* Pengirim      */
+tlmcab          ALLCAPS                 INPUTRI         8    /* Cabang Asal   */
+lnamacab        PROTECT                 INPUTRI         8    /* Nama Cabang   */
+tlmuntuk        ALLCAPS                 INPUTRI         9    /* Cabang Tujuan */
+lnamacab2       PROTECT                 INPUTRI         9    /* Nama Cabang   */
+tlmbisnis       ALLCAPS                 INPUTRI         10   /* Penerima      */
+tlmnobbm        ALLCAPS SCROLL          INPUTRI         11   /* Rekening     */
+tlmket          ALLCAPS SCROLL          INPUTRI         12   /* Keterangan   */
+tlmgrup         ALLCAPS SCROLL          INPUTRI         13   /* Via           */
+tlmplg          ALLCAPS SCROLL          INPUTRI         14   /* No Resi       */
+tlmjml          NUMERIC                 INPUTRI         15   /* Total         */
+
+IMAGE(transt)
+/----t-------t----------t-----------------t----------t----------t------------t----------------------\
+|t.No|t.Type |t.CabAsl  |t.NoMutasi       |t.Pembuat |t.CabTjn  |t.Up        |t.Ket                 |
+\----.-------.----------.-----------------.----------.----------.------------.----------------------/
+
+IMAGE(trans)
+|____|_______|__________|_________________|__________|__________|____________|______________________|
+
+FIELD(trans)
+tldnourt        PROTECT SCROLL         INPUTRI         1          /* No Urut      */
+tldkat		PROTECT SCROLL	       INPUTRI	       2	  /* Type         */
+tldcab		PROTECT SCROLL         INPUTRI         2          /* Cabang Asal  */
+tldplg		ALLCAPS SCROLL	       INPUTRI	       3          /* No Mutasi    */
+tldukrwrn	PROTECT SCROLL	       INPUTRI	       4          /* Pembuat      */
+tldlok		NOCHANGE SCROLL        INPUTRI         5          /* Cabang Tujuan*/
+tldnoll         NOCHANGE SCROLL        INPUTRI         6          /* UP           */
+tldket		PROTECT SCROLL	       INPUTRI         7          /* Keterangan   */
+
+CALCS()
+cbknatm		tlmnoasal != "ATM" && tlmnoasal != "FLEETCARD"
+catm2		tlmnoasal == "ATM" 
+cfc		tlmnoasal == "FLEETCARD"
+cBPKB		tlmnoasal == "BPKB"
+cARSIP		tlmnoasal == "ARSIP" && tlmsts == "OPEN"
+cKWITANSI	tlmnoasal == "KWITANSI"
+cBUKTIBIA	tlmnoasal == "BUKTI_BIAYA"
+cBBN		tlmnoasal == "BBN"
+cCEKFISIK	tlmnoasal == "CEKFISIK"
+cREKOM		tlmnoasal == "REKOM"
+cCLAIM		tlmnoasal == "CLAIM" && tlmnoasal != "CLAIM_BPKB" && tlmnoasal != "CLAIM_BERKAS" && tlmnoasal != "CLAIM_KURANG"
+cCLAIMBPKB	tlmnoasal == "CLAIM_BPKB"
+cCLAIMBRKS	tlmnoasal == "CLAIM_BERKAS"
+cCLAIMKURANG    tlmnoasal == "CLAIM_KURANG"
+cCUG		tlmnoasal == "CUG"
+cCETAKAN	tlmnoasal == "CETAKAN" && djointlm835 == 1
+cPOLIS		tlmnoasal == "POLIS"
+cAUTOCOLLECT	tlmnoasal == "AUTOCOLLECT"
+cdjointlm860	djointlm860 == 1 && tlmnoasal == "BPKB"
+
+DEFAULTS(trans)
+tldkat		DFALT_SCAN_BLANKS	BBN
+					BPKB
+					ARSIP
+					CETAKAN
+					DOKUMEN
+					ATM
+                                        FLEETCARD
+					KWITANSI
+					BUKTI_BIAYA
+					CEKFISIK
+					CLAIM_BERKAS "Kirim Berkas 891"
+					CUG
+					POLIS
+					REKOM "REKOM POLDA"
+
+tlddata		INIT_ADD	INPT_PAKET
+lARSIP		INIT		ARSIP
+lkwitansi	INIT		KWITANSI
+lbuktibia	INIT		BUKTI_BIA
+lbbn		INIT		BBN
+lclaim		INIT		CLAIM
+lclaimbpkb	INIT		CLAIM_BPKB
+lclaimbrks	INIT		CLAIM_BERKAS
+lclaimkurang    INIT            CLAIM_KURANG
+lFJ		INIT		FJ
+
+EDITS(trans)
+e.MandatoryUrt tldnourt MANDATORY
+e.MandatoryNoMutasi tldplg MANDATORY
+e.ValidateNoFJ tidak ada tldplg VALIDATE_BUF3_IF cBBN tlmdatstsbuk mtlmBBN 0 {PlFJ} {Pgv_INPG}
+e.ValidateNoMutasi tidak ada tldplg VALIDATE_BUF3_IF cBPKB tlmdatstsbuk mtlmM stlm862bpkb {Pgv_bbn11} {Pgv_INPG}
+e.ValidateNoMutasi tidak ada tldplg VALIDATE_BUF3_IF cARSIP tlmdatstsbuk mtlmA stlm862arsip {PlARSIP} {Pgv_INPG}
+e.ValidateNoMutasi tidak ada tldplg VALIDATE_BUF3_IF catm2 tlmdatstsbuk mtlmB stlm862atm {Pldtatm} {Pgv_INPG}
+e.ValidateNoMutasifc tidak ada tldplg VALIDATE_BUF3_IF cfc tlmdatstsbuk mtlmB stlm862fc {Pldtatm} {Pgv_INPG}
+e.ValidateNoMutasi tidak ada tldplg VALIDATE_BUF3_IF cKWITANSI tlmdatstsbuk mtlmK stlm862kwi {Plkwibia} {Pgv_INPG}
+e.ValidateNoMutasi tidak ada tldplg VALIDATE_BUF3_IF cBUKTIBIA tlmdatstsbuk mtlmC stlm862bia {Plkwibia} {Pgv_INPG}
+e.ValidateNoMutasi tidak ada tldplg VALIDATE_BUF3_IF cCLAIM tlmdatstsbuk mtlmClm stlmClm {Plclaimass} {Pl862}
+e.ValidateNoMutasi tidak ada tldplg VALIDATE_BUF3_IF cCLAIMBRKS tlmdatstsbuk mtlmClm stlmClm1 {Plclaimass} {Pl862}
+e.ValidateNoMutasi tidak ada tldplg VALIDATE_BUF3_IF cCLAIMBPKB tlmdatstsbuk mtlmClm stlmClm2 {Plclaimass} {Pl862}
+e.ValidateNoMutasi tidak ada tldplg VALIDATE_BUF3_IF cCLAIMKURANG tlmdatstsbuk mtlmClm stlmClm3 {Plclaimass} {Pl862}
+e.ValidateNo801 tidak ada tldplg VALIDATE_BUF3_IF cCEKFISIK tlmdatstsbuk mtlmCF stlm801 {PlDBLANKOCF} {Pgv_OPEN}
+e.ValidateNo803 tidak ada tldplg VALIDATE_BUF3_IF cREKOM tlmdatstsbuk mtlmRKM stlm803 {PlDREKOMPLD} {Pgv_INPG}
+e.ValidateNoMutasi tidak ada tldplg VALIDATE_BUF3_IF cCUG tlmdatsts2pl mtlmcug stlmcug {Pldtatm} {Plsts2} {Plplg}
+e.ValidateNoMutasi tidak ada tldplg VALIDATE_BUF3_IF cCETAKAN tlmdatstsbuk mtlm835 0 {Pldtkwi} {Pl835sts}
+e.ValidateNoMutasi tidak ada tldplg VALIDATE_BUF3_IF cPOLIS tlmdatstsbuk mtlm835 stlmpolis {Pgv_bbn11} {Pgv_INPG}
+e.ValidateNo949 tidak ada tldplg VALIDATE_BUF3_IF cAUTOCOLLECT tlmdatstsbuk mtlm949 stlm949 {PlATCOLLECT} {Pgv_RINP}
+
+MAP(mtlmBBN)
+#tlmnobuk	tldplg		REPLACE
+#tlmnobuk	ltldplg		REPLACE
+#tlmcab		tldcab		REPLACE
+tlmuntuk	tldlok		REPLACE
+tlmdari		tldukrwrn	REPLACE
+tlmket		tldket		REPLACE
+
+
+MAP(mtlmM)
+#tlmnobuk	tldplg 		REPLACE
+#tlmgrup2	tldukrwrn	REPLACE
+#tlmket		tldket		REPLACE
+#tlmnobbm	ltlmnobbm	REPLACE
+#tlmuntuk	tldlok		REPLACE
+#tlmcab		tldcab		REPLACE
+tlmbisnis	tldnoll		REPLACE
+lblanks		lcabasal860	REPLACE
+lcabasal860	lcabasal860	REPLACE_IF cdjointlm860
+
+MAP(mtlmA)
+#tlmnobuk       tldplg          REPLACE
+#tlmnobuk	ltldplg		REPLACE
+#tlmkode        tldukrwrn       REPLACE
+#tlmket         tldket          REPLACE
+#tlmnobbm	ltlmnobbm	REPLACE
+#tlmcab		tldcab		REPLACE
+tlmuntuk	tldlok		REPLACE
+tlmbisnis	tldnoll		REPLACE
+
+MAP(mtlmB)
+#tlmnobuk	tldplg		REPLACE
+#tlmnobuk	ltldplg		REPLACE
+#tlmkode	tldukrwrn	REPLACE
+#tlmket		tldket		REPLACE
+tlmcab  	tldcab		REPLACE
+tlmuntuk	tldlok		REPLACE
+tlmbisnis	tldnoll		REPLACE
+
+MAP(mtlmK)
+#tlmnobuk       tldplg          REPLACE
+#tlmnobuk	ltldplg		REPLACE
+#tlmkode        tldukrwrn       REPLACE
+#tlmket         tldket          REPLACE
+#tlmnobbm	ltlmnobbm	REPLACE
+#tlmcab		tldcab		REPLACE
+tlmuntuk	tldlok		REPLACE
+tlmbisnis	tldnoll		REPLACE
+
+MAP(mtlmC)
+#tlmnobuk       tldplg          REPLACE
+#tlmnobuk	ltldplg		REPLACE
+#tlmkode        tldukrwrn       REPLACE
+#tlmket         tldket          REPLACE
+#tlmnobbm	ltlmnobbm	REPLACE
+#tlmcab		tldcab		REPLACE
+tlmuntuk	tldlok		REPLACE
+tlmbisnis	tldnoll		REPLACE
+
+MAP(mtlmClm)
+#tlmnobuk	tldplg		REPLACE
+tlmdari		tldukrwrn	REPLACE
+#tlmkode	tldket		REPLACE
+gv_OPEN		tldsts		REPLACE
+tlmtgl		tldtglfak	REPLACE
+#tlmtgl		tldtgl2		REPLACE
+tlmbisnis	tldnoll		REPLACE
+
+MAP(mtlmCF)
+#tlmnobuk	tldplg		REPLACE
+#tlmdari	tldlok2		REPLACE
+tlmdari		tldukrwrn	REPLACE
+tlmuntuk	tldlok		REPLACE
+tlmbisnis	tldnoll		REPLACE
+tlmket		tldket		REPLACE
+
+MAP(mtlmRKM)
+#tlmnobuk       tldplg          REPLACE
+#tlmnobuk       ltldplg         REPLACE
+tlmdari         tldukrwrn       REPLACE
+tlmcab		tldcab		REPLACE
+tlmuntuk        tldlok          REPLACE
+tlmbisnis       tldnoll         REPLACE
+tlmket          tldket          REPLACE
+
+
+MAP(mtlmcug)
+#tlmnobuk	tldplg		REPLACE
+tlmdari         tldukrwrn       REPLACE
+tlmuntuk        tldlok          REPLACE
+tlmbisnis       tldnoll         REPLACE
+tlmket          tldket          REPLACE
+
+MAP(mtlm835)
+#tlmnobuk	tldplg		REPLACE
+tlmdari         tldukrwrn       REPLACE
+tlmuntuk        tldlok          REPLACE
+tlmbisnis       tldnoll         REPLACE
+tlmket          tldket          REPLACE
+
+MAP(mtlm949)
+#tlmnobuk       tldplg          REPLACE
+tlmdari         tldukrwrn       REPLACE
+tlmket		tldket          REPLACE
+gv_OPEN         tldsts          REPLACE
+tlmtgl          tldtglfak       REPLACE
+#tlmtgl         tldtgl2         REPLACE
+tlmbisnis       tldnoll         REPLACE
+tlmcab		tldcab		REPLACE
+tlmuntuk	tldlok		REPLACE
+#tlmnobuk	ltldplg		REPLACE
+
+/* No Urut */
+CALCS()
+c1urt           1
+curut           lurut + 1
+cjointldu0      djointldu == 0 && g_curcmd == 1
+cjointldu1      djointldu == 1 && g_curcmd == 1
+cbpkb		tldkat == "BPKB" && tldcab != "KGW31"
+carsip		(tldkat == "ARSIP" || tldkat == "KWITANSI" || tldkat == "BUKTI_BIAYA") && tldcab != "KGW31"
+cbpkbarsip	(tldkat == "ARSIP" || tldkat == "KWITANSI" || tldkat == "BUKTI_BIAYA") && tldcab != "KGW31"
+casuransi	(tldkat == "CLAIM" || tldkat == "CLAIM_BERKAS" || tldkat == "CLAIM_BPKB" || tldkat == "CLAIM_KURANG") /*&& tldcab != "PST20"*/
+
+MAP(murut)
+c1urt           tldnourt   DO_CALC_IF cjointldu0
+curut           tldnourt   DO_CALC_IF cjointldu1
+
+MAP(mtldcab)
+lcabkode	tldcab	REPLACE_IF cbknatm
+/*lcabterima	tldcab	REPLACE_IF catm2*/
+
+MAP(mup)
+lup		tldnoll		REPLACE_IF cbpkb
+lup1		tldnoll		REPLACE_IF carsip
+lup2		tldnoll		REPLACE_IF casuransi
+lkgw31		tldlok		REPLACE_IF cbpkbarsip
+lpst20		tldlok		REPLACE_IF casuransi
+
+CALCS()
+csdhproses	(ltlmnobbm == BLANKS && (tlmnoasal == "ARSIP"  || tlmnoasal == "BPKB" || tlmnoasal == "REKOM" || tlmnoasal == "KWITANSI" || tlmnoasal == "BUKTI_BIAYA")) ||
+		(tlmnoasal != "ARSIP" && tlmnoasal != "BPKB" && tlmnoasal != "KWITANSI" && tlmnoasal != "BUKTI_BIAYA")
+
+csdhinput	(djointld2 == 0 && (tlmnoasal == "ARSIP" || tlmnoasal == "KWITANSI" || tlmnoasal == "BUKTI_BIAYA" || tlmnoasal == "REKOM" || tlmnoasal == "BBN" || 
+		tlmnoasal == "ATM" || tlmnoasal == "FLEETCARD")) || tldplg == ~tldplg || (tlmnoasal != "ARSIP" && tlmnoasal != "KWITANSI" && tlmnoasal != "BUKTI_BIAYA" && tlmnoasal != "REKOM" && tlmnoasal != "BBN" && tlmnoasal != "ATM" && tlmnoasal != "FLEETCARD")
+
+cjointlm867	((djointlm867 == 1 || djointlm867a == 1) && tlmnoasal == "ARSIP") || (djointlm867 == 0 && djointlm867a == 0)
+cjointlm865	(djointlm865 == 1 && ltlmdata != "STARSIP") || djointlm865 == 0
+ccabtujbeda	(tlmnoasal == "BPKB" && tldlok == tlmuntuk) || tlmnoasal != "BPKB"
+cjkbpkb		tlmnoasal == "BPKB"
+charussama	(((tlmnoasal == "BPKB" || tlmnoasal == "ATM" || tlmnoasal == "FLEETCARD") && tldcab == tlmcab && tldlok == tlmuntuk) || (tlmnoasal != "BPKB" && tlmnoasal != "ATM" && tlmnoasal != "FLEETCARD"))
+charussama2	((tlmnoasal == "ARSIP" && tldcab == tlmcab) || (tlmnoasal != "ARSIP"))
+charussama3	(((tlmnoasal == "KWITANSI" || tlmnoasal == "BUKTI_BIAYA") && tldcab == tlmcab) || (tlmnoasal != "KWITANSI" && tlmnoasal != "BUKTI_BIAYA"))
+
+c801bkbeda	(tlmnoasal == "CEKFISIK" && tldlok2 == "BEDA") || tlmnoasal != "CEKFISIK"
+
+cbedacabasal860 (tlmnoasal == "BPKB" && tlmcab == lcabasal860) || tlmnoasal != "BPKB"
+
+cblhdet		tlmnoasal != "DOKUMEN" && tlmnoasal != "SRT_SOMASI" && tlmnoasal != "SRT_MD" && tlmnoasal != "LELANG_GADAI"
+
+HOOKS(trans)
+BEFORE_INPUT    cur_field=tldplg DO_MAP SHOW murut
+AFTER_INPUT	cur_field=tldkat DO_MAP SHOW mtldcab
+AFTER_INPUT	cur_field=tldplg DO_MAP SHOW mup
+BEFORE_INPUT	cur_field=tldlok DO_SKIP_IF cjkbpkb
+
+AFTER_INPUT	cur_field=tldplg DO_MAP SHOW
+		IF csdhproses mdum
+		ELSE HKCURSOR STAY
+		HKMSG Nobuk ini sudah diproses
+
+AFTER_INPUT	cur_field=tldplg DO_MAP SHOW
+		IF csdhinput mdum
+		ELSE HKCURSOR STAY
+		HKMSG Nobuk ini sudah diinput
+
+AFTER_INPUT	cur_field=tldplg DO_MAP SHOW
+		IF cjointlm867 mdum
+		ELSE HKCURSOR STAY
+		HKMSG tipe harus arsip
+
+AFTER_INPUT	cur_field=tldplg	DO_MAP SHOW
+		IF charussama mdum
+		ELSE HKCURSOR STAY
+		HKMSG Tipe BPKB dan ATM / FLEETCARD  Cabang Asal dan Cabang Tujuan harus sama
+
+AFTER_INPUT	cur_field=tldplg	DO_MAP SHOW
+		IF charussama2 mdum
+		ELSE HKCURSOR STAY
+		HKMSG Tipe ARSIP Cabang Asal harus sama
+
+AFTER_INPUT	cur_field=tldplg	DO_MAP SHOW
+		IF charussama3 mdum
+		ELSE HKCURSOR STAY
+		HKMSG Tipe KWITANSI dan BUKTI_BIAYA Cabang Asal harus sama
+
+AFTER_INPUT	cur_keybd=EN DO_MAP SHOW
+		IF cjointlm867 mdum
+		ELSE HKCURSOR STAY
+		HKMSG tipe harus arsip
+
+
+AFTER_INPUT     cur_keybd=EN DO_MAP SHOW
+                IF ccabtujbeda mdum
+                ELSE HKCURSOR STAY
+                HKMSG Cabang Tujuan Detail Dengan Master Berbeda
+
+AFTER_INPUT     cur_keybd=EN DO_MAP SHOW
+                IF csdhproses mdum
+                ELSE HKCURSOR STAY
+                HKMSG Nobuk ini sudah diproses
+
+AFTER_INPUT	cur_keybd=EN DO_MAP SHOW
+		IF cjointlm865 mdum
+		ELSE HKCURSOR STAY
+		HKMSG Tidak bisa menggunakan nobuk ini
+
+AFTER_INPUT     cur_keybd=EN DO_MAP SHOW
+                IF c801bkbeda mdum
+                ELSE HKCURSOR STAY
+                HKMSG Hanya Boleh Ket Cab BBN BEDA, Cek 801
+
+
+AFTER_INPUT     cur_keybd=EN DO_MAP SHOW
+                IF cbedacabasal860 mdum
+                ELSE HKCURSOR STAY
+                HKMSG Cabang Asal Input Paket Dengan Cabang Asal Mutasi BPKB Berbeda, Cek 860
+
+AFTER_INPUT	cur_keybd=EN		DO_MAP SHOW
+		IF charussama mdum
+		ELSE HKCURSOR STAY
+		HKMSG Tipe BPKB dan ATM / FLEETCARD Cabang Asal dan Cabang Tujuan harus sama
+
+AFTER_INPUT	cur_keybd=EN		DO_MAP SHOW
+		IF charussama2 mdum
+		ELSE HKCURSOR STAY
+		HKMSG Tipe ARSIP Cabang Asal harus sama
+
+AFTER_INPUT	cur_keybd=EN		DO_MAP SHOW
+		IF charussama3 mdum
+		ELSE HKCURSOR STAY
+		HKMSG Tipe KWITANSI dan BUKTI_BIAYA Cabang Asal harus sama
+
+
+AFTER_INPUT     cur_keybd=EN DO_MAP SHOW
+                IF csdhinput mdum
+                ELSE HKCURSOR STAY
+                HKMSG Nobuk ini sudah diinput
+
+
+SUBFILE(trans)
+SFL_LINES(6)
+SFL_TITLE(transt)
+SFL_COND cblhdet
+SFL_TARGET  tldbukurtidx  tlmnobuk
+
+SFL_MAP
+tlmnobuk        tldnobuk        REPLACE
+tlmsts		tldsts		REPLACE
+tlmnoasal	tldkat		REPLACE
+
+IMAGE(transat)
+/-----------------------------------\
+|/---------------------------------\|
+||t.NoResi  : ____________	 __||
+||t.Berat   : _________.__ t.Kg    ||
+||t.TypByr  : ___________	   ||
+|\---------------------------------/|
+\-----------------------------------/
+
+IMAGE(transa)
+
+FIELDS(transat)
+tlmplg		ALLCAPS		INPUTRI 1
+tlmjmlctk	PROTECT		INPUTRI 2
+tlmperdisd	NUMERIC		INPUTRI 3
+tlmkode		ALLCAPS		INPUTRI 4
+
+CALCS()
+cubah		tlmsts != "OPEN" && tlmjmlctk < 2
+cbknsemarang	g_grpnam != "RI" && g_grpnam != "FINSUB" && g_grpnam != "FINARSIP" && g_grpnam != "FINARSIPCO" && g_grpnam != "FINBPKB" && g_grpnam != "FINBPKBCO"
+cnilubh		tlmjmlctk + 1
+
+DEFAULTS(transat)
+tlmkode         DFALT_LIST	        TUNAI
+                                        SINGLE_BILLING
+	
+MAP(mupdnilubh)
+cnilubh		tlmjmlctk	DO_CALC_IF cubah
+
+HOOKS(transat)
+BEFORE_INPUT	cur_field=tlmperdisd	DO_SKIP_IF cbknsemarang
+BEFORE_INPUT	cur_field=tlmkode	DO_SKIP_IF cbknsemarang
+AFTER_INPUT     cur_field=tlmplg        DO_MAP SHOW mpanjangresi
+AFTER_INPUT     cur_field=tlmplg        DO_MAP SHOW
+                IF cpjgresi mdum
+                ELSE HKCURSOR STAY
+                HKMSG Nomor Resi Min 6 Digit & Max 13 Digit
+AFTER_INPUT    cur_field=tlmplg        DO_MAP SHOW maturanresi
+AFTER_INPUT    cur_keybd=EN            DO_MAP SHOW mupdnilubh
+
+
+SUBFILE(transa)
+SFL_LINES(1)
+SFL_TITLE(transat)
+SFL_TARGET
+tlmbukidx tlmnobuk
+
+IMAGE(transbt)
+/------------------------t------\
+|t.HapusApr              |      |
+|________________________|      |
+\------------------------.------/
+
+IMAGE(transb)
+
+FIELD(transbt)
+lenter		NOCHANGE		INPUTRI		1
+
+DEFAULTS(transbt)
+lenter		INIT		"Tekan ENTER utk Hapus Apr"
+
+CALCS()
+cbisahpsapr	tlmsts == "RINP" && tlmkodeapr != BLANKS && (tlmstsapr == "TL" || ((tlmstsapr == "OK" || tlmstsapr == "IN") && (g_grpnam == "RI" || g_grpnam == "IT" || g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD" || g_grpnam == "ADHHO" || g_grpnam == "ADHDVH" || g_grpnam == "B.M4WADHSPV" || g_grpnam == "B.M4WADHDVH")))
+
+SUBFILE(transb)
+SFL_LINES(1)
+SFL_TITLE(transbt)
+SFL_APP_TYPE
+SFL_COND cbisahpsapr
+SFL_TARGET
+	tlmotoidx	tlmoto
+
+MAP(mupdtlmstsapr)
+lblanks		tlmstsapr	REPLACE
+
+CALCS()
+cjoinapr	djoinapr == 1
+
+/*master*/
+SPCALCS(sadd)
+DO_LIB_IF cotY ap_dbclc(DNAME daddnobuk,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk ,DLLEN {stspjbuk} ,DMAP mnobuk);
+
+SPCALCS(sphpsapr)
+DO_LIB ap_dbclc(DNAME dupdtlmstsapr,DCOMMAND UPDATE,DTARGET tlmotoidx tlmoto,DMAP mupdtlmstsapr);
+DO_LIB_IF cjoinapr ap_dbclc(DNAME ddelapr,DCOMMAND DELETE_RANGE,DTARGET aprbukkeurt tlmnobuk);
+
+POSTING(master)
+PST_SUB_ADDCMD  sadd
+
+POSTING(transb)
+PST_COMMAND sphpsapr
+
+CALCS()
+ckoreksi	tlmsts == "OPEN" || (g_grpnam == "RI" || g_grpnam == "FINANCE" || g_grpnam == "FINARSIP" || g_grpnam == "FINARSIPCO" ||
+		g_grpnam == "FINBPKB" || g_grpnam == "FINBPKBCO")
+
+cnipinput	(tlmdari == g_usrkode && (tlmsts == "OPEN" || (tlmsts != "OPEN" && tlmjmlctk < 2 && tlmtgl >= 20210501))) || 
+		g_grpnam == "FINSUB" || g_grpnam == "FINARSIP" || g_grpnam == "FINARSIPCO" || g_grpnam == "FINBPKBCO" || g_grpnam == "FINBPKB" || g_grpnam == "RI"
+
+cjkOPEN         (tlmsts == "OPEN" || tlmsts == "RINP")
+cjkOPEN2	tlmsts == "OPEN"
+
+PERMIT(master)
+        PMT_UPDALL_COND cjkOPEN
+        PMT_DEL_COND    cjkOPEN
+
+PERMIT(trans)
+        PMT_ADD_COND    ckoreksi
+        PMT_UPDALL_COND ckoreksi
+        PMT_DEL_COND    cjkOPEN2
+
+PERMIT(transa)
+	PMT_ADD_COND	c0
+	PMT_UPDALL_COND	cnipinput
+	PMT_UPD_MSG	Hanya untuk nip pengirim / hanya bisa dirubah sekali / hanya untuk inputan diatas bulan april 2021
+	PMT_DEL_COND	c0
+
+IMAGE(report)                                                                                                                                          
+/----------------------------------------------------\
+   i.NoBuk : _______________
+             _______ _________
+  spasi
+\----------------------------------------------------/
+
+FIELD(report)
+	tlmnobuk	NOCHANGE	INPUTRI	1
+	lusr		PROTECT		INPUTRI	2
+	tlmnoasal	PROTECT		INPUTRI	3
+
+DEFAULTS(report)
+lusr		INIT		{g_usrkode}
+
+MAP(mparam)
+tlmnobuk	tlmnobuk	REPLACE
+lusr		lusr		REPLACE
+
+CALCS()
+cctk1		tlmnobuk != BLANKS && tlmnoasal == "BERKAS_ASS"
+
+RTREE(report1)
+RT_COND cctk1
+USES_SCRIPT(scr8621-p1.rptdesign)
+RT_MAP   mparam
+RT_PRINT_BACKUP
+RT_HTML
+
+END_SCREEN

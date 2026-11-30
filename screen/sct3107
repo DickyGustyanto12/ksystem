@@ -1,0 +1,350 @@
+SCREEN 3107 QUERY_TYPE s.DataProp
+SCR_FILE dtm
+SCR_LOGFLD dtmkode  
+SCR_QRY_SCAN  dbscantbl
+SCR_QRY_SCAN2 dbscantbd 
+SCR_QRY_SCAN3 dbscantbt 
+
+LOCAL
+PGM_FIELDS
+ lpil 		INT2  		2
+ltomdet_d    	STRING		30
+ltomdet_2d    	STRING		30
+ltomdet_3d    	STRING		30
+lversi        	STRING		21
+
+CALCS()
+  csatu		1
+
+MAP(mscantbl)
+csatu			dtmbsrkurs		DO_CALC
+
+DBCALCS(dbscantbl)
+   	DBC_COMMAND     SCANSCAN  
+	DBC_TARGET 	tbldtdtmkod   		dtmdata		dtmkode
+        DBC_SUM_MAP     mscantbl 
+
+MAP(mscantbd)
+csatu			dtmbsrkursp		DO_CALC
+
+DBCALCS(dbscantbd)
+   	DBC_COMMAND     SCANSCAN  
+	DBC_TARGET 	tbddatkodidx   		dtmdata		dtmkode	dtmkode
+        DBC_SUM_MAP     mscantbd 
+
+MAP(mscantbt)
+csatu			dtmperppn		DO_CALC
+
+DBCALCS(dbscantbt)
+   	DBC_COMMAND     SCANSCAN  
+	DBC_TARGET 	tbtdattypkod   		dtmdata		dtmkode
+        DBC_SUM_MAP     mscantbt 
+
+IMAGE(master) 
+/-----------s.DataPropinsi-------------------------------------------------------------------------\
+| /-------------------------------------------------\ /------------\ /------------\ /------------\ |
+| |i.Kode        : ______________   i.No: _________ | |  i.Kota    | | i.Kec      | | i.Kel      | |
+| |i.Nama        : _______________________________  | |  ________  | | ________   | | ________   | |
+| |i.Grup        : ______________                   | |            | |            | |            | |
+| \-------------------------------------------------/ \------------/ \------------/ \------------/ |
+|   __________________ __________________ __________________                          ________     |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+dtmkode			ALLCAPS SCROLL			INPUTRI 1
+dtmcab 			ALLCAPS SCROLL			INPUTRI 3
+dtmket			ALLCAPS SCROLL			INPUTRI 7
+dtmbrg			NOCHANGE        	        INPUTRI 7
+dtmbsrkurs		PROTECT QPROTECT		INPUTRI 4
+dtmbsrkursp		PROTECT QPROTECT		INPUTRI 5
+dtmperppn		PROTECT QPROTECT 		INPUTRI 6
+ltomdet_d  	  	TOMBOL	      	    		INPUTRI	16 /* Tombol Detil d*/
+ltomdet_2d  	  	TOMBOL	      	    		INPUTRI	16 /* Tombol Detil d*/
+ltomdet_3d  	  	TOMBOL	      	    		INPUTRI	16 /* Tombol Detil d*/
+dtmdata			PROTECT QPROTECT UNSEEN		INPUTRI	17
+
+DEFAULTS(master)
+dtmdata			INIT_ADD		DTKOTA
+dtmdata			INIT_UPDATE		DTKOTA
+dtmdata			INIT_QUERY		DTKOTA
+dtmbrg                  DFALT_SCAN              PROD01 
+                                                PROD02
+                                                PROD03
+                                                PROD04
+                                                PROD06
+                                                PROD07
+
+ltomdet_d    		INIT   			"1d.Daftar Kota"
+ltomdet_2d    		INIT   			"2d.Bisnis Kliknss"
+ltomdet_3d    		INIT   			"3d.Cabang Bisnis"
+lversi			INIT			v.04.09.24.1050
+
+EDITS(master)
+Tombol d tidak ltomdet_d 		SHOW_SFL trans
+Tombol 2d tidak ltomdet_2d 		SHOW_SFL transa
+Tombol 3d tidak ltomdet_3d 		SHOW_SFL transb
+
+e.Mandatory    		dtmkode		MANDATORY
+e.Mandatory 		dtmket		MANDATORY
+
+e.Dupkey 		dtmkode		DUPKEY dtmdtkodidx {Pdtmdata}
+
+
+IMAGE(transt) 
+/----------t------------------------------t----------t----------\
+|i.Kode    |i.Nama                        |i.Prop    |i.Area    |
+\----------.------------------------------.----------.----------/
+
+IMAGE(trans) 
+|__________|______________________________|__________|__________|
+    
+FIELD(trans)
+tblkode      	ALLCAPS 	INPUTRI     1 
+tblket        	ALLCAPS SCROLL	INPUTRI     2 
+tbldtmkode     	PROTECT SCROLL	INPUTRI     3 
+tblno      	ALLCAPS SCROLL	INPUTRI     4   
+
+
+
+EDITS(trans)
+e.Mandatory tblkode MANDATORY
+e.Dupkey tblket   MANDATORY
+i.Dupkey tblkode DUPKEY tbldtdtmkod {Ptbldata} {Ptbldtmkode}
+e.Mandatory tblno  MANDATORY
+
+
+SUBFILE(trans)
+SFL_LINES(8)       /* Rumusnya : 22 - base_row trans */
+SFL_TITLE(transt)
+SFL_SORT_BY_FIELD tblkode
+
+SFL_TARGET
+tbldtdtmkod   		dtmdata		dtmkode
+
+
+SFL_MAP
+dtmdata			tbldata		REPLACE
+dtmcab			tblcab		REPLACE
+dtmkode			tbldtmkode	REPLACE
+
+
+IMAGE(trans2t) 
+/----------t------------------------------t------t--------------------t------t---------------------\
+|i.KodeKec |i.NamaKec                     |i.Kode|i.NamaKota          |i.Prop|i.NamaProp           |
+\----------.------------------------------.------.--------------------.------.---------------------/
+
+IMAGE(trans2) 
+|__________|______________________________|______|____________________|______|_____________________|
+    
+FIELD(trans2)
+tbdkode       		ALLCAPS 		INPUTRI     1 
+tbdket        		ALLWORDCAPS SCROLL	INPUTRI     2 
+tbdtblkode   		PROTECT SCROLL		INPUTRI     3 
+tbdtblket      		PROTECT SCROLL		INPUTRI     4 
+tbddtmkode 		PROTECT SCROLL		INPUTRI     5 
+tbdkettype       	PROTECT SCROLL		INPUTRI     6 
+
+
+
+EDITS(trans2)
+Harus Masukkan Kode Kecamatan     tbdkode MANDATORY
+Harus Masukkan Nama Kecamatan     tbdket MANDATORY
+Kecamatan sudah ada tbdkode DUPKEY tbddatkodidx {Ptbddata} {Ptbddtmkode} {Ptbdtblkode} /* propinsi-Kota*/
+
+
+SUBFILE(trans2)
+SFL_LINES(8)       /* Rumusnya : 22 - base_row trans2 */
+SFL_TITLE(trans2t)
+
+SFL_TARGET
+tbddatkodidx		tbldata tbldtmkode tblkode
+
+
+SFL_MAP
+tblket			tbdtblket		REPLACE
+dtmket			tbdkettype		REPLACE
+tbldata 		tbddata			
+tblkode			tbdtblkode		
+
+
+IMAGE(trans2at) 
+/------------------------------t----------t----------t-----------------------t----------t----------\
+|i.Kel                         |i.KdPos   |i.KodeKec |i.NamaKec              |i.Kota    |i.Prop    |
+\------------------------------.----------.----------.-----------------------.----------.----------/
+
+IMAGE(trans2a) 
+|______________________________|__________|__________|_______________________|__________|__________|
+
+
+FIELD(trans2a)
+tbtkode           	ALLCAPS           INPUTRI          	1 	/* Kelurahan */
+tbtkat             	ALLCAPS           INPUTRI          	3 	/* Kode Pos */
+tbttbdkode       	PROTECT           NONE          	3 	/* Kecamatan */
+tbttbdket           	PROTECT           NONE          	4 	/* Nama */
+tbttblkode       	PROTECT           NONE          	5 	/* Kota */
+tbttype          	PROTECT           NONE          	6 	/* Propinsi */
+
+EDITS(trans2a)
+Kelurahan Harus di isi	 	tbtkode MANDATORY
+Kelurahan Sudah ada     	tbtkode DUPKEY tbtdattypkod {Ptbtdata} {Ptbttype} {Ptbttblkode} {Ptbttbdkode}
+
+SUBFILE(trans2a)
+SFL_LINES(8)       /* Rumusnya : 22 - base_row trans2a2 */
+SFL_TITLE(trans2at)
+
+SFL_TARGET
+tbtdattypkod   tbldata gv_dtkota21 tbldtmkode tblkode  
+
+SFL_MAP
+tbdtype		tbttype			
+tbdtblkode	tbttblkode		
+tbdket		tbttbdket		
+tbddata		tbtdata			
+tbdkode		tbttbdkode		
+
+
+IMAGE(transat) 
+/------------------------t------------------------\
+| i.Prop                 | i.Dvs                  |
+\------------------------.------------------------/
+
+IMAGE(transa) 
+|________________________|________________________|
+
+
+FIELD(transa)
+   dtddtmkode   PROTECT SCROLL  	INPUTRI          1
+   dtdkode      ALLCAPS SCROLL  	INPUTRI          1
+
+EDITS(transa)
+e.Mandatory dtdkode MANDATORY
+
+DEFAULTS(transa)
+dtddata		INIT		BISNISKLIK 
+dtdscr          INIT       	{g_scrnumstr}
+
+SUBFILE(transa)
+SFL_LINES(5)   
+SFL_TITLE(transat)
+
+SFL_TARGET
+dtdkodurtidx  dtmkode 
+
+SFL_MAP
+dtmkode          dtddtmkode REPLACE
+
+IMAGE(transbt) 
+/------------------------t------------------------t-------\
+| i.Cabang               | i.Dvs                  |t.tanda|
+\------------------------.------------------------.-------/
+
+IMAGE(transb) 
+|________________________|________________________|_______|
+
+
+FIELD(transb)
+   dtdtype2     ALLCAPS SCROLL  	INPUTRI          1
+   dtdtype      ALLCAPS SCROLL  	INPUTRI          1
+   dtdyt        NOCHANGE SCROLL  	INPUTRI          1
+
+EDITS(transb)
+e.Mandatory1 dtdtype2 MANDATORY
+e.Mandatory2 dtdtype  MANDATORY
+
+DEFAULTS(transb)
+dtddata		INIT		CABDIV    
+dtdscr          INIT       	{g_scrnumstr}
+dtdyt		DFALT_LIST	BLANKS T Y
+
+CALCS()
+cisikode	STRIP(dtdtype2) + STRIP(dtdtype)
+
+MAP(misikode)
+cisikode	dtdkode		DO_CALC
+
+HOOKS(transb)
+AFTER_INPUT    cur_keybd=EN  	        DO_MAP SHOW misikode
+
+SUBFILE(transb)
+SFL_LINES(5)   
+SFL_TITLE(transbt)
+
+SFL_TARGET
+dtdkodurtidx  dtmkode 
+
+SFL_MAP
+dtmkode          dtddtmkode 	REPLACE
+
+CALCS()
+  c0		0
+
+PERMIT(trans2a)
+	PMT_ADD_COND    c0
+	PMT_UPDALL_COND    c0
+	PMT_DEL_COND    c0
+
+IMAGE(report) 
+/------------------------------------------------------\
+	Pilihan       : _    1. Propinsi       
+			     2. Kota
+			     3. Kecamatan
+			     4. Kelurahan
+\------------------------------------------------------/
+
+FIELD(report)
+    lpil              NUMERIC           INPUTRI 1
+
+DEFAULTS(qrts1)
+dtmdata		INIT_QUERY 	DTPV
+
+DEFAULTS(qrts2)
+tbldata		INIT_QUERY 	DTKOTA
+
+DEFAULTS(qrts3)
+tbddata		INIT_QUERY 	DTKOTA 
+
+DEFAULTS(qrts4)
+tbtdata		INIT_QUERY 	DTKOTA
+
+CALCS()
+cpil1		lpil == 1
+cpil2		lpil == 2
+cpil3		lpil == 3
+cpil4		lpil == 4
+
+RTREE(report1)
+RT_COND cpil1
+USES_SCRIPT(scr1776a.rptdesign)
+RT_DEFAULT qrts1
+
+RTREE(report2)
+RT_COND cpil2
+USES_SCRIPT(scr1776b.rptdesign)
+RT_DEFAULT qrts2
+
+RTREE(report3)
+RT_COND cpil3
+USES_SCRIPT(scr1776c.rptdesign)
+RT_DEFAULT qrts3
+
+RTREE(report4)
+RT_COND cpil4
+USES_SCRIPT(scr1776d.rptdesign)
+RT_DEFAULT qrts4
+
+END_SCREEN

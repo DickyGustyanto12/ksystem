@@ -1,0 +1,163 @@
+SCREEN 4745 APP_TYPE t.Posting410A
+
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		21
+lversi      	STRING		21
+lnotrn4		INT2  		 2 
+lurt1  		INT2  		 2 
+lurt2  		INT2  		 2 
+lurt11 		INT2  		 2 
+lurt12 		INT2  		 2 
+lurt21 		INT2  		 2 
+lurt22 		INT2  		 2 
+lRekHpp      	STRING		21
+lRekSmtr      	STRING		21
+lRekStok      	STRING		21
+lket          	STRING		51
+lscr          	STRING		21
+lksg   		STRING		11 
+lnamamap	STRING	  	31
+lDLP    	STRING	  	21
+lfieldbrdmsk  	STRING		31 
+lfieldbrd       STRING     	20
+lnamtrnjml    	STRING		31 
+
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/-----------------------------------------------------------------------------------\
+| /-------------------------------------------------------------------------------\ |
+| |            i.NoBuk        : ______________                                    | |
+| \-------------------------------------------------------------------------------/ |
+\-----------------------------------------------------------------------------------/
+
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	1
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+lversi		INIT	v.28.07.26.1454
+lnotrn4		INIT	1
+lurt1  		INIT	1
+lurt2  		INIT	2
+lurt11 		INIT	11
+lurt12 		INIT	12
+lurt21 		INIT	21
+lurt22 		INIT	22
+lRekHpp		INIT	"421.001.101"
+lRekSmtr	INIT	"141.001.204"
+lRekStok	INIT	"141.001.101"
+lscr		INIT	4745
+lDLP		INIT	DLP
+lfieldbrdmsk    INIT    "brdmskbl"
+lfieldbrd	INIT	"brdpjbl"
+lnamtrnjml	INIT	"mtdjml"
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(trans) 
+ ____________________
+
+FIELD(trans)
+   mtdplg         NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_TARGET
+	mtdbukurtidx	lnobuk
+
+IMAGE(trans2) 
+ ____________________
+
+FIELD(trans2)
+   tkdnoll        NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+
+SUBFILE(trans2)
+SFL_LINES(8)
+SFL_TARGET
+	tkdbukidx	lnobuk
+
+/****************************************************************************************/
+CALCS()
+cket            "Balik Barang TB Castrol " + STRIP(tkdnoll) 
+cnamama	        "maddbrd"
+c1		1
+
+MAP(mmapmap)
+mtdnobuk	mtdnobuk	REPLACE
+cket		lket		DO_CALC
+cnamama 	lnamamap	DO_CALC
+
+MAP(mupdmtd)
+gv_INPG		mtdsts		REPLACE
+
+MAP(mupdtkd)
+gv_INPG		tkdsts		REPLACE
+
+MAP(maddbrd)
+   gv_INPG	        brdsts		REPLACE
+   tlmscr		brdscr		REPLACE
+   tlmtgl      		brdtgl   	REPLACE
+   tlmtgl    		brdtgltrn   	REPLACE
+   tlmdata		brdsup   	REPLACE
+   
+   tkdnobuk		brdnobuk   	REPLACE
+   tkdrek		brdbrg   	REPLACE
+/*   tldukrwrn            brdukrwrn       REPLACE*/
+   mtdlok               brdlok          REPLACE
+   mtdsat               brdsat          REPLACE
+   c1        		brdjmlsat	DO_CALC  /* Jumlah x satuan */
+
+   tkdjml		brdmskbl	REPLACE  
+   tkdjml   		brdsisa     	REPLACE
+   tkdjml     		brdsisprc       REPLACE
+
+   tkdjml2     		brdhrg   	REPLACE
+   tkdoto		brdppdoto	REPLACE
+
+   mtdkat               brdkat          REPLACE
+   lRekStok             brdnobbm        REPLACE
+   tlmcab 		brdcab		REPLACE
+
+   tkdnoll            	brdnomesin      REPLACE       
+   tkdnoll              brdbpkb         REPLACE       
+   tlmthbl              brdth           REPLACE       
+/*   tldbisnis            brdthbrg        REPLACE       */
+
+MAP(mupdtlm)
+gv_CLSD		tlmsts		REPLACE
+
+SPCALCS(spmaster)
+DO_LIB 	ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP, DMAP mmapmap);
+
+SPCALCS(sptrans)
+DO_LIB	ap_dbclc(DNAME dupdmtd,DCOMMAND UPDATE,DBC_TARGET mtdprmidx mtdprm ,DMAP mupdmtd);
+DO_LIB  ap_ptbtf(mtdnobuk,mtdbrg,mtdlok,mtdoto,gv_PJ,lfieldbrd,lnamtrnjml);
+DO_LIB	ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DBC_TARGET tlmprmidx tlmprm ,DMAP mupdtlm);
+
+SPCALCS(sptrans2)
+DO_LIB 	ap_dbclc(DNAME dmapmap2,DCOMMAND MAPMAP, DMAP mmapmap);
+DO_LIB	ap_dbclc(DNAME dupdtkd,DCOMMAND UPDATE,DBC_TARGET tkdprmidx tkdprm ,DMAP mupdtkd);
+
+DO_LIB	ap_adjrn(lnotrn4,lRekHpp,lnobuk,lket,gv_D,gv_PJ,tkdnil,tlmtgl,lscr,tlmcab,lDLP,tlmdvs,lksg,lurt1,lnamamap);
+DO_LIB 	ap_adjrn(lnotrn4,lRekSmtr,lnobuk,lket,gv_K,gv_PJ,tkdnil,tlmtgl,lscr,tlmcab,lDLP,tlmdvs,lksg,lurt2,lnamamap);
+
+DO_LIB	ap_adjrn(lnotrn4,lRekHpp,lnobuk,lket,gv_D,gv_PJ,tkdnil2,tlmtgl,lscr,tlmcab,lDLP,tlmdvs,lksg,lurt11,lnamamap);
+DO_LIB 	ap_adjrn(lnotrn4,lRekStok,lnobuk,lket,gv_K,gv_PJ,tkdnil2,tlmtgl,lscr,tlmcab,lDLP,tlmdvs,lksg,lurt12,lnamamap);
+
+DO_LIB 	ap_adjrn(lnotrn4,lRekStok,lnobuk,lket,gv_D,gv_PJ,tkdnil3,tlmtgl,lscr,tlmcab,lDLP,tlmdvs,lksg,lurt21,lnamamap);
+DO_LIB	ap_adjrn(lnotrn4,lRekHpp,lnobuk,lket,gv_K,gv_PJ,tkdnil3,tlmtgl,lscr,tlmcab,lDLP,tlmdvs,lksg,lurt22,lnamamap);
+
+DO_LIB ap_adbrd(lnamamap,lfieldbrdmsk,gv_ML);
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+
+END_SCREEN

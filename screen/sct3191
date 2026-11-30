@@ -1,0 +1,396 @@
+SCREEN 3191 QUERY_TYPE s.BbmAwl
+SCR_TGLTRN_PASS_OK
+SCR_FILE sts
+SCR_LOGFLD bbmno 
+
+LOCAL
+PGM_FIELDS
+lawl 		STRING		  21
+lakh 		STRING		  21
+ltomdet_d    	STRING		  30
+ltomdet_2d    	STRING		  30
+lbbmgol1   	STRING		  21
+lsaldoakhir	DFLOAT		  8
+lbbmno4         STRING            4
+lversi          STRING            21
+
+DBCALCS(djoinbbg)
+	DBC_COMMAND	JOIN_LAST_SFL
+	DBC_TARGET 	bbgbbmgrpidx   bbmno 
+
+/*------------------djoindtd--------------*/
+DBCALCS(djoindtd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	dtdkodtypurt   gv_dtdivisi21 
+
+IMAGE(master) 
+/------------------s.BbmAwl---------------------------------------------------------------------\
+| /-------------------------------------------------------------------------------------------\ |
+| |i.Nama ______________________________________  ___________________________________________ | | 
+| \-------------------------------------------------------------------------------------------/ |
+|      _______________________________  ___________________                                     | 
+|                                                                                               | 
+|                                                                                               | 
+|                                                                                               | 
+|                                                                                               | 
+|                                                                                               | 
+|                                                                                               | 
+|                                                                                               | 
+|                                                                                               | 
+|                                                                                               | 
+|                                                                                               | 
+|                                                                                               | 
+|                                                                                               | 
+|                                                                                               | 
+|                                                                                               | 
+|                                                                                               | 
+|                                                                                               | 
+|                                                                                               | 
+\-----------------------------------------------------------------------------------------------/
+
+FIELD(master)
+   stspersh         NOCHANGE          INPUTRI      1
+   stsalamat        PROTECT           INPUTRI      2
+   ltomdet_d  	    TOMBOL	      INPUTRI	   3 /* Tombol Detil d*/
+   ltomdet_2d  	    TOMBOL	      INPUTRI	   4 /* Tombol Detil d*/
+
+DEFAULTS(master)
+lawl            INIT            000
+lakh		INIT		zzz
+ltomdet_d    	INIT   		"1d.Mengisi Rek.Buku Besar"
+ltomdet_2d    	INIT   		"2d.Setup Jurnal"
+lversi		INIT		v.04.12.25.1144
+
+EDITS(master)
+Tombol d tidak ltomdet_d SHOW_SFL trans
+
+IMAGE(transt) 
+/---------t------------------------------t------t------t------t---t--------t---------t------t------\
+|i.SubRek |i.KetSubRek                   |i.Gol1|i.Gol2|i.Gol3|Dk |i.BBantu|i.YtBantu|YtGrup|YtHari|
+\---------.------------------------------.------.------.------.---.--------.---------.------.------/
+
+IMAGE(trans) 
+|_________|______________________________| ___  |______|______|___|________| ________| __   |  __  |
+
+FIELD(trans)
+   bbmno        ALLCAPS             INPUTRI         1
+   bbmket       ALLCAPS SCROLL      INPUTRI         2 
+   bbmgol1      ALLCAPS SCROLL      INPUTRI         3 
+   bbmgol2      ALLCAPS SCROLL      INPUTRI         4 
+   bbmgol3      ALLCAPS SCROLL      INPUTRI         5 
+   bbmdk        NOCHANGE            INPUTRI         6 
+   bbmbbantu    ALLCAPS             INPUTRI         7 
+   bbmytbbantu  NOCHANGE            INPUTRI         8 
+   bbmytgrup    NOCHANGE            INPUTRI         9 
+   bbmythari    NOCHANGE            INPUTRI         10 
+
+CALCS()
+cgol1_04	bbmgol1 == gv_04
+cgol1_05	bbmgol1 == gv_05
+
+DEFAULTS(trans)
+bbmno		INIT		{bbmbbantu}
+bbmytbbantu	DFALT_LIST 	T Y
+bbmythari	DFALT_SCAN 	T "Tidak ada Saldo Harian"
+				Y "ada Saldo Harian"
+bbmytgrup 	DFALT_SCAN 	T "Tidak ada Grup"
+				Y "Ya ada Grup "
+IF cgol1_04 bbmgol3 	DFALT_SCAN 	PUS "Pendatapan Usaha"
+					PNUS "Pendapatan Non Usaha"
+IF cgol1_05 bbmgol3 	DFALT_SCAN 	BUS "Biaya Usaha"
+					BNUS "Biaya Non Usaha"
+					
+bbmdk    	DFALT_LIST 	D K
+
+   bbmket       DUP_INIT
+   bbmgol1      DUP_INIT
+   bbmgol2      DUP_INIT
+   bbmgol3      DUP_INIT
+   bbmdk        DUP_INIT
+   bbmbbantu    DUP_INIT
+   bbmytbbantu  DUP_INIT
+   bbmytgrup    DUP_INIT
+   bbmythari    DUP_INIT
+
+
+CALCS()
+cyt_ok   	g_curcmd != 2 || (~bbmytgrup =="Y" && bbmytgrup == "T" && djoinbbg == 0) || (~bbmytgrup == "T") || ~bbmytgrup == bbmytgrup
+c03Y            bbmgol1 =="03" || bbmytbbantu == "Y"
+c0105D		(bbmgol1 =="01" || bbmgol1 == "05") && lbbmno4 !="172"  /* Aktiva dan biaya */
+c0105K		(bbmgol1 =="01" || bbmgol1 == "05") && lbbmno4 =="172"  /* Aktiva dan biaya */
+c020304		bbmgol1 =="02" || bbmgol1 == "03" || bbmgol1 == "04"
+c0405  		bbmgol1 =="04" || bbmgol1 == "05"
+c05  		bbmgol1 =="05"
+cD		"D"
+cK		"K"
+cT		"T"
+c1		1
+
+EDITS(trans)
+e.TableYt   bbmytbbantu TABLE T Y
+e.Mandatory bbmno      MANDATORY
+e.Mandatory bbmket     MANDATORY
+e.Mandatory bbmbbantu   MANDATORY_IF c03Y
+e.Mandatory bbmgol2    MANDATORY
+e.Mandatory bbmdk      MANDATORY
+e.Mandatory bbmytbbantu MANDATORY
+e.Dupkey bbmno DUPKEY bbmnoidx 
+e.Validate bbmbbantu VALIDATE tbldtdtmkod mtbl stbl {Pgv_datatype} {Pgv_bbmbbantu} 
+e.ValidateTbl bbmgol1 VALIDATE tbldtdtmkod mtblG1 stbl {Pgv_datatype} {Pgv_gol12bb}
+e.ValidateTbd bbmgol2 VALIDATE tbddatkodidx mtbdG2 stbd {Pgv_datatype} {Pgv_gol12bb} {Plbbmgol1}
+/*e.ValidateTbd2 bbmgol2 VALIDATE_DUP tbddtdtmkod mtbdG2 stbd {Pgv_datatype} {Pgv_gol12bb} */
+
+
+MAP(mtblG1)
+tblkode		bbmgol1		REPLACE
+bbmgol1		lbbmgol1	REPLACE
+bbmno           lbbmno4         REPLACE
+
+MAP(mtbdG2)
+tbdkode		bbmgol2		REPLACE
+tbdtblkode	bbmgol1		REPLACE
+
+MAP(mtbl)
+tblkode		bbmbbantu	REPLACE
+
+MAP(mkode)
+cD		bbmdk		DO_CALC_IF c0105D
+cK		bbmdk		DO_CALC_IF c0105K
+cK		bbmdk		DO_CALC_IF c020304
+cT		bbmytbbantu	DO_CALC_IF c0405
+
+MAP(mdumm)
+lawl		lawl		REPLACE
+
+CALCS()
+ctdk45		bbmgol1 != "04" && bbmgol1 != "05"
+
+HOOKS(trans)
+BEFORE_INPUT    cur_field=bbmytbbantu 	DO_SKIP_IF c05
+BEFORE_INPUT    cur_field=bbmgol3 	DO_SKIP_IF ctdk45
+AFTER_INPUT	cur_field=bbmgol2     	DO_MAP SHOW mkode
+AFTER_INPUT     cur_field=bbmytgrup   	DO_MAP SHOW 
+		IF cyt_ok mdumm
+		ELSE HKCURSOR STAY
+		HKMSG Utk type Y ke T, Hapus Detil Dulu. 
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_LINES(15)
+SFL_TARGET_GTE 
+bbmnoidx        lawl {lakh}
+
+IMAGE(transat) 
+/-----t------------t---------------------------t--------t----------t---------------------t---------\
+|i.Urt|   i.Kode   | i.Keterangan              |i.Typ   |i.Rek     | i.KetRek            |i.KodeGv |
+\-----.------------.---------------------------.--------.----------.---------------------.---------/
+
+IMAGE(transa) 
+|_____|____________|___________________________|________|__________|_____________________|_________|
+    
+FIELD(transa)
+   dtdnourt          PROTECT 		INPUTRI     1 
+   dtdkode           ALLCAPS SCROLL 	INPUTRI     2 
+   dtdket            PROTECT SCROLL	INPUTRI     3 
+   dtdtype           PROTECT SCROLL	INPUTRI     4 
+   dtdno             ALLCAPS SCROLL     INPUTRI     5 
+   bbgket            PROTECT SCROLL     INPUTRI     6 
+   dtdtblkode        PROTECT SCROLL     INPUTRI     7 
+
+CALCS()
+cdtdytY		dtdyt == "Y"
+
+EDITS(transa)
+e.Mandatory dtdno MANDATORY_IF cdtdytY
+e.Dupkey dtdkode DUPKEY dtddatkodidx {Pgv_dtdivisi} {Pgv_dtdivisi21}
+e.Validate  dtdkode VALIDATE_DUP lcldatisiidx mlcl slcl {Pgv_dtdivisi} 
+e.Validate dtdno VALIDATE bbgbbtnoidx mbbg sbbg {Pdtdtype}
+
+MAP(mbbg)
+bbgno	        dtdno	        REPLACE
+bbgket	        bbgket	        REPLACE
+
+MAP(mlcl)
+lclkode		dtdtblkode 	REPLACE
+lclisi 		dtdkode   	REPLACE
+lclnourt   	dtdnourt	REPLACE
+lcltype2	dtdtype 	REPLACE
+lclket     	dtdket	 	REPLACE
+lcldata  	dtdtype2  	REPLACE
+lclyt		dtdyt		REPLACE
+
+CALCS()
+cjoindtd1	djoindtd == 1 
+cdtdivisi	dtdtype2== gv_dtdivisi21
+
+SUBFILE(transa)
+SFL_LINES(15)       /*Rumusnya: 22-base_row transa*/
+SFL_COND cjoindtd1
+SFL_TITLE(transat)
+SFL_SELECT cdtdivisi
+
+SFL_TARGET
+dtdkodurtidx   gv_dtdivisi21 
+
+SFL_MAP
+    gv_dtdivisi          dtddata       REPLACE
+    gv_dtdivisi21        dtdtype2      REPLACE
+    gv_dtdivisi21        dtddtmkode    REPLACE
+
+IMAGE(transag1t) 
+/-----t--------------------t---------------------------------t------t-----------------------\
+|i.Urt|      i.Kode        |i.Keterangan                     |i.Typ |i.RekBbm               |
+\-----.--------------------.---------------------------------.------.-----------------------/
+
+IMAGE(transag1) 
+|_____|____________________|_________________________________|______|_______________________|
+    
+FIELD(transag1)
+lclnourt	PROTECT SCROLL			INPUTRI 1
+lclisi  	PROTECT SCROLL			INPUTRI 2
+lclket  	PROTECT SCROLL			INPUTRI 3
+lcltype2	PROTECT  SCROLL			INPUTRI 4
+lclno   	ALLCAPS SCROLL			INPUTRI 5
+
+DEFAULTS(transag1)
+lclisi		INIT 		{lclisi}
+
+CALCS()
+cytY		lclyt == "Y"
+cisi		lclno != BLANKS
+
+EDITS(transag1)
+e.Mandatory lclno MANDATORY_IF cytY
+e.Validate lclno VALIDATE bbgbbtnoidx mbbgg1 sbbg {Plcltype2}
+
+MAP(mbbgg1)
+bbgno		lclno		REPLACE
+
+CALCS()
+cjoindtd0	djoindtd == 0 
+csistemok	lclsistem == BLANKS || lclsistem == stssistem
+
+SUBFILE(transag1)
+SFL_APP_TYPE
+SFL_TITLE(transag1t)
+SFL_COND cjoindtd0
+SFL_SELECT csistemok
+SFL_LINES(19)    
+
+SFL_TARGET
+lcldaturtidx   gv_dtdivisi
+
+SUBFILE(trans2)
+SFL_TEMPLATE(tmp_bbm_bbg)
+
+
+CALCS()
+cbbmgrupT	  bbmytgrup != "Y"
+clbbmgrupT	  ~bbmytgrup != "Y"
+
+MAP(maddbbg)
+bbmno 		bbgno		REPLACE
+bbmno 		bbgbbmno	REPLACE
+bbmket		bbgket		REPLACE
+bbmytgrup	bbgytgrup	REPLACE
+bbmytbbantu	bbgytbbantu	REPLACE
+bbmbbantu	bbgbbantu	REPLACE
+bbmdk		bbgdk		REPLACE
+bbmgol1		bbggol1		REPLACE
+bbmketgol1	bbgketgol1	REPLACE
+bbmgol2 	bbggol2		REPLACE
+bbmketgol2	bbgketgol2	REPLACE
+bbmgol3 	bbggol3		REPLACE
+gv_OPEN		bbgsts		REPLACE
+
+/*---------------dadddtd---------------*/
+MAP(madddtd)
+   lcldata		dtddata  	REPLACE
+   gv_dtdivisi21	dtdtype2  	REPLACE
+   gv_dtdivisi21	dtddtmkode	REPLACE
+   lclnourt   		dtdnourt	REPLACE
+   lclisi 		dtdkode		REPLACE
+   lclkode		dtdtblkode	REPLACE
+   lcltype2		dtdtype 	REPLACE
+   lclket     		dtdket	 	REPLACE
+   lclno   		dtdno  		REPLACE
+   lclyt   		dtdyt  		REPLACE
+
+SPCALCS(spadd)
+DO_LIB_IF cbbmgrupT ap_dbclc(DNAME daddbbg,DCOMMAND ADD,DFILE bbg,DMAP maddbbg);
+
+SPCALCS(spupd)
+DO_LIB_IF clbbmgrupT ap_dbclc(DNAME ddelbbg,DCOMMAND DELETE,DTARGET bbgnoidx ~bbmno);
+DO_LIB_IF cbbmgrupT ap_dbclc(DNAME daddbbgu,DCOMMAND ADD,DFILE bbg,DMAP maddbbg);
+
+SPCALCS(spdel)
+DO_LIB_IF cbbmgrupT ap_dbclc(DNAME ddelbbgd,DCOMMAND DELETE,DTARGET bbgnoidx bbmno);
+
+SPCALCS(sptransag1)
+DO_LIB_IF cisi ap_dbclc(DNAME dadddtd,DCOMMAND ADD,DFILE dtd,DMAP madddtd);
+
+POSTING(trans)
+PST_UPD_DET_COND c1
+PST_ADDCMD spadd
+PST_UPDCMD spupd 
+PST_DELCMD spdel
+
+POSTING(transag1)
+PST_COMMAND sptransag1
+
+
+MAP(mscanbbchps)
+r_double8		lsaldoakhir		REPLACE
+
+DBCALCS(dbscanbbchps)
+	DBC_COMMAND	SCANSCAN
+	DBC_TARGET	bbcdatnoth   gv_dtbln bbgno 
+	DBC_SUM_FIELD	bbcsdakhbl
+	DBC_MAP		mscanbbchps
+
+CALCS()
+c0              0
+cblh	       	g_grpnam == "RI" || g_grpnam == "IT" || g_grpnam == "ROOT"
+cblha		(dbscanbbchps == 0 || dbscanbbchps != 0) && lsaldoakhir == 0
+cTorDet1        g_usrkode == "1027492" || bbmytgrup != "Y" || (bbmytgrup == "Y" && djoinbbg == 1)
+
+PERMIT(master)
+PMT_ADD_COND    c0
+PMT_UPDALL_COND c0
+PMT_DEL_COND    c0
+
+PERMIT(trans)
+PMT_ADD_COND    cblh
+PMT_UPDALL_COND cblh
+PMT_DEL_COND    cblh
+PMT_EXIT_COND   cTorDet1
+PMT_EXIT_MOV_COND cTorDet1
+PMT_EXIT_MSG    p.GrupT
+
+PERMIT(transa)
+PMT_ADD_COND    cblh
+PMT_UPDALL_COND cblh
+PMT_DEL_COND    cblh
+
+PERMIT(trans2)
+PMT_ADD_COND    cblh
+PMT_UPDALL_COND cblh
+PMT_DEL_COND    cblha
+
+IMAGE(report) 
+/-----------------------------------------------------------------------\
+	i.Kode       : ___
+\-----------------------------------------------------------------------/
+
+FIELD(report)
+    stskode           NOCHANGE         INPUTRI          4
+
+MAP(mrts)
+lawl		lawl		REPLACE
+
+RTREE(report)
+USES_SCRIPT(scr3191.rptdesign)
+RT_HTML 
+RT_MAP mrts
+
+END_SCREEN

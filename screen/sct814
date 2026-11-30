@@ -1,0 +1,414 @@
+SCREEN 814 QUERY_TYPE t.MonToko
+SCR_GRPMENU i.Monitoring
+SCR_LOGFLD cmpkode 
+SCR_FILE cmp
+
+LOCAL
+PGM_FIELDS
+lTMPVIEWTOKO	STRING  21
+lTMPREKOMENDASI	STRING  21
+ltombol		STRING	21
+ltombol2	STRING	21
+ltombol3	STRING	21
+ltombol4        STRING  21
+ltomdet2_d      STRING  31
+ltomdet4_d      STRING  31
+lversi          STRING  31
+ltelat 		INT2 	2
+lfly1 		STRING 	21
+lDTPIU         	STRING  11
+lDTPBT		STRING 	11
+lsdhccl		DFLOAT 	8 
+lPSTJL		STRING	11
+laktjam		TIME	4
+lblanks		STRING	5
+lCL		STRING	3
+lbrgnama	STRING	200
+lnama           STRING  51
+lREKBRG8        STRING  11
+lactqty         DFLOAT  8   
+lactrp          DFLOAT  8    
+lqtykrg         DFLOAT  8
+lrpkurang       DFLOAT  8
+ltglawlbln      DATE    4
+lversitmp1      STRING  21
+
+
+/*---------------------JOIN-------------------------*/
+
+MAP(mjoinaktpstjl)
+aktjam		laktjam		REPLACE
+
+DBCALCS(djoinaktpstjl)
+DBC_COMMAND     JOIN
+DBC_TARGET      aktkodtypidx ppmnobuk lPSTJL 
+DBC_MAP         mjoinaktpstjl
+
+MAP(mjoinbrg)
+brgnama		lbrgnama	REPLACE
+
+DBCALCS(djoinbrg)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      brgdatkodidx gv_dtbarang btfbrg
+        DBC_MAP         mjoinbrg
+
+CALCS()
+cselINPGCLSD    ppmsts == "INPG" || ppmsts == "CLSD"
+
+DBCALCS(djoinppmINPGCLSD)
+DBC_COMMAND     JOIN
+DBC_SELECT      cselINPGCLSD
+DBC_TARGET      ppmbukidx ppdnobuk
+
+
+CALCS()
+csconscanACT    ppdplg == sgdnobuk && djoinppmINPGCLSD == 1
+cRPppd          ppdtothpp*1.11
+
+MAP(mhasilscanACT)
+cRPppd          lactrp          DO_CALC
+ppdjml          lactqty         REPLACE
+
+
+DBCALCS(dscanppdACT)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      ppdbrgtglidx   sgdkode ltglawlbln
+        DBC_LAST_TARGET ppdbrgtglidx   sgdkode g_tgltrn
+        DBC_SCAN_COND   csconscanACT   
+        DBC_SUM_MAP     mhasilscanACT
+
+IMAGE(master)
+/----------------------------------\
+ /--------------------------------\
+  t.Toko     : _____________ _____
+  i.Nama     : ___________________
+ \--------------------------------/
+    __________ __________ _______   
+    __________ __________
+\----------------------------------/
+
+FIELD(master)
+cmpkode		NOCHANGE QMANDATORY        	INPUTRI 1
+cmpdataplg	PROTECT QPROTECT UNSEEN		INPUTRI	2
+cmpnama 	PROTECT				INPUTRI	3
+ltombol		TOMBOL				INPUTRI	4 
+ltombol2	TOMBOL				INPUTRI	5 
+lfly1 		TOMBOL 				INPUTRI 6 
+ltombol3	TOMBOL				INPUTRI	7
+ltombol4        TOMBOL                          INPUTRI 8 
+
+DEFAULTS(master)
+lversi		INIT			v.19.11.25.1725
+/*lDTPIU          INIT            	DTPIU*/
+cmpdataplg	INIT_QUERY 		DTPLG	
+cmpkode		INIT 			{r_string1}
+cmpkode         INIT_QUERY              {r_string1}
+psmkode         INIT                    {r_string2}
+ltombol         INIT                    1d.View
+ltombol2        INIT                    2d.ViewPiut
+ltombol3	INIT			3d.View Brg
+ltombol4        INIT                    4d.Rekomendasi
+lTMPVIEWTOKO	INIT			TMPVIEWTOKO
+lTMPREKOMENDASI INIT                    TMPREKOMENDASI
+lfly1 		INIT 			"SPK"
+lDTPBT 		INIT 			DTPBT 
+lPSTJL		INIT			PSTJL
+lblanks		INIT			BLANKS
+lCL		INIT			CL
+
+HOOKS(master)
+CLICKED         cur_field=lfly1         DO_FLY          810
+
+
+IMAGE(transt)
+/----------------------------------\
+|____________________              |
+|--------------------------------t-|
+| i.Keterangan                   | |
+\--------------------------------.-/
+FIELD(transt)
+ltomdet2_d               TOMBOL                          INPUTRI 1 
+
+DEFAULTS(transt)
+ltomdet2_d		INIT		"d.UntukMelihatDetil"  
+
+
+IMAGE(trans)
+|__________________________________|
+
+FIELD(trans)
+tmpket                  PROTECT SCROLL                  INPUTRI 4
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_TITLE(transt)
+SFL_TRANS2_FIELD tmpisistr1
+SFL_TRANS2_FIELD2 tmpisistr2
+
+
+SFL_TARGET
+tmpdatkodurt   gv_dttemplate lTMPVIEWTOKO
+
+SUBFILE(trans2)
+SFL_TEMPLATE(tmp_viewtokopiutang)
+
+
+IMAGE(transat)
+/----------------t---------t---------t-------t-----------------t----------------\
+|t.faktur        |t.TglFak |t.TglJtp |t.Telat|t.Piutang        |t.SdhCicil      |
+\----------------.---------.---------.-------.-----------------.----------------/
+IMAGE(transa)
+|________________|_________|_________|_______|_________________|_____________.__|
+
+FIELD(transa)
+ppmnobuk        NOCHANGE SCROLL	INPUTRI      1	
+ppmtglfak       PROTECT SCROLL  {DD-MM-YY}	INPUTRI  2
+ppmtgljtp       PROTECT SCROLL  {DD-MM-YY}	INPUTRI  3
+ltelat 		PROTECT   	INPUTRI      4
+ppmsisa 	PROTECT SCROLL  INPUTRI      5
+lsdhccl 	PROTECT 	INPUTRI      6 
+
+DEFAULTS(transa)
+lDTPIU          INIT            DTPIU
+
+
+CALCS()
+ctkdCLSD 	tkdsts == "CLSD"
+
+MAP(mmap216)
+tkdjml 		lsdhccl 	REPLACE_IF ctkdCLSD  
+
+DBCALCS(dbscantkd216)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      tkddatllidx lDTPBT ppmnobuk 
+        DBC_SUM_MAP     mmap216
+
+CALCS()
+ctelatnya	g_tgltrn - ppmtgljtp 
+clebihjtpnya    ppmtgljtp < g_tgltrn
+c0          	0
+cscabtkd216     ppmnobuk != BLANKS && dbscantkd216!= 0.0
+
+EDITS(transa)
+e.valdiate 	ppmnobuk  VALIDATE ppmbukidx mppmb 0
+
+MAP(mppmb)
+ppmnobuk	ppmnobuk        REPLACE
+c0              ltelat          DO_CALC
+ctelatnya       ltelat          DO_CALC_IF clebihjtpnya
+c0 		lsdhccl 	DO_CALC 
+lsdhccl 	lsdhccl 	REPLACE_IF cscabtkd216
+
+
+SUBFILE(transa)
+SFL_LINES(20)
+SFL_TITLE(transat)
+
+SFL_TARGET
+	ppmplgstsbuk	cmpkode gv_INPG lDTPIU
+
+IMAGE(transa2t)
+/--------------------t-------t----------------t----------------\
+|i.Brg               |t.jml  |t.Disc          |i.Sub           |
+\--------------------.-------.----------------.----------------/
+IMAGE(transa2)
+|____________________|_______|_____________.__|_____________.__|
+
+FIELD(transa2)
+ppdbrg          NOCHANGE SCROLL	INPUTRI      1	
+ppdjml  	PROTECT SCROLL  INPUTRI      5
+ppdtotdis	PROTECT SCROLL  INPUTRI      5
+ppdtotfak  	PROTECT SCROLL  INPUTRI      5
+
+SUBFILE(transa2)
+SFL_LINES(20)
+SFL_TITLE(transa2t)
+
+SFL_TARGET
+	ppdbukurtidx	ppmnobuk
+
+
+IMAGE(transbt)
+/----------------t---------t---------t----------t--------\
+|t.faktur        |t.TglFak |t.TglJtp |t.JamPos  |t.StKr  |
+\----------------.---------.--------------------.--------/
+IMAGE(transb)
+|________________|_________|_________|__________|________|
+
+FIELD(transb)
+ppmnobuk        NOCHANGE SCROLL 		INPUTRI		1
+ppmtglfak       PROTECT SCROLL  {DD-MM-YY}	INPUTRI	  	2
+ppmtgljtp       PROTECT SCROLL  {DD-MM-YY}	INPUTRI  	3
+laktjam		PROTECT SCROLL			INPUTRI		4
+ppmstskrm	PROTECT	SCROLL			INPUTRI		5
+
+CALCS()
+cdjoinaktpstjl	djoinaktpstjl == 1
+
+ckon3d		((ppmsts == "INPG" || ppmsts == "CLSD") && ppmdata == "DTPIU" && (ppmstskrm == "450" || ppmstskrm == "451" || ppmstskrm == "453" || ppmstskrm == "455" ||
+		ppmstskrm == "456" || ppmstskrm == "457"))
+
+EDITS(transb)
+e.valdiate      ppmnobuk  VALIDATE ppmbukidx mppmc 0
+
+MAP(mppmc)
+ppmnobuk        ppmnobuk        REPLACE
+lblanks		laktjam		REPLACE
+laktjam		laktjam		REPLACE_IF cdjoinaktpstjl
+
+SUBFILE(transb)
+SFL_LINES(20)
+SFL_TITLE(transbt)
+SFL_SELECT ckon3d
+SFL_SORT_BY_FIELD ppmtglfak
+SFL_SORT_UPDOWN DOWN
+SFL_TARGET ppmplgstsbuk cmpkode
+
+
+IMAGE(transb2t)
+/--------------t-----------------t----------------------------t-----\
+|t.Lok         |t.KdBrg          |t.Namabarang                |t.Pcs|
+\--------------.-----------------.----------------------------.-----/
+IMAGE(transb2)
+|______________|_________________|____________________________|_____| _
+
+FIELD(transb2)
+btflok          NOCHANGE SCROLL INPUTRI      1
+btfbrg          PROTECT SCROLL  INPUTRI      2
+lbrgnama        PROTECT SCROLL  INPUTRI      3
+btfjml          PROTECT SCROLL  INPUTRI      4
+btfnobuk	UNSEEN		INPUTRI	     5
+
+CALCS()
+cdjoinbrg	djoinbrg == 1
+
+EDITS(transb2)
+e.valdiate      btfnobuk  VALIDATE ppmbukidx mppmc2 0
+
+MAP(mppmc2)
+ppmnobuk	ppmnobuk	REPLACE
+lblanks		lbrgnama	REPLACE
+lbrgnama	lbrgnama	REPLACE_IF cdjoinbrg
+
+SUBFILE(transb2)
+SFL_LINES(20)
+SFL_TITLE(transb2t)
+SFL_TARGET btfbukstsidx ppmnobuk lCL
+
+
+IMAGE(transct)
+/----------------------------------\
+|____________________              |
+|--------------------------------t-|
+| i.Keterangan                   | |
+\--------------------------------.-/
+FIELD(transct)
+ltomdet4_d               TOMBOL                          INPUTRI 1 
+
+DEFAULTS(transct)
+ltomdet4_d		INIT		"d.UntukMelihatDetil"  
+
+
+IMAGE(transc)
+|__________________________________|
+
+FIELD(transc)
+tmpket                  PROTECT SCROLL                  INPUTRI 4
+
+SUBFILE(transc)
+SFL_LINES(10)
+SFL_TITLE(transct)
+SFL_TRANS2_FIELD tmpisistr1
+SFL_TRANS2_FIELD2 tmpisistr2
+
+SFL_TARGET
+tmpdatkodurt   gv_dttemplate lTMPREKOMENDASI
+
+CALCS()
+ctop10          sgdjml3 >= 1 && sgdjml3 <= 10
+cscanACT        dscanppdACT != 0.0
+ctglawlbln      DO_LIB ap_awlbl(g_tgltrn, &ltglawlbln);
+cqtykrg         sgdjml - lactqty
+crpkrg          sgdjml2 - lactrp
+
+MAP(mbrgk)
+brgkode         sgdkode         REPLACE
+brgnama         lnama           REPLACE
+
+MAP(mscanACT)
+ctglawlbln     ltglawlbln       DO_CALC     
+lactqty        lactqty          REPLACE_IF cscanACT   
+lactrp         lactrp           REPLACE_IF cscanACT
+cqtykrg        lqtykrg          DO_CALC 
+crpkrg         lrpkurang        DO_CALC 
+
+
+SUBFILE(transc2)
+SFL_TEMPLATE(tmp_rekomendasi)
+
+SUBFILE(transc2g1)
+SFL_TEMPLATE(tmp_rekomendasi)
+
+SUBFILE(transc2g2)
+SFL_TEMPLATE(tmp_rekomendasi)
+
+SUBFILE(transc2g3)
+SFL_TEMPLATE(tmp_rekomendasi)
+
+SUBFILE(transc2g4)
+SFL_TEMPLATE(tmp_rekomendasi)
+
+SUBFILE(transc2g5)
+SFL_TEMPLATE(tmp_rekomendasi)
+
+SUBFILE(transc2g6)
+SFL_TEMPLATE(tmp_rekomendasi)
+
+SUBFILE(transc2g7)
+SFL_TEMPLATE(tmp_rekomendasi)
+
+SUBFILE(transc2g8)
+SFL_TEMPLATE(tmp_rekomendasi)
+
+SUBFILE(transc2g9)
+SFL_TEMPLATE(tmp_rekomendasi)
+
+/*---------------------------------PERMIT-------------------------------------*/
+
+PERMIT(master)
+PMT_ADD_COND	c0  
+PMT_DEL_COND  c0
+
+PERMIT(trans)
+PMT_ADD_COND	c0  
+PMT_UPDALL_COND c0
+PMT_DEL_COND  c0
+
+PERMIT(trans2)
+PMT_ADD_COND	c0  
+PMT_UPDALL_COND c0
+PMT_DEL_COND  c0
+
+PERMIT(transa)
+PMT_ADD_COND    c0
+PMT_UPDALL_COND c0
+PMT_DEL_COND  c0
+
+PERMIT(transa2)
+PMT_ADD_COND    c0
+PMT_UPDALL_COND c0
+PMT_DEL_COND  c0
+
+PERMIT(transb)
+PMT_ADD_COND    c0
+PMT_UPDALL_COND c0
+PMT_DEL_COND  c0
+
+PERMIT(transb2)
+PMT_ADD_COND    c0
+PMT_UPDALL_COND c0
+PMT_DEL_COND  c0
+
+
+END_SCREEN
+

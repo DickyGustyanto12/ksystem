@@ -1,0 +1,295 @@
+SCREEN 455 QUERY_TYPE t.Penalian
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk 
+SCR_NXT_POSTING 4560
+SCR_NXT_MAP mnext
+SCR_NXT_COND ctlm455 
+SCR_NXT_MSG  IF ctlm4551 t.StsTdk455 
+             IF ctlm4552 t.IsiBeratSemua
+             IF ctlm4553 t.BeratBlmDisi  
+	     IF ctlm4554 Harus Cetak Dulu,Tekan O Lalu Cetak
+
+
+LOCAL
+PGM_FIELDS
+ltomdet_d    	STRING		20
+ltomdet_2d    	STRING		20
+ltomboli	STRING		5
+lkardus      	STRING		21
+lppt1           DFLOAT          8
+lppt2           DFLOAT          8
+lALAMAT  	STRING		11
+lTOKO    	STRING		51
+lprop    	STRING		21
+lkec     	STRING		21
+lkel     	STRING		21
+lcabdiv  	STRING		21
+lDTKOTA  	STRING		11
+lvolumecm	DFLOAT		8
+lvolumem3	DFLOAT		8
+lblanks		STRING		5
+
+MAP(mnext)
+tlmnobuk  	r_string1    	REPLACE
+g_scrnumstr     r_string2    	REPLACE
+
+CALCS()
+ctlm455         (tlmsts=="455" && lppt1 >= 1 && tlmjmlctk != 0 && (tlmbisnis != "FO" && tlmbisnis != "SM" && tlmbisnis != "PTMN")) ||
+                (tlmsts=="455" && tlmjmlctk != 0 && (tlmbisnis == "FO" || tlmbisnis == "SM" || tlmbisnis == "PTMN"))
+
+ctlm4551        tlmsts != "455"
+ctlm4552        lppt1 < 0 && tlmbisnis != "FO" && tlmbisnis != "SM" && tlmbisnis == "PTMN"
+ctlm4553        lppt1 == 0
+ctlm4554	tlmjmlctk == 0
+cppthrg         ppthrg > 0
+c1              1
+cpptdf1         pptdf1 > 0 
+
+/*-------------JOIN--------------*/
+
+DBCALCS(djoinppt)
+   	DBC_COMMAND     JOIN
+   	DBC_TARGET      pptrmidx	tlmnobuk 
+
+MAP(mscanppt)
+c1       		lppt1      	DO_CALC_IF cppthrg 
+c1                      lppt2           DO_CALC_IF cpptdf1
+
+DBCALCS(dbscanppt)
+   	DBC_COMMAND     SCANSCAN
+   	DBC_TARGET      pptrmidx    	tlmnobuk 
+   	DBC_SUM_MAP     mscanppt     
+
+
+MAP(mjoinppm)
+ppmperdis4	lvolumecm	REPLACE
+ppmperdis2	lvolumem3	REPLACE
+
+DBCALCS(djoinppm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      ppmbukidx tlmnoasal
+        DBC_MAP         mjoinppm
+
+
+IMAGE(master) 
+/--------------------------------------\
+|/------------------------------------\|
+||t.NoBuk   : __________________      || 
+||t.NoFak   : _____________ __ __ __  ||
+||t.Type    : ___________             ||
+||i.Sts     : _____ ___               ||
+||t.Cabang  : _____________           ||
+||t.Divisi  : _____________ __        ||
+||t.Toko    : _____________           ||
+||i.Tanggal : _____________           ||
+||t.Data    : _____________           ||
+||t.JmlDtl  : ____  ____  __          ||
+||t.Vlm     : __________t.Cm          || 
+||	      ____._____t.M3          ||          
+|\------------------------------------/|
+| _______________  _______________     |
+\--------------------------------------/
+
+FIELD(master)
+   tlmnobuk      PROTECT SCROLL   INPUTRI          1 /* No Faktur */
+   tlmnoasal     PROTECT SCROLL   INPUTRI          2 /* No Faktur */
+   lprop         PROTECT SCROLL   INPUTRI          3 /* No Faktur */
+   lkec          PROTECT SCROLL   INPUTRI          4 /* No Faktur */
+   lkel          PROTECT SCROLL   INPUTRI          5 /* No Faktur */
+   tlmtype1      PROTECT SCROLL   INPUTRI          6 /* No Faktur */
+   tlmsts        PROTECT SCROLL   INPUTRI          7 /* No Faktur */
+   tlmjmlctk     PROTECT SCROLL   INPUTRI          8 /* Jumlah Cetak */
+   tlmcab        PROTECT SCROLL   INPUTRI          9 /* No Faktur */
+   tlmbisnis     PROTECT SCROLL   INPUTRI          10 /* No Faktur */
+   lcabdiv       PROTECT SCROLL   INPUTRI          11 /* No Faktur */
+   tlmplg        NOCHANGE SCROLL  INPUTRI          12 /* Toko */
+   tlmtgl        PROTECT {DD-MM-YY}  INPUTRI       13 /* Tanggal Faktur */
+   tlmdata       PROTECT SCROLL   INPUTRI          14 /* No Faktur */
+   lppt2         PROTECT SCROLL   INPUTRI          15 /* No Faktur */
+   lppt1         PROTECT SCROLL   INPUTRI          16 /* No Faktur */
+   ltomboli      TOMBOL           INPUTRI          17
+   lvolumecm     PROTECT SCROLL   INPUTRI          18 /* No Faktur */
+   lvolumem3     PROTECT SCROLL   INPUTRI          19 /* No Faktur */
+   ltomdet_d  	 TOMBOL	      	  INPUTRI	   20 /* Tombol Detil d*/
+   ltomdet_2d  	 TOMBOL	      	  INPUTRI	   21 /* Tombol Detil d*/
+
+
+CALCS()
+cppt     	dbscanppt == 1
+cdjoinppm	djoinppm == 1
+cjam		SYSTIME
+
+DEFAULTS(master)
+lkardus         INIT            "KARDUS"
+ltomdet_d       INIT            "1d.Penalian"
+ltomdet_2d      INIT            "2d.Info Dus"
+ltomboli        INIT            "I"
+tlmdata         INIT_QUERY      GUDANG
+tlmdata         INIT_UPDATE     GUDANG
+tlmsts          INIT_QUERY      455
+tlmtgl          INIT_QUERY      {g_tgltrn}
+tlmdari         INIT_UPDATE     {g_usrkode}
+tlmtgljtp2      INIT_UPDATE     {g_tgltrn}
+tlmjam2         INIT_UPDATE     {cjam}
+lALAMAT         INIT            ALAMAT
+lTOKO           INIT            TOKO
+lDTKOTA         INIT            DTKOTA
+lblanks         INIT            BLANKS
+
+
+EDITS(master)
+e.Validate tlmplg VALIDATE cmpkodidx mcmp 0 
+/*e.Validate4 tlmnoasal VALIDATE almotodatidx malm 0 {SlALAMAT} {SlTOKO}
+e.Validate6 lcabdiv VALIDATE tbedattypkod mtbe 0 {PlDTKOTA} {Plprop} {Ptlmpst} {Plkec} {Plkel} 
+
+MAP(mtbe)
+tbeusrcrt	tlmnobbm	REPLACE
+tbetbdket	tlmkode		REPLACE
+
+MAP(malm)
+almkota		tlmpst		REPLACE
+almprop 	lprop 		REPLACE
+almkec 		lkec  		REPLACE
+almkel 		lkel  		REPLACE
+*/
+
+
+MAP(mcmp)
+cmpkode   	tlmplg   	REPLACE
+lppt1     	lppt1    	REPLACE_IF cppt
+lppt2     	lppt2    	REPLACE_IF cppt
+lblanks		lvolumecm	REPLACE
+lvolumecm	lvolumecm	REPLACE_IF cdjoinppm
+lblanks         lvolumem3       REPLACE 
+lvolumem3       lvolumem3       REPLACE_IF cdjoinppm
+
+CALCS()
+ccabdiv	 	STRIP(tlmcab) + STRIP(tlmbisnis)
+chnyaHO         (g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD" || g_grpnam == "ADHDVH" || g_grpnam == "RI" || g_grpnam == "IT" || g_grpnam == "ADH")
+
+MAP(mupdtlmI)
+lblanks         tlmstspst       REPLACE
+
+MAP(mcabdiv)
+ccabdiv		lcabdiv		DO_CALC
+
+SPCALCS(supdtlmI)
+DO_LIB_IF chnyaHO ap_dbclc(DNAME dupdtlmI,DCOMMAND UPDATE,DTARGET tlmbukidx tlmnobuk,DMAP mupdtlmI);
+
+HOOKS(master)
+AFTER_INPUT    cur_field=tlmplg      DO_MAP SHOW mcabdiv
+AFTER_INPUT    cur_keybd=EN          DO_MAP SHOW mcabdiv
+CLICKED        cur_field=ltomboli    DO_SPCALCS supdtlmI
+
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(transt) 
+/---------------t----------t---------\
+|t.TipeDus      |t.NoUrtDus| t.Berat |
+\---------------.----------.---------/
+
+IMAGE(trans) 
+|_______________|__________|______.__|
+
+FIELD(trans)
+   pptwarna          PROTECT SCROLL      INPUTRI     1 /* Kode Brg */
+   pptnopol          PROTECT SCROLL      INPUTRI     2 /* Kode Brg */
+   ppthrg            NUMERIC             INPUTRI     4 /* Kode Brg */
+
+CALCS()
+cdjoinppt     djoinppt ==1 
+cadadus       pptnopol != BLANKS
+
+/*****/
+SUBFILE(trans)
+SFL_LINES(6)
+SFL_TITLE(transt)
+SFL_COND cdjoinppt
+SFL_REKAP  pptnopol
+SFL_SELECT cadadus
+SFL_TARGET
+pptrmidx   tlmnobuk 
+
+IMAGE(transat) 
+/----------t----------------t---------t------------t------------t-----------\
+|t.NoFak   |i.Brg           |t.TtlKol |t.JmlIsiBrg |t.TipeDus   |t.NoUrtDus |
+\----------.----------------.---------.------------.------------.-----------/
+
+IMAGE(transa) 
+|__________|________________|_________|____________|____________|___________|
+
+FIELD(transa)
+   pptnobuk          PROTECT SCROLL      INPUTRI     1 /* Kode Brg */
+   pptbrg            PROTECT SCROLL      INPUTRI     1 /* Kode Brg */
+   pptdf1            PROTECT SCROLL      INPUTRI     2 /* Kode Brg */
+   pptjml            PROTECT SCROLL      INPUTRI     2 /* Kode Brg */
+   pptwarna           PROTECT SCROLL      INPUTRI     2 /* Kode Brg */
+   pptnopol           PROTECT SCROLL      INPUTRI     2 /* Kode Brg */
+
+
+SUBFILE(transa)
+SFL_LINES(10)
+SFL_TITLE(transat)
+SFL_COND cdjoinppt
+SFL_TARGET
+pptrmidx   tlmnobuk 
+
+/*======================================================*/
+CALCS()
+cjmlmshnol		ppthrg == 0
+cRI			g_grpnam == "RI" || g_grpnam == "IT"
+c0			0
+csts455                 tlmsts=="455"
+
+PERMIT(trans)
+	PMT_ADD_COND	c0              
+	PMT_UPDALL_COND	csts455        
+	PMT_DEL_COND	c0        
+
+PERMIT(trans2)
+	PMT_ADD_COND	cRI             
+	PMT_UPDALL_COND	cjmlmshnol 
+	PMT_DEL_COND	cRI        
+
+PERMIT(transa)
+	PMT_ADD_COND	c0              
+	PMT_UPDALL_COND	c0        
+	PMT_DEL_COND	c0        
+
+
+
+
+/*-------------------REPORT---------------------*/
+
+IMAGE(report)
+/-------------------------------------------\                                                             
+
+\-------------------------------------------/                                                             
+DEFAULTS(report)
+r_previewcetak		INIT            2
+
+MAP(mparam)
+tlmnobuk	tlmnobuk	REPLACE
+
+CALCS()
+cnillap        tlmjmlctk + 1
+
+/*--------------dupdlaporan--------------*/
+MAP(mupdlaporan)
+cnillap		tlmjmlctk	DO_CALC
+
+DBCALCS(dupdlaporan)
+        DBC_COMMAND     UPDATE
+        DBC_TARGET      tlmprmidx tlmprm
+        DBC_MAP         mupdlaporan
+
+CALCS()
+cisibrt		(lppt1 >= 1 || (tlmbisnis == "FO" || tlmbisnis == "SM" || tlmbisnis == "PTMN"))
+
+RTREE(report1)
+RT_COND cisibrt
+USES_SCRIPT(scr4551-p1.rptdesign)
+RT_MAP   mparam
+RT_DBCALCS dupdlaporan
+
+END_SCREEN

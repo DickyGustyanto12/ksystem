@@ -1,0 +1,327 @@
+SCREEN 896 QUERY_TYPE t.MutasiPlafonBUH
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk
+SCR_NXT_POSTING 4695
+SCR_NXT_MAP mnext
+SCR_NXT_COND ctlmOPEN
+SCR_NXT_MSG  IF ctlmOPEN1 t.StsTdkOpen
+             IF ctlmOPEN2 t.TglHrsHariIni       
+
+MAP(mnext)
+tlmnobuk               r_string1                REPLACE
+tlmdata                r_string2                REPLACE
+g_scrnumstr            r_string3                REPLACE
+
+LOCAL 
+PGM_FIELDS
+lnamacabasal		STRING                  21
+lnamarekasal            STRING                  21
+lnamauser               STRING                  21
+lnamacabtjn             STRING                  21
+lnamarektjn             STRING                  21
+lBI                     STRING                  21
+lsisabudget             DFLOAT                  8
+lbbcbudget              DFLOAT                  8
+lbbcbudgetrc            DFLOAT                  8
+lpsdtot                 DFLOAT                  8
+lpsdtot2                DFLOAT                  8
+/*lpsdtot1                DFLOAT                  8
+lpsdtot12               DFLOAT                  8*/
+lplafonBUH              DFLOAT                  8
+ldtcadangan             STRING                  11
+ldum                    INT2                    2
+ltlmdata                STRING                  11
+lbbcsdakhbl             DFLOAT                  8
+
+CALCS()
+cgrupBUH        g_grpnam == "BUH" 
+cgrupBM         g_grpnam == "BM"
+cgrupTBUBM      g_grpnam !="BUH" && g_grpnam!="BM"
+c0              0
+ctlmOPEN   	tlmsts == "OPEN" && CHKTG(tlmtgl) 
+ctlmOPEN1   	tlmsts != "OPEN"
+ctlmOPEN2       CHKTG(tlmtgl) 
+
+/*------------------djoinbbc--------------*/
+MAP(mbbc)
+bbcbudget               lbbcbudget              REPLACE
+bbcsdakhbl              lbbcsdakhbl             REPLACE
+
+DBCALCS(djoinbbc)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      bbcdatnoth gv_dtbln tlmnobbm  tlmthbl tlmcab tlmdvs
+        DBC_MAP         mbbc
+
+MAP(mbbcrc)
+bbcbudget               lbbcbudgetrc            REPLACE
+
+DBCALCS(djoinbbcrc)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      bbcdatnoth gv_dtbln tlmgrup2 tlmthbl tlmgrup tlmuntuk
+        DBC_MAP         mbbcrc
+
+DBCALCS(djointlm1)
+        DBC_COMMAND     JOIN
+        DBC_TARGET  tlmdatstsasl   ltlmdata gv_OPEN tlmnoasal 
+
+DBCALCS(djointlm2)
+        DBC_COMMAND     JOIN
+        DBC_TARGET  tlmstsplgbuk   gv_OPEN ltlmdata tlmplg  
+
+MAP(mpsd)
+psdtot                  lpsdtot                 REPLACE
+psdtot2                 lpsdtot2                REPLACE
+
+DBCALCS(djoinpsd)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      psddatpsmkod ldtcadangan tlmplg
+        DBC_MAP         mpsd
+
+
+IMAGE(master)
+/----------------------------------------------------------------\
+|/--------------------------------------------------------------\|
+||i.NoBuk     : _______________           i.Tgl   : __________  ||
+||i.Nip       : _______  _____________    i.Sts   : _____       ||
+||i.Type      : _______                             ________    ||
+|\--------------------------------------------------------------/|
+|/--------------------------------------------------------------\|
+||t.CabAsal   : __________  ________  t.AmblDrNip : ________    ||
+||t.BisnisAsl : __________                                      ||
+||t.NoRekAsal : __________  ________________                    ||
+||t.CadSblmDkrngi       :                       __________.__   ||
+||t.PengurangPlafon     :                       __________.__   ||
+||t.CadStlhDkrngi       :                       __________.__   ||
+|\--------------------------------------------------------------/|
+|/--------------------------------------------------------------\|
+||t.CabTujuan : __________  ________                            ||
+||t.BisnisTuj : __________                                      ||
+||t.NoRekTjn  : __________  ________________                    ||
+|\--------------------------------------------------------------/|
+|/--------------------------------------------------------------\|
+||t.SisaPlafonYngDtmb   : __________.__                         ||
+||t.NomTambahPlafon     : __________.__                         ||
+||t.PlfnSkrang          : __________.__                         ||
+||t.Ket                 : ______________________                ||
+|\--------------------------------------------------------------/|
+\----------------------------------------------------------------/
+FIELD(master)
+tlmnobuk        PROTECT                 INPUTRI         1    /* No Bukti   */
+tlmtgl		ALLCAPS {DD-MM-YYYY}	INPUTRI		2    /* Tanggal    */
+tlmdari         PROTECT                 INPUTRI         3    /* Nip Pengguna */
+lnamauser       PROTECT                 INPUTRI         3    /* Nama Pengguna */
+tlmsts		PROTECT			INPUTRI		3    /* Status */
+tlmtype1        ALLCAPS                 INPUTRI         5    /* Pil Type Mut */
+tlmdata		PROTECT QPROTECT UNSEEN INPUTRI		5    /* TypeData */
+tlmcab  	ALLCAPS 		INPUTRI		7  /* Cabang Rek. Asal*/
+lnamacabasal    PROTECT                 INPUTRI         7  /* Nama Cabang Asal*/
+tlmplg  	ALLCAPS			INPUTRI		8  /* Nip BUH */
+tlmdvs          ALLCAPS                 INPUTRI         9  /* Divisi Asal*/
+tlmnobbm 	ALLCAPS			INPUTRI		10 /* No Rek. Asal*/
+lnamarekasal	PROTECT			INPUTRI	10 /* Ket Nama Rek. Asa*/
+
+tlmjml          PROTECT                 INPUTRI 13 /* Saldo Cad Awl*/
+tlmtotpph       PROTECT                 INPUTRI 14 /* Nom Mengurangi Cad*/
+tlmjml2         PROTECT                 INPUTRI 14 /* Saldo Cad Akhir */
+
+tlmgrup         ALLCAPS                 INPUTRI 11 /* Cabang Rek. Tujuan */
+lnamacabtjn     PROTECT                 INPUTRI 11 /* Nama Cabang Tujuan */
+tlmuntuk        ALLCAPS                 INPUTRI 12 /* Divisi Tujuan */
+tlmgrup2        ALLCAPS                 INPUTRI 13 /* No Rek. Tujuan */
+lnamarektjn     PROTECT                 INPUTRI 13 /* Ket Nama Rek. Tujuan */
+
+tlmtothrg       PROTECT                 INPUTRI 13 /* Sisa Plafon Rek. Tujuan*/
+tlmtotal        NUMERIC                 INPUTRI 14 /* Tambah Plafon */
+tlmperdisd      PROTECT                 INPUTRI 14 /* Nominal Plafon Skr*/
+tlmket          ALLCAPS                 INPUTRI 15 /* Keterangan */
+
+DEFAULTS(master)
+tlmsts		INIT			OPEN
+tlmdata		INIT_QUERY		DTMTSBUH
+tlmdata		INIT     		DTMTSBUH
+tlmdari	        INIT_ADD                {g_usrkode}
+tlmtgl		INIT_ADD		{g_tgltrn}
+tlmtgl		INIT_QUERY		{g_tgltrn}
+tlmscr          INIT            	{g_scrnumstr}
+ltlmdata	INIT     		DTMTSBUH
+
+IF cgrupBUH tlmtype1        DFALT_SCAN_BLANKS   CADBUH "Mutasi Plafon BUH"
+                                                RECLASS "Pindah Plafon Antar Rekening"
+IF cgrupBM  tlmtype1        DFALT_SCAN          RECLASS "Pindah Plafon Antar Rekening"
+IF cgrupTBUBM tlmtype1     DFALT_SCAN_BLANKS   CADBUH "Mutasi Plafon BUH"
+                                                RECLASS "Pindah Plafon Antar Rekening"
+lBI             INIT                    BI
+ldtcadangan     INIT                    DTCADANGAN
+
+CALCS()
+cCADBUH         tlmtype1 == "CADBUH"
+cCADBUHu        tlmtype1 == "CADBUH" && g_curcmd == 2
+cRECLASS        tlmtype1 == "RECLASS"
+cRECLASSu       tlmtype1 == "RECLASS" && g_curcmd == 2
+
+EDITS(master)
+e.Mandatory1 tlmdari  	MANDATORY
+e.Mandatory2 tlmtype1    MANDATORY
+e.Mandatory3 tlmcab   	MANDATORY_IF cRECLASS
+e.Mandatory4 tlmdvs   	MANDATORY_IF cRECLASS
+e.Mandatory5 tlmnobbm  	MANDATORY_IF cRECLASS
+e.Mandatory6 tlmgrup     MANDATORY
+e.Mandatory7 tlmgrup2    MANDATORY
+e.Mandatory8 tlmuntuk    MANDATORY
+e.Mandatory9 tlmtotal    MAND_ZERO_PLUS
+e.ValidatePembuat tidak ada     tlmdari VALIDATE psmkodidx mpsm 0
+e.ValidatePenerima tidak ada    tlmplg VALIDATE psmdtkodidx mpsm2 spsm {Pgv_dtkaryawan} {Pgv_INPG}
+e.ValidateDiv tidak ada         tlmdvs VALIDATE cadcabdtidx mcad scad {Ptlmcab} {Pgv_cabbis} {Ptlmcab}
+e.ValidateNoRekeningAsal        tlmnobbm  VALIDATE bbgbbtnoidx mbbg sbbg {PlBI}
+e.ValidateCabAsal tidak ada     tlmcab VALIDATE cabstskodidx mcab scabF {Pgv_INPG}
+e.ValidateCabTujuan tidak ada   tlmgrup VALIDATE cabstskodidx mcab2 scabF {Pgv_INPG}
+e.ValidateNoRekeningTujuan      tlmgrup2 VALIDATE bbgbbtnoidx mbbg2 sbbg {PlBI}
+e.ValidateDiv tidak ada         tlmuntuk VALIDATE cadcabdtidx mcad2 scad {Ptlmgrup} {Pgv_cabbis} {Ptlmgrup}
+
+MAP(mcab)
+cabkode		tlmcab		REPLACE
+cabnama		lnamacabasal	REPLACE
+
+MAP(mcab2)
+cabkode         tlmgrup         REPLACE
+cabnama         lnamacabtjn     REPLACE
+
+MAP(mcad)
+cadkode         tlmdvs          REPLACE
+
+MAP(mcad2)
+cadkode         tlmuntuk        REPLACE
+
+CALCS()
+ctlmnoasal      STRIP(tlmcab) + STRIP(tlmdvs) + STRIP(tlmnobbm)
+
+MAP(mbbg)
+bbgno           tlmnobbm        REPLACE
+bbgket          lnamarekasal    REPLACE
+ctlmnoasal      tlmnoasal       DO_CALC
+
+MAP(mbbg2)
+bbgno           tlmgrup2        REPLACE
+bbgket          lnamarektjn     REPLACE
+
+MAP(mpsm)
+psmkode		tlmdari		REPLACE
+psmnama         lnamauser       REPLACE
+
+MAP(mpsm2)
+psmkode		tlmplg          REPLACE
+
+/** No Bukti **/ 
+CALCS()
+ctambah         g_curcmd == 1 && stsotobukti == "Y"
+cotY            stsotobukti == "Y"
+ckode           "MTPF" + THBLS(tlmtgl) + "-"
+cthbl           THBLS(tlmtgl)
+cdjoinbbc       djoinbbc == 1
+cdjoinbbc0      djoinbbc == 0
+cdjoinbbcrc     djoinbbcrc == 1
+cdjoinbbcrc0    djoinbbcrc == 0
+cdjoinpsd       djoinpsd == 1
+cdjoinpsd0      djoinpsd == 0
+cminus          tlmtotal * -1
+cplafonskr      tlmtothrg + tlmtotal
+ccadanganskr    tlmjml + tlmtotpph
+/*cpindahplafon   tlmtotdis + tlmtotpph*/
+/*cMasterKsng     djoinpsd == 1 && djoinpsd1 == 1 || tlmtype1 == "RECLASS"*/
+cPlafonDipakai  tlmjml2 >= 0
+cRECLAScocok (djoinbbc == 1 && tlmtype1 == "RECLASS") || tlmtype1 !="RECLAS"  
+cplafonBUH      lpsdtot - lpsdtot2
+crekok          djointlm1 == 0 && g_curcmd==1
+cbuhok          (tlmplg != BLANKS && djointlm2 == 0 && g_curcmd==1) || tlmplg == BLANKS
+csisabudget     lbbcbudget - lbbcsdakhbl
+
+MAP(mnomer)
+ckode           tlmnobuk        DO_CALC_IF      ctambah
+cthbl           tlmthbl         DO_CALC
+
+MAP(mnobuk)
+tlmnobuk        tlmnobuk        REPLACE
+  
+MAP(mnipisi)
+tlmdari         tlmplg          REPLACE   
+
+MAP(mbuh)
+c0              tlmjml                  DO_CALC_IF cdjoinpsd0
+cplafonBUH      lplafonBUH              DO_CALC_IF cdjoinpsd
+lplafonBUH      tlmjml                  REPLACE
+
+MAP(masl)
+c0              tlmjml                  DO_CALC_IF cdjoinbbc0
+csisabudget     lsisabudget             DO_CALC_IF cdjoinbbc  
+lsisabudget     tlmjml                  REPLACE
+
+MAP(mtuj)
+c0              tlmtothrg               DO_CALC_IF cdjoinbbcrc0
+lbbcbudgetrc    tlmtothrg               REPLACE_IF cdjoinbbcrc
+
+MAP(mtambah)
+cplafonskr      tlmperdisd              DO_CALC
+cminus          tlmtotpph               DO_CALC
+ccadanganskr    tlmjml2                 DO_CALC  /*_IF cCADBUH */
+/*cpindahplafon   tlmjml2                 DO_CALC_IF cRECLASS*/
+
+MAP(mdum)
+ldum            ldum                    REPLACE
+
+HOOKS(master)
+AFTER_INPUT     cur_field=tlmtgl        DO_MAP SHOW mnomer
+AFTER_INPUT     cur_field=tlmtype1      DO_MAP SHOW IF cCADBUH mnipisi
+BEFORE_INPUT    cur_field=tlmplg        DO_SKIP_IF cRECLASS
+BEFORE_INPUT    cur_field=tlmplg        DO_SKIP_IF cCADBUHu
+BEFORE_INPUT    cur_field=tlmcab        DO_SKIP_IF cCADBUH
+BEFORE_INPUT    cur_field=tlmdvs        DO_SKIP_IF cCADBUH
+BEFORE_INPUT    cur_field=tlmnobbm      DO_SKIP_IF cCADBUH
+AFTER_INPUT     cur_field=tlmplg        DO_MAP SHOW IF cCADBUH mbuh
+AFTER_INPUT     cur_field=tlmnobbm      DO_MAP SHOW IF cRECLASS masl
+AFTER_INPUT     cur_field=tlmgrup2      DO_MAP SHOW mtuj
+AFTER_INPUT     cur_field=tlmnobbm      DO_MAP SHOW
+                IF cRECLAScocok mdum
+                ELSE HKCURSOR STAY
+                HKMSG t.Cabang/DivisiNoRekAsalBelumAdaDiBbc
+AFTER_INPUT     cur_keybd=EN       DO_MAP SHOW
+                IF crekok       mdum 
+                ELSE HKCURSOR STAY tlmnobbm
+                HKMSG t.TypeIniMshAdaYgOPEN
+AFTER_INPUT     cur_keybd=EN      DO_MAP SHOW
+                IF cbuhok       mdum
+                ELSE HKCURSOR STAY tlmplg
+                HKMSG t.BuhIniMshAdaYgOPEN
+BEFORE_INPUT    cur_field=tlmdvs        DO_SKIP_IF cCADBUH
+BEFORE_INPUT    cur_field=tlmnobbm      DO_SKIP_IF cRECLASSu
+AFTER_INPUT     cur_field=tlmtotal      DO_MAP SHOW mtambah
+/*AFTER_INPUT     cur_field=tlmplg        DO_MAP SHOW
+                IF cMasterKsng mdum
+                ELSE HKCURSOR STAY
+                HKMSG t.MasterCadanganBelumDiTambahkan*/
+AFTER_INPUT     cur_field=tlmjml2       DO_MAP SHOW
+                IF cPlafonDipakai mdum
+                ELSE HKCURSOR STAY
+                HKMSG t.NominalCadanganYangDiambilKurang
+AFTER_INPUT     cur_keybd=EN            DO_MAP SHOW mtambah
+AFTER_INPUT     cur_keybd=EN            DO_MAP SHOW
+                IF cPlafonDipakai mdum
+                ELSE HKCURSOR STAY
+                HKMSG t.NominalCadanganYangDiambilKurang
+
+/*master*/
+SPCALCS(sadd)
+DO_LIB_IF cotY ap_dbclc(DNAME daddnobuk,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk ,DLLEN {stspjbuk} ,DMAP mnobuk);
+
+POSTING(master)
+PST_SUB_ADDCMD  sadd
+
+CALCS()
+cOPEN       tlmsts != "OPEN" && (g_grpnam == "BUH" || g_grpnam == "BM" || g_grpnam == "RI" || g_grpnam == "B.M4WADHSPV" ||g_grpnam=="ADHSPV" || g_grpnam=="ADHHEAD" || g_grpnam=="B.M4WADHDVH")
+cOPEN2      tlmsts == "OPEN" && (g_grpnam == "BUH" || g_grpnam == "BM" || g_grpnam == "RI")
+
+PERMIT(master)
+        PMT_ADD_COND    cOPEN
+        PMT_UPDALL_COND cOPEN2
+        PMT_DEL_COND    cOPEN2
+
+END_SCREEN

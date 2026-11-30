@@ -1,0 +1,862 @@
+SCREEN 473 QUERY_TYPE t.PodKrm
+SCR_FILE tlm
+SCR_CHECK_GPS
+SCR_LOGFLD tlmnobuk 
+SCR_QRYCMD_IGNORE_CABDVS
+/*SCR_AUTO_ADD_ENTER
+SCR_AUTO_DET_AFTADDMST*/
+SCR_NXT_POSTING 4898
+SCR_NXT_MAP mnext
+/*SCR_AUTO_SAVE*/
+
+SCR_UPLFLD tlmnobuk
+SCR_UPL_CAMERAONLY    
+SCR_UPL_DIRFLD tlmtgl
+SCR_UPL_DELCOND c0
+SCR_UPLFLD_DBCALCS dupdtlmupl
+SCR_NXT_COND ctlm473
+SCR_NXT_MSG  IF ctlm4731 t.StsTdk473 
+	     IF ctlm4732 t.IsiDtl
+	     IF ctlm4733 Jumlah Koli AWB Yang Di Scan Dengan Total Koli Tidak Sama
+             IF ctlm4734 Upload Bukti POD 
+
+/*
+SCR_AUTO_QRYFLD tlmnobuk
+SCR_AUTO_EQLFLD r_string7
+SCR_AUTO_QRYFLD_FLYONLY*/
+
+LOCAL
+PGM_FIELDS
+lKOTAEX                 STRING          21
+ltomdet_d    		STRING		20
+lXPDC                   STRING          11
+lcab			STRING		4
+lkunciabsen		STRING		11
+lblanks			STRING		5
+lREKAPPOD       	STRING          11
+lREKAP          	STRING          21
+lmtdoto			STRING		21
+ldum			STRING		5
+lnoawb			STRING		21
+lnofak			STRING		21
+lcekawb			INT2		2
+lcekfak			INT2		2
+lcekawb2d		INT2		2
+lALASAN         	STRING          21
+lALASANBALIKXPDC        STRING          21
+ljml1d			INT2		2
+lppmstskrm		STRING		5
+lKOLI           	STRING          11
+lalmlattoko		DFLOAT		8
+lalmlontoko		DFLOAT		8
+ljarak			DFLOAT		8
+lkoliawb		DFLOAT		8
+lnopenugasan		STRING		21
+lkodetoko		STRING		21
+lDTPOD			STRING		11
+lnamaplg		STRING		21
+lEXPRESS		STRING		21
+lDRIVERSCAN		STRING		21
+lINFOEXP        	STRING          21
+ldtkota11		STRING		11
+ldtkota21		STRING		21
+lkdkotaexp		STRING		21
+lkota			STRING		21
+lkecamatan		STRING		21
+lkelurahan		STRING		21
+lprovinsi		STRING		21
+llonexternal		DFLOAT		8
+llatexternal		DFLOAT		8
+lSPOD                   STRING          11
+ljmlakt                 INT2            2
+lversi			STRING		21
+
+
+MAP(mnext)
+tlmnobuk  	r_string1    	REPLACE
+tlmscr	        r_string2    	REPLACE
+
+
+/*-------------UPLOAD FOTO POD---------*/
+
+CALCS()
+cnil1           tlmjml + 1
+
+MAP(mupdtlmupl)
+cnil1          tlmjml             DO_CALC
+
+DBCALCS(dupdtlmupl)
+        DBC_COMMAND     UPDATE
+        DBC_TARGET      tlmprmidx       tlmprm
+        DBC_MAP         mupdtlmupl
+
+
+/*----------------JOIN----------------*/
+
+
+CALCS()
+cawbcek         mtdppdoto == tldbrg
+csdhada         tldbrg == lnoawb
+csdhada2        tldnoll == lnofak && tldperdis1 != 0
+
+c1x		1
+cceklisttoko	almutama == "OK"
+
+DBCALCS(djointldpod)
+DBC_COMMAND     JOIN
+DBC_TARGET      tldbukurtidx tlmnobuk
+
+MAP(mjoinppm)
+ppmstskrm       lppmstskrm      REPLACE
+
+DBCALCS(djoinppm)
+DBC_COMMAND     JOIN
+DBC_TARGET      ppmbukidx tldnoll
+DBC_MAP         mjoinppm
+
+
+MAP(mjoinppmexp)
+ppmmua		lkdkotaexp	REPLACE
+ppmnopjk	lkota		REPLACE
+ppmpst		lkecamatan	REPLACE
+ppmktp		lkelurahan	REPLACE
+
+DBCALCS(djoinppmexp)
+DBC_COMMAND     JOIN
+DBC_TARGET      ppmbukidx tldukrwrn
+DBC_MAP         mjoinppmexp
+
+
+MAP(mjointkdkotaex)
+tbdkettype      lprovinsi           REPLACE
+
+DBCALCS(djointkdkotaex)
+DBC_COMMAND     JOIN
+DBC_TARGET      tbddatkodidx  gv_dttabel lINFOEXP lKOTAEX lkdkotaexp
+DBC_MAP         mjointkdkotaex
+
+MAP(mjointbtkota)
+tbtdf1		llatexternal	REPLACE
+tbtdf2		llonexternal	REPLACE
+
+DBCALCS(djointbtkota)
+DBC_COMMAND     JOIN
+DBC_TARGET      tbtdattypkod ldtkota11	ldtkota21 lprovinsi lkota lkecamatan lkelurahan
+DBC_MAP         mjointbtkota
+
+
+MAP(mjoinalmtoko)
+almlat		lalmlattoko	REPLACE
+almlon		lalmlontoko	REPLACE
+
+DBCALCS(djoinalmtoko)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      almotodatidx tldplg gv_alamat
+	DBC_SELECT	cceklisttoko
+        DBC_MAP         mjoinalmtoko
+
+
+MAP(mjointkddetpod)
+tkdstr1		lnopenugasan	REPLACE
+tkdstr4		lmtdoto		REPLACE
+tkdstr3		lkodetoko	REPLACE
+tkdjwbstr1	lnamaplg	REPLACE
+
+DBCALCS(djointkddetpod)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tkddatllidx lDTPOD tldbrg
+        DBC_MAP         mjointkddetpod
+
+CALCS()
+cadaisikoli	tkdjml != 0
+
+MAP(mjointkddetpod2)
+tkdjml		lkoliawb	REPLACE
+
+DBCALCS(djointkddetpod2)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tkddatbukll lDTPOD tldukrwrn
+	DBC_SELECT	cadaisikoli
+        DBC_MAP         mjointkddetpod2
+
+
+DBCALCS(djointbddriver)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tbddatkodidx gv_dttabel lEXPRESS lDRIVERSCAN tlmdari
+
+/*------------JOIN DETAIL---------------*/
+
+DBCALCS(djointlddet)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tldbukurtidx tlmnobuk
+
+
+/*------------JOIN AKT-----------------*/
+
+DBCALCS(djointldakt)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      aktbrgtglidx   tldukrwrn lSPOD 
+
+
+
+/*-----------------SCAN--------------------*/
+
+MAP(mscantldcekawb)
+c1x             lcekawb         DO_CALC_IF csdhada
+c1x             lcekfak         DO_CALC_IF csdhada2
+tldjml	        ljml1d          REPLACE
+
+DBCALCS(dscantldcekawb)
+DBC_COMMAND     SCANSCAN
+DBC_TARGET      tldbukurtidx    tlmnobuk
+DBC_SUM_MAP     mscantldcekawb
+
+MAP(mscanmtdcekawb)
+c1x		lcekawb2d	DO_CALC_IF cawbcek
+
+DBCALCS(dscanmtdcekawb)
+DBC_COMMAND     SCANSCAN
+DBC_TARGET      mtdbukbrglok tldstr1 tldplg
+DBC_SUM_MAP     mscanmtdcekawb
+
+
+CALCS()
+cspod   aktdata == lSPOD && aktkode2 == tldukrwrn
+/*
+cspod   aktdata == lSPOD && aktkode2 == tldukrwrn
+*/
+
+MAP(mscanaktcektld)
+c1x             ljmlakt         DO_CALC
+
+DBCALCS(dscanaktcektld)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      aktkod2typid   tldukrwrn
+        DBC_SELECT      cspod
+        DBC_SUM_MAP     mscanaktcektld
+
+/*---------------KONDISI POSTING-----------------*/
+
+CALCS()
+ctlm473         tlmsts == "473" && djointldpod == 1 && tlmtotal == ljml1d && tlmjml > 0
+
+ctlm4731        tlmsts != "473"
+ctlm4732	djointldpod == 0 
+ctlm4733	tlmtotal != ljml1d
+ctlm4734        tlmjml == 0
+
+cred		tlmperpph > 1
+cyellow         tlmperpph == 0
+cgreen		tlmperpph <= 1
+
+IMAGE(master) 
+/--------------------------------------------\
+|/------------------------------------------\|
+||t.NoBuk    : _____________ __________ ____||_ _
+||t.NipDriver: ________ t.Upl __ 	    ||_ _ _
+||t.Toko     : ________ ____________________||_ _
+||t.TtlKol   : __ __                        ||
+|\------------------------------------------/|
+|/------------------------------------------\|
+||t.JAwl     : _________ t.JAkh   _________ ||
+|\------------------------------------------/|
+| _______________                            |
+|/--------------s.UPLOAD----------------\    |
+||                                      |    |
+||                                      |    |
+||                                      |    |
+||                                      |    |
+||                                      |    |
+|\--------------------------------------/    |
+\--------------------------------------------/
+
+FIELD(master)
+   tlmnobuk      PROTECT SCROLL      	INPUTRI		1
+   tlmtgl        PROTECT {DD-MM-YY}  	INPUTRI       	2 
+   tlmsts        PROTECT SCROLL   	INPUTRI         3
+   tlmscr	 PROTECT UNSEEN	  	INPUTRI	   	4
+   tlmdata       PROTECT UNSEEN   	INPUTRI 	5
+ 
+   tlmdari       NOCHANGE SCROLL   	INPUTRI         6 
+   tlmjml        PROTECT SCROLL   	INPUTRI         7
+   tlmcab        PROTECT UNSEEN   	INPUTRI         8 
+   tlmnoasal	 PROTECT UNSEEN		INPUTRI		9   
+   tlmtype1	 PROTECT UNSEEN         INPUTRI         9   
+
+   tlmplg	 PROTECT COLOR=cred,cyellow,cgreen  INPUTRI	   	10
+   tlmpst	 PROTECT SCROLL   	INPUTRI         11
+   tlmtotdis     PROTECT UNSEEN         INPUTRI         12
+   tlmperdis     PROTECT UNSEEN         INPUTRI         13  
+
+   tlmtotal      PROTECT SCROLL         INPUTRI         14
+   ljml1d        PROTECT SCROLL         INPUTRI         15
+
+   tlmjam1       PROTECT SCROLL         INPUTRI         16
+   tlmjam2       PROTECT SCROLL         INPUTRI         17
+
+   ltomdet_d  	 TOMBOL	      	  	INPUTRI	   	18
+
+CALCS()
+cscantld	dscantldcekawb >= 0
+ckoncari        r_string7 == BLANKS
+ckoncari2       r_string7 != BLANKS
+
+
+DEFAULTS(master)
+ltomdet_d	      	INIT            "1d.Scan Koli"
+tlmdata         	INIT_ADD         PODEXP
+tlmdata         	INIT_QUERY      PODEXP
+tlmsts          	INIT_ADD        473
+IF ckoncari tlmsts      INIT_QUERY      473
+tlmtgl          	INIT_ADD        {g_tgltrn}
+IF ckoncari tlmtgl      INIT_QUERY      {g_tgltrn}
+tlmdari         	INIT_ADD        {g_usrkode}
+IF ckoncari tlmdari     INIT_QUERY      {g_usrkode}
+IF ckoncari2 tlmnobuk    INIT_QUERY      {r_string7}
+tlmtype1		INIT_ADD	KIRIM
+tlmtype1		INIT_QUERY	KIRIM
+lXPDC           	INIT            XPDC
+lkunciabsen     	INIT            KUNCIABSEN
+lREKAPPOD       	INIT            REKAPPOD
+lREKAP          	INIT            REKAP
+lALASAN        		INIT            ALASAN
+lALASANBALIKXPDC	INIT    	ALASANBALIKXPDC
+lKOLI           	INIT            KOLI
+lDTPOD			INIT		DTPOD
+lEXPRESS		INIT		EXPRESS
+lDRIVERSCAN		INIT		DRIVERSCAN
+lINFOEXP        	INIT    	INFOEXP
+ldtkota11       	INIT    	DTKOTA
+ldtkota21       	INIT    	DTKOTA
+lKOTAEX                 INIT            KOTAEX
+lSPOD                   INIT            SPOD
+
+lversi			INIT		v06.07.2026.0830
+
+EDITS(master)
+e.ValidatePsi tlmdari VALIDATE psikodidx mpsi
+e.ValidateCab tlmcab VALIDATE cabstsushkod mcab  scab {Pgv_INPG} {PlXPDC}
+e.ValidateToko  tlmplg  VALIDATE cmpkodidx mcmp 0
+e.ValidateNobuk Penugasan  tlmnoasal  VALIDATE mtsbukidx mmts 0
+
+MAP(mpsi)
+psikode		tlmdari		REPLACE
+psicabskr       tlmcab          REPLACE
+lblanks		ljml1d		REPLACE
+ljml1d		ljml1d		REPLACE_IF cscantld
+
+MAP(mcab)
+cabkode         tlmcab          REPLACE
+cabkode         lcab            REPLACE
+
+MAP(mcmp)
+cmpkode		tlmplg		REPLACE
+
+MAP(mmts)
+mtsnobuk	tlmnoasal	REPLACE
+mtsuntuk	tlmuntuk	REPLACE
+
+CALCS()
+cnomer     	"POD" + THBLS(g_tgltrn) + "-"
+cadd_otY	g_curcmd == 1 && stsotobukti == "Y"
+
+MAP(mnomer)
+cnomer    	 tlmnobuk   	DO_CALC_IF cadd_otY
+
+MAP(misilatlon)
+g_lat		tlmtotdis	REPLACE
+g_lon		tlmperdis	REPLACE
+
+HOOKS(master)
+AFTER_INPUT    cur_field=tlmdari     DO_MAP SHOW mnomer
+AFTER_INPUT    cur_keybd=EN          DO_MAP SHOW misilatlon
+
+
+IMAGE(master2)
+/---------------------------------------------\
+|/-------------------------------------------\|
+||t.NipDriver : ________ t.Koli__ __ t.Upl__ ||_ _
+||t.Toko      : ________ ____________________||
+|\-------------------------------------------/|
+\---------------------------------------------/
+
+FIELD(master2)
+   tlmdari       PROTECT SCROLL         INPUTRI         1
+   tlmtotal      PROTECT SCROLL         INPUTRI         2
+   ljml1d        PROTECT SCROLL         INPUTRI         3
+   tlmjml        PROTECT SCROLL         INPUTRI         4
+   tlmnoasal     PROTECT UNSEEN         INPUTRI         5
+   tlmcab        PROTECT UNSEEN         INPUTRI         6
+   tlmplg        ALLCAPS SCROLL         INPUTRI         7
+   tlmpst        PROTECT SCROLL         INPUTRI         8
+
+
+
+/*---------------------------------DETAIL 1D-------------------------------------*/
+
+IMAGE(transt) 
+/---------------t------t-----------t--------------t------------\
+|t.BrcdKoli     |t.Koli|t.Awb      |t.NoFak       | i.Plg      |
+\---------------.------.-----------.--------------.------------/
+
+IMAGE(trans) 
+|_______________|______|___________|______________|____________|
+
+FIELD(trans)
+   tldbrg            QRCODEAUTO			INPUTRI     1
+   tldjml	     ALLCAPS SCROLL		INPUTRI	    2
+   tldukrwrn         NOCHANGE SCROLL      	INPUTRI     3 
+   tldnoll           PROTECT SCROLL      	INPUTRI     4
+   tldplg            PROTECT SCROLL      	INPUTRI     5 
+
+CALCS()
+cisi1		1
+cdjoinppm       djoinppm == 1
+cdjointkddetpod djointkddetpod == 1
+cdjointkddetpod2 g_curcmd == 1 && djointkddetpod2 == 1 && dscantldcekawb >= 0 && lcekfak < 1
+ctdkpakaialat	djointbddriver == 0
+cscan1		djointlddet == 0
+
+EDITS(trans)
+e.No Barcode Masih Kosong tldbrg MANDATORY
+e.Validate  tldbrg  VALIDATE_DUP tkdbukidx mtkd 0
+e.ValidateNobuk tldukrwrn VALIDATE_BUF3 tlmbukidx mtlm 0
+e.ValidateFak   tldnoll         VALIDATE ppmbukidx mppm 0
+
+MAP(mtkd)
+tkdnobuk        tldbrg          REPLACE
+tkdnoll         tldukrwrn       REPLACE
+tkdstr3		tldnoll		REPLACE
+lblanks         lppmstskrm      REPLACE
+lppmstskrm      lppmstskrm      REPLACE_IF cdjoinppm
+lblanks         lnopenugasan    REPLACE
+lnopenugasan    tldstr1	        REPLACE_IF cdjointkddetpod
+lblanks		lmtdoto		REPLACE
+lmtdoto		tldlok		REPLACE_IF cdjointkddetpod
+lblanks		lkodetoko	REPLACE
+lkodetoko	tldplg		REPLACE_IF cdjointkddetpod
+lblanks		lnamaplg	REPLACE
+lnamaplg	lnamaplg	REPLACE_IF cdjointkddetpod
+
+MAP(mtlm)
+#tlmnobuk       tldukrwrn       REPLACE
+#tlmplg         tldplg          REPLACE
+#tlmgrup2       tldgrup         REPLACE
+
+MAP(mppm)
+ppmnobuk        tldnoll         REPLACE
+ppmdvs          tlddvs          REPLACE
+ppmplg		tldplg		REPLACE
+
+CALCS()
+ctambah		g_curcmd == 1
+cnobrcdsama     (g_curcmd == 1 && dscantldcekawb >= 0 && lcekawb < 1) || g_curcmd == 2
+cnobrcdsama2	(g_curcmd == 1 && tkdjwbstr1 == "QR471") || g_curcmd == 2
+cblhinput       lppmstskrm == "473" || lppmstskrm == "D473"
+ccekbrg2d	(g_curcmd == 1 && dscanmtdcekawb >= 0 && lcekawb2d == 1 ) || g_curcmd == 2
+ckolikrg5	lkoliawb <= 5
+ckolilbh5	lkoliawb > 5
+ckoliksg	tldjml != 0
+cbtskoli	(lkoliawb > 5 && tldjml == lkoliawb) || lkoliawb <= 5
+cbtstoko	(g_curcmd == 1 && djointldpod == 1 && lkodetoko == tlmplg) || djointldpod == 0 
+cKOLI1SCAN	"KOLI1SCAN"
+
+MAP(mdum)
+ldum            ldum            REPLACE
+
+MAP(mcekawb)
+tldbrg          lnoawb          REPLACE
+tldnoll         lnofak          REPLACE
+lblanks         lkoliawb        REPLACE
+lkoliawb        tldperdis1      REPLACE_IF cdjointkddetpod2
+cisi1           tldjml          DO_CALC_IF ckolikrg5
+cKOLI1SCAN	tldstr2		DO_CALC_IF ckolilbh5
+
+
+HOOKS(trans)
+AFTER_INPUT     cur_field=tldbrg DO_MAP SHOW IF ctambah mcekawb
+BEFORE_INPUT    cur_field=tldjml  DO_SKIP_IF ckolikrg5
+
+AFTER_INPUT     cur_field=tldbrg DO_MAP SHOW
+                IF cnobrcdsama  mdum
+                ELSE HKCURSOR STAY
+                HKMSG No AWB Barcode Sudah Di Input
+
+AFTER_INPUT     cur_keybd=EN DO_MAP SHOW
+                IF ccekbrg2d mdum
+                ELSE HKCURSOR STAY
+                HKMSG No AWB Tidak Ada Di List Data Barang
+
+AFTER_INPUT     cur_keybd=EN DO_MAP SHOW
+                IF cblhinput mdum
+                ELSE HKCURSOR STAY
+                HKMSG Status Kirim Belum POD / Sudah Input POD Balik
+
+AFTER_INPUT     cur_keybd=EN DO_MAP SHOW
+                IF ckoliksg mdum
+                ELSE HKCURSOR STAY tldjml
+                HKMSG Jumlah Koli Tidak Boleh Kosong
+
+AFTER_INPUT     cur_keybd=EN DO_MAP SHOW
+                IF cbtskoli mdum
+                ELSE HKCURSOR STAY tldjml
+                HKMSG Jumlah Koli Tidak Sama
+
+AFTER_INPUT     cur_keybd=EN DO_MAP SHOW
+                IF cbtstoko mdum
+                ELSE HKCURSOR STAY tldjml
+                HKMSG AWB Ini Bukan Barang Toko Ini
+
+AFTER_INPUT     cur_keybd=EN DO_MAP SHOW
+                IF cnobrcdsama2  mdum
+                ELSE HKCURSOR STAY
+                HKMSG No AWB Barcode Sudah Di Input Di Nobuk Lain
+
+
+SUBFILE(trans)
+SFL_LINES(6)
+SFL_TITLE(transt)
+SFL_COND ctdkpakaialat
+SFL_AUTO_ADD
+SFL_TARGET
+tldbukurtidx   tlmnobuk
+
+SFL_MAP
+tlmnobuk	tldnobuk	REPLACE
+tlmdata		tlddata		REPLACE
+tlmtype1	tldgrup2	REPLACE
+tlmsts		tldsts		REPLACE
+
+/*---------------------------TRANSG1------------------------*/
+
+IMAGE(transg1t)
+/---------------t------t-----------t--------------t------------\
+|t.BrcdKoli     |t.Koli|t.Awb      |t.NoFak       | i.Plg      |
+\---------------.------.-----------.--------------.------------/
+
+IMAGE(transg1)
+|_______________|______|___________|______________|____________|
+
+FIELD(transg1)
+   tldbrg            ALLCAPS                    INPUTRI     1
+   tldjml            ALLCAPS SCROLL             INPUTRI     2
+   tldukrwrn         NOCHANGE SCROLL            INPUTRI     3
+   tldnoll           PROTECT SCROLL             INPUTRI     4
+   tldplg            PROTECT SCROLL             INPUTRI     5
+
+CALCS()
+cpakaialat   djointbddriver == 1
+
+EDITS(transg1)
+e.No Barcode Masih Kosong tldbrg MANDATORY
+e.Validate  tldbrg  VALIDATE_DUP tkdbukidx mtkd2 0
+e.ValidateNobuk tldukrwrn VALIDATE_BUF3 tlmbukidx mtlm2 0
+e.ValidateFak   tldnoll         VALIDATE ppmbukidx mppm2 0
+
+MAP(mtkd2)
+tkdnobuk        tldbrg          REPLACE
+tkdnoll         tldukrwrn       REPLACE
+tkdstr3         tldnoll         REPLACE
+lblanks         lppmstskrm      REPLACE
+lppmstskrm      lppmstskrm      REPLACE_IF cdjoinppm
+lblanks         lkoliawb        REPLACE
+lkoliawb        tldperdis1      REPLACE_IF cdjointkddetpod2
+lblanks         lnopenugasan    REPLACE
+lnopenugasan    tldstr1         REPLACE_IF cdjointkddetpod
+lblanks         lmtdoto         REPLACE
+lmtdoto         tldlok          REPLACE_IF cdjointkddetpod
+lblanks         lkodetoko       REPLACE
+lkodetoko       tldplg          REPLACE_IF cdjointkddetpod
+lblanks         lnamaplg        REPLACE
+lnamaplg        lnamaplg        REPLACE_IF cdjointkddetpod
+
+MAP(mtlm2)
+#tlmnobuk       tldukrwrn       REPLACE
+#tlmplg         tldplg          REPLACE
+#tlmgrup2       tldgrup         REPLACE
+
+MAP(mppm2)
+ppmnobuk        tldnoll         REPLACE
+ppmdvs          tlddvs          REPLACE
+ppmplg          tldplg          REPLACE
+
+MAP(mdum2)
+ldum            ldum            REPLACE
+
+MAP(mcekawb2)
+tldbrg          lnoawb          REPLACE
+tldnoll         lnofak          REPLACE
+cisi1           tldjml          DO_CALC_IF ckolikrg5
+cKOLI1SCAN      tldstr2         DO_CALC_IF ckolilbh5
+
+HOOKS(transg1)
+AFTER_INPUT     cur_field=tldbrg DO_MAP SHOW IF ctambah mcekawb2
+/*BEFORE_INPUT    cur_field=tldjml  DO_SKIP_IF ckolikrg5*/
+
+AFTER_INPUT     cur_field=tldbrg DO_MAP SHOW
+                IF cnobrcdsama  mdum2
+                ELSE HKCURSOR STAY
+                HKMSG No AWB Barcode Sudah Di Input
+
+AFTER_INPUT     cur_field=tldbrg DO_MAP SHOW
+                IF cnobrcdsama2  mdum
+                ELSE HKCURSOR STAY
+                HKMSG No AWB Barcode Sudah Di Input Di Nobuk Lain
+
+AFTER_INPUT     cur_keybd=EN DO_MAP SHOW
+                IF ccekbrg2d mdum2
+                ELSE HKCURSOR STAY
+                HKMSG No AWB Tidak Ada Di List Data Barang
+
+AFTER_INPUT     cur_keybd=EN DO_MAP SHOW
+                IF cblhinput mdum2
+                ELSE HKCURSOR STAY
+                HKMSG Status Kirim Belum POD / Sudah Input POD Balik
+
+AFTER_INPUT     cur_keybd=EN DO_MAP SHOW
+                IF ckoliksg mdum2
+                ELSE HKCURSOR STAY tldjml
+                HKMSG Jumlah Koli Tidak Boleh Kosong
+
+AFTER_INPUT     cur_keybd=EN DO_MAP SHOW
+                IF cbtskoli mdum2
+                ELSE HKCURSOR STAY tldjml
+                HKMSG Jumlah Koli Tidak Sama
+
+AFTER_INPUT     cur_keybd=EN DO_MAP SHOW
+                IF cbtstoko mdum2
+                ELSE HKCURSOR STAY tldjml
+                HKMSG AWB Ini Bukan Barang Toko Ini
+
+SUBFILE(transg1)
+SFL_LINES(6)
+SFL_TITLE(transg1t)
+SFL_COND cpakaialat
+SFL_AUTO_ADD
+SFL_QRCODE_ENTER
+SFL_TARGET
+tldbukurtidx   tlmnobuk
+
+SFL_MAP
+tlmnobuk        tldnobuk        REPLACE
+tlmdata         tlddata         REPLACE
+tlmtype1        tldgrup2        REPLACE
+
+
+
+/*---------------MAP & KONDISI-------------*/
+
+CALCS()
+c473		"473"
+/*cketabk	"SELESAIKAN POD"*/
+cD473           "D473"
+cSQR473		"SQR473"
+cQR471		"QR471"
+cdjointldpod	djointldpod == 0
+ctotkoliawb1	tldperdis1 + tlmtotal
+ctotkoliawb2	tlmtotal - tldperdis1
+cjkkolilbh5	lkoliawb > 5
+cjkkolikrng5	lkoliawb <= 5
+cdjoinlatlondlp djoinalmtoko == 1 && tldnoll != tldukrwrn && tldplg != "KLIKNSS"
+cdjoinlatlonext	(djointbtkota == 1 && tldnoll != tldukrwrn && tldplg == "KLIKNSS") || (djointbtkota == 1 && tldnoll == tldukrwrn)
+cdjointkdkotaex	djointkdkotaex == 1
+cSYSTIME        SYSTIME
+cdjoinppmexp	djoinppmexp == 1
+
+chitjrkmeter    DO_LIB ap_dsGPS(tlmtotppn,tlmtotpph,tlmtotdis,tlmperdis,&ljarak);
+cjrkkilomtr     ljarak / 1000
+
+/*
+cjikakoliup5    tldstr2 == "KOLI1SCAN"
+cjikakolidown5  tldstr2 != "KOLI1SCAN"
+*/
+cakttld         aktkode2 == tldukrwrn && aktdata == lSPOD
+cdjointldakt    djointldakt == 0
+cakttldsisa1    (dscanaktcektld >= 0 && ljmlakt == 1) || tldstr2 == "KOLI1SCAN"
+
+
+MAP(maddsub)
+tlmnobuk        tlmnobuk        REPLACE
+
+/*
+MAP(maddabkuser)
+tlmdari         abkkym          REPLACE
+lkunciabsen     abkdata         REPLACE
+gv_INPG         abksts          REPLACE
+c473            abkscr          DO_CALC
+g_tgltrn        abktgl          REPLACE
+tlmnobuk        abknoll         REPLACE
+tlmnobuk        abknobuk        REPLACE
+cketabk         abkkym2         DO_CALC
+*/
+
+MAP(mupdppm)
+cD473           ppmstskrm       DO_CALC
+
+MAP(mupdppmd)
+c473            ppmstskrm       DO_CALC
+
+MAP(mupdtkdkoli)
+cSQR473         tkdjwbstr1      DO_CALC
+
+MAP(mupdtkdkoli2)
+cQR471          tkdjwbstr1      DO_CALC
+
+MAP(mupdtlm473a)
+tldstr1		tlmnoasal	REPLACE
+tldplg		tlmplg		REPLACE
+lnamaplg	tlmpst		REPLACE
+ctotkoliawb1	tlmtotal	DO_CALC
+cSYSTIME        tlmjam1         DO_CALC_IF cscan1
+cSYSTIME        tlmjam2         DO_CALC_IF cjkkolikrng5
+
+lblanks         lkdkotaexp      REPLACE
+lkdkotaexp      lkdkotaexp      REPLACE_IF cdjoinppmexp
+lblanks         lkota           REPLACE
+lkota           lkota           REPLACE_IF cdjoinppmexp
+lblanks         lkecamatan      REPLACE
+lkecamatan      lkecamatan      REPLACE_IF cdjoinppmexp
+lblanks         lkelurahan      REPLACE
+lkelurahan      lkelurahan      REPLACE_IF cdjoinppmexp
+lblanks         lprovinsi       REPLACE
+lprovinsi       lprovinsi       REPLACE_IF cdjointkdkotaex
+
+lblanks         lalmlattoko     REPLACE
+lalmlattoko     tlmtotppn       REPLACE_IF cdjoinlatlondlp
+lblanks         lalmlontoko     REPLACE
+lalmlontoko     tlmtotpph       REPLACE_IF cdjoinlatlondlp
+
+lblanks		llatexternal	REPLACE
+llatexternal	tlmtotppn	REPLACE_IF cdjoinlatlonext
+lblanks		llonexternal	REPLACE
+llonexternal	tlmtotpph	REPLACE_IF cdjoinlatlonext
+
+chitjrkmeter    tlmperppn       DO_CALC
+cjrkkilomtr     tlmperpph       DO_CALC
+DEBUG ldum	ldum		REPLACE
+
+MAP(mupdtlm473d)
+lblanks		tlmnoasal	REPLACE_IF cdjointldpod
+lblanks		tlmplg		REPLACE_IF cdjointldpod
+lblanks		tlmpst		REPLACE_IF cdjointldpod
+lblanks		tlmtotppn	REPLACE_IF cdjointldpod
+lblanks		tlmtotpph	REPLACE_IF cdjointldpod
+lblanks		tlmperppn	REPLACE_IF cdjointldpod
+lblanks		tlmperpph	REPLACE_IF cdjointldpod
+ctotkoliawb2	tlmtotal	DO_CALC
+lblanks         tlmjam1         REPLACE_IF cscan1
+lblanks         tlmjam2         REPLACE_IF cscan1
+DEBUG ldum	ldum		REPLACE
+
+MAP(maddaktawb)
+lSPOD           aktdata         REPLACE
+c473            akttype         DO_CALC
+tldnoll         aktkode         REPLACE
+tldukrwrn       aktbrg          REPLACE
+tlmnobuk        aktnobuk        REPLACE
+tlmtgl          akttgl          REPLACE
+g_usrkode       aktcrtusr       REPLACE
+g_tgltrn        aktcrttgl       REPLACE
+cSYSTIME        aktjam          DO_CALC
+DEBUG ldum	ldum		REPLACE
+
+MAP(maddaktkoli)
+lSPOD           aktdata         REPLACE
+c473            akttype         DO_CALC
+tldnoll         aktkode         REPLACE
+tldukrwrn       aktkode2        REPLACE
+tldbrg          aktbrg          REPLACE
+tlmnobuk        aktnobuk        REPLACE
+tlmtgl          akttgl          REPLACE
+g_usrkode       aktcrtusr       REPLACE
+g_tgltrn        aktcrttgl       REPLACE
+cSYSTIME        aktjam          DO_CALC
+DEBUG ldum	ldum		REPLACE
+
+/*---------------POSTING-----------------*/
+
+SPCALCS(sadd)
+DO_LIB ap_dbclc(DNAME daddsub,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {stspjbuk},DMAP maddsub);
+
+/*
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME daddabkuser,DCOMMAND ADD,DFILE abk, DMAP maddabkuser);
+*/
+
+SPCALCS(sptransadd)
+DO_LIB ap_dbclc(DNAME dupdppm,DCOMMAND UPDATE,DBC_TARGET ppmbukidx tldnoll, DMAP mupdppm);
+DO_LIB_IF cjkkolikrng5 ap_dbclc(DNAME dupdtkdkoliadd1, DCOMMAND UPDATE_RANGE ,DTARGET tkddatbukll lKOLI tldbrg tldukrwrn ,DMAP mupdtkdkoli);
+DO_LIB_IF cjkkolilbh5  ap_dbclc(DNAME dupdtkdkoliadd2, DCOMMAND UPDATE_RANGE ,DTARGET tkddatllidx lKOLI tldukrwrn ,DMAP mupdtkdkoli);
+
+DO_LIB ap_dbclc(DNAME dupdtkdkoli, DCOMMAND UPDATE_RANGE ,DTARGET tkddatbukll lKOLI tldbrg tldukrwrn ,DMAP mupdtkdkoli);
+DO_LIB ap_dbclc(DNAME dupdtlm473a,DCOMMAND UPDATE,DTARGET tlmbukidx tlmnobuk,DMAP mupdtlm473a);
+DO_LIB_IF cdjointldakt ap_dbclc(DNAME daddaktawb,DCOMMAND ADD,DFILE akt,DMAP maddaktawb);
+DO_LIB ap_dbclc(DNAME daddaktkoli,DCOMMAND ADD,DFILE akt,DMAP maddaktkoli);
+
+SPCALCS(sptransdel)
+DO_LIB ap_dbclc(DNAME dupdppmd,DCOMMAND UPDATE,DBC_TARGET ppmbukidx tldnoll, DMAP mupdppmd);
+DO_LIB_IF cjkkolikrng5 ap_dbclc(DNAME dupdtkdkolidel1, DCOMMAND UPDATE_RANGE ,DTARGET tkddatbukll lKOLI ~tldbrg ~tldukrwrn ,DMAP mupdtkdkoli2);
+DO_LIB_IF cjkkolilbh5  ap_dbclc(DNAME dupdtkdkolidel2, DCOMMAND UPDATE_RANGE ,DTARGET tkddatllidx lKOLI ~tldukrwrn ,DMAP mupdtkdkoli2);
+DO_LIB ap_dbclc(DNAME dupdtlm473d,DCOMMAND UPDATE,DTARGET tlmbukidx tlmnobuk,DMAP mupdtlm473d);
+
+DO_LIB_IF cakttldsisa1 ap_dbclc(DNAME ddelaktawb,DCOMMAND DELETE_RANGE,DTARGET aktbukotoidx tldnobuk);
+DO_LIB ap_dbclc(DNAME ddelakttld,DCOMMAND DELETE_RANGE,DTARGET aktbrgtglidx tldbrg,DBC_SELECT cakttld);
+
+
+SPCALCS(sptransg1add)
+DO_LIB ap_dbclc(DNAME dupdppm2,DCOMMAND UPDATE,DBC_TARGET ppmbukidx tldnoll, DMAP mupdppm);
+DO_LIB_IF cjkkolikrng5 ap_dbclc(DNAME dupdtkdkoliadd4, DCOMMAND UPDATE_RANGE ,DTARGET tkddatbukll lKOLI tldbrg tldukrwrn ,DMAP mupdtkdkoli);
+DO_LIB_IF cjkkolilbh5  ap_dbclc(DNAME dupdtkdkoliadd5, DCOMMAND UPDATE_RANGE ,DTARGET tkddatllidx lKOLI tldukrwrn ,DMAP mupdtkdkoli);
+
+DO_LIB ap_dbclc(DNAME dupdtlm473a2,DCOMMAND UPDATE,DTARGET tlmbukidx tlmnobuk,DMAP mupdtlm473a);
+DO_LIB_IF cdjointldakt ap_dbclc(DNAME daddaktawb2,DCOMMAND ADD,DFILE akt,DMAP maddaktawb);
+DO_LIB ap_dbclc(DNAME daddaktkoli2,DCOMMAND ADD,DFILE akt,DMAP maddaktkoli);
+
+SPCALCS(sptransg1del)
+DO_LIB ap_dbclc(DNAME dupdppmd2,DCOMMAND UPDATE,DBC_TARGET ppmbukidx tldnoll, DMAP mupdppmd);
+DO_LIB_IF cjkkolikrng5 ap_dbclc(DNAME dupdtkdkolidel4, DCOMMAND UPDATE_RANGE ,DTARGET tkddatbukll lKOLI ~tldbrg ~tldukrwrn ,DMAP mupdtkdkoli2);
+DO_LIB_IF cjkkolilbh5  ap_dbclc(DNAME dupdtkdkolidel5, DCOMMAND UPDATE_RANGE ,DTARGET tkddatllidx lKOLI ~tldukrwrn ,DMAP mupdtkdkoli2);
+DO_LIB ap_dbclc(DNAME dupdtlm473d2,DCOMMAND UPDATE,DTARGET tlmbukidx tlmnobuk,DMAP mupdtlm473d);
+
+
+DO_LIB_IF cakttldsisa1 ap_dbclc(DNAME ddelaktawb2,DCOMMAND DELETE_RANGE,DTARGET aktbukotoidx tldnobuk);
+DO_LIB ap_dbclc(DNAME ddelakttld2,DCOMMAND DELETE_RANGE,DTARGET aktbrgtglidx tldbrg,DBC_SELECT cakttld);
+
+
+POSTING(master)
+PST_SUB_ADDCMD sadd
+/*PST_ADDCMD spmaster*/
+
+POSTING(trans)
+PST_ADDCMD sptransadd
+PST_DELCMD sptransdel
+
+POSTING(transg1)
+PST_ADDCMD sptransg1add
+PST_DELCMD sptransg1del
+
+/*======================================================*/
+CALCS()
+c0              0
+cstsOPEN        tlmsts == "473"
+cboleh		tlmsts == "473" && djointldpod == 0
+
+
+PERMIT(master)
+        PMT_UPDALL_COND cboleh
+        PMT_DEL_COND c0
+
+
+PERMIT(trans)
+        PMT_ADD_COND    cstsOPEN
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    cstsOPEN
+
+PERMIT(transg1)
+        PMT_ADD_COND    cstsOPEN
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    cstsOPEN
+
+
+END_SCREEN
+

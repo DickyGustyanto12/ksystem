@@ -1,0 +1,125 @@
+SCREEN 4669 APP_TYPE  s.Nxt3180
+
+LOCAL
+PGM_FIELDS
+lnobuk        	STRING	21 
+lversi        	STRING	21 
+lINPG   	STRING  5 
+lPROMO  	STRING  11
+lDTBARANG	STRING  11
+ljns     	STRING  21
+lktgr    	STRING  21
+lnilai		DFLOAT	8
+
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            i.NoBuk    : _____________________
+| |            t.Jns      : _____________________
+| |            t.Ktgr     : _____________________
+| \------------------------------------------------------------------------------------------1---/ |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk          NOCHANGE            INPUTRI     3
+ljns            PROTECT             INPUTRI     3
+lktgr           PROTECT             INPUTRI     3
+
+
+DEFAULTS(master)
+lnobuk 		INIT		{r_string1}
+ljns   		INIT		{r_string2}
+lktgr  		INIT		{r_string3}
+lnilai 		INIT		{r_float1}
+lINPG		INIT		INPG
+lPROMO		INIT		PROMO
+lDTBARANG	INIT		DTBARANG
+lversi 		INIT 		v14032025
+
+
+IMAGE(trans)
+|_____________________|
+
+
+FIELD(trans)
+tkdnoll       NOCHANGE          INPUTRI     1
+
+CALCS()
+cbknCLSD	tkdsts != "CLSD"
+
+SUBFILE(trans)
+SFL_LINES(15)
+SFL_SELECT cbknCLSD
+SFL_TARGET
+tkddatbukll    lPROMO lnobuk
+
+IMAGE(trans2)
+!_________________________________|_____________________|                                                        
+
+FIELD(trans2)
+   brgkode      NOCHANGE                   INPUTRI          1
+   brgkat       PROTECT                    INPUTRI          1
+
+CALCS()
+cTOKOKTGRok	ljns == "TOKOKTGR" && brgkat == lktgr
+
+SUBFILE(trans2)
+SFL_LINES(6)
+SFL_SELECT	cTOKOKTGRok
+SFL_TARGET
+	brgdatkodidx    lDTBARANG     
+
+
+CALCS()
+ckodeubrbrg 	STRIP(lnobuk)+STRIP(tkdnoll)
+cPROMO		"PROMO"
+cINPG		"INPG"
+cCLSD		"CLSD"
+cblanks		BLANKS
+ctokoktgr	ljns == "TOKOKTGR"
+cdarimp		ljns == "TOKOPEDIA" || ljns == "SHOPEE"
+
+MAP(mmap)
+lnobuk		lnobuk		REPLACE
+lnilai		lnilai		REPLACE
+
+MAP(mupdvcr)
+cINPG		vcrsts		DO_CALC
+cblanks		vcrei		DO_CALC
+
+MAP(mupdtkd)
+cCLSD		tkdsts		DO_CALC
+
+MAP(maddubr)
+brgkode		ubrkode		REPLACE
+cPROMO          ubrdata         DO_CALC
+lnobuk          ubrnobbm        REPLACE
+tkdnoll 	ubrnobbm2	REPLACE
+ckodeubrbrg	ubrbrg		DO_CALC
+lnilai  	ubrnilai	REPLACE
+
+SPCALCS(spmaster)
+DO_LIB_IF cdarimp ap_dbclc(DNAME dupdvcr1,DCOMMAND UPDATE DTARGET vcrprmidx vcrprm ,DMAP mupdvcr);	
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmap1,DCOMMAND MAPMAP,DMAP mmap);
+DO_LIB ap_dbclc(DNAME dupdvcr,DCOMMAND UPDATE DTARGET vcrprmidx vcrprm ,DMAP mupdvcr);	
+DO_LIB ap_dbclc(DNAME dupdtkd,DCOMMAND UPDATE_RANGE DTARGET tkdprmidx tkdprm ,DMAP mupdtkd);	
+
+SPCALCS(sptrans2)
+DO_LIB_IF ctokoktgr ap_dbclc(DNAME daddubr2,DCOMMAND ADD,DFILE ubr,DMAP maddubr);
+
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+
+
+
+END_SCREEN

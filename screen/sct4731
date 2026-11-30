@@ -1,0 +1,52 @@
+SCREEN 4731 APP_TYPE s.Postingrencarmada
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		 21 
+
+IMAGE(master) 
+/-----------------------------------------------------\
+| /--------------------------------------------------\|
+| |            i.NoBuk    : ______________           ||
+| \--------------------------------------------------/|
+\-----------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	3 
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+
+IMAGE(trans) 
+|_________________________|_________|
+
+FIELD(trans)
+tkdnobuk	NOCHANGE		INPUTRI     1 
+tkdsts		PROTECT SCROLL		INPUTRI     2 
+
+SUBFILE(trans)
+SFL_LINES(15)    
+
+SFL_TARGET
+tkdbukidx	lnobuk
+
+
+MAP(mupdtkm)
+gv_INPG		tkmsts		REPLACE
+
+MAP(mupdtkd)
+gv_INPG		tkdsts		REPLACE
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dupdtkm,DCOMMAND UPDATE,DTARGET tkmbukidx lnobuk,DMAP mupdtkm);
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dupdtkd,DCOMMAND UPDATE,DTARGET tkdprmidx tkdprm,DMAP mupdtkd);
+
+POSTING(master)
+	PST_COMMAND spmaster
+
+POSTING(trans)
+	PST_COMMAND sptrans
+
+END_SCREEN

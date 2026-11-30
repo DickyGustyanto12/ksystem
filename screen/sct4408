@@ -1,0 +1,342 @@
+SCREEN 4408 APP_TYPE s.PostRPB
+
+LOCAL
+PGM_FIELDS
+l4531           INT2            2
+lm4531          STRING          15
+lbbmkas    		STRING		21
+lnamtrnjml    	    	STRING		31 
+ltypeCO                 STRING          3
+lnol			INT2		2
+lsatu			INT2		2
+ldf1			INT2		2
+ldf2			INT2		2
+ldf3			INT2		2
+ldf4			INT2		2
+ldf5			INT2		2
+lksg			STRING		2
+ltanggal             	DATE            4
+lmapjrn		        STRING		31
+lRB                  	STRING          3
+lPB                  	STRING          3
+lD                   	STRING          2
+lK                   	STRING          2
+lDK                  	STRING          2
+lket                 	STRING          40
+lppnmsk              	STRING          21
+lselrek              	STRING          21
+lsts                 	STRING          5
+lnobuk                 	STRING          21
+ltype                	STRING          2
+lpmbnobuk            	STRING          21
+lppdnobuk            	STRING          21
+lppdnobbm            	STRING          11
+lsel                 	DFLOAT          8
+ltotfak              	DFLOAT          8
+ltotppn              	DFLOAT          8
+ltothrg              	DFLOAT          8
+lppdsel              	DFLOAT          8
+ljmlppd              	DFLOAT          8
+lppdhpp              	DFLOAT          8
+lfieldbrd            	STRING          15
+l1a                  	DFLOAT          8
+lN			STRING		2
+
+MAP(m4531)
+lnobuk  	r_string15	REPLACE
+
+IMAGE(master) 
+/-------------------------------------------------------------------------------\       
+                Status    : ____    Type : _             
+	        No.Retur  : ______________ 
+|-------------------------------------------------------------------------------|
+ No. Retur       Kode Brg         Lokasi  Jml Unit Ret     Supplier
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+     lsts        PROTECT                   NONE           1 
+     ltype       PROTECT                   NONE           2
+     lnobuk        ALLCAPS                   INPUTRI        4 
+
+DEFAULTS(master)
+l4531		INIT	4531
+lm4531		INIT	m4531
+
+lfieldbrd	INIT	"brdrpbbl"
+lnamtrnjml	INIT		"ppdjml"
+ldf1		INIT	1
+ldf2		INIT	2
+ldf3		INIT	3
+ldf4		INIT	4
+ldf5		INIT	5
+lnol		INIT	0
+lsatu		INIT	1
+lsts            INIT    OPEN
+lppdsel         INIT    0
+ltype           INIT    R
+lRB             INIT    RB     
+lPB             INIT    PB     
+lD              INIT    D      
+lK              INIT    K      
+ltanggal        INIT    {g_tgltrn}
+lpmbnobuk       INIT    BLANKS
+lppdnobuk       INIT    BLANKS
+lnobuk		INIT	{r_string1}
+l1a		INIT		1
+l1a		INIT_UPDATE	1
+lN              INIT            N
+lN              INIT_UPDATE     N
+
+IMAGE(trans) 
+ __________ _________________ _____ ____________.__ ________ ______ ____ _______
+
+FIELD(trans)
+   ppdnobuk     NOCHANGE  SCROLL   NONE      1
+   ppdbrg       NOCHANGE SCROLL	   NONE      2
+   ppdlok       NOCHANGE 	   NONE      3 
+   ppdjml    	PROTECT            NONE      4
+   ppdplg       PROTECT  SCROLL    NONE      5
+   ppdbrdoto    PROTECT SCROLL     NONE      6
+   pmbbisnis       PROTECT SCROLL     NONE      6
+   ppdnobbm     PROTECT SCROLL     NONE      6
+
+DEFAULTS(trans)
+lppdsel    	INIT  		0
+
+EDITS(trans)
+Nomer Bukti Retur tidak ada ppdnobuk VALIDATE pmbbukidx mpmb3
+Kode Barang tidak ada ppdbrg VALIDATE brgdatkodidx mbrg 0 {Pgv_dtbarang}
+
+MAP(mpmb3)
+pmbnobuk        ppdnobuk         REPLACE  
+
+MAP(mbrg)
+brgkode      	ppdbrg          REPLACE
+brgkode      	brgkode         REPLACE
+brgnama		brgnama		REPLACE
+
+CALCS()
+cOpenRB		ppdsts == "OPEN" && pmbdata == gv_dthut && pmbfr == "R"
+
+SUBFILE(trans)
+SFL_LINES(9)   
+SFL_SELECT cOpenRB
+
+SFL_TARGET
+ppdbukbbmidx   lnobuk 
+
+IMAGE(trans2) 
+ _______________ _________ _________________.__ ___________ __________
+
+FIELD(trans2)
+tcmnobuk          NOCHANGE         NONE      1 
+tcmkode  	  NOCHANGE SCROLL  NONE	     2
+tcmtotal          PROTECT          NONE      3
+tcmnobbm          PROTECT          NONE      4
+lbbmkas           PROTECT          NONE      5
+
+CALCS()
+ctcmtype2S     tcmtype == "CS"
+ctcmtype2O     tcmtype == "CO"
+
+SUBFILE(trans2)
+SFL_LINES(3)   
+
+SFL_TARGET
+tcmbukurtidx    ppdnobuk		
+
+
+/*------------------------------------------------------------*/
+CALCS()
+cOPEN           "OPEN"
+cgantinomor     ppdnobuk != lppdnobuk
+cgantinomorK    ppdnobuk != lppdnobuk && pmbtk == "K"
+cCLSD           "CLSD"
+cadasel         ppdnobuk != lppdnobuk && lppdsel != 0
+cplus           lppdsel > 0.0
+cmin            lppdsel < 0.0
+cgantibbm 	(ppdnobuk != lppdnobuk && ppdnobbm != lppdnobbm) 
+cadappn         ppdnobuk != lppdnobuk && pmbtotppn > 0.0 
+cD              "D"
+cK              "K"
+
+/*-----------------dupdpmbret--------------*/
+CALCS()
+cINPG                   "INPG"
+cminusDN                pmbsisa * -1
+cpmbtothutas1	        pmbtothutas1 * -1
+/*chitsel       		pmbtothrg - ljmlppd*/
+chitsel       		pmbtothrg - ljmlppd 
+clppdsel		lppdsel * -1
+crekppnmsk		DO_LIB ap_amdvs(gv_dtdivisi21,gv_ppnmsk,lppnmsk);
+crekselrek		DO_LIB ap_amdvs(gv_dtdivisi21,gv_selrpb,lselrek);
+cpiutgr		DO_LIB ap_amdvs(gv_dtdivisi21,gv_piugiro,lbbmkas);
+chutgr		DO_LIB ap_amdvs(gv_dtdivisi21,gv_hutgiro,lbbmkas);
+
+csisa0			pmbsisa + pmbcek == 0.0 
+
+MAP(mupdpmbret)
+   pmbtothrg		ltothrg 	   REPLACE
+   pmbtotppn		ltotppn            REPLACE
+   pmbtotfak		ltotfak 	   REPLACE
+   pmbnobbm  		pmbnobbm  	   REPLACE
+   lppdsel              pmbbiaya           REPLACE
+   cINPG		pmbsts  	   DO_CALC
+   cOPEN		pmbstsprc          DO_CALC
+   cCLSD		pmbsts  	   DO_CALC_IF csisa0
+   cCLSD		pmbstsprc  	   DO_CALC_IF csisa0
+   cminusDN		pmbsisa	           DO_CALC
+   pmbsisa   		pmbsisprc          REPLACE
+   cpmbtothutas1	pmbsishutas1	   DO_CALC
+   pmbsishutas1 	pmbsisprcas1       REPLACE
+  
+MAP(mupdppdret)
+   cCLSD		ppdsts	      	  DO_CALC
+
+CALCS()
+cRB		"RB"
+cjam		SYSTIME
+/*cbulatnet      	DO_LIB ap_bulat(ljmlppd,l1a,&ljmlppd,lN);*/
+
+MAP(maddakt)  /* 14 baris */
+pmbsup		aktkode		REPLACE
+pmbnobuk	aktnobuk	REPLACE
+pmbdata		aktdata		REPLACE
+cRB		akttype		DO_CALC
+pmbtglfak	akttgl		REPLACE
+pmbtotfak	akttotal	REPLACE
+cjam		aktcrtjam	DO_CALC
+g_tgltrn	aktcrttgl	REPLACE
+g_usrkode	aktcrtusr	REPLACE
+gv_K		aktdk		REPLACE
+pmbcab		aktcab		REPLACE
+pmbscr		aktscr		REPLACE
+
+MAP(mmaptmp)
+/*cbulatnet       ljmlppd         DO_CALC  */
+chitsel         lppdsel    	DO_CALC
+DEBUG cD		lDK        	DO_CALC_IF cmin
+cK		lDK        	DO_CALC_IF cplus
+lppdsel   	lsel       	REPLACE_IF cplus
+clppdsel	lsel       	DO_CALC_IF cmin 
+crekppnmsk	lppnmsk	   	DO_CALC
+crekselrek	lselrek	   	DO_CALC
+
+DBCALCS(dmaptmp)
+DBC_COMMAND MAPMAP
+DBC_MAP     mmaptmp
+
+MAP(mmapfak)
+ppdnobuk    lppdnobuk    REPLACE
+ppdnobbm    lppdnobbm    REPLACE
+
+DBCALCS(dmapfak)
+DBC_COMMAND MAPMAP
+DBC_MAP     mmapfak
+
+MAP(mscanppd)
+ppdtothpp       ljmlppd    REPLACE
+
+MAP(mscanppd_brg)
+ppdtothpp       lppdhpp    REPLACE
+
+CALCS()
+cTM    			tcmtype == "TN" || tcmtype =="TB"
+cTMO    		tcmtype == "TN" || tcmtype =="TB" || tcmtype == "CO"
+ctypeC			tcmtype == "CS" 
+ctype2O     		ltypeCO == "CO"
+cbatalpst		g_batalpst == 1
+ctypeCK         	tcmtype == "CS" || tcmtype == "CO" || tcmtype =="CC"
+ctypeTM         	tcmtype == "TN" || tcmtype =="TB"
+
+MAP(mmapkas)
+   tcmnobbm     	lbbmkas		       	REPLACE_IF cTM    
+   cpiutgr	     	lbbmkas		       	DO_CALC_IF ctcmtype2O
+   chutgr 		lbbmkas   		DO_CALC_IF ctcmtype2S
+   lbbmkas		lbbmkas			REPLACE
+
+DBCALCS(dmapkas)
+DBC_COMMAND MAPMAP
+DBC_MAP     mmapkas
+
+MAP(mupdtcm1)
+   lbbmkas	     	tcmbbmpiugr	REPLACE_IF ctypeC 
+   gv_CLSD		tcmsts	   	REPLACE_IF cTMO
+   gv_INPG		tcmsts	   	REPLACE_IF ctcmtype2S
+   gv_OPEN		tcmsts		REPLACE_IF cbatalpst
+   tcmtype		ltypeCO		REPLACE
+
+MAP(mupdtcmO)
+   gv_CBYR		tcmsts		REPLACE 
+   pmbtglfak		tcmtglcair      REPLACE /* Tanggal bayar*/
+   gv_OPEN		tcmsts		REPLACE_IF cbatalpst
+
+MAP(maddfgr)
+   gv_PB		fgrtype         REPLACE  /* Bayar Hutang */
+   pmbnobuk  		fgrnofak	REPLACE  /* No.Faktur */
+   pmbnobuk  		fgrnobuk	REPLACE  /* No.Bayar */
+   tcmnocek  		fgrnocek	REPLACE  /* No.Cek */
+   tcmtype   		fgrtck  	REPLACE
+   gv_OPEN      	fgrsts  	REPLACE_IF ctypeCK /* Status */
+   gv_CLSD      	fgrsts  	REPLACE_IF ctypeTM /* Status */
+   pmbsup  		fgrplg 		REPLACE
+   pmbsup  		fgrsales	REPLACE
+   pmbbisnis   		fgrbisnis 	REPLACE  /* Divisi */
+   pmbdvs      		fgrdvs		REPLACE 
+   pmbcab   		fgrcab 		REPLACE  
+   pmbnobuk 		fgrket 		REPLACE
+   pmbtglfak		fgrtgl   	REPLACE
+   pmbtglfak		fgrtglbyr    	REPLACE
+   pmbtglfak		fgrtglfak 	REPLACE
+   pmbtgljtp		fgrtgljtpf	REPLACE
+   tcmtgljtp		fgrtgljtpc   	REPLACE
+   tcmtotal             fgrnetto        REPLACE
+   fgrnetto             fgrhrg          REPLACE
+   g_scrnumstr 		fgrscr 		REPLACE
+
+/*------------SUPER CALCULATIONS------------*/
+SPCALCS(sptrans)
+DO_LIB_IF cgantinomor ap_dbclc(DNAME dbscanppd,DCOMMAND SCANSCAN,DTARGET ppdbukbbmidx ppdnobuk,DBC_SUM_MAP mscanppd);
+dmaptmp
+DO_LIB_IF cgantinomor ap_dbclc(DNAME dbscanppd_brg,DCOMMAND SCANSCAN,DTARGET ppdbukbbmidx ppdnobuk ppdnobbm,DBC_SUM_MAP mscanppd_brg);
+DO_LIB_IF cgantinomor ap_dbclc(DNAME dupdpmbret,DCOMMAND UPDATE,DTARGET pmbbukidx ppdnobuk,DMAP mupdpmbret);
+DO_LIB ap_dbclc(DNAME dupdppdret,DCOMMAND UPDATE,DTARGET ppdprmidx ppdprm,DMAP mupdppdret);
+
+DO_LIB_IF cgantibbm ap_adjrn(lsatu,ppdnobbm,ppdnobuk,lket,lK,lPB,lppdhpp,pmbtglfak,pmbscr,pmbcab,pmbbisnis,pmbdvs,lksg,ldf1,lmapjrn);
+DO_LIB_IF cgantinomorK ap_adjrn(lnol,pmbnobbm,pmbnobuk,lket,lD,lPB,pmbtotfak,pmbtglfak,pmbscr,pmbcab,pmbbisnis,pmbdvs,lksg,ldf2,lmapjrn);
+DO_LIB_IF cadasel ap_adjrn(lnol,lselrek,pmbnobuk,lket,lDK,lPB,lsel,pmbtglfak,pmbscr,pmbcab,pmbbisnis,pmbdvs,lksg,ldf4,lmapjrn);
+DO_LIB_IF cadappn ap_adjrn(lnol,lppnmsk,pmbnobuk,lket,lK,lPB,pmbtotppn,pmbtglfak,pmbscr,pmbcab,pmbbisnis,pmbdvs,lksg,ldf5,lmapjrn);
+DO_LIB ap_ptbtf(ppdnobuk,ppdbrg,ppdlok,ppdoto,lRB,lfieldbrd,lnamtrnjml);
+DO_LIB_IF cgantinomor ap_dbclc(DNAME daddakt,DCOMMAND ADD,DFILE akt,DMAP maddakt);
+dmapfak
+
+SPCALCS(sptrans2) 
+dmapkas
+DO_LIB ap_adjrn(lnol,lbbmkas,ppdnobuk,lket,lD,lPB,tcmtotal,pmbtglfak,pmbscr,pmbcab,pmbbisnis,pmbdvs,lksg,ldf3,lmapjrn);
+DO_LIB_IF ctypeC ap_dbclc(DNAME daddfgr,DCOMMAND ADD,DFILE fgr,DMAP maddfgr);
+DO_LIB ap_dbclc(DNAME dupdtcm1,DCOMMAND UPDATE,DTARGET tcmprmidx tcmprm,DMAP mupdtcm1);
+DO_LIB_IF ctype2O ap_dbclc(DNAME dupdtcmO,DCOMMAND UPDATE,DTARGET tcmdknoidx lD tcmnocek,DMAP mupdtcmO);
+
+/*--------------POSTING SECTION-------------*/
+CALCS()
+clstsCHEK         pmbdata == gv_dthut && pmbfr == "R" && ppdsts =="OPEN" && CHKTG(pmbtglfak) == 1
+ctcmOPEN	  tcmsts == "OPEN"
+
+CALCS()
+cRata		stssetsisbrg == "R"
+
+SPCALCS(spmaster)
+DO_LIB_IF cRata ap_nxpst(l4531,lm4531);  
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+	PST_COMMAND sptrans
+	PST_COND    clstsCHEK
+
+POSTING(trans2)		
+    	PST_COMMAND 	sptrans2
+	PST_COND        ctcmOPEN 
+
+END_SCREEN

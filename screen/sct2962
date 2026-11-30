@@ -1,0 +1,878 @@
+SCREEN 2962 APP_TYPE  t.1000635RekonsiliasiONLINE
+/*SCR_NXT_POSTING_IF cpil3 4881
+SCR_NXT_MAP mnext*/
+
+LOCAL
+PGM_FIELDS
+lftmnofak		STRING	  	21
+lftmsts			STRING		5
+lpil			INT2		2
+lunitbca		INT2		2
+ltotalbca		DFLOAT		8
+lunitbca2		INT2		2
+ltotalbca2		DFLOAT		8
+lunitnscclsd		INT2		2
+ltotalnscclsd		DFLOAT		8
+lunitnsc		INT2		2
+ltotalnsc		DFLOAT		8
+lunitnsch1a		INT2		2
+lunitnsch1		INT2		2
+ltotalnsch1a		DFLOAT		8
+ltotalnsch1		DFLOAT		8
+lunitnscm1		INT2		2
+ltotalnscm1		DFLOAT		8
+ltanggal		DATE		4
+ltanggalm1		DATE		4
+lunitbca1		INT2		2
+ltotalbca1		DFLOAT		8
+lOK			STRING		3
+ldumm			STRING		3
+ldebet			DFLOAT		8
+lkredit			DFLOAT		8
+lKAS			STRING		21
+lrekkas			STRING		21
+ltotalkas		DFLOAT		8
+lkunciabsen		STRING		11
+ljam			TIME		4
+lsaldoakhir		DFLOAT		8
+lmutdebet		DFLOAT		8
+lumutdebet		INT2		2
+lmutkredit		DFLOAT		8
+lumutkredit		INT2		2
+labbdata		STRING		11
+labbthbl		STRING		11
+labbthbl1		STRING		11
+labbcab			STRING		21
+labbdvs			STRING		21
+labbsdakhbl		DFLOAT		8
+ldebet1			DFLOAT		8
+ldebet2			DFLOAT		8
+ldebet3			DFLOAT		8
+ludebet1		INT2		2
+ludebet2		INT2		2
+ludebet3		INT2		2
+lkredit1		DFLOAT		8
+lkredit2		DFLOAT		8
+lkredit3		DFLOAT		8
+lukredit1		INT2		2
+lukredit2		INT2		2
+lukredit3		INT2		2
+lBCA			STRING		21
+lINPG			STRING		5
+lhariini		DATE		4
+lpgmsts			STRING		5
+lpgmnobuk		STRING		21
+ltglrekon			DATE		4
+lpgmnofak		STRING		21
+lpgmlama		INT2		2
+lftmdata		STRING		11
+lrmdoto			STRING		21
+ljrncab1		STRING		21
+ljrncab2		STRING		21
+labkscr			STRING		5
+lkodeusr		STRING		21
+lpgmkode		STRING		21
+lstatus			STRING		5
+ljam2350		TIME		4
+lnobuk			STRING		21
+lrekon			STRING		11
+lCL			STRING		3
+lRINP			STRING		5
+lbiyrekadm		STRING		21
+lKM			STRING		3
+lpst30			STRING		21
+lurut1			INT2		2
+lnamamap2		STRING		31
+l1			INT2		2
+lbkmket			STRING		61
+lnobbm			STRING		21
+lpgmtglreq		DATE		4
+/*
+MAP(mnext)
+ltanggal          r_date1         REPLACE
+lftmnofak         r_string1       REPLACE
+*/
+
+DBCALCS(djointlm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tlmbukidx	pgmnobuk
+/*
+CALCS()
+ctot_jam_sama		ftmjml1 == pgmtotal &&
+			(
+			 (lftmnofak == "BCA" && ((pgmjamreq - 5) <= ftmjam1) && ((pgmjamreq + 5) >= ftmjam1)) ||
+			 (lftmnofak != "BCA")
+			)
+
+MAP(misipgm)
+pgmnobuk		lpgmnobuk	REPLACE
+pgmnofak		lpgmnofak	REPLACE
+pgmkode			lpgmkode	REPLACE
+
+DBCALCS(djoinpgm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	pgmkdtrngat   ftmno1 gv_INPG ftmnofak
+	DBC_SELECT	ctot_jam_sama
+	DBC_MAP		misipgm
+*/
+DBCALCS(djoinabk)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	abkdatstskym lkunciabsen gv_INPG lkodeusr labkscr ltanggal  lrekkas
+
+DBCALCS(djoinabk1)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	abkdatstskym lkunciabsen lRINP lkodeusr labkscr ltanggal  lrekkas
+
+MAP(misipgm1)
+pgmsts		lpgmsts		REPLACE
+pgmnofak		lpgmnofak	REPLACE
+pgmkode			lpgmkode	REPLACE
+pgmtglreq		lpgmtglreq	REPLACE
+
+DBCALCS(djoinpgm1)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	pgmbukidx	jrnnobuk
+	DBC_MAP		misipgm1
+
+MAP(misiabb)
+abbsdakhbl	labbsdakhbl		REPLACE
+
+DBCALCS(djoinabb)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	abbdatnothcb 	labbdata lrekkas labbthbl labbcab labbdvs
+	DBC_MAP		misiabb
+
+DBCALCS(djoinabb1)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	abbdatnothcb 	labbdata lrekkas labbthbl1 labbcab labbdvs
+
+DBCALCS(djoinjrn)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	jrnbukidx	pgmnobuk lnobbm
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |     t.PayemntOL : _____________________ _______  t.Kas : _________________ _____  __________ | |
+| |     i.Kode      : ____ t.Validate                t.nobuk : ________________                  | |
+| |     t.TglTran   : _______________                i.Jam : _________________                   | |
+| |     t.TglRekon  : _______________                                                            | |
+| |     t.TotalNSC  : _____ _____________________                                                | |
+| |     t.TotalNSC  : _____ _____________________                                                | |
+| |     t.TotalPO   : _____ _____________________                                                | |
+| |     t.TotalPO   : _____ _____________________                                                | |
+| |     t.TotalPO   : _____ _____________________                                                | |
+| |     t.Kas       :       _____________________                                                | |
+| |     i.SaldoAwal : _______________________.___                                                | |
+| |     i.Debet     : _____ _________________.___   ______ ______ ______                         | |
+| |     i.Kredit    : _____ _________________.___   ______ ______ ______                         | |
+| |     i.SaldoAkhir: _______________________.___                                                | |
+| |     t.Sts       : _____                                                                      | |
+| \----------------------------------------------------------------------------------------------/ |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lftmnofak	   	ALLCAPS SCROLL                 	INPUTRI  	1
+lftmsts		   	PROTECT                    	INPUTRI  	2
+lrekkas		   	NOCHANGE                    	INPUTRI  	3
+lstatus		   	NOCHANGE                    	INPUTRI  	3
+lkodeusr	   	NOCHANGE                    	INPUTRI  	3
+lpil		   	NOCHANGE                    	INPUTRI  	4
+lnobuk		   	ALLCAPS                    	INPUTRI  	4
+ltanggal		NOLIMIT {DD-MM-YYYY}		INPUTRI		5
+ljam		   	NOLIMIT                        	INPUTRI  	6
+ltglrekon		NOLIMIT {DD-MM-YYYY}		INPUTRI		7
+lunitnsch1a		NOCHANGE			INPUTRI		8
+ltotalnsch1a		NOCHANGE			INPUTRI		9
+lunitnscm1		NOCHANGE			INPUTRI		10
+ltotalnscm1		NOCHANGE			INPUTRI		11
+lunitbca		NOCHANGE			INPUTRI		12
+ltotalbca		NOCHANGE			INPUTRI		13
+lunitbca2		NOCHANGE			INPUTRI		14
+ltotalbca2		NOCHANGE			INPUTRI		15
+lunitbca1		NOCHANGE			INPUTRI		16
+ltotalbca1		NOCHANGE			INPUTRI		17
+ltotalkas		NOCHANGE			INPUTRI		18
+labbsdakhbl		NOCHANGE			INPUTRI		19
+lumutdebet		NOCHANGE			INPUTRI		20
+lmutdebet		NOCHANGE			INPUTRI		21
+ludebet1		NOCHANGE			INPUTRI		22
+ludebet2		NOCHANGE			INPUTRI		22
+ludebet3		NOCHANGE			INPUTRI		22
+lumutkredit		NOCHANGE			INPUTRI		22
+lmutkredit		NOCHANGE			INPUTRI		23
+lukredit1		NOCHANGE			INPUTRI		22
+lukredit2		NOCHANGE			INPUTRI		22
+lukredit3		NOCHANGE			INPUTRI		22
+lsaldoakhir		NOCHANGE			INPUTRI		24
+lOK			NOCHANGE			INPUTRI		25
+
+EDITS(master)
+e.Mandatory	lpil		MANDATORY
+e.Mandatory	lftmnofak	MANDATORY
+e.Validate 	lftmnofak 	VALIDATE rmdstskodgab mrmd srmdonline {Pgv_INPG} {PlKAS}  {Srmdgab} {Srmdbts1} {Srmdbts2} {Srmdbts3}
+
+CALCS()
+ckodebca	(lftmnofak == "BCA" || lftmnofak == "MANDIRI") 
+ckodenonbca	lftmnofak != "BCA" && lftmnofak != "MANDIRI"
+cbca		(lftmnofak == "BCA" || lftmnofak == "MANDIRI" || lftmnofak == "BRI") && lpil == 2 
+cnonbca		lftmnofak != "BCA" && lpil == 3
+
+DEFAULTS(master)
+lstatus		DFALT_LIST		INPG CLSD
+lINPG		INIT			INPG
+lKAS		INIT			KAS
+lkunciabsen	INIT			KUNCIABSEN
+IF ckodebca ljam		INIT			210000
+IF ckodenonbca ljam		INIT			235959
+lhariini	INIT			{g_tgltrn}
+ltglrekon	INIT			{g_tgltrn} 
+lftmdata	INIT			REKON
+ljrncab1	INIT			PST30
+ljrncab2	INIT			PST30
+labkscr		INIT			2931
+ljam2350	INIT			235000
+lrekon		INIT			REKON
+lCL		INIT			CL
+lRINP		INIT			RINP
+lpil		DFALT_SCAN_BLANKS	1 "proses rekon 1"
+					2 "proses rekon 2"
+					3 "proses rekon 3"
+					4 "hapus import ftm"
+					5 "cek jurnal"
+					6 "hapus ftm"
+					7 "cek adm bri"
+					8 "kembalikan pil 1"
+lbiyrekadm	INIT			"714.07.1002"
+lKM		INIT			KM
+lpst30		INIT			PST30
+lurut1		INIT			1
+lnamamap2	INIT			"mfaktur"
+l1		INIT			1
+lnobbm		INIT			714.07.1002
+
+CALCS()
+cCL		"CL"
+
+MAP(mfaktur)
+bkmnobs         jrnkodecmp      REPLACE
+cCL             jrnsts          DO_CALC
+bkmtgl1         jrntgl          REPLACE
+bkmtgl1         jrncrttgl       REPLACE
+
+CALCS()	
+cpil1		lpil == 1
+cpil3		lpil == 3
+cpil3abk	lpil == 3 && djoinabk == 1
+cpil3abk1	lpil == 3 && djoinabk1 == 1
+cpil3a		lpil == 3 && (lftmnofak == "BCA" || lftmnofak == "MANDIRI" || lftmnofak == "BRI")
+cpil4		lpil == 4
+cpil5		lpil == 5
+cpil6		lpil == 6
+cpil7		lpil == 7 && lftmnofak == "BRI"
+cpil8		lpil == 8
+cOK		"OK"
+cbukan3		lpil != 3
+cbukanaku	g_usrkode != "1000635" && g_usrkode != "1924139"
+cbukan3a	lpil != 3 && lpil != 2  && (lftmnofak != "BCA" && lftmnofak != "MANDIRI" && lftmnofak != "BRI")
+cBLANKS		BLANKS
+cpilnon3	lpil != 3
+crmdtglrekon	rmdtgl + 1
+cisi1		1
+
+MAP(mrmd)
+rmdkode2        lftmnofak               REPLACE
+rmdtext1        lrekkas                 REPLACE
+rmdkode3	lkodeusr		REPLACE
+rmdoto		lrmdoto			REPLACE
+crmdtglrekon	ltanggal		DO_CALC
+
+MAP(mftmsts)
+gv_INPG		lftmsts		REPLACE_IF cpil8
+gv_OPEN		lftmsts		REPLACE_IF cpil1
+gv_INPG		lftmsts		REPLACE_IF cpil3
+gv_INPG		lftmsts		REPLACE_IF cpil4
+cBLANKS		lOK		DO_CALC_IF cpil3
+cOK		lOK		DO_CALC_IF cpilnon3
+
+CALCS()
+cminjam		((lftmnofak == "BCA" || lftmnofak == "MANDIRI") && pgmjamreq <= ljam && pgmtottrm > 0) || (lftmnofak != "BCA" && lftmnofak != "MANDIRI")
+cplusjam	lftmnofak == "BCA" && pgmtottrm > 0 
+MAP(mscanpgm)
+cisi1              lunitnsch1               DO_CALC_IF cminjam
+pgmtotal           ltotalnsch1               REPLACE_IF cminjam
+
+DBCALCS(dbscanpgm)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      pgmstsgatidx   gv_INPG lftmnofak ltanggal
+        DBC_SUM_MAP     mscanpgm
+
+MAP(mscanpgmm1)
+cisi1              lunitnscm1                DO_CALC_IF cplusjam 
+pgmtotal           ltotalnscm1               REPLACE_IF cplusjam 
+
+DBCALCS(dbscanpgmm1)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      pgmstsgatidx   gv_INPG lftmnofak ltanggalm1
+        DBC_SUM_MAP     mscanpgmm1
+
+CALCS()
+cnonbank		lftmnofak != "BCA" && lftmnofak != "MANDIRI" && lftmnofak != "BRI" && pgmkode == "Payment"
+
+MAP(mscanpgm2)
+cisi1              lunitnscclsd               DO_CALC_IF cnonbank
+pgmtotal           ltotalnscclsd              REPLACE_IF cnonbank
+
+DBCALCS(dbscanpgm2)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      pgmstsgatidx   gv_CLSD lftmnofak ltanggal
+        DBC_SUM_MAP     mscanpgm2
+
+CALCS()
+cpgmlama		pgmtglreq < (ltanggal - 5)
+
+MAP(mscanpgmlama)
+cisi1              lpgmlama                DO_CALC_IF cpgmlama
+
+DBCALCS(dbscanpgmlama)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      pgmstsgatidx   gv_INPG lftmnofak 
+        DBC_SUM_MAP     mscanpgmlama
+CALCS()
+ctglsama	(((lftmnofak == "BCA" || lftmnofak == "MANDIRI" || lftmnofak == "BRI") && ftmtgl1 == ltanggal) || (lftmnofak != "BCA" && lftmnofak != "MANDIRI" && lftmnofak != "BRI" && ftmtgl1 == ltanggal)) && lftmnofak != ftmno1
+ctglsama1	lftmnofak == "BCA" && ftmtgl1 == ltanggal - 1 
+
+MAP(mscanftm)
+cisi1              lunitbca             DO_CALC_IF ctglsama
+ftmjml1            ltotalbca            REPLACE_IF ctglsama
+cisi1		   lunitbca2		DO_CALC_IF ctglsama1
+ftmjml1		   ltotalbca2		REPLACE_IF ctglsama1
+
+DBCALCS(dbscanftm)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      ftmstsfakidx       lftmsts lftmnofak
+        DBC_SUM_MAP     mscanftm
+
+MAP(mscanftm1)
+cisi1              lunitbca1               DO_CALC_IF ctglsama
+ftmjml1             ltotalbca1              REPLACE_IF ctglsama
+
+DBCALCS(dbscanftm1)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      ftmstsfakidx   gv_OPEN lftmnofak
+        DBC_SUM_MAP     mscanftm1
+
+CALCS()
+csama		(
+		(ltotalbca + ltotalbca2 == ltotalnsc && (lunitbca + lunitbca2) == lunitnsc) && 
+		((ltotalbca + ltotalbca2) - (ldebet - lkredit) < 1 && ((ltotalbca + ltotalbca2) - (ldebet - lkredit)) > -1) && 
+		lpil == 3 && lftmnofak != "BCA" && lftmnofak != "MANDIRI" && lftmnofak != "BRI"
+		) 
+		||
+		((ltotalbca + ltotalbca2 == ltotalnsc && ((lunitbca + lunitbca2) == lunitnsc)) && lpil == 3 && (lftmnofak == "BCA" || lftmnofak == "MANDIRI" || lftmnofak == "BRI")) ||
+		lpil != 3
+cbeda		(((((ltotalbca + ltotalbca2) != ltotalnsc ) || ((lunitbca + lunitbca2) != lunitnsc )) ||
+		(((ltotalbca + ltotalbca2) - (ldebet - lkredit)) >= 1) || 
+		(((ltotalbca + ltotalbca2) - (ldebet - lkredit)) < -1)) && lpil == 3 && lftmnofak != "BCA" && lftmnofak != "MANDIRI" && lftmnofak != "BRI") ||
+		(((ltotalbca + ltotalbca2) != ltotalnsc || ((lunitbca + lunitbca2) != lunitnsc )) && lpil == 3 && (lftmnofak == "BCA" || lftmnofak == "MANDIRI" || lftmnofak == "BRI"))
+cNO		"NO"
+
+MAP(mhitung)
+cOK		lOK		DO_CALC_IF csama
+cNO		lOK		DO_CALC_IF cbeda
+
+MAP(mdum)
+ldumm		ldumm		REPLACE
+
+CALCS()
+cdebet          jrndk == "D" && jrnscr != "209" 
+ckredit         jrndk == "K" && jrnscr != "209"
+
+MAP(mscanjrn)
+jrnjml     ldebet                REPLACE_IF cdebet
+jrnjml     lkredit               REPLACE_IF ckredit
+
+DBCALCS(dbscanjrn)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      jrntglbbmidx   ltanggal lrekkas
+        DBC_SUM_MAP     mscanjrn
+
+
+CALCS()
+cdebet1         jrndk == "D" && jrncrtjam <= ljam && ((djoinpgm1 == 1 && lpgmsts == "INPG") || djoinpgm1 == 0 || (djoinpgm1 == 1 && lpgmsts == "VOID")) && (lpil == 2 && jrnnobuk2 == BLANKS)
+ckredit1        jrndk == "K" && jrncrtjam <= ljam && ((djoinpgm1 == 1 && lpgmsts == "INPG") || djoinpgm1 == 0 || (djoinpgm1 == 1 && lpgmsts == "VOID")) && (lpil == 2 && jrnnobuk2 == BLANKS) 
+
+MAP(mscanjrn1)
+jrnjml     ldebet1               REPLACE_IF cdebet1
+cisi1      ludebet1              DO_CALC_IF cdebet1
+jrnjml     lkredit1              REPLACE_IF ckredit1
+cisi1      lukredit1             DO_CALC_IF ckredit1
+
+DBCALCS(dbscanjrn1)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      jrntglbbmidx   ltanggal lrekkas
+        DBC_SUM_MAP     mscanjrn1
+
+CALCS()
+cdebet2         jrndk == "D" && ((djoinpgm1 == 1 && lpgmsts == "INPG") || djoinpgm1 == 0 || (djoinpgm1 == 1 && lpgmsts == "VOID")) && (lpil == 2 && jrnnobuk2 == BLANKS) && (lftmnofak == "BCA" || lftmnofak == "MANDIRI" || lftmnofak == "BRI")
+ckredit2        jrndk == "K" && ((djoinpgm1 == 1 && lpgmsts == "INPG") || djoinpgm1 == 0 || (djoinpgm1 == 1 && lpgmsts == "VOID")) && (lpil == 2 && jrnnobuk2 == BLANKS) && (lftmnofak == "BCA" || lftmnofak == "MANDIRI" || lftmnofak == "BRI")
+
+MAP(mscanjrn2)
+jrnjml     ldebet2               REPLACE_IF cdebet2
+cisi1	   ludebet2		 DO_CALC_IF cdebet2
+jrnjml     lkredit2              REPLACE_IF ckredit2
+cisi1	   lukredit2		 DO_CALC_IF ckredit2
+
+DBCALCS(dbscanjrn2)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      jrntglbbmidx   ltanggalm1 lrekkas
+        DBC_SUM_MAP     mscanjrn2
+
+CALCS()
+cdebet4         jrndk == "D" && jrnnobuk2 != BLANKS
+ckredit4        jrndk == "K" && jrnnobuk2 != BLANKS
+
+MAP(mscanjrn3)
+jrnjml     ldebet3               REPLACE_IF cdebet4
+cisi1	   ludebet3		 DO_CALC_IF cdebet4
+jrnjml     lkredit3              REPLACE_IF ckredit4
+cisi1	   lukredit3		 DO_CALC_IF ckredit4
+
+DBCALCS(dbscanjrn3)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      jrntgl3bbmid   ltanggal lrekkas
+        DBC_SUM_MAP     mscanjrn3
+
+
+CALCS()
+ccekkas		(((ltotalbca + ltotalbca2 + ltotalbca1) - (ldebet - lkredit) < 1 && ((ltotalbca + ltotalbca2 + ltotalbca1) - (ldebet - lkredit)) > -1) && lpil == 3 && lftmnofak != "BCA" && lftmnofak != "MANDIRI" && lftmnofak != "BRI") || lpil != 3 || (lpil == 3 && (lftmnofak == "BCA" || lftmnofak == "MANDIRI" || lftmnofak == "BRI"))
+cpgmlama1	lpgmlama == 0
+ckondisiok	lOK == "OK"
+ctotalkas	ldebet - lkredit
+ctanggalm1	ltanggal - 1
+cunitpgm	lunitnsch1  + lunitnscm1 + lunitnscclsd
+ctotalpgm	ltotalnsch1  + ltotalnscm1 + ltotalnscclsd
+ckosong		lunitbca1 == 0 && ltotalbca1 == 0
+chapusok	lftmnofak == "BCA" || lftmnofak == "MANDIRI" || (lpil != 4 && lftmnofak != "BCA" && lftmnofak != "MANDIRI")
+
+
+MAP(mkas)
+ctotalkas	ltotalkas	DO_CALC
+
+MAP(mtanggal1)
+ctanggalm1	ltanggalm1	DO_CALC
+
+CALCS()
+cunitnsch1	lunitnsch1 + lunitnscclsd
+ctotalnsch1	ltotalnsch1 + ltotalnscclsd
+
+MAP(mtotalpgm)
+cunitnsch1	lunitnsch1a	DO_CALC
+ctotalnsch1	ltotalnsch1a	DO_CALC
+cunitpgm	lunitnsc	DO_CALC
+ctotalpgm	ltotalnsc	DO_CALC
+
+CALCS()
+cadaabb		djoinabb == 1
+cbca2		(lftmnofak == "BCA" || lftmnofak == "MANDIRI" || lftmnofak == "BRI") && lpil == 3 
+cbca1		(lftmnofak == "BCA" || lftmnofak == "MANDIRI" || lftmnofak == "BRI") && lpil == 3 && djoinabb1 == 0
+
+MAP(msaldo)
+ltanggalm1	labbthbl	REPLACE
+ltanggal 	labbthbl1	REPLACE
+labbsdakhbl	labbsdakhbl	REPLACE_IF cadaabb
+
+CALCS()
+cdebet3		ldebet1 + ldebet2 + ldebet3
+cudebet3	ludebet1 + ludebet2 + ludebet3
+ckredit3	lkredit1 + lkredit2 + lkredit3
+cukredit3	lukredit1 + lukredit2 + lukredit3
+csaldoakhir	labbsdakhbl + lmutdebet - lmutkredit
+
+MAP(msaldo1)
+cdebet3		lmutdebet	DO_CALC
+cudebet3	lumutdebet	DO_CALC
+ckredit3	lmutkredit	DO_CALC
+cukredit3	lumutkredit	DO_CALC
+csaldoakhir	lsaldoakhir	DO_CALC
+
+MAP(mnobuk)
+lftmnofak	lBCA		REPLACE
+lftmnofak	labbdata	REPLACE
+lftmnofak	labbcab		REPLACE
+lftmnofak	labbdvs		REPLACE
+
+HOOKS(master)
+AFTER_INPUT	cur_field=lpil		DO_MAP SHOW mftmsts
+BEFORE_INPUT	cur_field=lstatus	DO_SKIP_IF cbukanaku
+AFTER_INPUT	cur_field=lftmnofak	DO_MAP SHOW mnobuk
+AFTER_INPUT	cur_field=ltanggal	DO_MAP SHOW mtanggal1
+AFTER_INPUT	cur_field=ljam		DO_SCAN_IF cpil3	dbscanpgm
+AFTER_INPUT	cur_field=ljam		DO_SCAN_IF cpil3	dbscanpgmm1
+AFTER_INPUT	cur_field=ljam		DO_SCAN_IF cpil3	dbscanpgm2
+AFTER_INPUT	cur_field=ljam		DO_SCAN_IF cpil1	dbscanpgmlama
+AFTER_INPUT	cur_field=ljam		DO_MAP SHOW 		mtotalpgm
+AFTER_INPUT	cur_field=ljam		DO_SCAN_IF cpil3	dbscanftm
+AFTER_INPUT	cur_field=ljam		DO_SCAN_IF cpil3	dbscanftm1
+AFTER_INPUT	cur_field=ljam		DO_SCAN_IF cpil3	dbscanjrn
+AFTER_INPUT	cur_field=ljam		DO_MAP SHOW IF cbca	msaldo
+AFTER_INPUT	cur_field=ljam		DO_MAP SHOW IF cbca2	msaldo
+AFTER_INPUT	cur_field=ljam		DO_SCAN_IF cbca 	dbscanjrn1
+AFTER_INPUT	cur_field=ljam		DO_SCAN_IF cbca 	dbscanjrn2
+AFTER_INPUT	cur_field=ljam		DO_SCAN_IF cbca2 	dbscanjrn3
+AFTER_INPUT	cur_field=ljam		DO_MAP SHOW IF cbca	msaldo1
+AFTER_INPUT	cur_field=ljam		DO_MAP SHOW IF cbca2	msaldo1
+
+AFTER_INPUT	cur_field=ltotalbca1	DO_MAP SHOW IF cpil3 mhitung
+AFTER_INPUT	cur_field=ljam		DO_MAP SHOW IF cnonbca mkas
+BEFORE_INPUT	cur_field=lunitnscm1	DO_SKIP_IF cbukan3
+BEFORE_INPUT	cur_field=ltotalnscm1	DO_SKIP_IF cbukan3
+BEFORE_INPUT	cur_field=lunitbca	DO_SKIP_IF cbukan3
+BEFORE_INPUT	cur_field=lunitbca2	DO_SKIP_IF cbukan3
+BEFORE_INPUT	cur_field=ltotalbca	DO_SKIP_IF cbukan3
+BEFORE_INPUT	cur_field=ltotalbca2	DO_SKIP_IF cbukan3
+BEFORE_INPUT	cur_field=lunitbca1	DO_SKIP_IF cbukan3
+BEFORE_INPUT	cur_field=ltotalbca1	DO_SKIP_IF cbukan3
+BEFORE_INPUT	cur_field=ltotalkas	DO_SKIP_IF cbukan3
+BEFORE_INPUT	cur_field=labbsdakhbl	DO_SKIP_IF cbukan3a
+BEFORE_INPUT	cur_field=lumutdebet	DO_SKIP_IF cbukan3a
+BEFORE_INPUT	cur_field=lmutdebet	DO_SKIP_IF cbukan3a
+BEFORE_INPUT	cur_field=lumutkredit	DO_SKIP_IF cbukan3a
+BEFORE_INPUT	cur_field=lmutkredit	DO_SKIP_IF cbukan3a
+BEFORE_INPUT	cur_field=lsaldoakhir	DO_SKIP_IF cbukan3a
+AFTER_INPUT     cur_field=ljam     DO_MAP SHOW
+                IF cpgmlama1 mdum
+                ELSE HKCURSOR STAY
+                     HKMSG Cek Payment Online.. masih ada yang INPG leibh dari 10 Hari
+AFTER_INPUT     cur_field=lrekkas      	DO_MAP SHOW
+                IF ccekkas mdum
+                ELSE HKCURSOR STAY
+                     HKMSG Jumlah Mutasi Kas tidak sama
+AFTER_INPUT     cur_field=lOK       	DO_MAP SHOW
+                IF ckondisiok mdum
+                ELSE HKCURSOR STAY
+                     HKMSG Status Harus OK
+AFTER_INPUT     cur_field=lunitbca1       	DO_MAP SHOW
+                IF ckosong mdum
+                ELSE HKCURSOR STAY
+                     HKMSG Nilai harus 0
+AFTER_INPUT     cur_field=ltotalbca1       	DO_MAP SHOW
+                IF ckosong mdum
+                ELSE HKCURSOR STAY
+                     HKMSG Nilai harus 0
+AFTER_INPUT     cur_field=lftmnofak       	DO_MAP SHOW
+                IF chapusok mdum
+                ELSE HKCURSOR STAY
+                     HKMSG BCA masih ada yang belum di rekon
+
+IMAGE(trans) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=8} 
+| _____________|_____________|_____|____________|___________|___________|_______________|
+
+FIELD(trans)
+ftmnofak  	NOCHANGE	INPUTRI 1
+ftmno1		NOCHANGE	INPUTRI 2
+ftmsts	  	PROTECT		INPUTRI 3
+ftmjml1  	PROTECT		INPUTRI 3
+ftmtgl1  	PROTECT	{DD-MM-YYYY}	INPUTRI 3
+ftmtgl2  	PROTECT	{DD-MM-YYYY}	INPUTRI 3
+ftmoto  	NOCHANGE		INPUTRI 3
+
+CALCS()
+cftmok	 		ftmtgl1 == ltanggal || (ftmtgl1 == ltanggalm1 && (lftmnofak == "BCA" || lftmnofak == "MANDIRI"))
+cpil134			lpil == 1 || lpil == 3 || lpil == 4 || lpil == 8
+
+SUBFILE(trans)
+SFL_SELECT		cftmok 
+SFL_COND		cpil134 
+SFL_LINES(10)    
+
+SFL_TARGET
+ftmstsfakidx   lftmsts lftmnofak
+
+IMAGE(transg1) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=8} 
+| __________________|___________|____________|__________|__|________________|________________|
+
+FIELD(transg1)
+jrnnobuk  	NOCHANGE	INPUTRI 1
+jrntgl		PROTECT {DD-MM-YYYY}	INPUTRI 2
+jrntgl3  	PROTECT	{DD-MM-YYYY}	INPUTRI 3
+jrnnobbm  	PROTECT		INPUTRI 3
+jrndk	  	PROTECT		INPUTRI 3
+jrnjml  	PROTECT	            	INPUTRI 3
+lpgmnobuk  	PROTECT	            	INPUTRI 3
+
+CALCS()
+cpil2			lpil == 2 && (lftmnofak == "BCA"|| lftmnofak == "MANDIRI" || lftmnofak == "BRI")
+cjrnok			jrntgl != ltglrekon && ((jrnnobuk2 == BLANKS && lrekkas == "121.00.1011" && (((jrntgl == ltanggal && jrncrtjam <= ljam) || jrntgl != ltanggal) && ((djoinpgm1 == 1 && (lpgmsts == "INPG" || (lpgmsts == "VOID" && jrntgl != lpgmtglreq))) || djoinpgm1 == 0))) || (lrekkas != "121.00.1011" && jrntgl == ltanggal))
+
+SUBFILE(transg1)
+SFL_SELECT		cjrnok
+SFL_COND		cpil2
+SFL_LINES(10)    
+
+SFL_TARGET_GTE
+jrnbbmcabtgl   lrekkas ljrncab1 ltanggalm1 {lrekkas} {ljrncab2} {ltanggal}
+
+IMAGE(transg2) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=8} 
+| __________________|___________|____________|__________|__|________________|
+
+FIELD(transg2)
+jrnnobuk  	NOCHANGE	INPUTRI 1
+jrntgl		PROTECT {DD-MM-YYYY}	INPUTRI 2
+jrntgl3  	PROTECT	{DD-MM-YYYY}	INPUTRI 3
+jrnnobbm  	PROTECT		INPUTRI 3
+jrndk	  	PROTECT		INPUTRI 3
+jrnjml  	PROTECT	            	INPUTRI 3
+
+CALCS()
+cpil5ok			pgmtglreq <= g_tgltrn /*ljam*/
+
+SUBFILE(transg2)
+SFL_SELECT		cpil5ok
+SFL_COND		cpil5
+SFL_LINES(10)    
+
+SFL_TARGET
+pgmstsgatidx   gv_INPG lftmnofak ltanggal  
+
+IMAGE(transg3) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=8} 
+| __________________|__________________|_____|________________|___________|___________|
+
+FIELD(transg3)
+ftmnofak  	NOCHANGE	INPUTRI 1
+ftmno1		NOCHANGE	INPUTRI 2
+ftmsts	  	PROTECT		INPUTRI 3
+ftmjml1  	PROTECT		INPUTRI 3
+ftmtgl1  	PROTECT	{DD-MM-YYYY}	INPUTRI 3
+ftmtgl2  	PROTECT	{DD-MM-YYYY}	INPUTRI 3
+
+CALCS()
+crekon			(ftmsts == "OPEN" || ftmsts == "INPG") && ftmtgl1 == ltanggal
+
+SUBFILE(transg3)
+SFL_COND		cpil6
+SFL_SELECT		crekon
+SFL_LINES(10)    
+
+SFL_TARGET
+ftmdatbukidx	lftmdata lftmnofak
+
+IMAGE(transg4) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=8}
+| __________________|__________________|________________|___________|
+
+FIELD(transg4)
+pgmnobuk        NOCHANGE        INPUTRI 1
+pgmnofak        NOCHANGE        INPUTRI 2
+pgmfee          PROTECT         INPUTRI 3
+pgmtglreq       PROTECT {DD-MM-YYYY}    INPUTRI 3
+
+CALCS()
+cpil7ok                  pgmfee != 0 
+
+SUBFILE(transg4)
+SFL_COND                cpil7
+SFL_SELECT              cpil7ok
+SFL_LINES(10)
+
+SFL_TARGET
+pgmstsgatidx	gv_INPG lftmnofak ltanggal
+
+IMAGE(trans2) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=18} 
+| __________________|__________________|____________________|
+
+FIELD(trans2)
+pgmnobuk  	NOCHANGE	INPUTRI 1
+pgmnofak	NOCHANGE	INPUTRI 2
+pgmgate  	PROTECT		INPUTRI 3
+
+CALCS()
+cpgmok			pgmnofak != BLANKS && pgmtglreq == ftmtgl1 && pgmtotal == ftmjml1 && pgmkode == "Payment" &&
+			(
+			 (lftmnofak == "BCA" && djointlm == 1 && ((pgmjamreq - 10) <= ftmjam1) && ((pgmjamreq + 10) >= ftmjam1)) || 
+			 (lftmnofak == "BCA" && djointlm == 1 && pgmjamreq >= ljam2350 && ftmjam1 >= ljam2350) ||
+			 (lftmnofak == "BCA" && djointlm == 0) ||
+                         (lftmnofak != "BCA")
+                        )
+cpil13			lpil == 1 || lpil == 3 
+
+SUBFILE(trans2)
+SFL_SELECT	cpgmok
+SFL_COND	cpil13
+SFL_LINES(2)    
+
+SFL_TARGET
+pgmfakstsgat   	ftmno1 lstatus lftmnofak
+
+MAP(mmapmap)
+ftmno1		ftmno1		REPLACE
+
+DBCALCS(dmapmap)
+DBC_COMMAND MAPMAP
+DBC_MAP     mmapmap
+
+MAP(mmapmapg1)
+jrnnobuk		jrnnobuk	REPLACE
+
+DBCALCS(dmapmapg1)
+DBC_COMMAND MAPMAP
+DBC_MAP     mmapmapg1
+
+CALCS()
+cadapgm			djoinpgm1 == 1  
+ctadapgm		djoinpgm1 == 0
+
+MAP(mupdjrn)
+jrnnobuk		jrnnobuk2	REPLACE_IF ctadapgm
+lpgmnofak		jrnnobuk2	REPLACE_IF cadapgm
+ltanggal		jrntgl3		REPLACE
+
+MAP(mmapmap2)
+pgmnobuk		pgmnobuk	REPLACE
+
+DBCALCS(dmapmap2)
+DBC_COMMAND MAPMAP
+DBC_MAP     mmapmap2
+
+MAP(maddabb)
+labbdata	abbdata		REPLACE
+labbcab		abbcab		REPLACE
+labbdvs		abbdvs		REPLACE
+lrekkas		abbno		REPLACE
+ltanggal	abbthbl		REPLACE
+ltanggal	abbcrttgl	REPLACE
+labbsdakhbl	abbsdawlbl	REPLACE
+lmutdebet	abbmtdebbl	REPLACE
+lmutkredit	abbmtkrebl	REPLACE
+lsaldoakhir	abbsdakhbl	REPLACE
+
+DBCALCS(daddabb)
+	DBC_COMMAND	ADD
+	DBC_FILE	abb
+	DBC_COND	cbca1
+	DBC_MAP		maddabb
+
+CALCS()
+cftmtsama1		lpil == 1 && ftmnofak != ftmno1 
+cftmtsama2		lpil == 2 && ftmnofak != ftmno1 
+cftmtsama3		lpil == 3 && ftmnofak != ftmno1 
+cftmtsama8		lpil == 8
+cftmsama		ftmnofak == ftmno1 
+ctanggal1		ftmtgl1 + 1
+cpil1beda		lpil == 1 && ftmjml2 != 0 && djoinjrn == 0 
+
+MAP(mupdftm)
+gv_INPG			ftmsts				REPLACE_IF cftmtsama1
+gv_RCLS			ftmsts				REPLACE_IF cftmtsama2
+gv_CLSD			ftmsts				REPLACE_IF cftmtsama3
+ctanggal1		ftmtgl1				DO_CALC_IF cftmsama
+
+MAP(mupdftm1)
+gv_OPEN			ftmsts				REPLACE_IF cftmtsama8
+
+MAP(mupdpgm)
+ftmjml1			pgmtottrm		REPLACE_IF cpil1
+ftmoto			pgmtrxid		REPLACE_IF cpil1
+ftmjml2			pgmfee			REPLACE_IF cpil1beda
+g_tgltrn		pgmtglres		REPLACE_IF cpil1
+gv_CLSD			pgmsts			REPLACE_IF cpil3a
+
+MAP(mupdabk)
+gv_CLSD                   abksts          REPLACE
+
+MAP(mmapmapg3)
+ftmnofak	ftmnofak	REPLACE
+
+DBCALCS(dmapmapg3)
+	DBC_COMMAND	MAPMAP	
+	DBC_MAP		mmapmapg3
+
+CALCS()
+cbkmketang              "Byr Ke " + " " + FLD_TO_STRING(bkmkebyr) + " / "  + STRIP(bkmnobs) + " / " + STRIP(bkmnama)
+
+MAP(mmapmapg4)
+cbkmketang		lbkmket		DO_CALC
+
+DBCALCS(dmapmapg4)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmapg4
+
+MAP(mupdrmd)
+ltanggal	rmdtgl		REPLACE_IF cpil3
+
+CALCS()
+/*cada		(lpil == 1 && djoinpgm == 1) || lpil == 3*/
+cbukankol	djointlm == 0 && (lftmnofak == "ALFAMART" || lftmnofak == "ALFAMIDI" || lftmnofak == "DANDAN") && lpil != 8
+
+MAP(mupdamt)
+ftmnama1	amtemail	REPLACE	/*Nama Branch*/
+ftmnama2	amtemail2	REPLACE	/*Nama Toko*/
+
+MAP(mupdbkm)
+pgmfee		bkmperpph	REPLACE
+
+CALCS()
+cnon8		lpil != 8
+
+SPCALCS(sptrans)
+dmapmap
+DO_LIB_IF cpil3abk  ap_dbclc(DNAME dupdabkusr,DCOMMAND UPDATE_RANGE,DTARGET abkdatstskym lkunciabsen gv_INPG lkodeusr labkscr ltanggal lrekkas,DMAP mupdabk);
+DO_LIB_IF cpil3abk1  ap_dbclc(DNAME dupdabkusr1,DCOMMAND UPDATE_RANGE,DTARGET abkdatstskym lkunciabsen lRINP lkodeusr labkscr ltanggal lrekkas,DMAP mupdabk);
+DO_LIB_IF cnon8 ap_dbclc(DNAME dupdmrd,DCOMMAND UPDATE,DTARGET rmdotoidx lrmdoto,DMAP mupdrmd);
+DO_LIB_IF cpil4  ap_dbclc(DNAME ddelftm,DCOMMAND DELETE,DTARGET ftmprmidx ftmprm);
+IF cpil3 daddabb
+DO_LIB_IF cpil8 ap_dbclc(DNAME dupdftm1,DCOMMAND UPDATE,DTARGET ftmprmidx ftmprm,DMAP mupdftm1); 
+
+SPCALCS(sptransg1)
+dmapmapg1
+DO_LIB ap_dbclc(DNAME dupdjrn,DCOMMAND UPDATE,DTARGET jrnprmidx jrnprm,DMAP mupdjrn);
+
+SPCALCS(sptransg3)
+dmapmapg3
+DO_LIB	ap_dbclc(DNAME ddelftm1,DCOMMAND DELETE,DTARGET ftmprmidx ftmprm);
+
+SPCALCS(sptransg4)
+dmapmapg4
+DO_LIB ap_dbclc(DNAME dupdbkm,DCOMMAND UPDATE,DTARGET bkmbukidx pgmnobuk,DMAP mupdbkm);
+DO_LIB ap_adjrn(l1,bkmnobbm,bkmnobuk,lbkmket,gv_K,lKM,bkmperpph,bkmtgl1,bkmscr,lpst30,g_strksg,bkmdvs,bkmkode,lurut1,lnamamap2); 
+DO_LIB ap_adjrn(l1,lbiyrekadm,bkmnobuk,lbkmket,gv_D,lKM,bkmperpph,bkmtgl1,bkmscr,bkmcab2,bkmbisnis,bkmdvs,bkmkode,lurut1,lnamamap2); 
+
+SPCALCS(sptrans2)
+dmapmap2
+DO_LIB_IF cnon8 ap_dbclc(DNAME dupdpgm,DCOMMAND UPDATE,DTARGET pgmprmidx pgmprm,DMAP mupdpgm);
+DO_LIB ap_dbclc(DNAME dupdftm2,DCOMMAND UPDATE,DTARGET ftmotoidx ftmoto,DMAP mupdftm); 
+DO_LIB_IF cbukankol ap_dbclc(DNAME dupdamtnon,DCOMMAND UPDATE,DTARGET amtdatotoidx gv_dtkmpiu pgmnobuk,DMAP mupdamt);
+
+POSTING(trans)
+	PST_COMMAND sptrans
+
+POSTING(transg1)
+	PST_COMMAND sptransg1
+
+POSTING(transg3)
+	PST_COMMAND sptransg3
+
+POSTING(transg4)
+	PST_COMMAND sptransg4
+
+POSTING(trans2)
+	PST_COMMAND sptrans2
+
+END_SCREEN

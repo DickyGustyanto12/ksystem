@@ -1,0 +1,185 @@
+SCREEN 1631 REPORT_TYPE t.LaporanHRD
+SCR_GRPMENU t.LaporanHRD
+/*
+SCR_ENTER_COND cstsisi
+SCR_ENTER_MSG t.HrsPakaiJrngKtr
+
+CALCS()
+cstsisi       g_ipname != "172.16.1.88" && g_ipname != "192.168.10.88" &&                     g_ipname != "172.16.1.39" && g_ipname != "192.168.10.39"
+*/
+
+LOCAL
+PGM_FIELDS
+lpil             INT2           2
+lspil            INT2           2
+ltglawl		 DATE		4
+ltglakh		 DATE		4
+lxls             STRING           15
+lnama           STRING          31
+lnip            STRING          21
+lcab            STRING          21
+lnamacab        STRING          21
+lDTTABEL        STRING          11
+lPERSONAL       STRING          21
+
+CALCS()
+ctglawlbln      ststglprjgl+1
+  
+IMAGE(report) {LSTFLD_ADVANCE} {BASE_ROW=2}
+/-----------------------------------------------------------------------------\
+  /--------------------------------------------------------------------------\ 
+	spasi								     
+        i.Pil 		: ________ t.Spil ________
+        i.Nip 		: ________ _______________
+        i.Cab 		: ________ _______________
+	i.Tgl           : _________ i.Sd _________ 
+	t.Xls 		: ________
+	spasi								     
+  \--------------------------------------------------------------------------/ 
+\-----------------------------------------------------------------------------/
+
+FIELD(report)
+      	lpil		NOCHANGE		NONE	    	1
+      	lspil		NOCHANGE		NONE	    	1
+	lnip           	ALLCAPS               	INPUTRI    	2
+      	lnama          	PROTECT               	INPUTRI    	2
+      	lcab           	ALLCAPS               	INPUTRI    	2
+      	lnamacab       	PROTECT               	INPUTRI    	2
+	ltglawl         NONE {DD-MM-YY}         INPUTRI         2
+        ltglakh         NONE {DD-MM-YY}         INPUTRI         3
+	lxls            NONE                    INPUTRI         8
+
+CALCS()
+cpil1           lpil == 1
+cpil2           lpil == 2
+	
+DEFAULTS(report)
+lpil           	DFALT_SCAN  	1 "ABSEN"
+				2 "PROKES 128"
+IF cpil1 lspil  DFALT_SCAN  	1 "Laporan Absen All SDM"
+				2 "Laporan Absen Per Cabang"
+				3 "Laporan Absen Export Nusantara"
+				4 "Laporan Koreksi Absen SDM"
+IF cpil2 lspil  DFALT_SCAN  	1 "Laporan Prokes 128 All SDM"
+lcab            DFALT_SCAN_BLANKS
+                                KGW21 KGW51 KGW61 KGW71
+                                KRW51
+                                SBL11
+                                MKS11 KDI11
+                                SLP11 SLP51
+
+lDTTABEL        INIT            DTTABEL
+lPERSONAL       INIT            PERSONAL
+ltglawl		INIT	  	{ctglawlbln}
+ltglakh		INIT	  	{g_tgltrn}
+lxls            DFALT_LIST      TIDAK
+                                YA   
+
+CALCS()
+cBLANKS         	BLANKS
+cpil1s1			lpil == 1 && lspil == 1
+cpil1s2			lpil == 1 && lspil == 2
+cpil1s3			lpil == 1 && lspil == 3
+cpil1s4                 lpil == 1 && lspil == 4
+cpil2s1			lpil == 2 && lspil == 1
+cp1s1           	lpil == 1 && lspil == 1 && lxls == "TIDAK"
+cp1s1x 	        	lpil == 1 && lspil == 1 && lxls == "YA"
+cp1s2           	lpil == 1 && lspil == 2 && lxls == "TIDAK"
+cp1s2x 	        	lpil == 1 && lspil == 2 && lxls == "YA"
+cp2s1           	lpil == 2 && lspil == 1 && lxls == "TIDAK"
+cp2s1x 	        	lpil == 2 && lspil == 1 && lxls == "YA"
+cp1s3           	lpil == 1 && lspil == 3 && lxls == "TIDAK"
+cp1s3x 	        	lpil == 1 && lspil == 3 && lxls == "YA"
+cp1s4                   lpil == 1 && lspil == 4 && lxls == "TIDAK"
+cp1s4x                  lpil == 1 && lspil == 4 && lxls == "YA"
+
+EDITS(report)
+e.Validate      lnip    VALIDATE psikodidx mpsi
+e.Validate      lcab    VALIDATE cabkodidx mcab scab
+e.Mandatory	lcab	MANDATORY_IF cpil1s2
+
+MAP(mcab)
+cabkode         lcab            REPLACE
+
+MAP(mpsi)
+cBLANKS         lnama           DO_CALC
+psinama         lnama           REPLACE
+
+HOOKS(report)
+BEFORE_INPUT	cur_field=lcab  DO_SKIP_IF cpil1s1
+BEFORE_INPUT	cur_field=lcab  DO_SKIP_IF cpil1s3
+BEFORE_INPUT	cur_field=lcab  DO_SKIP_IF cpil2s1
+BEFORE_INPUT    cur_field=lcab  DO_SKIP_IF cpil1s4
+BEFORE_INPUT	cur_field=lnip  DO_SKIP_IF cpil1
+BEFORE_INPUT	cur_field=lnip  DO_SKIP_IF cpil2
+
+MAP(mparam1)
+ltglawl         ltglawl         REPLACE
+ltglakh         ltglakh         REPLACE
+
+MAP(mparam2)
+ltglawl         ltglawl         REPLACE
+ltglakh         ltglakh         REPLACE
+lcab            lcab            REPLACE
+
+RTREE(report1)
+RT_COND cp1s1
+USES_SCRIPT(scr1631-p1.rptdesign)
+RT_MAP mparam1
+RT_HTML
+
+RTREE(report2)
+RT_COND cp1s1x
+USES_SCRIPT(scr1631-p1.rptdesign)
+RT_MAP mparam1
+RT_XLSX
+
+RTREE(report3)
+RT_COND cp1s2
+USES_SCRIPT(scr1631-p2.rptdesign)
+RT_MAP mparam2
+RT_HTML
+
+RTREE(report4)
+RT_COND cp1s2x
+USES_SCRIPT(scr1631-p2.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+
+RTREE(report5)
+RT_COND cp2s1
+USES_SCRIPT(scr1631-p2s1.rptdesign)
+RT_MAP mparam1
+RT_HTML
+
+RTREE(report6)
+RT_COND cp2s1x
+USES_SCRIPT(scr1631-p2s1.rptdesign)
+RT_MAP mparam1
+RT_XLSX
+
+RTREE(report7)
+RT_COND cp1s3
+USES_SCRIPT(scr1631-p1s3.rptdesign)
+RT_MAP mparam1
+RT_HTML
+
+RTREE(report8)
+RT_COND cp1s3x
+USES_SCRIPT(scr1631-p1s3.rptdesign)
+RT_MAP mparam1
+RT_XLSX
+
+RTREE(report9)
+RT_COND cp1s4
+USES_SCRIPT(scr1631-p1s4.rptdesign)
+RT_MAP mparam1
+RT_HTML
+
+RTREE(report10)
+RT_COND cp1s4x
+USES_SCRIPT(scr1631-p1s4.rptdesign)
+RT_MAP mparam1
+RT_XLSX
+
+END_SCREEN

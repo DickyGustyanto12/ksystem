@@ -1,0 +1,346 @@
+SCREEN 3137 QUERY_TYPE s.BrgParfum
+SCR_FILE tlm 
+SCR_LOGFLD tlmnobuk 
+SCR_NXT_MAP mnext
+SCR_QRY_SEARCH
+
+
+CALCS()
+ctlm            "tlm"
+
+MAP(mnext)
+tlmnobuk        r_string1       REPLACE
+ctlm            r_string4       DO_CALC
+tlmscr          r_string5       REPLACE
+
+LOCAL
+PGM_FIELDS
+lnamasales     	STRING          51
+lpropinsi      	STRING          30
+lkota          	STRING          30
+lkec           	STRING          30
+lkel           	STRING          30
+lONLINE         STRING          21
+lMARKETPLACE    STRING          21
+ltbdkettype     STRING          11
+ltomdet_d       STRING          20
+ltomdet_2d      STRING          20
+llokparfum      STRING          21
+ldtaffiliate    STRING          11
+luplok1         STRING          21
+lenter          STRING          21
+ltgl1           DATE            4
+lurut           INT2            2
+
+DBCALCS(djointbdMP)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tbddatkodidx   gv_dttabel lONLINE lMARKETPLACE tlmnoasal
+
+MAP(mjointldu)
+tldnourt       lurut           REPLACE
+
+DBCALCS(djointld)
+DBC_COMMAND     JOIN_LAST_SFL
+DBC_TARGET      tldbukurtidx   tlmnobuk
+DBC_MAP         mjointldu
+
+IMAGE(master)
+/--------------------------------------------------------------------------\
+|/--------------------------------\/--------------------------------------\|
+||t.Soa    __________________     ||t.nama       __________________       ||
+||i.User   __________________     ||t.Alamat     __________________       ||
+||i.Cab    __________________     ||t.Prop       _________________        ||
+||i.Div    __________________     ||t.kota       _________________        ||
+||i.Tgl    ___________________    ||i.Kec        _________________        ||
+||t.NipIn  ___________________    ||i.Kel        _________________        || 
+||i.NamaIn ___________________    ||i.TglApr     __________________       ||
+||i.Kode   ___________________    ||i.TglKrm     __________________ 	  || 
+|| ____________	  ____________ __ ||t.Ongkir     __________________	  ||
+|\--------------------------------/\--------------------------------------/|
+\--------------------------------------------------------------------------/
+
+FIELD(master)
+	tlmnoasal	ALLCAPS QNONMANDATORY                  INPUTRI      1 	/* soa*/
+        tlmtype1	ALLCAPS SCROLL                         INPUTRI      10 	/* nama affilitor */
+        tlmplg          ALLCAPS SCROLL                         INPUTRI      2 	/* username affilite */
+	tlmket       	ALLCAPS                                INPUTRI      11 	/* alamat */
+	tlmcab          PROTECT QNONMANDATORY                  INPUTRI      3
+        tlmgrup        	ALLCAPS                                INPUTRI      12        
+	tlmdvs          NOCHANGE                               INPUTRI      4 	/* Divisi */
+        tlmdari        	ALLCAPS                                INPUTRI      13
+        tlmtgl       	PROTECT NOLIMIT QNONMANDATORY {DD-MM-YY}        INPUTRI      5  	/* Tgl Faktur */
+        tlmusrapr       ALLCAPS                                INPUTRI      14	
+        tlmgrup2        PROTECT                                INPUTRI      6  /* nipsdm */
+        tlmkodeapr      ALLCAPS                                INPUTRI      15        
+        lnamasales      PROTECT                                NONE         7 	/*nama input */
+	tlmtgljtp2      ALLCAPS {DD-MM-YY}                     INPUTRI      16   /* Tgl Faktur */
+	tlmnobbm        ALLCAPS                                INPUTRI      8
+	tlmtgljtp	ALLCAPS {DD-MM-YY}                     INPUTRI      17	
+	ltomdet_d       TOMBOL                         	       INPUTRI      44  /* Tombol Detil d*/
+	ltomdet_2d   	TOMBOL           		       INPUTRI      40
+	tlmdata         PROTECT QPROTECT QMANDATORY UNSEEN SCROLL  NONE     51
+	tlmpst        	ALLCAPS                                INPUTRI      18
+
+CALCS()
+cjointbdMP      djointbdMP == 1
+cgsglcabbisdvs1 g_sglcabbisdvs == 1
+cgsglcab1       g_sglcab == 1
+ckodebukti      "AFF" + STRIP(cabkdfak) + THBLS(g_tgltrn) + "-"
+cbisdvs1        g_curcmd == 1
+
+DEFAULTS(master)
+tlmtgl       	INIT            {g_tgltrn}
+tlmtgl       	INIT_QUERY      {g_tgltrn}
+tlmcab		INIT_ADD	SLP52
+tlmdvs		INIT_ADD        PARFUM
+tlmdvs          INIT_UPDATE     PARFUM
+tlmsts		INIT		PRFM
+tlmbisnis	INIT		PARFUM
+tlmgrup2        INIT            {g_usrkode}
+tlmdata		INIT		DTTAFF
+tlmdata         INIT_QUERY      DTTAFF
+ldtaffiliate	INIT		DTAFFLIATE
+lONLINE         INIT            ONLINE
+lMARKETPLACE    INIT            MARKETPLACE
+llokparfum      INIT           	LOKPARFUM
+luplok1         INIT            UPLOAD_OK
+lenter          INIT            "ENTER DISINI"
+ltgl1           INIT            {g_tgltrn}
+ltomdet_d       INIT            "1d.Isi Barang"
+ltomdet_2d      INIT         	"2d.UplBuktiResi"
+IF cgsglcab1  	tlmcab    INIT    {g_grpcab}
+
+EDITS(master)
+e.MandatoryTgl 	tlmtgl 		MANDATORY
+e.MandatoryCab 	tlmcab 	 	MANDATORY
+e.MandatorySoa 	tlmnoasal 	MANDATORY
+e.MandatoryUsr 	tlmtype1 	MANDATORY
+e.Mandatoryalm 	tlmket	 	MANDATORY
+e.MandatoryPrp 	tlmgrup	 	MANDATORY
+e.Mandatorydvs 	tlmdvs	 	MANDATORY
+e.Mandatorykec 	tlmusrapr	MANDATORY
+e.Mandatorykel 	tlmkodeapr    	MANDATORY
+e.MandatoryNpI 	tlmgrup2  	MANDATORY
+e.Mandatorykode	tlmnobbm  	MANDATORY
+e.Mandatorykota tlmdari 	MANDATORY
+e.MandatoryNmAf tlmplg 	 	MANDATORY
+e.MandatoryOgkr tlmnobbm 	MANDATORY
+e.Mandatorytgl1 tlmtgljtp2 	MANDATORY
+e.MandatoryTgl2 tlmtgljtp 	MANDATORY
+e.ValidateHO   	tlmgrup2	VALIDATE psmkodidx	mpsm9 0
+e.ValidateCab  	tlmcab 		VALIDATE cabstskodidx 	mcab scab {Pgv_INPG}
+e.ValidateDvs  	tlmdvs 		VALIDATE cadcabdtidx 	mcadDV scadUM {Ptlmcab} {Pgv_cabbis} {Ptlmcab}
+e.ValidateDvs  	tlmdvs 		VALIDATE dtmkodidx 	mdtmDV 0
+e.validateProp 	tlmgrup 	VALIDATE dtmdtkodidx  	mdtm sdtm {Pgv_dtkota}
+e.validateKota 	tlmdari 	VALIDATE tbldtdtmkod  	mtbl2 stbl {Pgv_dtkota} {Ptlmgrup}
+e.validateKec  	tlmusrapr 	VALIDATE tbddatkodidx 	mtbd stbd {Pgv_dtkota} {Ptlmgrup} {Ptlmdari}
+e.validateKel  	tlmkodeapr 	VALIDATE tbtdattypkod 	mtbt stbt {Pgv_dtkota} {Pgv_dtkota21} {Ptlmgrup} {Ptlmdari} {Ptlmusrapr}
+e.ValidateMart 	tlmnoasal 	VALIDATE tbddatkodidx  	mtbd9 stbd {Pgv_dttabel} {PlONLINE} {PlMARKETPLACE}
+e.ValidateCmp  	tlmplg 		VALIDATE cmpplgkodidx 	mcmpPLG2 scmpDTPARFUM {Pgv_dtplg}
+
+MAP(mpsm9)
+psmnama         lnamasales      REPLACE
+
+MAP(mcab)
+cabkode         tlmcab          REPLACE
+
+MAP(mcadDV)
+cadkode         tlmdvs          REPLACE
+
+MAP(mdtmDV)
+dtmcab          tlmbisnis       REPLACE
+
+MAP(mtbl2)
+tblkode		tlmdari        	REPLACE
+tblket          lkota          	REPLACE
+tbldtmkode      tlmgrup         REPLACE
+
+MAP(mdtm)
+dtmkode         tlmgrup         REPLACE
+dtmket          lpropinsi      	REPLACE
+
+MAP(mtbd)
+tbdkode         tlmusrapr       REPLACE
+tbdket          lkec           	REPLACE
+
+MAP(mtbt)
+tbtkode         tlmkodeapr	REPLACE
+tbtket          lkel           	REPLACE
+
+MAP(mtbd9)
+tbdkode         tlmnoasal       REPLACE
+tbdkettype      ltbdkettype     REPLACE_IF cjointbdMP
+
+
+MAP(mnomer)
+ckodebukti      tlmnobuk        DO_CALC_IF cbisdvs1
+
+MAP(maddtlm)
+tlmnobuk   	tlmnobuk  	REPLACE
+
+MAP(mcmpPLG2)
+cmpkode         tlmplg        	REPLACE
+
+HOOKS(master)
+BEFORE_INPUT   	cur_field=tlmdvs        DO_SKIP_IF cgsglcabbisdvs1
+AFTER_INPUT   	cur_keybd=EN          	DO_MAP SHOW mnomer
+AFTER_INPUT    	cur_field=tlmdvs        DO_MAP SHOW mnomer
+AFTER_INPUT     cur_field=tlmtgl     DO_MAP SHOW mnomer
+
+IMAGE(transt)
+/-----------------------------------------------\
+|i.Brg : _______________________                |
+|--t-----t-----------------t--t---t-----t-------|
+|No|Tipe |i.Brg            |Kb|Lok| Sat | i.Jml |
+\--.-----.-----------------.--.---.-----.-------/
+
+FIELD(transt)
+   brgnama    PROTECT           INPUTRI            1
+
+IMAGE(trans)
+|__|______|___________________|__|_____|____|________|
+
+FIELD(trans)
+   tldnourt      NOCHANGE               INPUTRI     1
+   tldjasbrg     ALLCAPS SCROLL         INPUTRI     3
+   tldbrg        ALLCAPS SCROLL         INPUTRI     4
+   tlddk         NOCHANGE               INPUTRI     5
+   tldlok        ALLCAPS SCROLL         INPUTRI     6
+   tldsat        ALLCAPS SCROLL         INPUTRI     7
+   tldjml        NUMERIC                INPUTRI     8
+
+CALCS()
+cjointld0	djointld == 0 && g_curcmd == 1
+cjointld1      	djointld == 1 && g_curcmd == 1
+cJEkatisi       tldkat != BLANKS && tldjasbrg =="JE"
+cJIkatisi       tldkat != BLANKS && tldjasbrg =="JI"
+cbknJSKatKsg    tldjasbrg != "JE" && tldjasbrg != "JI" && tldkat == BLANKS
+cbknJSKatIsi    tldjasbrg != "JE" && tldjasbrg != "JI" && tldkat != BLANKS
+cBR             tldjasbrg == "BR" || tldjasbrg == "KN" || tldjasbrg == "BI"
+cdtsjlJS        tlmdata == gv_dtsjl || tldjasbrg == "JE" || tldjasbrg == "JI"
+cFIFOM          tldjasbrg != "JE" && tldjasbrg != "JI" && tldsisbrg == "M" && tlddk != "BK" && tlddk == "K"
+curut           lurut + 1
+csatu           1
+cY1             "Y"
+c1		1
+c0		0
+cK              "K"
+
+DEFAULTS(trans)
+tlddk           DFALT_LIST      K B
+tldjasbrg       DFALT_SCAN      BR "Barang Baru/REG/INPG"
+tlddata		INIT		DTTAFF
+
+EDITS(trans)
+e.Mandatorybrg 	  tldbrg MANDATORY
+e.Mandatoryjml 	  tldjml MANDATORY
+e.Validatetldbrg1 tldbrg VALIDATE_IF cbknJSKatKsg brgstsdatbrg mbrg sbrgparfum {Pgv_INPG} {Pgv_dtbarang}
+e.Validatetldbrg2 tldbrg VALIDATE_IF cbknJSKatIsi brgstdtkatbr mbrg sbrgKatklik {Pgv_INPG} {Pgv_dtbarang} {Ptldkat}
+e.ValidateKatBrg  tldbrg VALIDATE_IF cJEkatisi brgstdtkatbr mbrg sbrgJsKatIsi {Pgv_INPG} {Pgv_jasaex} {Ptldkat}
+e.ValidateKatBrg  tldbrg VALIDATE_IF cJIkatisi brgstdtkatbr mbrg sbrgJsKatIsi {Pgv_INPG} {Pgv_jasain} {Ptldkat}
+e.ValidateLok2 	  tldlok VALIDATE_IF cBR tbddtmstidx mtbdLK2 stbdLok {Pgv_dttabel} {Pgv_barang} {Pllokparfum} {Pgv_BR} {Ptlmcab}
+e.ValidatebrdLok1 tldlok VALIDATE_RKP_IF cFIFOM brdbrglokoto mbrdLok  sbrdLok {Pgv_INPG} {Ptldbrg} {Ptldcab}
+
+MAP(mKB)
+cK		tlddk           DO_CALC_IF cdtsjlJS
+
+MAP(murut)
+csatu           tldnourt       DO_CALC_IF cjointld0
+curut           tldnourt       DO_CALC_IF cjointld1
+
+MAP(mbrg)
+brgkode         tldbrg          REPLACE
+brgsat          tldsat          NO_REPLACE
+
+MAP(mtbdLK2)
+tbdkode         tldlok          REPLACE
+
+MAP(mbrdLok)
+brdlok          tldlok          REPLACE
+
+HOOKS(trans)
+BEFORE_INPUT    cur_field=tldnourt    DO_MAP SHOW murut
+BEFORE_INPUT    cur_field=tlddk        DO_SKIP_IF  cdtsjlJS
+BEFORE_INPUT    cur_field=tlddk        DO_MAP SHOW mKB
+
+SUBFILE(trans)
+SFL_LINES(6)
+SFL_TITLE(transt)
+SFL_TARGET  tldbukurtidx tlmnobuk 
+
+SFL_MAP
+    tlmnobuk                  tldnobuk
+
+
+IMAGE(transat)
+/--------------------------------\
+ /--------s.UPLOAD--------------\
+ |                              |
+ |                              |
+ |                              |
+ |                              |
+ |                              |
+ |                              |
+ \------------------------------/
+ /------------------------------\
+  t.UplBuktiTerimaBarang
+  t.Upload      : ____
+  t.Linkresi    : ______________
+  t.TglFt       : ______________
+        _________________
+       ___________________
+ \------------------------------/
+\--------------------------------/
+IMAGE(transa)
+
+FIELD(transat)
+tlddk           PROTECT                 INPUTRI 1
+tldket          TEXTAREA 2  NONE        INPUTRI 3
+tldtglfak       PROTECT {DD-MM-YY}      INPUTRI 4
+lenter          NOCHANGE                INPUTRI 5
+luplok1         TOMBOL                  INPUTRI 6
+
+MAP(mupdtld1)
+ltgl1           tldtglfak       REPLACE
+cY1             tlddk           DO_CALC
+
+SPCALCS(supdpack)
+DO_LIB ap_dbclc(DNAME dupdtld1,DCOMMAND UPDATE,DTARGET tldotoidx tldoto,DMAP mupdtld1);
+
+HOOKS(transat)
+CLICKED         cur_field=luplok1       DO_SPCALCS supdpack
+
+SUBFILE(transa)
+SFL_LINES(1)
+SFL_TITLE(transat)
+SFL_COND c1
+SFL_UPL_DELCOND c0
+SFL_UPLFLD tldoto
+SFL_TARGET
+        tldbukurtidx  tlmnobuk
+SFL_MAP
+     tlmnobuk           tldnobuk
+     tldbrg             tldbrg
+
+
+
+SPCALCS(sadd)
+DO_LIB  ap_dbclc(DNAME daddtlm,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {stspjbuk},DMAP maddtlm);
+
+
+POSTING(master)
+  PST_UPD_DET_COND c1
+  PST_SUB_ADDCMD sadd
+
+PERMIT(master)
+  PMT_IGNDET_COND c1
+  PMT_UPDALL_COND c1
+  PMT_DEL_COND c0
+  PMT_EXIT_MSG Harap detil diisi atau hapus dulu data ini
+
+PERMIT(trans)
+  PMT_ADD_COND c1
+  PMT_UPDALL_COND c1
+  PMT_DEL_COND c0
+  PMT_IGNDET_COND c1
+END_SCREEN

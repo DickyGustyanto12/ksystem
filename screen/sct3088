@@ -1,0 +1,119 @@
+SCREEN 3088 APP_TYPE api_jsonabd
+
+LOCAL
+PGM_FIELDS
+   lerror    		STRING		51
+   lerrormsg    	STRING		101
+   lno    		INT2   		2
+   lurt    	INT2   		2
+   ltomdet_d    	STRING		30
+   lnamfil               STRING                 31
+   lrequestreply         STRING                 31
+   lmsttitle         STRING                 31
+   ldettitle         STRING                 31
+   lmstlabels               STRING                201
+   ldetlabels               STRING                900
+   linplabels               STRING                201
+   linpfields               STRING                201
+   lmstfields               STRING                201
+   ldetfields               STRING                900
+   ldatetype             INT2                    2
+   lmapnam		  STRING		21
+   lcalcnam               STRING                21
+   lnumfail               INT2			 2
+   lsavedata		  INT2			2
+   lerr1		STRING			50
+   ltanggal		DATE			4
+
+IMAGE(master) 
+/-----------------------------------------\
+| /--------------------------------------\|
+| |i.NoBuk   : ____________________      ||
+| \--------------------------------------/|
+\-----------------------------------------/
+
+FIELDS(master)
+   psmkode           NONE           INPUTRI          1 
+
+DEFAULTS(master)
+  lnamfil   INIT     {r_string1}
+  ldatetype INIT	1
+  lmapnam    INIT  BLANKS
+  lcalcnam    INIT  BLANKS
+  linplabels   INIT     "nip+tanggal"
+  linpfields   INIT     "psmkode+ltanggal"
+  lmstlabels   INIT     "error+error_message+nip+ltanggal"
+  lmstfields   INIT     "lerror+lerr1+psmkode+ltanggal"
+  ldetlabels   INIT     "abdkym+abdtgl+abdtype+abdket+abdjml+abdnil+abdhari+abdsts+abdcab+abdthbl+abdipawl+abdipakh+abdnobuk+abdth+abdbl+abdtgl2+abdshift+abdjam1+abdjam2+abdnourt+abdjabatan+abdlat+abdlon+abdjarak+abdcab2+abdnobuk2"
+  ldetfields   INIT     "abdkym+abdtgl+abdtype+abdket+abdjml+abdnil+abdhari+abdsts+abdcab+abdthbl+abdipawl+abdipakh+abdnobuk+abdth+abdbl+abdtgl2+abdshift+abdjam1+abdjam2+abdnourt+abdjabatan+abdlat+abdlon+abdjarak+abdcab2+abdnobuk2"
+  lrequestreply    INIT    "reply"
+  lmsttitle    INIT 	   "" 
+  ldettitle    INIT 	   "detail"
+  lsavedata	INIT		0
+
+EDITS(master)
+No nip tidak ada psmkode VALIDATE psmkodidx mpsm 0
+
+MAP(mpsm)
+   psmkode	psmkode	 	REPLACE
+
+HOOKS(master)
+   BEFORE_INPUT cur_field=psmkode DO_LIB ap_rdjsn(lnamfil,linplabels,linpfields,g_strksg,g_strksg,g_strksg,g_strksg,lsavedata);
+
+IMAGE(transt) 
+/---------------t----------------------------\
+|i.Nip          | i.Nama                     |
+\---------------.----------------------------/
+
+IMAGE(trans) 
+|______________ | ___________________________|
+     
+FIELD(trans)
+   abdkym             ALLCAPS             INPUTRI           1 
+   abdtgl             PROTECT              INPUTRI          2
+
+CALCS()
+cabdok		abdkym < "2168586" && abdsts != "OPEN"
+
+SUBFILE(trans)
+SFL_LINES(8)  
+SFL_TITLE(transt)
+SFL_SELECT	cabdok 
+SFL_TARGET
+abdtglkymidx   ltanggal
+
+CALCS()
+cok	g_jsonerrmsg == BLANKS 
+cTok	g_jsonerrmsg != BLANKS 
+
+cfalse	"false"
+ctrue	"true"
+
+cerr1	"sdm tidak di temukan"
+/*---------------------------------------------------------------*/
+MAP(mmapmap)
+   cfalse	lerror	DO_CALC_IF cok
+   ctrue	lerror	DO_CALC_IF cTok
+   cerr1	lerr1	DO_CALC_IF cTok
+   
+DBCALCS(dmapmap)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmap
+
+SPCALCS(spmaster)
+   dmapmap 
+   DO_LIB ap_jsnmt(lrequestreply,lmsttitle,lmstlabels,lmstfields);
+
+SPCALCS(spdet1)
+   DO_LIB ap_jsndt(ldettitle,ldetlabels,ldetfields);
+
+POSTING(master)
+   PST_COMMAND     spmaster       
+
+POSTING(trans)
+   PST_COMMAND     spdet1
+
+END_SCREEN
+
+
+

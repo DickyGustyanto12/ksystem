@@ -1,0 +1,248 @@
+SCREEN 521 QUERY_TYPE t.Prodparfum
+SCR_FILE tkm
+SCR_LOGFLD tkmnobuk 
+SCR_NXT_POSTING 4681 
+SCR_NXT_MAP mnext
+SCR_NXT_COND ctkmOPEN
+
+LOCAL
+PGM_FIELDS
+lnamaparfum 		STRING 		61
+lJENISPARFUM 		STRING 		21
+ltomdet_d       	STRING          20
+ltomdet_2d       	STRING          20
+lnourt 			INT2 		2
+lversi 			STRING 		21
+l1 			INT2 		2
+lnamakonf		STRING 		61 
+lenter 			STRING 		6  
+
+/* ------------------ djointbd --------------*/
+MAP(mjointbd)
+tbdnourt 		lnourt 		REPLACE
+
+DBCALCS(djointbd)
+	DBC_COMMAND	JOIN_LAST_SFL
+	DBC_TARGET 	tbddatkodurt  gv_dttabel tkmnobuk tkmkode
+        DBC_MAP         mjointbd
+CALCS()
+ctkmOPEN 	tkmsts == "OPEN"
+
+MAP(mnext)
+tkmnobuk 	r_string1	REPLACE
+
+IMAGE(master) 
+/--------------------------------------\
+|/------------------------------------\|
+||i.Tgl    __________  i.Sts ________ ||
+||i.NoBuk  __________________________ ||
+||t.Prokod __________________________ ||
+||         __________________________ ||
+|\------------------------------------/|
+|/------------------------------------\|
+|| ________________ _________________ ||
+|\------------------------------------/|
+|                          ___________ |
+\--------------------------------------/
+
+FIELD(master)
+tkmtgl     	PROTECT {DD-MM-YY}   		INPUTRI     1
+tkmsts         	PROTECT              		INPUTRI     2
+tkmnobuk 	PROTECT 	   		INPUTRI     3
+tkmkode 	ALLCAPS 			INPUTRI     6
+lnamaparfum	PROTECT SCROLL 			INPUTRI     7
+ltomdet_d	TOMBOL 				INPUTRI     10
+ltomdet_2d	TOMBOL 				INPUTRI     10
+tkmdata        	PROTECT UNSEEN QPROTECT 	INPUTRI     10   
+
+
+DEFAULTS(master)
+tkmdata	      	INIT_ADD      	DTPARFUM
+tkmdata       	INIT_QUERY      DTPARFUM 
+tkmtgl	     	INIT		{g_tgltrn}
+tkmsts 		INIT		OPEN
+lJENISPARFUM	INIT 		JENISPARFUM 
+ltomdet_d       INIT            "1d.Komposisi Parfum"
+ltomdet_2d      INIT            "2d.Proses CLSD     "
+l1	 	INIT 		1
+lversi 		INIT 		v.18.06.24
+lenter 		INIT 		ENTER 
+
+EDITS(master)
+e.ValidatePar		tkmkode VALIDATE tbldtdtmkod mparfum stbl {Pgv_dttabel} {PlJENISPARFUM}
+
+MAP(mparfum)
+tblkode 	tkmkode 	REPLACE
+tblket 		lnamaparfum	REPLACE
+
+
+CALCS()
+cotY            stsotobeli == "Y"
+cnomer          "KP" + THBLS(tkmtgl) + "-"
+ctypadd         g_curcmd == 1
+
+MAP(mnomer)
+cnomer          tkmnobuk        DO_CALC_IF ctypadd
+
+
+HOOKS(master)
+BEFORE_INPUT   	cur_field=tkmnobuk       DO_SKIP_IF cotY
+AFTER_INPUT   	cur_field=tkmkode        DO_MAP SHOW IF cotY mnomer
+BEFORE_INPUT   	cur_keybd=EN             DO_MAP SHOW IF cotY mnomer
+
+
+
+
+IMAGE(transt) 
+/----t--------------------t--------------------t-------t----------t----------------t-----------t-------\
+|Urt |i.KodeBrg           |i.NamaBrg           |i.Kat  |t.Pengali |t.PakaiPcs      |t.MOQ      | t.Jaba|
+\----.--------------------.--------------------.-------.----------.----------------.-----------.-------/
+
+IMAGE(trans) 
+|____|____________________|____________________|_______|______.__ |_______________ |___________|_______|
+    
+FIELD(trans)
+tbdnourt 		NOCHANGE 		INPUTRI 1
+tbdkode 		ALLCAPS 		INPUTRI 2
+tbdket 			PROTECT SCROLL 		INPUTRI 4 
+tbdkettype		ALLCAPS 		INPUTRI 5
+tbddf1 			NUMERIC 		INPUTRI 6
+tbddf2			NUMERIC 		INPUTRI 7 
+tbddf3			NUMERIC 		INPUTRI 7 
+tbdjaba			ALLCAPS 		INPUTRI 7 
+
+CALCS()
+coil		tbddf3 == 25000
+cnotoil		tbddf3 < 25000
+
+DEFAULT(trans)
+IF coil		tbdjaba		DFALT_SCAN_BLANKS	"" DRUM
+IF cnotoil	tbdjaba		DFALT_SCAN_BLANKS	"" PCS
+
+EDIT(trans)
+e.Validatebrg 	tbdkode VALIDATE brgdatkodidx mbrg sbrgparfum  {Pgv_dtbarang}
+
+MAP(mbrg)
+brgkode 	tbdkode 	REPLACE 
+brgnama         tbdket          REPLACE
+brgkat          tbdkettype      REPLACE
+
+CALCS()
+cisi1 		1
+cisiurt		lnourt + 1 
+cjointbd0 	djointbd == 0 
+cjointbd1 	djointbd == 1 
+
+MAP(murut)
+cisi1 		tbdnourt 	DO_CALC_IF cjointbd0
+cisiurt 	tbdnourt 	DO_CALC_IF cjointbd1
+
+HOOKS(trans)
+BEFORE_INPUT 		cur_field=tbdnourt 	DO_MAP SHOW IF ctypadd  murut 
+
+
+SUBFILE(trans)
+SFL_LINES(5)      
+SFL_TITLE(transt)
+SFL_TARGET
+	tbddatkodurt  gv_dttabel tkmnobuk tkmkode
+ 
+SFL_MAP
+gv_dttabel 	tbddata       
+tkmnobuk	tbddtmkode 
+tkmkode 	tbdtblkode 
+
+
+IMAGE(transat)
+/-------------------------------------\
+|/-----------------------------------\|
+||t.KeteranganClsd521                ||
+||i.NoBuk     : ____________________ ||
+||t.Konfirmasi: __                   ||
+||i.Nip       : _______ ____________ ||
+||i.Tgl       : ____________         ||
+||t.Ket       : ____________________ ||
+||              ____________________ ||
+||              _________ __________ ||
+||spasi                              ||
+|\-----------------------------------/|
+\-------------------------------------/
+
+IMAGE(transa)
+
+FIELD(transat)
+ketnobuk        PROTECT SCROLL                  INPUTRI     1
+ketyt1          NOCHANGE                        INPUTRI     2
+ketkode         ALLCAPS                         INPUTRI     3
+lnamakonf       PROTECT SCROLL                  INPUTRI     4
+kettgl1		PROTECT {DD-MM-YYY} 		INPUTRI     5
+ketisi          TEXTAREA 3 ALLCAPS SCROLL       INPUTRI     6
+lenter          ALLCAPS                         INPUTRI     7
+ketdata         PROTECT QPROTECT UNSEEN         INPUTRI     8
+kettype         PROTECT QPROTECT UNSEEN         INPUTRI     9
+
+DEFAULTS(transat)
+ketyt1 		DFALT_SCAN 	Y T 
+kettgl1		INIT_ADD 	{g_tgltrn}
+
+EDITS(transat)
+e.MandatoryNip 		ketkode MANDATORY 
+e.MandatorKonf 		ketyt1  MANDATORY 
+e.MandatorKet  		ketisi  MANDATORY 
+e.ValidateNip		ketkode VALIDATE psikodidx mpsi 
+
+MAP(mpsi)
+psinama 	lnamakonf	REPLACE 
+
+
+SUBFILE(transa)
+SFL_LINES(1)
+SFL_TITLE(transat)
+SFL_SORT_BY_FIELD ketnourt
+SFL_TARGET
+        ketdatbukkod tkmdata tkmnobuk 
+SFL_MAP
+	tkmdata 	ketdata
+  	tkmdata 	kettype 	
+	tkmnobuk 	ketnobuk 
+	l1 		ketnourt 
+	
+/* -------------------------------------------------------------------------------------------------------------- */
+MAP(maddbuk)
+tkmnobuk        tkmnobuk        REPLACE
+
+MAP(mupdtkm)
+gv_CLSD 	tkmsts 		REPLACE 
+
+SPCALCS(sbukoto)
+DO_LIB ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE tkm,DLTARGET tkmbukidx tkmnobuk,DLLEN {stspjbuk},DMAP maddbuk);
+
+SPCALCS(sptransaadd)
+DO_LIB ap_dbclc(DNAME dupdtkm,DCOMMAND UPDATE,DTARGET tkmbukidx ketnobuk,DMAP mupdtkm);
+
+POSTING(master)
+   PST_SUB_ADDCMD sbukoto
+
+POSTING(transa)
+   PST_ADDCMD  sptransaadd     
+				
+
+CALCS()
+conddel		tkmsts == "OPEN"				
+cadd_transa	tkmsts != "CLSD"
+cupd_transa	0 
+cdel_transa	tkmsts != "CLSD"
+
+PERMIT(master)
+        PMT_DEL_COND            conddel
+
+PERMIT(trans)
+        PMT_DEL_COND            conddel 
+	
+PERMIT(transa)
+	PMT_ADD_COND		cadd_transa
+	PMT_UPDALL_COND		cupd_transa	
+        PMT_DEL_COND            cdel_transa
+
+
+END_SCREEN

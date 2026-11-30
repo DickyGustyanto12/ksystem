@@ -1,0 +1,115 @@
+SCREEN 4547 APP_TYPE t.PstInputTugas
+
+LOCAL
+PGM_FIELDS
+lnobuk	     STRING    21
+ldum         STRING    21
+lversi       STRING    21
+lKUNCIABSEN  STRING    11
+lmtsdari     STRING    21
+lmtsuntuk    STRING    21
+lmtstgl      DATE      4
+lmtstgl1     DATE      4
+lmtstgl2     DATE      4
+lmtstype1    STRING    21
+lmtstype2    STRING    21
+l952         STRING    21
+lKERJAKAN952 STRING    21
+lDTPARFUM    STRING    21
+
+MAP(mdjoinmtsprf)
+mtsdari        lmtsdari     REPLACE
+mtsuntuk       lmtsuntuk    REPLACE
+mtstgl         lmtstgl      REPLACE
+mtstgl1        lmtstgl1     REPLACE
+mtstgl2        lmtstgl2     REPLACE
+mtstype1       lmtstype1    REPLACE
+mtstype2       lmtstype2    REPLACE
+
+DBCALCS(djoinmtsprf)
+    DBC_COMMAND JOIN
+    DBC_TARGET  mtsbukidx  lnobuk
+    DBC_MAP     mdjoinmtsprf
+
+DBCALCS(djointlmksg)
+    DBC_COMMAND JOIN
+    DBC_TARGET  tlmbukidx  lnobuk
+
+DBCALCS(djoinabkksg)
+    DBC_COMMAND JOIN
+    DBC_TARGET  abkdatbukidx lKUNCIABSEN lnobuk
+
+DBCALCS(djoinmtsnbk)
+    DBC_COMMAND JOIN
+    DBC_TARGET  mtsbukidx  lnobuk
+
+IMAGE(master)
+/--SCT4547----------------s.PostingInputTugas-------------\
+| /-----------------------------------------------------\ |
+| |No.Bukti   : ________________________________        | |
+| \-----------------------------------------------------/ |
+\---------------------------------------------------------/
+
+FIELD(master)
+lnobuk       ALLCAPS             INPUTRI     1
+
+CALCS()
+cdjoinmtsprf            djoinmtsprf == 1
+ctlmksg                 djointlmksg == 0
+cabkksg                 djoinabkksg == 0
+cmtsupd                 djoinmtsnbk == 1
+chariini                lmtstgl1 <= g_tgltrn
+cbesok                  lmtstgl1 > g_tgltrn
+
+DEFAULTS(master)
+lversi		    INIT    "20260216"
+lnobuk              INIT    {r_string1}
+lKUNCIABSEN	    INIT    KUNCIABSEN
+l952                INIT    952
+lKERJAKAN952        INIT    "KERJAKAN952"
+lDTPARFUM           INIT    "DTPRF952"
+
+MAP(mmapmap)
+ldum       ldum         REPLACE_IF cdjoinmtsprf
+
+
+MAP(maddtlmtugas)
+lnobuk        tlmnobuk    REPLACE
+lmtsdari      tlmdari     REPLACE
+lDTPARFUM     tlmdata     REPLACE
+lmtsuntuk     tlmplg      REPLACE
+lmtstgl       tlmtgl      REPLACE
+lmtstgl1      tlmtgljtp   REPLACE
+lmtstgl2      tlmtgljtp2  REPLACE
+lmtstype1     tlmbisnis   REPLACE
+lmtstype2     tlmdvs      REPLACE
+gv_INPG       tlmsts      REPLACE
+DEBUG	ldum	ldum	  REPLACE
+
+MAP(mupdmtsclsd)
+gv_CLSD     mtssts  REPLACE 
+
+MAP(maddabktugas)
+lKUNCIABSEN	abkdata		REPLACE
+lnobuk	        abknobuk	REPLACE
+l952		abkscr		REPLACE
+lmtstgl1	abktgl		REPLACE
+lmtsuntuk 	abkkym		REPLACE
+gv_INPG		abksts		REPLACE_IF chariini
+gt_RINP		abksts		REPLACE_IF cbesok
+lKERJAKAN952	abkkym2		REPLACE
+lKERJAKAN952	abktype		REPLACE
+DEBUG           ldum    ldum    REPLACE
+
+SPCALCS(spmaster)
+DO_LIB 		       ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP, DMAP mmapmap);
+DO_LIB_IF ctlmksg  ap_dbclc(DNAME daddtlmtugas, DCOMMAND ADD, DFILE tlm, DMAP maddtlmtugas);
+DO_LIB_IF cabkksg  ap_dbclc(DNAME daddabktugas, DCOMMAND ADD, DFILE abk, DMAP maddabktugas);
+DO_LIB_IF cmtsupd  ap_dbclc(DNAME dupdmtsclsd, DCOMMAND UPDATE, DTARGET mtsbukidx lnobuk, DMAP mupdmtsclsd);
+
+
+POSTING(master)
+PST_COMMAND spmaster
+
+
+END_SCREEN

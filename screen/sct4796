@@ -1,0 +1,135 @@
+SCREEN 4796 APP_TYPE  s.Nxt2521
+
+LOCAL
+PGM_FIELDS
+lversi		STRING		 31
+lnobuk 		STRING		 21 
+lscr		STRING		 21
+lnipadh		STRING		 21
+lnipbexpmng	STRING		 21
+lXPDC		STRING		 21
+lthbl		STRING		 21
+lADH		STRING		 21
+lB.EXPMNG	STRING		 21
+lkunciabsen	STRING		 11
+lblanks		STRING		 5
+
+/*------------------JOINS SGM EXPRESS---------------------*/
+
+MAP(mjoinsgmadh)
+sgmstr5         lnipadh         REPLACE
+
+DBCALCS(djoinsgmadh)
+    DBC_COMMAND JOIN
+    DBC_TARGET  sgmdatstrbrg gv_dtpiccab lXPDC lADH lthbl ppmcab ppmcab
+    DBC_MAP     mjoinsgmadh
+
+MAP(mjoinsgmbexpmng)
+sgmstr5         lnipbexpmng         REPLACE
+
+DBCALCS(djoinsgmbexpmng)
+    DBC_COMMAND JOIN
+    DBC_TARGET  sgmdatstrbrg gv_dtpiccab lXPDC lB.EXPMNG lthbl ppmcab ppmcab
+    DBC_MAP     mjoinsgmbexpmng
+
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            i.NoBuk    : ___________________ _____                                            | |
+| \----------------------------------------------------------------------------------------------/ |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	1
+lscr	   	ALLCAPS             INPUTRI  	2
+
+CALCS()
+cthbl           THBLS(g_tgltrn)
+
+DEFAULTS(master)
+lversi		INIT	v.18072025.1451
+lnobuk		INIT	{r_string1}
+lscr		INIT	{r_string2}
+lXPDC		INIT	XPDC
+lkunciabsen	INIT	KUNCIABSEN
+lADH		INIT	ADH
+lB.EXPMNG	INIT	B.EXPMNG
+lthbl           INIT    {cthbl}
+lblanks		INIT	BLANKS
+
+IMAGE(trans) 
+|___________________|________|_______|
+
+FIELD(trans)
+ppmnobuk	NOCHANGE		INPUTRI 1
+ppmdvs		PROTECT SCROLL		INPUTRI 2
+ppmsts		PROTECT			INPUTRI 3
+
+CALCS()
+cjk2521		 lscr == "2521"
+cdjoinsgmadh     djoinsgmadh == 1
+cdjoinsgmbexpmng djoinsgmbexpmng == 1
+
+EDITS(trans)
+e.Validate ppmnobuk VALIDATE ppmbukidx mppm 0
+
+MAP(mppm)
+ppmnobuk	ppmnobuk	REPLACE
+lblanks         lnipadh         REPLACE
+lnipadh         lnipadh         REPLACE_IF cdjoinsgmadh
+lblanks		lnipbexpmng	REPLACE
+lnipbexpmng	lnipbexpmng	REPLACE_IF cdjoinsgmbexpmng
+
+SUBFILE(trans)
+SFL_LINES(3)    
+SFL_COND cjk2521
+SFL_TARGET ppmbukidx lnobuk
+
+
+/*-------------MAP----------------*/
+
+CALCS()
+c459           "459"
+cnoabk459	"P-"+ STRIP(ppmnobuk)
+cketabk459	"INPUT PENUGSN PICKUP"
+cjkhrini	ppmtglbyrakh == g_tgltrn || ppmtglbyrakh <= g_tgltrn
+cjkbesok	ppmtglbyrakh > g_tgltrn
+cketreqpickup	"REQUEST PICKUP"
+
+MAP(mupdppm2521)
+c459		ppmstskrm	DO_CALC
+cketreqpickup	ppmnama		DO_CALC
+
+MAP(maddabkadh459)
+lnipadh         abkkym          REPLACE
+lkunciabsen     abkdata         REPLACE
+ppmtglbyrakh    abktgl          REPLACE
+gv_INPG         abksts          REPLACE_IF cjkhrini
+gv_RINP         abksts          REPLACE_IF cjkbesok
+c459            abkscr          DO_CALC
+cnoabk459       abknobuk        DO_CALC
+cketabk459      abkkym2         DO_CALC
+
+MAP(maddabkbexpmng459)
+lnipbexpmng     abkkym          REPLACE
+lkunciabsen     abkdata         REPLACE
+ppmtglbyrakh    abktgl          REPLACE
+gv_INPG         abksts          REPLACE_IF cjkhrini
+gv_RINP         abksts          REPLACE_IF cjkbesok
+c459            abkscr          DO_CALC
+cnoabk459       abknobuk        DO_CALC
+cketabk459      abkkym2         DO_CALC
+
+
+/*----------------POSTING---------------*/
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dupdppm2521a,DCOMMAND UPDATE,DTARGET ppmbukidx lnobuk ,DMAP mupdppm2521);	
+DO_LIB ap_dbclc(DNAME daddabkadh459,DCOMMAND ADD,DFILE abk, DMAP maddabkadh459);
+DO_LIB ap_dbclc(DNAME daddabkbexpmng459,DCOMMAND ADD,DFILE abk, DMAP maddabkbexpmng459);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+END_SCREEN

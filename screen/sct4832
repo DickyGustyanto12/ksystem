@@ -1,0 +1,181 @@
+SCREEN 4832 APP_TYPE i.PstAwb
+SCR_NXT_MAP mnext
+
+LOCAL
+PGM_FIELDS
+lppmplgawb	STRING		21
+lmtsnobuk       STRING		21
+lmtssts         STRING		21
+lmtsplg         STRING		21
+lmtstype1       STRING		21
+lmtsdari        STRING		21
+lmtstgl         DATE		4 
+lsvinourt	INT2		2
+lDTHARGA	STRING		11
+lU		STRING		2
+l1		DFLOAT		8
+lINFOEXP	STRING		21
+lTARIF		STRING		21
+lbayar          DFLOAT         	8
+lawal           DFLOAT         	8
+lUPLBB		STRING		11
+lkodegab        STRING          61
+ltotalberat     DFLOAT          8
+lNol            DFLOAT          8
+lhasil1hrg      DFLOAT          8
+lhasil2hrg      DFLOAT          8
+lhasil3hrg      DFLOAT          8
+ldum		STRING		11
+
+MAP(mnext)
+lmtsnobuk	r_string1	REPLACE
+lmtssts		r_string2	REPLACE
+lmtsplg		r_string3	REPLACE
+lmtstype1	r_string4	REPLACE
+lmtsdari	r_string5	REPLACE
+lmtstgl		r_date1		REPLACE
+
+DBCALCS(djoinmts)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	mtsbukidx	svinobuk
+
+MAP(mjoinppmawb)
+ppmplg          lppmplgawb      REPLACE
+
+DBCALCS(djoinppmawb)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      ppmbukidx      svidtmkode 
+	DBC_MAP		mjoinppmawb
+
+CALCS()
+cadaisi		djoinppmawb == 1 && lppmplgawb != ""	
+
+MAP(mjoinsvi)
+svinourt	lsvinourt	REPLACE
+
+DBCALCS(djoinsvi)
+	DBC_COMMAND	JOIN_LAST_SFL
+	DBC_TARGET	svidatbuktyp	lUPLBB lmtsnobuk
+	DBC_MAP		mjoinsvi
+
+IMAGE(master) 
+/------------------------------------------------------------------------------\
+               No Awb         : _________________                               
+               Pelanggan      : _________                                       
+               Status         : _________                                       
+               Tanggal        : _________                                       
+\------------------------------------------------------------------------------/
+
+FIELD(master)
+	lmtsnobuk       ALLCAPS                   INPUTRI    8
+	lmtsplg         ALLCAPS                   INPUTRI    8
+	lmtssts         ALLCAPS                   INPUTRI    8
+	lmtstgl         ALLCAPS                   INPUTRI    8
+
+EDITS(master)
+e.Validate   lmtsnobuk     VALIDATE mtsbukidx mmts 0    
+
+MAP(mmts)
+mtsnobuk	lmtsnobuk	REPLACE
+mtsnobuk	mtsnobuk	REPLACE
+mtstypbrg	mtstypbrg	REPLACE
+mtsdari		mtsdari		REPLACE
+mtstype2	mtstype2	REPLACE
+
+DEFAULTS(master)
+lNol		INIT		0
+lUPLBB		INIT		UPLBB
+lINFOEXP	INIT		INFOEXP
+lmtsnobuk       INIT		{r_string1}
+lmtssts         INIT		{r_string2}
+lmtsplg         INIT		{r_string3}
+lmtstype1       INIT		{r_string4}
+lmtsdari        INIT		{r_string5}
+lmtstgl         INIT		{r_date1}
+lDTHARGA	INIT		DTHARGA
+lTARIF		INIT		TARIF
+lU		INIT		U
+l1		INIT		1
+
+IMAGE(trans) 
+ _____________ _________ ________ 
+
+FIELD(trans)
+   svinobuk          NOCHANGE SCROLL         NONE      1
+   svists            PROTECT SCROLL          NONE      2
+   svistr1           PROTECT SCROLL          NONE      3
+
+SUBFILE(trans)
+SFL_LINES(9)
+SFL_TARGET
+svidatbuktyp lUPLBB lmtsnobuk
+
+CALCS()
+csama		svikode == #svikode && sviket == #sviket
+csama1          svidtmkode == #svidtmkode && svinourt == #svinourt && #svidf6 == 0  && mtspst !="PODBALIK"
+csama2          svikode == #svikode && sviket == #sviket && #svidf6 == 0 && mtspst =="PODBALIK"
+chitung1	mtsjml2 + 1
+cBLI		mtsdvs == "BLIBLI" && mtstypbrg == "1006"&& mtsdari != "CGK"
+c1006		mtstypbrg == "1006"
+
+MAP(mscansvi)
+svidf2          lbayar          REPLACE_IF csama
+svidf6          lawal           REPLACE_IF csama1
+svidf6          lawal           REPLACE_IF csama2
+
+DBCALCS(djoinrmd)
+DBC_COMMAND	JOIN
+DBC_TARGET	rmdstsgabidx gv_INPG lkodegab
+
+CALCS()
+cjikablireg	mtsdvs == "BLIBLI" && mtstype2 == "REGULER"
+cjikablibig	mtsdvs == "BLIBLI" && mtstype2 == "BIGPRODUCT"
+cjikablisrg	mtsdvs == "BLIBLI" && (mtsdari == "SRG" || mtsdari == "JOG")
+cselainbli	mtsdvs != "BLIBLI" && (svistr6 == "PK1" || svistr6 == "PK2" || svistr6 == "PU")
+cmapkilo	svistr6 != "PK1" && svistr6 != "PK2" && svistr6 != "PU"
+cmapkoli	(svistr6 == "PK1" || svistr6 == "PK2" || svistr6 == "PU")
+ckhusussrg	STRIP(mtsdari) + STRIP(svistr5) + STRIP(svistr6)
+cblireg		STRIP(mtsdari) + "BLIREGULER"
+cblibig		STRIP(mtsdari) + "BLIBIGPRODUCT"
+cblisrg		STRIP(mtsdari) + "BLIBLI" + STRIP(svistr7)
+cadaberat	djoinrmd == 1 && ((svidf1 >= 1 && mtsdvs == "BLIBLI" && (mtstype2 == "REGULER" || mtstype2 == "BIGPRODUCT"))
+		|| (svidf6 >= 1 && (svistr6 == "PK1" || svistr6 == "PK2" || svistr6 == "PU")))
+ckoligakosong2x	svidf1 >= 1 && mtsdvs == "BLIBLI" && (mtstype2 == "REGULER" || mtstype2 == "BIGPRODUCT")
+chitunghrg      ((svidf1-lhasil1hrg) * lhasil3hrg) + lhasil2hrg
+chitungprojek	(svidf6 * lhasil1hrg)
+cprojekkhusus	(svistr6 == "PK1" || svistr6 == "PK2" || svistr6 == "PU")
+
+MAP(mapmap)
+lmtsnobuk	lmtsnobuk	REPLACE
+cblireg         lkodegab        DO_CALC_IF cjikablireg
+cblibig         lkodegab        DO_CALC_IF cjikablibig
+cblisrg		lkodegab	DO_CALC_IF cjikablisrg
+ckhusussrg	lkodegab	DO_CALC_IF cselainbli
+DEBUG		ldum	ldum	REPLACE
+svidf1		ltotalberat	REPLACE_IF cmapkilo
+svidf6		ltotalberat	REPLACE_IF cmapkoli
+
+MAP(mupdsvi)
+gv_INPG		svists		REPLACE
+lbayar          svidf2          REPLACE_IF cBLI
+chitunghrg	svidf2		DO_CALC_IF ckoligakosong2x
+chitungprojek	svidf2		DO_CALC_IF cprojekkhusus
+
+MAP(mupdmts)
+gv_INPG		mtssts		REPLACE
+chitung1	mtsjml2		DO_CALC_IF cadaisi
+
+CALCS()
+cjoinmts	djoinmts == 1 && djoinsvi == 1 && svinourt == lsvinourt
+
+SPCALCS(sptrans)
+	DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mapmap);
+	DO_LIB_IF c1006 ap_dbclc(DNAME dbscansvi,DCOMMAND SCANSCAN_BUF3,DTARGET svidatbuktyp lUPLBB lmtsnobuk,DLTARGET svidatbuktyp lUPLBB lmtsnobuk,DBC_SUM_MAP mscansvi);
+	DO_LIB_IF cadaberat ap_ambts(gv_INPG,lkodegab,ltotalberat,lNol,lNol,&lhasil1hrg,&lhasil2hrg,&lhasil3hrg);
+	DO_LIB ap_dbclc(DNAME dupdsvi,DCOMMAND UPDATE,DTARGET sviotoidx svioto,DMAP mupdsvi);
+	DO_LIB_IF cjoinmts ap_dbclc(DNAME dupdmts,DCOMMAND UPDATE,DTARGET mtsbukidx svinobuk,DMAP mupdmts);
+
+POSTING(trans)
+        PST_COMMAND     sptrans
+
+END_SCREEN

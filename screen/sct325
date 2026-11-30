@@ -1,0 +1,267 @@
+SCREEN 325 QUERY_TYPE t.GabungHL
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk 
+SCR_NXT_POSTING 4790
+SCR_NXT_MAP mnext
+SCR_NXT_COND ctlmopen
+SCR_NXT_MSG  IF ctlmopen1 t.StsTdkOpen
+             IF ctlmopen2 t.DtlBlmAda
+             IF ctlmopen3 t.UploadFotoDulu
+
+
+
+LOCAL
+PGM_FIELDS
+ltomdet1   	STRING		21
+ltomdet2   	STRING		21
+lGABHL          STRING          21
+
+MAP(mnext)
+tlmnobuk	r_string1	REPLACE
+
+
+CALCS()
+ctlmopen	tlmsts == "OPEN" && tlmjml > 0 && tlmjml2 > 0  
+ctlmopen1	tlmsts != "OPEN"
+ctlmopen2	tlmjml == 0
+ctlmopen3	tlmjml2 == 0
+
+IMAGE(master)
+/---------------------------------------------------------------\
+|/-------------------------------------------------------------\|
+||t.NoBuk   : ________________________       t.Tgl : _________ ||  _ _ 
+||t.Tgl     : _________ t.sd _________       t.Sts : _________ || 
+||t.UserInp : _________ ______________                         ||
+||t.Cab     : ________  ______________                         ||         
+||t.Jenis   : ______________________                           ||
+||t.Dvs     : ________  t.Bisnis ___________________           ||         
+||t.Type    : ______________________                           ||
+||t.Kdhl    : ______________________ ____________________      ||
+||t.Ket     : ________________________________________________ ||
+||t.TotAmb  : _______________________                          ||
+||t.TotPro  : _______________________                          ||
+|| __________________  _________________                       ||
+|\-------------------------------------------------------------/|
+\---------------------------------------------------------------/
+
+FIELD(master)
+tlmnobuk	PROTECT			INPUTRI		1
+tlmtgl		PROTECT	{DD-MM-YY}	INPUTRI		2
+tlmscr		PROTECT QPROTECT	INPUTRI		3
+tlmdata		PROTECT QPROTECT	INPUTRI		4
+tlmtgljtp	NONE {DD-MM-YY}	NOLIMIT	INPUTRI		5
+tlmtgljtp2	NONE {DD-MM-YY}	NOLIMIT	INPUTRI		6
+tlmsts		PROTECT			INPUTRI		7
+tlmkode		PROTECT			INPUTRI		9
+psmnama		PROTECT			INPUTRI		10
+tlmcab 		ALLCAPS SCROLL		INPUTRI		12
+cabnama		PROTECT			INPUTRI		13
+tlmgrup2	NOCHANGE		INPUTRI		14
+tlmdvs 		ALLCAPS SCROLL  	INPUTRI		15
+tlmbisnis 	NOCHANGE       		INPUTRI		16
+tlmuntuk	NOCHANGE		INPUTRI		17
+tlmdari 	ALLCAPS       		INPUTRI		18
+tlmnobbm 	PROTECT        		INPUTRI		19
+tlmket		ALLCAPS SCROLL		INPUTRI		20
+tlmtotal	PROTECT BIG		INPUTRI		21
+tlmjml  	PROTECT BIG		INPUTRI		21
+ltomdet1	TOMBOL			INPUTRI		50
+ltomdet2	TOMBOL			INPUTRI		51
+
+DEFAULTS(master)
+tlmscr		INIT			{g_scrnumstr}
+tlmscr		INIT_QUERY		{g_scrnumstr}
+tlmdata		INIT_QUERY		GABHL  
+tlmsts		INIT_QUERY		OPEN
+tlmtgl		INIT_QUERY		{g_tgltrn}
+tlmdata		INIT_ADD  		GABHL  
+tlmsts		INIT_ADD		OPEN
+tlmtgl		INIT_ADD		{g_tgltrn}
+tlmkode		INIT_ADD		{g_usrkode}
+ltomdet1	INIT			"1d.DetailFaktur"
+ltomdet2	INIT			"2d.UploadFoto"
+lGABHL		INIT			GABHL
+      
+ 
+CALCS()
+cjkgabung	tlmuntuk == "GABUNGAN"
+cjktgabung	tlmuntuk != "GABUNGAN"
+
+EDITS(master)
+e.Mandatory	tlmuntuk	MANDATORY
+e.Mandatory	tlmket		MANDATORY
+e.Mandatory     tlmcab          MANDATORY
+e.Validate	tlmkode		VALIDATE psmkodidx mpsm
+e.ValidateCab	tlmcab		VALIDATE cabkodidx mcab scab
+e.Validate1	tlmgrup2 	VALIDATE tbldtdtmkod mtbl stbl {Pgv_dttabel} {PlGABHL} 
+e.Validate2	tlmuntuk	VALIDATE tbddatkodidx mtbd stbd {Pgv_dttabel} {PlGABHL} {Ptlmgrup2}
+e.ValidateCmpHl tlmdari         VALIDATE_IF cjkgabung cmphlkodidx mcmp scmp {Pgv_DTHL} 
+e.ValidateDvs   tlmdvs 		VALIDATE cadcabdtidx mcad scad  {Ptlmcab} {Pgv_cabbis} {Ptlmcab}
+e.ValidateDvs   tlmdvs	 	VALIDATE dtmkodidx mdtmDV 0
+
+MAP(mpsm)
+psmkode		tlmkode		REPLACE
+
+MAP(mcab)
+cabkode		tlmcab		REPLACE
+cabnama		cabnama		REPLACE
+
+MAP(mcad)
+cadkode		tlmdvs		REPLACE
+
+MAP(mdtmDV)
+dtmcab   	tlmbisnis	REPLACE
+
+MAP(mtbl)
+tblkode		tlmgrup2	REPLACE
+
+MAP(mtbd)
+tbdkode		tlmuntuk	REPLACE
+
+MAP(mcmp)
+cmpkode		tlmdari 	REPLACE
+cmpbbmhl	tlmnobbm	REPLACE
+
+CALCS()
+cnomer          "GABHL" + THBLS(tlmtgl) + "-"
+ctambah         g_curcmd == 1 && stsotobukti == "Y"
+cblanks		BLANKS
+cppsok          ppstype == tlmgrup2 && ((tlmuntuk != "GABUNGAN" && ppscab == tlmcab && ppsdvs == tlmdvs &&
+                ppstglbuk >= tlmtgljtp && ppstglbuk <= tlmtgljtp2 && ppssisprc > 0 && ppssisa > 0) || (tlmuntuk == "GABUNGAN" && ppsdf1 > 0 && g_usrkode == "1000635"))
+
+MAP(mnomer)
+cnomer          tlmnobuk        DO_CALC_IF ctambah
+cblanks		tlmdari		DO_CALC_IF cjktgabung
+
+MAP(msumpps)
+ppssisprc	tlmjml		REPLACE_IF cppsok
+
+DBCALCS(dbscanpps)
+	DBC_COMMAND	SCANSCAN
+	DBC_TARGET	ppsdatplgsts	gv_dthut tlmuntuk gv_INPG
+	DBC_SUM_MAP	msumpps
+
+HOOKS(master)
+AFTER_INPUT     cur_field=tlmuntuk      DO_MAP SHOW mnomer
+BEFORE_INPUT	cur_field=tlmdari	DO_SKIP_IF cjktgabung
+AFTER_INPUT	cur_keybd=EN		DO_SCAN dbscanpps
+
+/*********************************************/
+IMAGE(transg1t)
+/----------t-----------------t----------------t------------------t-----------------\
+|t.Cab     |t.SisPrc         |t.Sisa          |t.Nominal         |t.NoHL           |
+\----------.-----------------.----------------.------------------.-----------------/
+IMAGE(transg1)
+|__________|_________________|________________|__________________|_________________|
+
+FIELD(transg1)
+ppscab		NOCHANGE	INPUTRI		1
+ppssisprc	PROTECT		INPUTRI		2
+ppssisa		PROTECT		INPUTRI		3
+ppsdf1		PROTECT		INPUTRI		4
+ppsnobuk	PROTECT		INPUTRI		5
+
+CALCS()
+copen		tlmsts == "OPEN"
+
+SUBFILE(transg1)
+SFL_TITLE(transg1t)
+SFL_LINES(10)
+SFL_COND copen
+SFL_SELECT cppsok
+SFL_TARGET
+ppsdatplgsts   gv_dthut tlmuntuk gv_INPG
+
+/*********************************************/
+IMAGE(transt)
+/-------------------t-------------------\
+|t.Nofak            |t.Nom              |
+\-------------------.-------------------/
+IMAGE(trans)
+|___________________|___________________|
+
+FIELDS(trans)
+tldnoll   	PROTECT		INPUTRI		1
+tldjml		PROTECT		INPUTRI		3
+
+CALCS()
+cclsd		tlmsts == "CLSD" 
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_LINES(10)
+SFL_COND cclsd
+SFL_TARGET
+tldbukurtidx	tlmnobuk
+
+
+IMAGE(transat)
+/--------------------------------------\
+|/----UPLOAD--------------------------\|
+||                                    ||
+||                                    ||
+||                                    ||
+||                                    ||
+||                                    ||
+||                                    ||
+||                                    ||
+|\------------------------------------/|
+\--------------------------------------/
+
+IMAGE(transa)
+
+CALCS()
+chapusfoto      g_usrkode == ""
+c1			1
+
+MAP(mupdfoto)
+c1              tlmjml2        DO_CALC
+
+DBCALCS(dupdfoto)
+DCOMMAND        UPDATE
+DTARGET         tlmbukidx tlmnobuk
+DMAP            mupdfoto
+
+SUBFILE(transa)
+SFL_TITLE(transat)
+SFL_LINES(1)
+SFL_UPLFLD tlmnobuk
+SFL_UPLFLD_DBCALCS dupdfoto
+SFL_UPL_DELCOND chapusfoto
+SFL_TARGET      tlmbukidx       tlmnobuk
+
+
+/*********************************************/
+MAP(maddsub)
+tlmnobuk        tlmnobuk        REPLACE
+
+SPCALCS(saddsub)
+DO_LIB_IF ctambah       ap_dbclc(DNAME daddsub, DCOMMAND ADD_SUB, DFILE tlm, DLTARGET tlmbukidx tlmnobuk, DLLEN {stspjbuk}, DMAP maddsub);
+
+
+POSTING(master)
+        PST_SUB_ADDCMD  saddsub
+
+CALCS()
+ctamb	g_usrkode == "1000635" || g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD" || g_grpnam == "ADHDVH" || g_grpnam == "RI"
+copenx	tlmsts == "OPEN"
+c0 	0
+
+PERMIT(master)
+        PMT_ADD_COND          ctamb 
+        PMT_UPDALL_COND       copenx
+        PMT_DEL_COND          c0  
+
+PERMIT(trans)
+        PMT_ADD_COND          c0  
+        PMT_UPDALL_COND       c0   
+        PMT_DEL_COND          c0  
+
+PERMIT(transg1)
+        PMT_ADD_COND          c0  
+        PMT_UPDALL_COND       c0   
+        PMT_DEL_COND          c0  
+
+END_SCREEN
+
+

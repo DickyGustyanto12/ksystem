@@ -1,0 +1,45 @@
+SCREEN 4825 APP_TYPE t.PostingGiroCs
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		21 
+lkunciabsen	STRING		11
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/-----------------------------------------------------------------------------------\
+| /-------------------------------------------------------------------------------\ |
+| |            t.Nobuk    : ______________                                        | |
+| \-------------------------------------------------------------------------------/ |
+\-----------------------------------------------------------------------------------/
+
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	1
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+lkunciabsen	INIT	KUNCIABSEN
+
+MAP(mupdtlm)
+gv_CLSD         tlmsts		REPLACE
+
+MAP(mupdtcm)
+tlmtgljtp2	tcmtgljtp	REPLACE
+
+MAP(mupdfgr)
+tlmtgljtp2	fgrtgljtpc	REPLACE
+
+MAP(mupdabk)
+gv_RINP		abksts		REPLACE
+tlmtgljtp2	abktgl		REPLACE
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DBC_TARGET tlmprmidx tlmprm ,DMAP mupdtlm);
+DO_LIB ap_dbclc(DNAME dupdtcm,DCOMMAND UPDATE,DBC_TARGET tcmbukurtidx tlmplg ,DMAP mupdtcm);
+DO_LIB ap_dbclc(DNAME dupdfgr,DCOMMAND UPDATE_RANGE,DBC_TARGET fgrbukfakidx tlmplg ,DMAP mupdfgr);
+DO_LIB ap_dbclc(DNAME dupdabk,DCOMMAND UPDATE_RANGE,DBC_TARGET abkdatbukidx lkunciabsen tlmplg,DMAP mupdabk);
+
+POSTING(master)
+PST_COMMAND spmaster
+
+END_SCREEN

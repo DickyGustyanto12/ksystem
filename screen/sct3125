@@ -1,0 +1,209 @@
+SCREEN 3125 QUERY_TYPE s.DataJasa  
+/*SCR_HIDE_MASTER*/
+SCR_FILE brg
+SCR_LOGFLD brgkode  
+
+LOCAL
+PGM_FIELDS
+
+lpil 		    INT2   	  	  2
+ltomdet_d    	    STRING		  30
+ltomdet_2d	    STRING		  30
+lRM                 STRING                11
+lJASA		    STRING		  21
+
+IMAGE(master) 
+/---------------------s.DataJasa-------------------------------------------------------------------\
+| /------------------------------------\/---------------------------------------------------------\|
+| | i.Data       : __________          ||i.Kode  : _____________________________________          ||
+| | i.Kat        : _______________     ||i.Nama  : _____________________________________          ||
+| | i.RekPend    : _______________     ||i.Sts   : _______                                        ||
+| \------------------------------------/\---------------------------------------------------------/|
+| /-------------------------------------------------\/--------------------------------------------\|
+| | i.Jasa       : __________________________       ||i.FRT   : ________________                  ||
+| | t.PerJasa    : _________ t.%                    ||                                            ||
+| \-------------------------------------------------/\--------------------------------------------/|
+| ________________________    _______________________                                              |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+   brgdata         NOCHANGE QPROTECT   INPUTRI             1 
+      brgkode         ALLCAPS             INPUTRI             4 
+   brgkat          ALLCAPS             INPUTRI             2 
+      brgnama         ALLCAPS             INPUTRI             5  
+   brgbbmprs       PROTECT             INPUTRI             3  /* Rek.Biaya Jasa utk 502 */
+      brgsts          PROTECT             INPUTRI             6 
+
+   brghrgjl        NUMERIC             INPUTRI             10 
+   brgjmlmax       NUMERIC             INPUTRI             11 
+   brgperdis 	   NUMERIC 	       INPUTRI 		   12
+
+   ltomdet_d  	     TOMBOL	      	    INPUTRI	    20 /* Tombol Detil d*/
+   ltomdet_2d        TOMBOL		    INPUTRI         21
+
+CALCS()
+cjasa_ex		brgdata == "JASAEX"
+cjasa_in		brgdata == "JASAIN"
+
+DEFAULTS(master)
+ltomdet_d    	INIT         "1d.Type Mtr"
+ltomdet_2d      INIT         "2d.Hrg percabang"
+lJASA		INIT	      JASA
+brgdata         DFALT_LIST    JASAIN JASAEX
+brgdata         INIT_QUERY    JASA*
+brgsts          INIT          INPG
+
+EDITS(master)
+Tombol d tidak ltomdet_d SHOW_SFL trans
+Tombol 2d tidak ltomdet_2d SHOW_SFL trans
+e.Mandatory brgdata MANDATORY
+e.Mandatory brgsts MANDATORY
+e.Mandatory brgkode MANDATORY
+/*
+e.Dupkey brgkode DUPKEY brgdatkodidx {Pgv_dtbarang}
+*/
+e.ValidateKatJasa brgkat VALIDATE_IF cjasa_ex tbddatkodidx mtbd stbdKATJE {Pgv_dttabel} {Pgv_barang} {Pgv_katjasaex}
+e.ValidateKatJasa brgkat VALIDATE_IF cjasa_in tbddatkodidx mtbd stbdKATJI {Pgv_dttabel} {Pgv_barang} {Pgv_katjasain}
+
+MAP(mtbd)
+tbdkode   	brgkat   	REPLACE
+tbdrekbrg	brgbbmprs	REPLACE
+
+
+IMAGE(transt) 
+/===========t========================\
+|  i.Data   |        i.Kode          |
+\===========.========================/
+
+IMAGE(trans) 
+|___________|________________________|
+
+FIELD(trans)
+   ubrdata      PROTECT  SCROLL  	INPUTRI          1
+   ubrkode      ALLCAPS  SCROLL  	INPUTRI          2
+
+DEFAULT(trans)
+lRM     INIT    RM
+
+EDITS(trans)
+e.Mandatory ubrkode MANDATORY
+e.ValidateBrg ubrkode VALIDATE brgstsdatjb mbrg sbrg {Pgv_INPG} {Pgv_dtbarang} {PlRM}
+e.Dupkey ubrkode DUPKEY ubrbrgdatkod {Pbrgkode} {Pbrgdata}
+
+MAP(mbrg)
+brgkode    ubrkode  REPLACE
+
+SUBFILE(trans)
+SFL_LINES(5)   
+SFL_TITLE(transt)
+
+SFL_TARGET
+ubrbrgdatkod  brgkode brgdata
+
+SFL_MAP
+brgkode      ubrbrg
+brgdata      ubrdata
+
+IMAGE(transat)
+
+/--------t----------------t----------\          
+|i.Cab   |i.NamaCab       |i.HrgJl   |
+\--------.----------------.----------/
+
+IMAGE(transa)
+|________|________________|__________|
+
+FIELD(transa)
+brccab             ALLCAPS SCROLL       INPUTRI     1
+cabnama            PROTECT SCROLL       INPUTRI     2
+brchrgjl           NUMERIC              INPUTRI	    3
+
+EDITS(transa)
+e.MandatoryCab                  brccab MANDATORY
+e.ValidateCab                   brccab VALIDATE cabstskodidx mcabg1 scab {Pgv_INPG}
+
+MAP(mcabg1)
+cabkode         brccab                  REPLACE
+cabnama		cabnama			REPLACE
+gv_INPG		brcsts			REPLACE
+lJASA		brctype2		REPLACE
+
+SUBFILE(transa)
+SFL_LINES(6)
+SFL_TITLE(transat)
+
+SFL_TARGET
+brcdtbrgidx   brgdata brgkode
+
+SFL_MAP
+brgkode         brcbrg
+brgdata         brcdata
+brgdata         brctype
+
+IMAGE(trans2t) 
+/==========t===============t===========t===========\
+| i.Cab    |   i.HrgJl     | i.Typ     | i.%D      |
+\==========.===============.===========.===========/
+
+IMAGE(trans2) 
+|__________|_______________|___________| __.__     |
+
+FIELD(trans2)
+   brccab       ALLCAPS  SCROLL  	INPUTRI          1
+   brchrgjl     NUMERIC         	INPUTRI          2
+   brckode      PROTECT         	INPUTRI          3
+   brcdf1       PROTECT         	INPUTRI          4
+
+EDITS(trans2)
+e.Mandatory brccab MANDATORY
+e.Mandatory brchrgjl MANDATORY
+e.Validate brccab VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+
+MAP(mcab)
+cabkode    brccab   REPLACE
+
+DEFAULTS(trans2)
+brctype		INIT            BC   
+brctype2	INIT            BC   
+
+SUBFILE(trans2)
+SFL_LINES(5)   
+SFL_TITLE(trans2t)
+
+SFL_TARGET
+brcdatbrgkod   ubrdata ubrbrg ubrkode 
+
+SFL_MAP
+ubrdata      brcdata
+ubrbrg       brcbrg
+ubrkode      brckode  
+
+
+
+IMAGE(report) 
+
+/------------------------------------------------------------------------\
+	   Pilihan     : _  1. Laporan Dengan Semua Informasi
+	   
+\------------------------------------------------------------------------/
+
+FIELD(report)
+    lpil            NUMERIC           INPUTRI 3
+
+
+EDITS(report)
+Hanya boleh mengisi 1 2 lpil TABLE 1 2 
+Harus masukkan data 1 atau 2 lpil MANDATORY
+
+MAP(mrts)
+stskode        r_string1       REPLACE
+
+CALCS()
+cpil1		lpil == 1
+
+RTREE(report)
+RT_COND cpil1
+USES_SCRIPT(scr3125.rptdesign)
+RT_MAP mrts
+
+END_SCREEN

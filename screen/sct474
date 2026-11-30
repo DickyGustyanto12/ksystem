@@ -1,0 +1,261 @@
+SCREEN 474 QUERY_TYPE t.DriverPlng
+SCR_FILE                mts
+SCR_LOGFLD              mtsnobuk 
+SCR_JOIN_FILE1          tlmbukidx   mtsnobuk
+SCR_NXT_POSTING         4551
+SCR_NXT_MAP             mnext
+SCR_NXT_COND		ckonpos474
+SCR_UPLFLD              mtsnobuk 
+SCR_UPL_CAMERAONLY
+SCR_UPL_DIRFLD          mtstgl
+SCR_UPL_COND            cjkkosong
+SCR_UPL_DELCOND         c0
+SCR_UPLFLD_DBCALCS      dupdmtsfoto
+SCR_NXT_MSG             IF cblmuplkm  Belum Upload Km Akhir
+                        IF cblmisikm  Belum Isi Km Akhir
+                        IF cblmisibensin Belum Isi Biaya bensin
+                        IF cbukandrv    Bukan Driver yang ditugaskan
+                        IF cbukanadh    Bukan ADH
+
+
+LOCAL
+PGM_FIELDS
+lversi          STRING          21
+lBLAKNS		STRING		5
+lnamadriver     STRING          21
+larmada		STRING		21
+ljnsarmada	STRING		21
+lDTBIAYA	STRING		11
+ltomboli	STRING		5
+
+lblanks		STRING		5
+lTGL            STRING          11
+ltglhariini	DATE		4
+lbesok     	DATE		4
+llusa      	DATE		4
+
+lGA		STRING          21
+ltypeaktiva	STRING          21
+ltotkoli	DFLOAT		8
+lkolikrm	DFLOAT		8
+lkoliblk	DFLOAT		8
+
+ljam0           TIME            4
+ltomplng        STRING          20
+
+/*--------Upload Foto Master----------*/
+CALCS()
+cisifoto        mtsjml + 1
+cjkkosong       (mtsjml >= 2 && mtsjml < 10)
+c0              0
+
+MAP(mupdmtsfoto)
+cisifoto	mtsjml		DO_CALC
+
+DBCALCS(dupdmtsfoto)
+        DBC_COMMAND     UPDATE
+        DBC_TARGET      mtsprmidx   mtsprm
+        DBC_MAP         mupdmtsfoto
+
+MAP(mnext)
+mtsnobuk  	r_string1    	REPLACE
+g_scrnumstr     r_string2    	REPLACE
+mtsuntuk        r_string4    	REPLACE
+
+CALCS()
+ckonpos474	((mtssts == "474" || mtssts == gv_INPG) && mtsjml >= 3 && tlmjml_1 != 0 && (tlmtotppn_1 != 0 || tlmtotpph_1 != 0)) && 
+                ((mtssts == "474" && mtshcex == g_usrkode && tlmjam2_1 != ljam0 || g_grpnam == "RI" || g_grpnam == "IT") ||
+                (mtssts == gv_INPG && (g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD" || g_grpnam == "ADHDVH" || g_grpnam == "RI" || g_grpnam == "IT" || g_grpnam == "ADH"))
+                )
+
+cblmuplkm       mtsjml < 3
+cblmisikm       tlmjml_1 == 0
+cblmisibensin   (tlmtotppn_1 == 0 && tlmtotpph_1 == 0)
+cbukandrv       mtssts == "474" && mtshcex != g_usrkode 
+cbukanadh       (mtssts == gv_INPG && (g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD" || g_grpnam == "ADHDVH" || g_grpnam == "RI" || g_grpnam == "IT" || g_grpnam == "ADH"))
+
+/*------------------SCANSCAN-------------------------------*/
+
+CALCS()
+c1x		1
+cpodkrm		mtdlok2 == "KRM"
+cpodblk		mtdlok2 == "BLK"
+
+MAP(mscanmtd)
+c1x             ltotkoli      DO_CALC
+c1x             lkolikrm      DO_CALC_IF cpodkrm
+c1x             lkoliblk      DO_CALC_IF cpodblk
+
+DBCALCS(dscanmtd)
+DBC_COMMAND     SCANSCAN
+DBC_TARGET      mtdbukurtidx mtsnobuk
+DBC_SUM_MAP     mscanmtd
+
+IMAGE(master) 
+/-------------------------------------------\
+|/-----------------------------------------\|
+||             ______________              ||
+||t.Jampulang: ______________              ||
+||t.tglpulang: ______________              ||
+|\-----------------------------------------/|
+|/-----------------------------------------\|
+||i.NoBuk       : _____________ ____ _____ ||_ _
+||i.Tanggal     : __________ __________ ___||
+||t.TglDelvy    : __________               ||
+||t.NipDriver   : ______  _________________||
+||t.RuteExp     : ____________             ||
+||t.NopolArmd   : ________  __________ __  ||_
+|/-----------------------------------------\|
+||t.HariIniTotKrm                     ___  ||
+||t.KoliKrm ___ t.KoliBlk ___              ||
+|\-----------------------------------------/|
+|\-----------------------------------------/|
+|/-----------------------------------------\|
+||t.KmA         : ______.__                ||
+||t.KmL         : __________.__            ||
+||t.BiaBensin   : __________.__            ||
+||t.BiaBensin2  : __________.__            ||
+||t.BiaTol      : __________.__            ||
+||t.BiaTol2     : __________.__            ||
+||t.BiaParkir   : __________.__            ||
+||t.BiaMel      : __________.__            ||
+||t.BiaKuli     : __________.__            ||
+||t.Biatotal    : __________.__            ||
+||                                         ||____
+|\-----------------------------------------/| 
+|/-------s.UPLOADS------------------------\ |
+||                                        | |
+||                                        | |
+||                                        | |
+||                                        | |
+|\----------------------------------------/ |
+\-------------------------------------------/
+
+FIELD(master)
+ltomplng        TOMBOL                  INPUTRI 1
+tlmjam2_1       PROTECT                 INPUTRI 2 /*Jam Pulang*/
+tlmtgl2_1       PROTECT {DD-MM-YY}      INPUTRI 2 /*Tgl Pulang*/
+mtsnobuk      	PROTECT SCROLL   	INPUTRI	3 
+mtssts        	PROTECT 	   	INPUTRI	4
+mtscab		PROTECT SCROLL		INPUTRI 5
+mtsscr          PROTECT UNSEEN   	INPUTRI 6
+mtsdata         PROTECT UNSEEN          INPUTRI 7
+mtstgl		PROTECT {DD-MM-YY}	INPUTRI	8
+mtstype1       	PROTECT NOCHANGE  	INPUTRI	9
+mtsuntuk        PROTECT                 INPUTRI 10
+mtstgl1         PROTECT {DD-MM-YY}      INPUTRI 10
+mtshcex         PROTECT                 INPUTRI 11
+lnamadriver     PROTECT                 INPUTRI 12
+mtsbisnis       PROTECT SCROLL          INPUTRI 13
+mtsgrup         PROTECT SCROLL          INPUTRI 14
+ljnsarmada      PROTECT SCROLL          INPUTRI 15
+ltomboli	TOMBOL			INPUTRI 16
+larmada         PROTECT UNSEEN          INPUTRI 17
+
+ltotkoli	PROTECT SCROLL		INPUTRI	18
+lkolikrm	PROTECT SCROLL		INPUTRI 19
+lkoliblk	PROTECT SCROLL		INPUTRI 20
+
+tlmtotal_1      NUMERIC SCROLL          INPUTRI 21 /* KM Awal */
+tlmjml_1        NUMERIC SCROLL          INPUTRI 21  /* Km Akhir */
+tlmtotppn_1     NUMERIC SCROLL          INPUTRI 22  /* Biaya Bensin */
+tlmtotpph_1     NUMERIC SCROLL          INPUTRI 23  /* Biaya Bensin 2 */
+tlmperppn_1     NUMERIC SCROLL          INPUTRI 24  /* Biaya TOL Pulang */ 
+tlmtotdis_1     NUMERIC SCROLL          INPUTRI 24  /* Biaya TOL Berangkat */  
+tlmperpph_1     NUMERIC SCROLL          INPUTRI 25  /* Biaya Parkir */
+tlmjml2_1       NUMERIC SCROLL          INPUTRI 26  /* Biaya Mel */
+tlmtothrg_1     NUMERIC SCROLL          INPUTRI 27  /* Biaya Kuli */
+tlmperdis_1     PROTECT SCROLL          INPUTRI 28  /* Biaya Total */
+
+tlmket          NOCHANGE UNSEEN         INPUTRI 29
+
+CALCS()
+cbesok		g_tgltrn + 1
+clusa 		g_tgltrn + 2
+cbiatotal       (tlmtotppn_1 + tlmtotpph_1 + tlmperppn_1 + tlmtotdis_1 + tlmperpph_1 + tlmjml2_1 + tlmtothrg_1)
+
+DEFAULTS(master)
+lversi		INIT		v.24122025
+lDTBIAYA	INIT		DTBIAYA
+lBLAKNS		INIT		BLANKS
+tlmdata_1       INIT_UPDATE     DTBIAYA
+mtsdata 	INIT_QUERY	DTTUGAS
+mtssts		INIT		"474"
+mtssts		INIT_QUERY	"474"
+mtshcex		INIT_QUERY	{g_usrkode}
+mtstype1	INIT_QUERY	"TPENUGASAN" 
+mtstgl          INIT_QUERY      {g_tgltrn}
+mtsscr          INIT_QUERY      471
+ltomboli	INIT		"I"
+lTGL            INIT            TGL
+lblanks		INIT		BLANKS
+ltglhariini	INIT		{g_tgltrn}
+lbesok		INIT		{cbesok}
+llusa 		INIT		{clusa}
+
+lGA		INIT		GA
+ltypeaktiva	INIT		TYPEAKTIVA
+
+ltomplng        INIT            "Driver Pulang"
+ljam0           INIT            0000
+
+CALCS()
+ctdkfwd         mtsuntuk != "FORWARDING"
+cdscanmtd	dscanmtd >= 0
+
+EDITS(master)
+e.ValidateDriver mtshcex VALIDATE psmdtkodidx mpsm1 spsm {Pgv_dtkaryawan} {Pgv_INPG}
+e.ValidateNopola mtsgrup VALIDATE_DUP_IF ctdkfwd brgpreurtidx mbrg sbrgnop2
+e.Validatejnsarmada larmada VALIDATE_IF ctdkfwd tbtdattypkod mtbt stbtINV {Pgv_dtaktiva} {Pgv_dttabel21} {PlGA} {Pltypeaktiva} {PlGA}
+
+MAP(mtbt)
+tbtket          ljnsarmada      REPLACE
+
+MAP(mbrg)
+brgprefik       mtsgrup         REPLACE
+brgkat          larmada         REPLACE
+
+MAP(mpsm1)
+psmkode         mtshcex         REPLACE
+psmnama         lnamadriver     REPLACE
+cbiatotal       tlmperdis_1     DO_CALC
+lblanks		ltotkoli	REPLACE
+ltotkoli	ltotkoli	REPLACE_IF cdscanmtd
+lblanks		lkolikrm	REPLACE
+lkolikrm	lkolikrm	REPLACE_IF cdscanmtd
+lblanks		lkoliblk	REPLACE
+lkoliblk	lkoliblk	REPLACE_IF cdscanmtd
+
+CALCS()
+chnyaHO         (g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD" || g_grpnam == "ADHDVH" || g_grpnam == "RI" || g_grpnam == "IT" || g_grpnam == "ADH")
+cjamskrng       SYSTIME
+cjamplng        (tlmjam2_1== ljam0 && mtssts == "474") || g_grpnam == "RI" || g_grpnam == "IT"
+cbolehho	g_grpnam != "ADHSPV" && g_grpnam != "ADHHEAD" && g_grpnam != "ADHDVH"  && g_grpnam != "B.EXPMNG" && g_grpnam != "RI" && g_grpnam != "IT" && g_grpnam != "ADH"
+
+MAP(mupdmtsI)
+lblanks         mtsstspst       REPLACE
+
+MAP(mupdjambrgkt)
+cjamskrng	tlmjam2		DO_CALC
+g_tgltrn        tlmtgl2         REPLACE
+
+SPCALCS(supdmtsI)
+DO_LIB_IF chnyaHO ap_dbclc(DNAME dupdmtsI,DCOMMAND UPDATE,DTARGET mtsbukidx mtsnobuk,DMAP mupdmtsI);
+
+SPCALCS(supdjamplng)
+DO_LIB_IF cjamplng ap_dbclc(DNAME dupdjamplng, DCOMMAND UPDATE, DTARGET tlmbukidx  mtsnobuk, DMAP mupdjambrgkt);
+
+MAP(mbiatot)
+cbiatotal       tlmperdis_1     DO_CALC
+
+HOOKS(master)
+CLICKED        cur_field=ltomboli       DO_SPCALCS supdmtsI
+AFTER_INPUT    cur_keybd=EN             DO_MAP SHOW mbiatot
+CLICKED        cur_field=ltomplng       DO_SPCALCS  supdjamplng
+BEFORE_INPUT   cur_field=tlmtotal_1     DO_SKIP_IF cbolehho
+
+PERMIT(master)
+	PMT_ADD_COND	c0
+        PMT_DEL_COND    c0
+
+END_SCREEN

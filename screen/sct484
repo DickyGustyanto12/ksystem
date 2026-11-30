@@ -1,0 +1,475 @@
+SCREEN 484 QUERY_TYPE t.MasterArmada
+SCR_FILE tbd
+SCR_LOGFLD tbdkode
+
+LOCAL
+PGM_FIELDS
+/*lflag           INT2            2*/
+lhittotalbia2   DFLOAT          8
+lmtssts         STRING          5
+labkoto         STRING          21
+lKIRIM          STRING          11
+lBALIK          STRING          11
+lstskrm         STRING          5
+lhitongkir      DFLOAT          8
+lhitkoli        DFLOAT          8
+lhitvolbrg      DFLOAT          8
+lhittotalong    DFLOAT          8
+lhittotalbia    DFLOAT          8
+lpervol         DFLOAT          8
+lperblk         DFLOAT          8
+ljmlarmada      INT2            2
+ljmlarmdjln     INT2            2
+ljmlarmdtjln    INT2            2
+lhitarmcab      INT2            2
+lhitarmnas      INT2            2
+lhitarmdjln     INT2            2
+lhitkrm         INT2            2
+lhitblk         INT2            2
+lpng            STRING          21
+larmada         STRING          21
+ltom1d          STRING          21
+lversi          STRING          21
+lCABEXP		STRING		21
+lALASAN2513     STRING          21
+lINFOEXP	STRING		21
+lDTTABEL	STRING		11
+lNOPOLCAB       STRING          21
+lDTTUGAS        STRING          11
+lBLANKS		STRING		21
+lDTBIAYA        STRING          11
+lDTARMADA       STRING          11
+lkemarin        DATE            8
+ljmlpng         INT2            2
+lvolbrg         DFLOAT          8
+ljmlawb         INT2            2
+ljmlkoli        DFLOAT          8       
+ljmltk          INT2            2
+ljmlkrm         INT2            2
+ljmlblk         INT2            2
+ltotong         DFLOAT          8
+lhpp            DFLOAT          8
+llk             DFLOAT          8
+lperlk          DFLOAT          8
+lhitjmlpng      INT2            2
+lhitawb         INT2            2
+lnmpgr          STRING          61
+lnmtoko         STRING          61
+lhppawb         DFLOAT          8
+llkawb          DFLOAT          8
+lKUNCIABSEN     STRING          11
+l484            STRING          5
+ldum            STRING          11
+
+/****************** join *******************/
+CALCS()
+carmada         (mtsgrup == tbtkode || mtsgrup == svistr1) && ((mtstgl1 == g_tgltrn && mtsscr == "471") || (mtsscr == "459" && mtstgljtp == g_tgltrn))
+carmadajln      svists == "JLN"
+ckemarin        g_tgltrn -1
+ctglpod         akttgl == tldtglfak
+
+MAP(mjoinmts)
+mtsnobuk	lpng    	REPLACE
+mtsgrup		larmada		REPLACE
+
+DBCALCS(djoinmts)
+        DBC_COMMAND             JOIN
+        DBC_TARGET              mtsdattglidx   lDTTUGAS lkemarin 
+        DBC_LAST_TARGET         mtsdattglidx   lDTTUGAS g_tgltrn
+        DBC_SELECT              carmada
+        DBC_MAP                 mjoinmts
+
+MAP(mjoincmppgr)
+cmpnama         lnmpgr            REPLACE
+
+DBCALCS(djoincmppgr)
+        DBC_COMMAND             JOIN
+        DBC_TARGET              cmpkodidx   tldplg
+        DBC_MAP                 mjoincmppgr
+
+MAP(mjoincmptoko)
+cmpnama         lnmtoko          REPLACE
+
+DBCALCS(djoincmptoko)
+        DBC_COMMAND             JOIN
+        DBC_TARGET              cmpkodidx   tldnoll
+        DBC_MAP                 mjoincmptoko
+
+MAP(mjoinppm)
+ppmstskrm       lstskrm         REPLACE
+
+DBCALCS(djoinppm)
+        DBC_COMMAND             JOIN
+        DBC_TARGET              ppmbukidx    tldlok
+        DBC_MAP                 mjoinppm
+
+DBCALCS(djoinaktkrm)
+        DBC_COMMAND             JOIN
+        DBC_TARGET              aktkodtypidx    tldkat lKIRIM
+        DBC_SELECT              ctglpod 
+
+DBCALCS(djoinaktblk)
+        DBC_COMMAND             JOIN
+        DBC_TARGET              aktkodtypidx    tldkat lBALIK
+        DBC_SELECT              ctglpod 
+
+MAP(mabk)
+abkoto          labkoto         REPLACE
+
+DBCALCS(djoinabk)
+        DBC_COMMAND             JOIN
+        DBC_TARGET              abkdatstskym lKUNCIABSEN gv_INPG svistr4 l484 g_tgltrn svinobuk        
+        DBC_MAP                 mabk
+
+/****************** SCANSCAN ***************/
+
+CALCS()
+c0              0
+c1              1
+cnopol          tlddata == "DTPNG" && tldnobbm == svistr1
+ckirim          djoinaktkrm == 1
+cbalik          djoinaktblk == 1
+cdtpng          tlddata == "DTPNG" 
+cadamts         mtsgrup == svistr1 && ((mtsscr == "471" && mtstgl1 == g_tgltrn && mtssts != "471" && mtssts != "VOID") || 
+                (mtsscr == "459" && mtstgljtp == g_tgltrn && mtssts != "459" && mtssts != "VOID"))
+c459            mtsgrup == svistr1 && (mtsscr == "459" && mtstgljtp == g_tgltrn && mtssts != "459" && mtssts != "VOID")
+c471            mtsgrup == svistr1 && (mtsscr == "471" && mtstgl1 == g_tgltrn && mtssts != "471" && mtssts != "VOID")
+
+MAP(mscanjmlarmdcab)
+c1	lhitarmcab		DO_CALC
+
+DBCALCS(dscantbtarmdcab)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      tbtdattypkod   gv_dttabel tbdkode lINFOEXP lNOPOLCAB
+        DBC_SUM_MAP     mscanjmlarmdcab
+
+MAP(mscanjmlarmdNAS)
+c1	lhitarmnas		DO_CALC
+
+DBCALCS(dscantbtarmdNAS)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      tbtdatkodtyp   gv_dttabel lINFOEXP lNOPOLCAB
+        DBC_SUM_MAP     mscanjmlarmdNAS
+
+MAP(mscanjmlpng)
+c1              lhitarmdjln      DO_CALC_IF carmadajln
+
+DBCALCS(dscansviarmd)
+        DBC_COMMAND             SCANSCAN
+        DBC_TARGET              svidatkodtgl   lDTARMADA tbdkode g_tgltrn
+        DBC_SUM_MAP             mscanjmlpng
+
+MAP(mscanjmlpngNAS)
+c1              lhitarmdjln      DO_CALC_IF carmadajln
+
+DBCALCS(dscansviarmdNAS)
+        DBC_COMMAND             SCANSCAN
+        DBC_TARGET              svidattglkod   lDTARMADA g_tgltrn
+        DBC_SUM_MAP             mscanjmlpngNAS 
+
+
+MAP(mscanmts)
+c1              lhitjmlpng      DO_CALC_IF cadamts
+mtstotpph       lhitvolbrg      REPLACE_IF c459
+mtstotdis       lhitvolbrg      REPLACE_IF c471
+mtstotal        lhitkoli        REPLACE_IF cadamts
+
+DBCALCS(dscanmts)
+        DBC_COMMAND             SCANSCAN
+        DBC_TARGET              mtsdattglidx   lDTTUGAS lkemarin 
+        DBC_LAST_TARGET         mtsdattglidx   lDTTUGAS g_tgltrn
+        DBC_SUM_MAP             mscanmts              
+
+MAP(mscanhppsvi)
+svidf1      lhittotalbia       REPLACE
+
+DBCALCS(dscanhppsvi)
+        DBC_COMMAND             SCANSCAN
+        DBC_TARGET              svidatbuktyp   lDTBIAYA tldnobuk
+        DBC_SUM_MAP             mscanhppsvi
+
+MAP(mscanhpptlm)
+tlmperdis      lhittotalbia2       REPLACE
+
+DBCALCS(dscanhpptlm)
+        DBC_COMMAND             SCANSCAN
+        DBC_TARGET              tlmbukidx   tldnobuk
+        DBC_SUM_MAP             mscanhpptlm        
+
+MAP(mscanhpptld)
+tldperdis5      lhittotalong       REPLACE
+
+DBCALCS(dscanhpptld)
+        DBC_COMMAND             SCANSCAN
+        DBC_TARGET              tldbukurtidx   tldnobuk 
+        DBC_SELECT              cdtpng
+        DBC_SUM_MAP             mscanhpptld
+
+MAP(mscanpngtld)
+c1              lhitawb         DO_CALC
+c1              lhitkrm         DO_CALC_IF ckirim
+c1              lhitblk         DO_CALC_IF cbalik
+tldperdis5      lhitongkir      REPLACE
+
+DBCALCS(dscanpngtld)
+        DBC_COMMAND             SCANSCAN
+        DBC_TARGET              tldtglidx   g_tgltrn 
+        DBC_SELECT              cnopol
+        DBC_SUM_MAP             mscanpngtld
+
+MAP(mscanhppsvi2)
+svidf1      lhittotalbia       REPLACE
+
+DBCALCS(dscanhppsvi2)
+        DBC_COMMAND             SCANSCAN
+        DBC_TARGET              svidatbuktyp   lDTBIAYA lpng
+        DBC_SUM_MAP             mscanhppsvi2    
+
+MAP(mscanhpptlm2)
+tlmperdis      lhittotalbia2      REPLACE
+
+DBCALCS(dscanhpptlm2)
+        DBC_COMMAND             SCANSCAN
+        DBC_TARGET              tlmbukidx   lpng
+        DBC_SUM_MAP             mscanhpptlm2 
+
+IMAGE(master)
+/---------------------------------------\
+|/-------------------------------------\|
+||t.Cab          : ___________________ ||
+||t.JumlahArmada : ___________________ ||
+||t.armadaJln    : ___________________ ||
+||t.armadatdkjln : ___________________ ||
+||spasi                                ||
+|| _____________                       ||
+|\-------------------------------------/|
+\---------------------------------------/
+
+FIELD(master)
+tbdkode 	ALLCAPS			INPUTRI	1
+ljmlarmada      NOCHANGE                INPUTRI 3
+ljmlarmdjln     NOCHANGE                INPUTRI 3
+ljmlarmdtjln    NOCHANGE                INPUTRI 3
+ltom1d          TOMBOL                  INPUTRI 4
+
+DEFAULTS(master)
+tbdtblkode  INIT_QUERY_F11 "tbdtblkode == "CABEXP" "
+lversi          INIT            "04022026.1154"
+ltom1d          INIT            "1d. Detail Armada"
+lDTTABEL	INIT		DTTABEL
+lINFOEXP	INIT		INFOEXP
+lCABEXP		INIT		CABEXP
+lNOPOLCAB       INIT            NOPOLCAB
+lBLANKS		INIT		BLANKS
+lDTTUGAS	INIT		DTTUGAS
+lDTBIAYA        INIT            DTBIAYA
+lALASAN2513    INIT            ALASAN2513
+lDTARMADA       INIT            DTARMADA
+lKIRIM          INIT            KIRIM
+lBALIK          INIT            BALIK
+lKUNCIABSEN     INIT            KUNCIABSEN
+l484            INIT            484
+lkemarin        INIT            {ckemarin}
+
+CALCS()
+cscanarmcab             dscantbtarmdcab >= 0 && tbdkode != "NASIONAL"
+cscanarmNAS             dscantbtarmdNAS >= 0 && tbdkode == "NASIONAL"
+cscanpngarmdjlncab      dscansviarmd  >= 0 && tbdkode != "NASIONAL"
+cscanpngarmdjlnNAS      dscansviarmdNAS >= 0 && tbdkode == "NASIONAL"
+ctdkpng                 ljmlarmada - ljmlarmdjln
+
+MAP(mtbdcab)
+tbdkode		tbdkode		REPLACE
+tbdket 		tbdket		REPLACE
+lBLANKS         ljmlarmada      REPLACE
+lhitarmcab      ljmlarmada      REPLACE_IF cscanarmcab
+lhitarmnas      ljmlarmada      REPLACE_IF cscanarmNAS
+c0              ljmlarmdjln     DO_CALC
+lhitarmdjln     ljmlarmdjln     REPLACE_IF cscanpngarmdjlncab
+lhitarmdjln     ljmlarmdjln     REPLACE_IF cscanpngarmdjlnNAS
+ctdkpng         ljmlarmdtjln    DO_CALC
+DEBUG ldum ldum REPLACE
+
+EDITS(master)
+kode cabang exp	tbdkode	VALIDATE tbddatkodidx mtbdcab stbd  {Pgv_dttabel} {PlINFOEXP} {PlCABEXP}
+
+/*-----------------Detail 1d---------------------------*/
+
+IMAGE(transt)
+/-------t--------t--------t--------t--------t-----t-----t------t-------t-----t-----t------t-----t-----t----t-----t-----\
+|t.NoPol|t.jnsarm|t.VolMbl|t.jmlPng|t.VolBrg|t.%vt|t.Awb|t.Koli|t.jmltk|t.Krm|t.Blk|t.%Blk|t.Ong|t.HPP|t.LK|t.%lk|t.Ket|
+\-------.--------.--------.--------.--------.-----.-----.------.-------.-----.-----.------.-----.-----.----.-----.-----/
+IMAGE(trans)
+|_______|________|________|________|________|__.__|_____|______|_______|_____|_____|___.__|_____|_____|____|__.__|_____|
+
+FIELD(trans)
+svistr1         PROTECT SCROLL  INPUTRI 1
+svistr2         PROTECT SCROLL  INPUTRI 1
+svidf1          PROTECT SCROLL  INPUTRI 1
+ljmlpng         PROTECT SCROLL  INPUTRI 2
+lvolbrg         PROTECT SCROLL  INPUTRI 2
+lpervol         PROTECT SCROLL  INPUTRI 2
+ljmlawb         PROTECT SCROLL  INPUTRI 2
+ljmlkoli        PROTECT SCROLL  INPUTRI 2        
+ljmltk          PROTECT SCROLL  INPUTRI 2
+ljmlkrm         PROTECT SCROLL  INPUTRI 2
+ljmlblk         PROTECT SCROLL  INPUTRI 2
+lperblk         PROTECT SCROLL  INPUTRI 2
+ltotong         PROTECT SCROLL  INPUTRI 2
+lhpp            PROTECT SCROLL  INPUTRI 2
+llk             PROTECT SCROLL  INPUTRI 2
+lperlk          PROTECT SCROLL  INPUTRI 2
+svistr3         SCROLL          INPUTRI 2
+
+CALCS()
+cscanpng        dscanmts >= 0 && svists == "JLN"
+cscanpngtld     dscanpngtld >= 0
+ccab            tbdkode != "NASIONAL"
+cnas            tbdkode == "NASIONAL"
+csvidf1         svidf1 > 0 && svists == "JLN"
+cjmlawb         ljmlawb > 0
+ctotong         ltotong > 0
+cpervol         (lvolbrg/svidf1)*100
+cperblk         (ljmlblk/ljmlawb)*100
+cupdabk         djoinabk == 1 && g_curcmd == 2
+cbiatotal459    djoinmts == 1 && dscanhppsvi2 >= 0
+cbiatotal471    djoinmts == 1 && dscanhpptlm2 >= 0
+clktotal        ltotong - lhpp
+cperlk          (llk/ltotong)*100
+
+EDITS(trans)
+e.validate svistr1      VALIDATE brgpreurtidx mbrg 0 {Sbrgurt}
+ALASAN  svistr3         VALIDATE tbddatkodidx mtbdalasan stbd  {Pgv_dttabel} {PlINFOEXP} {PlALASAN2513}
+
+MAP(mtbdalasan)
+tbdkode          svistr3         REPLACE
+
+MAP(mbrg)
+lBLANKS         ljmlpng      REPLACE
+lhitjmlpng      ljmlpng      REPLACE_IF cscanpng
+lBLANKS         lvolbrg      REPLACE
+lhitvolbrg      lvolbrg      REPLACE_IF cscanpng
+lBLANKS         ljmlkoli     REPLACE
+lhitkoli        ljmlkoli     REPLACE_IF cscanpng
+lBLANKS         lpervol      REPLACE
+cpervol         lpervol      DO_CALC_IF csvidf1
+lBLANKS         ljmlawb      REPLACE
+lhitawb         ljmlawb      REPLACE_IF cscanpngtld
+lhitawb         ljmltk       REPLACE
+lBLANKS         ljmlkrm      REPLACE
+lhitkrm         ljmlkrm      REPLACE_IF cscanpngtld
+lBLANKS         ljmlblk      REPLACE
+lhitblk         ljmlblk      REPLACE_IF cscanpngtld
+lBLANKS         lperblk      REPLACE
+cperblk         lperblk      DO_CALC_IF cjmlawb
+lBLANKS         ltotong      REPLACE
+lhitongkir      ltotong      REPLACE_IF cscanpngtld
+lpng            lpng         REPLACE
+lBLANKS         lhpp         REPLACE
+lhittotalbia    lhpp         REPLACE_IF cbiatotal459
+lhittotalbia2   lhpp         REPLACE_IF cbiatotal471
+lBLANKS         llk          REPLACE
+clktotal        llk          DO_CALC
+lBLANKS         lperlk       REPLACE
+cperlk          lperlk       DO_CALC_IF ctotong
+DEBUG   ldum    ldum    REPLACE
+
+MAP(mupdabk)
+gv_CLSD         abksts          REPLACE
+
+SPCALCS(supdabk)
+DO_LIB_IF cupdabk  ap_dbclc(DNAME dupdabk, DCOMMAND UPDATE, DTARGET abkotoidx labkoto, DMAP mupdabk);
+
+HOOKS(trans)
+AFTER_INPUT     cur_field=svistr3       DO_SPCALCS supdabk
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_TITLE(transt)
+SFL_TARGET_IF ccab svidattglkod         lDTARMADA g_tgltrn tbdkode
+SFL_TARGET_IF cnas svidattglkod         lDTARMADA g_tgltrn
+SFL_SORT_BY_FIELD svists
+SFL_SORT_UPDOWN UP
+
+/*-----------------Detail 1d trans2---------------------------*/
+
+IMAGE(trans2t)
+/-----------t-------t------t--------t---------t---------t-----t-------t--------t----------t-----t-----t-----t----\
+|t.NobukPngs|t.Tipe |t.Rute|t.AwbNum|t.VolBrg |t.JmlKoli|t.pgr|t.Nmpgr|t.KdToko|t.NamaToko|t.Sts|t.Ong|t.HPP|t.LK|
+\-----------.-------.------.--------.---------.---------.-----.-------.--------.----------.-----.-----.-----.----/
+IMAGE(trans2)
+|___________|_______|______|________|_________|_________|_____|_______|________|__________|_____|_____|_____|____|
+
+FIELD(trans2)
+tldnobuk        PROTECT SCROLL  INPUTRI 1
+tlddvs          PROTECT SCROLL  INPUTRI 1
+tldukrwrn       PROTECT SCROLL  INPUTRI 1      
+tldlok          PROTECT SCROLL  INPUTRI 1
+tldjml          PROTECT SCROLL  INPUTRI 1
+tldhrg          PROTECT SCROLL  INPUTRI 1      
+tldplg          PROTECT SCROLL  INPUTRI 1
+lnmpgr          PROTECT SCROLL  INPUTRI 1
+tldnoll         PROTECT SCROLL  INPUTRI 1
+lnmtoko         PROTECT SCROLL  INPUTRI 1
+lstskrm         PROTECT SCROLL  INPUTRI 1
+tldperdis5      PROTECT SCROLL  INPUTRI 1
+lhppawb         PROTECT SCROLL  INPUTRI 1
+llkawb          PROTECT SCROLL  INPUTRI 1
+
+CALCS()
+cdjoinppm       djoinppm == 1
+cscanhpp1       dscanhppsvi >= 0 && dscanhpptld >= 0 && lmtssts == "459" && lhittotalbia > 0
+cscanhpp2       dscanhpptlm >= 0 && dscanhpptld >= 0 && lmtssts == "471" && lhittotalbia2 > 0
+chppawb1        (tldperdis5/lhittotalbia)*lhittotalong
+chppawb2        (tldperdis5/lhittotalbia2)*lhittotalong
+clk             lhppawb - tldperdis5
+cjoinpgr        djoincmppgr == 1
+cjointoko       djoincmptoko == 1
+
+EDITS(trans2)
+e.validate	tldnobuk VALIDATE mtsbukidx mmts 0
+
+MAP(mmts)
+mtsscr          lmtssts         REPLACE
+lBLANKS         lhittotalbia    REPLACE
+lBLANKS         lhittotalong    REPLACE
+lBLANKS         lhppawb         REPLACE
+chppawb1        lhppawb         DO_CALC_IF cscanhpp1
+chppawb2        lhppawb         DO_CALC_IF cscanhpp2
+lBLANKS         llkawb          REPLACE
+clk             llkawb          DO_CALC
+lBLANKS         lnmpgr          REPLACE
+lnmpgr          lnmpgr          REPLACE_IF cjoinpgr
+lBLANKS         lnmtoko         REPLACE
+lnmtoko         lnmtoko         REPLACE_IF cjointoko
+lBLANKS         lstskrm         REPLACE
+lstskrm         lstskrm         REPLACE_IF cdjoinppm
+
+SUBFILE(trans2)
+SFL_LINES(10)
+SFL_TITLE(trans2t)
+SFL_SELECT      cnopol
+SFL_TARGET  tldtglidx   g_tgltrn
+
+CALCS()
+ctdkjln         svists == "TJLN" && svistr3 == BLANKS && (((svikode == "KGW13" || svikode == "PWO13" || svikode == "BGN13") && g_usrkode == "1005098") 
+                || (svikode == "SLP13" && g_usrkode == "1741040")
+                || (svikode == "SBL13" && g_usrkode == "1934771")
+                || (g_grpnam=="IT" || g_grpnam=="RI" || g_grpnam=="RAS"))
+
+PERMIT(master)
+	PMT_ADD_COND	c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(trans)
+	PMT_ADD_COND	c0
+        PMT_UPDALL_COND ctdkjln
+        PMT_DEL_COND    c0
+
+PERMIT(trans2)
+	PMT_ADD_COND	c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+END_SCREEN

@@ -1,0 +1,274 @@
+SCREEN 3172 QUERY_TYPE t.DataVirtualAcc
+SCR_FILE tkm
+SCR_LOGFLD tkmnobuk
+
+LOCAL
+PGM_FIELDS
+	lbank		STRING		5
+	lbutton_1d	STRING		21
+
+	/* ------ Report ------ */
+	ldtva		STRING		11
+	lva		STRING		21
+	lpil		INT2		2
+	ltgl1		DATE		4
+	ltgl2		DATE		4
+	lxls		STRING		11
+
+DBCALCS(djointld)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tldbukbrgoto	tkmnobuk lbank
+
+IMAGE(master) {BASE_ROW=2} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/----------------------------------\
+|/--------------------------------\|
+||i.Data       ___________________||
+||i.Sts        ___________________||
+||t.VA         ___________________||
+||t.TglPros    ___________________||
+|\--------------------------------/|
+|__________________________________|
+\----------------------------------/
+
+FIELD(master)
+tkmdata		PROTECT				INPUTRI	1
+tkmsts		NOCHANGE			INPUTRI	2
+tkmnobuk	ALLCAPS SCROLL			INPUTRI	3
+tkmtgl		PROTECT NOLIMIT {DD-MM-YYYY} 	INPUTRI	4
+
+lbutton_1d	TOMBOL				INPUTRI	101
+
+DEFAULTS(master)
+tkmdata		INIT		"DTVA"
+tkmdata		INIT_QUERY	"DTVA"
+tkmsts		DFALT_SCAN_BLANKS	RENC "Virtual Account Masih dalam Perencanaan"
+					INPG "Virtual Account Berstatus Aktif"
+					CLSD "Virtual Account Sudah Tidak Aktif"
+
+lbutton_1d	INIT		"1d. Detail Faktur"
+lbank		INIT		BANK
+ldtva		INIT		DTVA
+
+EDITS(master)
+e.Mandatory	tkmsts		MANDATORY
+e.Mandatory	tkmnobuk	MANDATORY
+e.Dupkey	tkmnobuk	DUPKEY tkmbukidx
+
+IMAGE(master2)
+/----------------------------------\
+|/--------------------------------\|
+||t.VA      ______________________||
+||t.TglPros ______________________||
+|\--------------------------------/|
+\----------------------------------/
+
+FIELD(master2)
+tkmnobuk	PROTECT SCROLL			INPUTRI	3
+tkmtgl		PROTECT NOLIMIT {DD-MM-YYYY} 	INPUTRI	4
+
+IMAGE(transt)
+/----------t-----------------t-------------\
+|t.TglPros |i.NoFak          |i.Cab        |
+\----------.-----------------.-------------/
+
+IMAGE(trans)
+|__________|_________________|_____________|
+
+FIELD(trans)
+tldtglfak	PROTECT NOLIMIT {DD-MM-YYYY}	INPUTRI	1
+tldbrg		PROTECT SCROLL			INPUTRI	2
+tldcab		PROTECT				INPUTRI	3
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_LINES(10)
+SFL_SORT_BY_FIELD tldtglfak
+SFL_TARGET
+	tldbukbrgoto	tkmnobuk lbank
+
+CALCS()
+c0			0
+cpermit_add_m		(g_grpnam == "ROOT" || g_grpnam == "RI" || g_usrkode == "1100055")
+cpermit_upd_m		(g_grpnam == "ROOT" || g_grpnam == "RI" || g_usrkode == "1100055") && djointld == 0
+
+PERMIT(master)
+PMT_ADD_COND cpermit_add_m
+PMT_UPDALL_COND cpermit_upd_m
+PMT_DEL_COND cpermit_upd_m
+
+PERMIT(trans)
+PMT_ADD_COND c0
+PMT_UPDALL_COND c0
+PMT_DEL_COND c0
+
+IMAGE(report)
+/------------------------------------------------\
+ t.VA      ___________
+ i.Pil     ___________
+ t.TglPros ___________  i.Sd  ____________
+ t.xls     ___________
+\------------------------------------------------/
+
+FIELD(report)
+lva		ALLCAPS		INPUTRI		1
+lpil		NOCHANGE	INPUTRI		2
+ltgl1		SCROLL {DD-MM-YYYY} NOLIMIT	INPUTRI	3
+ltgl2		SCROLL {DD-MM-YYYY} NOLIMIT	INPUTRI	4
+lxls		NOCHANGE	INPUTRI		5
+
+EDITS(report)
+t.ValidateVA	lva VALIDATE tkmdatbukidx mtkm stkm {Pldtva} {Pgv_INPG}
+
+MAP(mtkm)
+tkmnobuk	lva	REPLACE
+
+CALCS()
+cbcava		lva == "BCAVA"
+cbriva		lva == "BRIVA"
+
+DEFAULTS(report)
+IF cbcava lpil		DFALT_SCAN_BLANKS	1 "Soft Copy Upload Semua Faktur"
+						2 "Soft Copy Upload Harian - Tambah"
+						3 "Soft Copy Upload Harian - Update"
+						4 "Soft Copy Upload Harian - Restrukturisasi"
+						5 "Soft Copy Upload Semua Faktur - Dabil"
+IF cbriva lpil		DFALT_SCAN_BLANKS	1 "Soft Copy Upload Faktur"
+						2 "Soft Copy Upload Faktur Restukturisasi"
+						3 "Soft Copy Upload Semua Faktur - Dabil"
+						4 "Soft Copy Upload Hapus Faktur CLSD"
+lxls	DFALT_LIST	TIDAK YA
+
+CALCS()
+cbcava1		lva == "BCAVA" && lpil == 1 && lxls == "TIDAK"
+cbcava1x	lva == "BCAVA" && lpil == 1 && lxls == "YA"
+cbcava2		lva == "BCAVA" && lpil == 2 && lxls == "TIDAK"
+cbcava2x	lva == "BCAVA" && lpil == 2 && lxls == "YA"
+cbcava3		lva == "BCAVA" && lpil == 3 && lxls == "TIDAK"
+cbcava3x	lva == "BCAVA" && lpil == 3 && lxls == "YA"
+cbcava4		lva == "BCAVA" && lpil == 4 && lxls == "TIDAK"
+cbcava4x	lva == "BCAVA" && lpil == 4 && lxls == "YA"
+cbcava5		lva == "BCAVA" && lpil == 5 && lxls == "TIDAK"
+cbcava5x	lva == "BCAVA" && lpil == 5 && lxls == "YA"
+cbriva1		lva == "BRIVA" && lpil == 1 && lxls == "TIDAK"
+cbriva1x	lva == "BRIVA" && lpil == 1 && lxls == "YA"
+cbriva2		lva == "BRIVA" && lpil == 2 && lxls == "TIDAK"
+cbriva2x	lva == "BRIVA" && lpil == 2 && lxls == "YA"
+cbriva3		lva == "BRIVA" && lpil == 3 && lxls == "TIDAK"
+cbriva3x	lva == "BRIVA" && lpil == 3 && lxls == "YA"
+cbriva4		lva == "BRIVA" && lpil == 4 && lxls == "TIDAK"
+cbriva4x	lva == "BRIVA" && lpil == 4 && lxls == "YA"
+
+MAP(mparam)
+ltgl1		ltgl1		REPLACE
+ltgl2		ltgl2		REPLACE
+
+RTREE(report-bcava1)
+RT_COND cbcava1
+USES_SCRIPT(scr31721-bcava1.rptdesign)
+RT_MAP mparam
+RT_HTML
+
+RTREE(report-bcava1x)
+RT_COND cbcava1x
+USES_SCRIPT(scr31721-bcava1.rptdesign)
+RT_MAP mparam
+RT_XLSX
+
+RTREE(report-bcava2)
+RT_COND cbcava2
+USES_SCRIPT(scr31722-bcava2.rptdesign)
+RT_MAP mparam
+RT_HTML
+
+RTREE(report-bcava2x)
+RT_COND cbcava2x
+USES_SCRIPT(scr31722-bcava2.rptdesign)
+RT_MAP mparam
+RT_XLSX
+
+RTREE(report-bcava3)
+RT_COND cbcava3
+USES_SCRIPT(scr31722-bcava3.rptdesign)
+RT_MAP mparam
+RT_HTML
+
+RTREE(report-bcava3x)
+RT_COND cbcava3x
+USES_SCRIPT(scr31722-bcava3.rptdesign)
+RT_MAP mparam
+RT_XLSX
+
+RTREE(report-bcava4)
+RT_COND cbcava4
+USES_SCRIPT(scr31722-bcava4.rptdesign)
+RT_MAP mparam
+RT_HTML
+
+RTREE(report-bcava4x)
+RT_COND cbcava4x
+USES_SCRIPT(scr31722-bcava4.rptdesign)
+RT_MAP mparam
+RT_XLSX
+
+RTREE(report-bcava5)
+RT_COND cbcava5
+USES_SCRIPT(scr31721-bcava5.rptdesign)
+RT_MAP mparam
+RT_HTML
+
+RTREE(report-bcava5x)
+RT_COND cbcava5x
+USES_SCRIPT(scr31721-bcava5.rptdesign)
+RT_MAP mparam
+RT_XLSX
+
+RTREE(report-briva1)
+RT_COND cbriva1
+USES_SCRIPT(scr31722-briva1.rptdesign)
+RT_MAP mparam
+RT_HTML
+
+RTREE(report-briva1x)
+RT_COND cbriva1x
+USES_SCRIPT(scr31722-briva1.rptdesign)
+RT_MAP mparam
+RT_XLSX
+
+RTREE(report-briva2)
+RT_COND cbriva2
+USES_SCRIPT(scr31722-briva2.rptdesign)
+RT_MAP mparam
+RT_HTML
+
+RTREE(report-briva2x)
+RT_COND cbriva2x
+USES_SCRIPT(scr31722-briva2.rptdesign)
+RT_MAP mparam
+RT_XLSX
+
+RTREE(report-briva3)
+RT_COND cbriva3
+USES_SCRIPT(scr31721-briva3.rptdesign)
+RT_MAP mparam
+RT_HTML
+
+RTREE(report-briva3x)
+RT_COND cbriva3x
+USES_SCRIPT(scr31721-briva3.rptdesign)
+RT_MAP mparam
+RT_XLSX
+
+RTREE(report-briva4)
+RT_COND cbriva4
+USES_SCRIPT(scr31722-briva4.rptdesign)
+RT_MAP mparam
+RT_HTML
+
+RTREE(report-briva4x)
+RT_COND cbriva4x
+USES_SCRIPT(scr31722-briva4.rptdesign)
+RT_MAP mparam
+RT_XLSX
+
+END_SCREEN
+

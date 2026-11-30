@@ -1,0 +1,241 @@
+SCREEN 485 QUERY_TYPE t.InputRuteSRute
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk 
+
+SCR_NXT_POSTING 3514
+SCR_NXT_MAP     mnext
+SCR_NXT_COND    ckonpos485
+SCR_NXT_MSG     IF c4851  Status Masih OPEN dan Belum Meminta Approval
+                IF c4852  Status Approval Belum OK
+                IF c4853  Sudah CLSD
+
+SCR_APR capprove
+SCR_APRFLD tlmnobuk
+SCR_APR_COND ckondapr
+
+
+LOCAL
+PGM_FIELDS
+lversi 		STRING 		21
+lJAWATENGAH     STRING          21
+lnamakota       STRING          61
+lnamakec        STRING          61
+lnamakel        STRING          61
+lalsTL          STRING          100
+lnamaapr        STRING          61
+lDTKOTA         STRING          11
+lDTKOTA21       STRING          21
+ldum            STRING          21
+lblanks         STRING          21
+lDTTABEL11      STRING          11
+lINFOEXP        STRING          21
+lRUTE           STRING          21
+lDTTABEL        STRING          11
+lDTTABEL21      STRING          21
+lRUTESUBRUTE    STRING          21
+lprop           STRING          21
+llimit          DFLOAT          8
+lyturutapr      STRING          3
+lnamafldsts     STRING          30
+lnamafldfak     STRING          30
+lnamaidxfak     STRING          30
+l0              INT2            1
+ltomI           STRING          11
+lnamausr        STRING          61
+
+MAP(mnext)
+tlmnobuk        r_string1       REPLACE
+g_scrnumstr     r_string2       REPLACE
+tlmtgl          r_date1         REPLACE
+tlmtype1        r_string3       REPLACE
+
+CALCS()
+ckonpos485      (tlmsts == "OPEN" && tlmstsapr == "OK"  && tlmplg != BLANKS) || (tlmsts == "TACC" && tlmstsapr == "TL")
+c4851           tlmsts == "OPEN" && tlmstsapr == BLANKS
+c4852           tlmsts == "OPEN" && tlmstsapr != "OK"
+c4853           tlmsts == "CLSD"
+
+/*--------------JOIN-----------------*/
+CALCS()
+crute           tbtcab == tlmplg
+
+DBCALCS(djointbt)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tbtdattypkod lDTTABEL lDTTABEL21 lINFOEXP lRUTESUBRUTE tlmnobbm 
+        DBC_SELECT      crute    
+
+CALCS()
+capprove        DO_LIB ap_aprmt(tlmnobuk,gv_aprumum,lblanks,tlmkodeapr,llimit,lnamafldsts,lnamafldfak,lnamaidxfak,l0,lyturutapr,g_usrstr,g_usrstr);
+ckondapr        tlmsts == "OPEN" && tlmplg != BLANKS && tlmstsapr == BLANKS
+cjktlmapr       tlmstsapr == "TL"
+
+IMAGE(master) 
+/--------------------------------------------------------------------\
+| /----------------------------------------------------------------\ |
+| |t.Type        : ____
+| |t.NoBuk       : ___________________ _______                     | |
+| |t.Tgl         : _____________                                   | |
+| |t.Kota        : ___________________ _____________________       | |
+| |t.Kec         : ___________________ _____________________       | |
+| |t.Kel         : ___________________ _____________________       | |
+| |t.AreaKirimExp: _____________                                   | |
+| |t.Latitude    : _____________                                   | |
+| |t.Longitude   : _____________                                   | |
+| |t.SubRute     : _____________                                   | |
+| \----------------------------------------------------------------/ |
+| /----------------------------------------------------------------\ |
+| |i.KdApr       : ____ ________ __________    __                  | |
+| |t.alsTL       : ________________________                        | | __ __ __
+| |t.Userinput   : _______  _____________                          | |
+| \----------------------------------------------------------------/ |
+\--------------------------------------------------------------------/
+
+FIELD(master)
+tlmtype1                ALLCAPS                         INPUTRI 1       /* tipe */
+tlmnobuk		PROTECT SCROLL			INPUTRI 1	/* nobuk	*/
+tlmsts                  PROTECT SCROLL                  INPUTRI 1       /* Status       */
+tlmtgl                  PROTECT {DD-MM-YY}              INPUTRI 1       /* tgl  */
+tlmgrup  		ALLCAPS SCROLL			INPUTRI 2	/* Kode Kota	*/
+lnamakota		PROTECT SCROLL			INPUTRI	2	/* Nama Kota	*/
+tlmuntuk 		ALLCAPS SCROLL			INPUTRI	3	/* kode Kecamatan*/
+lnamakec		PROTECT SCROLL			INPUTRI 3 	/* Nama kecamatan*/
+tlmnoasal		ALLCAPS SCROLL			INPUTRI 4	/* Kode Kelurahan*/
+lnamakel		PROTECT SCROLL			INPUTRI 4	/* Nama Kelurahan*/
+tlmnobbm                PROTECT SCROLL                  INPUTRI 6       /* Sub rute     */   
+tlmjml                  PROTECT SCROLL                  INPUTRI 6       /* Lat*/
+tlmjml2                 PROTECT SCROLL                  INPUTRI 6       /* Lon*/
+tlmplg    		ALLCAPS SCROLL			INPUTRI 5	/* Rute 	*/
+tlmstsapr               PROTECT QPROTECT                INPUTRI 7       /* Status APR */
+tlmusrapr               PROTECT QPROTECT                INPUTRI 9       /* user APR */
+lnamaapr                PROTECT                         INPUTRI 9
+ltomI                   TOMBOL                          INPUTRI 10       
+lalsTL                  PROTECT                         INPUTRI 11      /* alasan TL */
+tlmversi                PROTECT UNSEEN                  INPUTRI 12
+tlmdata                 PROTECT UNSEEN                  INPUTRI 12
+tlmscr                  PROTECT UNSEEN                  INPUTRI 12
+tlmdari                 PROTECT SCROLL                  INPUTRI 13      /* User input */
+lnamausr                PROTECT SCROLL                  INPUTRI 13      /* Nama user input */
+
+DEFAULTS(master)
+tlmtype1                DFALT_SCAN              1 "TAMBAH RUTE SUBRUTE"
+                                                2 "UPDATE MASTER RUTE"
+lversi                  INIT                    "16062026.1024"
+tlmsts                  INIT                    OPEN
+tlmscr                  INIT_ADD                485
+tlmscr                  INIT_QUERY              485
+tlmdata			INIT_ADD		DTSUBRUTE
+tlmdata			INIT_QUERY		DTSUBRUTE
+tlmdata			INIT_UPDATE		DTSUBRUTE
+tlmtgl                  INIT_ADD                {g_tgltrn}
+tlmtgl                  INIT_QUERY              {g_tgltrn}          
+lJAWATENGAH             INIT                    JAWATENGAH
+tlmkode                 INIT_ADD                JAWATENGAH
+tlmdari                 INIT_ADD                {g_usrkode}
+tlmcab                  INIT                    KGW13
+lDTKOTA                 INIT                    DTKOTA
+lDTKOTA21               INIT                    DTKOTA
+lblanks                 INIT                    BLANKS
+lDTTABEL11              INIT                    DTTABEL
+lINFOEXP                INIT                    INFOEXP
+lRUTE		        INIT		        RUTE
+lDTTABEL                INIT                    DTTABEL
+lDTTABEL21              INIT                    DTTABEL
+lRUTESUBRUTE            INIT                    RUTESUBRUTE
+ltomI                   INIT                    "I"
+tlmkodeapr              INIT                    APR_485
+lnamafldsts             INIT                    "tlmstsapr"
+lnamafldfak             INIT                    "tlmnobuk"
+lnamaidxfak             INIT                    "tlmbukidx"
+lyturutapr              INIT                    Y
+llimit                  INIT                    1
+l0                      INIT                    0
+
+EDITS(master)
+e.Mandatory             tlmnobuk	MANDATORY
+e.Mandatory             tlmgrup         MANDATORY
+e.Mandatory             tlmuntuk        MANDATORY
+e.Mandatory             tlmnoasal       MANDATORY
+e.Mandatory             tlmnobbm        MANDATORY
+e.Mandatory             tlmplg          MANDATORY
+
+e.ValidateKota          tlmgrup         VALIDATE	tbldtkodidx	mtbl stbl {PlDTKOTA} 
+e.ValidateKec           tlmuntuk        VALIDATE        tbddatkodidx	mtbd stbd {PlDTKOTA} {Plprop} {Ptlmgrup}                
+e.ValidateKel           tlmnoasal       VALIDATE        tbtdattypkod    mtbt stbt {PlDTKOTA} {PlDTKOTA21} {Plprop} {Ptlmgrup} {Ptlmuntuk}    
+e.ValidateRute          tlmplg          VALIDATE        tbddatkodidx    mrute stbdJANJI {PlDTTABEL11} {PlINFOEXP} {PlRUTE} 
+e.ValidateTL            tlmnobuk        VALIDATE_DUP_IF cjktlmapr aprbuk2idx mapr 0 {Plblanks}
+e.Validate              tlmdari         VALIDATE        psikodidx       mpsi 0
+
+MAP(mpsi)
+psinama         lnamausr        REPLACE
+
+MAP(mapr)
+aprket          lalsTL          REPLACE
+
+MAP(mrute)
+tbdkode         tlmplg        REPLACE
+
+MAP(mtbt)
+tbtkode         tlmnoasal       REPLACE
+tbtket          lnamakel        REPLACE
+tbtusrcrt       tlmnobbm        REPLACE
+tbtdf1          tlmjml          REPLACE
+tbtdf2          tlmjml2         REPLACE
+
+MAP(mtbd)
+tbdkode		tlmuntuk	REPLACE
+tbdket		lnamakec	REPLACE
+
+MAP(mtbl)
+tblkode		tlmgrup		REPLACE
+tblket		lnamakota	REPLACE
+lblanks         lalsTL          REPLACE
+tbldtmkode	lprop		REPLACE
+
+MAP(mdum)
+ldum            ldum            REPLACE
+
+CALCS()
+cotY            stsotobukti == "Y"
+cnomer          "RSR" + THBLS(g_tgltrn)  + "-"
+ctypadd         g_curcmd == 1
+ckeltdkada      djointbt == 0 || tlmtype1 == "2"
+chnyaHO         (g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD" || g_grpnam == "ADHDVH" || g_grpnam == "RI" || g_grpnam == "IT" || g_grpnam == "ADH" || g_grpnam == "RAS")
+
+MAP(mupdtlmI)
+lblanks         tlmstspst       REPLACE
+
+SPCALCS(supdmtsI)
+DO_LIB_IF chnyaHO ap_dbclc(DNAME dupdtlmI,DCOMMAND UPDATE,DTARGET tlmbukidx tlmnobuk,DMAP mupdtlmI);
+
+HOOKS(master)
+BEFORE_INPUT    cur_field=tlmnobuk  DO_SKIP_IF cotY
+AFTER_INPUT     cur_field=tlmgrup   DO_MAP SHOW IF cotY mnomer
+AFTER_INPUT     cur_field=tlmplg    DO_MAP SHOW
+                IF ckeltdkada  mdum
+                ELSE HKCURSOR STAY
+                HKMSG Data sudah ada di 3106 RUTESUBRUTE
+CLICKED         cur_field=ltomI     DO_SPCALCS supdmtsI
+
+
+MAP(mnomer)
+cnomer          tlmnobuk        DO_CALC_IF ctypadd
+
+MAP(maddsub)
+tlmnobuk        tlmnobuk        REPLACE
+
+SPCALCS(sadd)
+DO_LIB_IF cotY  ap_dbclc(DNAME daddsub,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {stspjbuk},DMAP maddsub);
+
+POSTING(master)
+	PST_SUB_ADDCMD sadd
+
+/*-----------PERMIT--------------*/
+CALCS()
+cOPEN           tlmsts == "OPEN" && tlmstsapr == BLANKS
+cboleh          tlmsts == "OPEN" || (tlmsts == "INPG" && g_grpnam == "RAS" && g_grpnam == "IT" && g_grpnam == "RI")
+
+PERMIT(master)
+        PMT_UPDALL_COND cboleh
+        PMT_DEL_COND    cOPEN
+
+END_SCREEN

@@ -1,0 +1,231 @@
+SCREEN 472 QUERY_TYPE t.DriverBrngkt
+SCR_FILE                mts
+SCR_LOGFLD              mtsnobuk
+SCR_JOIN_FILE1          tlmbukidx   mtsnobuk
+SCR_NXT_POSTING         4551
+SCR_NXT_MAP             mnext
+SCR_NXT_COND		ckonpos472
+SCR_UPLFLD              mtsnobuk
+SCR_UPL_CAMERAONLY
+SCR_UPL_DIRFLD          mtstgl
+SCR_UPL_COND            cjkkosong
+SCR_UPL_DELCOND         c0
+SCR_UPLFLD_DBCALCS      dupdmtsfoto
+SCR_NXT_MSG             IF cblmupl  Belum Upload Km Awal
+                        IF cblmisi  Belum Isi Km Awal
+
+
+/*--------Upload Foto Master----------*/
+CALCS()
+cisifoto        mtsjml + 1
+cjkkosong       mtsjml == 1
+c0              0
+
+MAP(mupdmtsfoto)
+cisifoto	mtsjml		DO_CALC
+
+DBCALCS(dupdmtsfoto)
+        DBC_COMMAND     UPDATE
+        DBC_TARGET      mtsprmidx   mtsprm
+        DBC_MAP         mupdmtsfoto
+
+LOCAL
+PGM_FIELDS
+lversi          STRING          21
+lnamadriver     STRING          21
+larmada		STRING		21
+ljnsarmada	STRING		21
+
+ltomboli	STRING		5
+
+lblanks		STRING		5
+lTGL            STRING          11
+ltglhariini	DATE		4
+lbesok     	DATE		4
+llusa      	DATE		4
+
+lGA		STRING          21
+ltypeaktiva	STRING          21
+
+ltombrgkt    	STRING		20
+ljam0           TIME            4
+ljamplg         TIME            4
+l4512		INT2		2
+lm4512		STRING		15
+ltotalmenit	DFLOAT		8
+lhitmenit       DFLOAT          8
+
+MAP(mnext)
+mtsnobuk  	r_string1    	REPLACE
+g_scrnumstr     r_string2    	REPLACE
+mtsuntuk        r_string4    	REPLACE
+
+CALCS()
+ckonpos472	mtssts == "472" && mtsjml >= 2 && tlmtotal_1 != 0 && tlmjam1_1 != ljam0
+cblmupl         mtsjml >= 2
+cblmisi         tlmtotal_1 == 0
+
+/*------------SCANSCAN------------*/
+
+CALCS()
+chanyalistload	tlddata == "LISTLOAD"
+cestplg         tlmjam1_1 + (lhitmenit/60)
+
+MAP(mscanjmlmenit)
+tldperdis2	lhitmenit	REPLACE_IF chanyalistload
+
+DBCALCS(dscantldmenit)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      tldbukurtidx   mtsnobuk
+        DBC_SELECT      chanyalistload
+        DBC_SUM_MAP     mscanjmlmenit
+
+
+IMAGE(master) 
+/---------------------------------------\
+|/-------------------------------------\|
+||             ______________          ||
+||t.tglBrgkt : ______________          ||
+||t.JamBrgkt : ______________          ||
+||t.estPulg  : ______________          ||
+|\-------------------------------------/| 
+|/-------------------------------------\|
+||i.NoBuk    : _____________           ||_ _
+||i.Tanggal  : __________              ||
+||t.TglDelvy : __________              ||
+||i.Sts      : _____ ____              ||
+||t.Type     : _____________ ____      ||
+||t.NipDriver: ______  __________      ||
+||t.Cabang   : ______                  ||
+||t.RuteExp  : ____________            ||
+||t.NopolArmd: ____________            ||_
+||t.jnsarmada: _____________ __        ||
+|\-------------------------------------/|
+|/-------------------------------------\|
+||t.KmN      : ______.__               ||
+||                                     ||____
+|\-------------------------------------/| 
+|/-------s.UPLOADS---------------------\|
+||                                     ||
+||                                     ||
+||                                     ||
+||                                     ||
+|\-------------------------------------/|
+\---------------------------------------/
+
+FIELD(master)
+ltombrgkt       TOMBOL                  INPUTRI 1
+tlmtgl_1        PROTECT {DD-MM-YY}      INPUTRI 2 /*tgl Berangkat*/
+tlmjam1_1       PROTECT                 INPUTRI 2 /*Jam Berangkat*/
+ljamplg         PROTECT                 INPUTRI 2 /*estimasi jam pulang*/
+mtsnobuk      	PROTECT SCROLL   	INPUTRI	3 
+mtsscr          PROTECT UNSEEN   	INPUTRI 4
+mtsdata         PROTECT UNSEEN          INPUTRI 4
+mtstgl		PROTECT {DD-MM-YY}	INPUTRI	5
+mtstgl1		PROTECT {DD-MM-YY}	INPUTRI	5
+mtssts        	PROTECT 	   	INPUTRI	6
+mtsdvs        	PROTECT QPROTECT   	INPUTRI	7
+mtstype1       	PROTECT NOCHANGE  	INPUTRI	8
+mtsuntuk        PROTECT                 INPUTRI 8
+mtshcex         PROTECT                 INPUTRI 8
+lnamadriver     PROTECT                 INPUTRI 8
+mtscab		PROTECT SCROLL		INPUTRI 9
+mtsbisnis       PROTECT SCROLL          INPUTRI 11
+mtsgrup         PROTECT SCROLL          INPUTRI 12
+larmada         PROTECT UNSEEN          INPUTRI 13
+ljnsarmada      PROTECT SCROLL          INPUTRI 14
+ltomboli	TOMBOL			INPUTRI 15
+
+tlmtotal_1      ALLCAPS SCROLL          INPUTRI 16 /* KM Awal */
+tlmket          NOCHANGE UNSEEN         INPUTRI 17
+
+CALCS()
+cbesok		g_tgltrn + 1
+clusa 		g_tgltrn + 2
+
+DEFAULTS(master)
+mtsscr  INIT_QUERY_F11 "mtsscr == "471" "
+lversi		INIT		06.07.2026.0830
+mtsdata 	INIT_QUERY	DTTUGAS
+mtssts		INIT		472
+mtssts		INIT_QUERY	472
+mtstgl1    	INIT_QUERY 	{g_tgltrn}
+mtshcex		INIT_QUERY	{g_usrkode}
+mtstype1	INIT_QUERY	"TPENUGASAN" 
+ltomboli	INIT		"I"
+
+lTGL            INIT            TGL
+lblanks		INIT		BLANKS
+ltglhariini	INIT		{g_tgltrn}
+lbesok		INIT		{cbesok}
+llusa 		INIT		{clusa}
+
+lGA		INIT		GA
+ltypeaktiva	INIT		TYPEAKTIVA
+
+ltombrgkt    	INIT		"Driver Berangkat"
+ljam0           INIT            0000
+l4512		INIT		4512
+lm4512		INIT		m4512
+
+MAP(m4512)
+c0		ltotalmenit	DO_CALC
+mtsnopsn	r_string1	REPLACE
+mtsnobuk	r_string3	REPLACE
+mtstgl          r_date1         REPLACE
+
+CALCS()
+ctdkfwd         mtsuntuk != "FORWARDING"
+cjamskrng       SYSTIME
+cjambrgkt       tlmjam1_1 == ljam0 && mtssts == "472"
+cscanmenit      dscantldmenit >= 0
+
+EDITS(master)
+e.ValidateDriver mtshcex VALIDATE psmdtkodidx mpsm1 spsm {Pgv_dtkaryawan} {Pgv_INPG}
+e.ValidateNopola mtsgrup VALIDATE_DUP_IF ctdkfwd brgpreurtidx mbrg sbrgnop2
+e.Validatejnsarmada larmada VALIDATE_IF ctdkfwd tbtdattypkod mtbt stbtINV {Pgv_dtaktiva} {Pgv_dttabel21} {PlGA} {Pltypeaktiva} {PlGA}
+
+MAP(mtbt)
+tbtket          ljnsarmada      REPLACE
+cestplg         ljamplg         DO_CALC_IF cscanmenit
+
+MAP(mbrg)
+brgprefik       mtsgrup         REPLACE
+brgkat          larmada         REPLACE
+
+MAP(mpsm1)
+psmkode         mtshcex         REPLACE
+psmnama         lnamadriver     REPLACE
+
+CALCS()
+chnyaHO         (g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD" || g_grpnam == "ADHDVH" || g_grpnam == "RI" || g_grpnam == "IT" || g_grpnam == "ADH")
+
+MAP(mupdmtsI)
+lblanks         mtsstspst       REPLACE
+
+SPCALCS(supdmtsI)
+DO_LIB_IF chnyaHO ap_dbclc(DNAME dupdmtsI,DCOMMAND UPDATE,DTARGET mtsbukidx mtsnobuk,DMAP mupdmtsI);
+
+MAP(mscantld)
+tldperdis2	ltotalmenit	REPLACE_IF chanyalistload
+
+MAP(muptlmjambrgkt) 
+cjamskrng       tlmjam1       DO_CALC
+g_tgltrn        tlmtgl        REPLACE
+cestplg         ljamplg       DO_CALC
+g_tgltrn	mtstgl1	      REPLACE
+
+SPCALCS(supdtlmjambrgkt)
+/*DO_LIB                  ap_nxpst(l4512,lm4512);*/
+DO_LIB                  ap_dbclc(DNAME dbscantld,DCOMMAND SCANSCAN,DTARGET tldbukurtidx mtsnobuk,DBC_SUM_MAP mscantld);
+DO_LIB_IF cjambrgkt     ap_dbclc(DNAME dmapmapmaster, DCOMMAND UPDATE, DTARGET tlmbukidx mtsnobuk ,DMAP muptlmjambrgkt);
+
+HOOKS(master)
+CLICKED        cur_field=ltomboli    DO_SPCALCS supdmtsI
+CLICKED        cur_field=ltombrgkt   DO_SPCALCS supdtlmjambrgkt
+
+PERMIT(master)
+	PMT_ADD_COND	c0
+        PMT_DEL_COND    c0
+
+END_SCREEN

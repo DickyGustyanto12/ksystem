@@ -1,0 +1,407 @@
+SCREEN 1407 QUERY_TYPE t.UplExp
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk
+SCR_NXT_MAP mnext
+SCR_NXT_POSTING_IF cok1 4710
+SCR_UPL_DIRFLD tlmtgl
+SCR_DOCUPLFLD tlmnobuk
+SCR_DOCUPLFLD_DBCALCS dupdtlm00
+
+LOCAL
+PGM_FIELDS
+ldetail         STRING          21
+ldetail2        STRING          21
+lfields         STRING          301
+lINFOUMUM       STRING          21
+lTAHUNBULAN     STRING          21
+ldatetype       INT2            2
+lnamacalc       STRING          21
+ljmlgagal       INT2            2
+lmap            STRING          21
+ldebug          INT2            2
+ldir            STRING          11
+lawal1          INT2            2
+lakhir1         INT2            2
+lawal2          INT2            2
+lakhir2         INT2            2
+lawal3          INT2            2
+lakhir3         INT2            2
+lawal4          INT2            2
+lakhir4         INT2            2
+lawal5          INT2            2
+lakhir5         INT2            2
+lawal6          INT2            2
+lakhir6         INT2            2
+lawal7          INT2            2
+lakhir7         INT2            2
+lawal8          INT2            2
+lakhir8         INT2            2
+lawal9          INT2            2
+lakhir9         INT2            2
+lawal10         INT2            2
+lakhir10        INT2            2
+lawal11         INT2            2
+lakhir11        INT2            2
+lawal12         INT2            2
+lakhir12        INT2            2
+lawal13         INT2            2
+lakhir13        INT2            2
+lawal14         INT2            2
+lakhir14        INT2            2
+lawal15         INT2            2
+lakhir15        INT2            2
+lawal16         INT2            2
+lakhir16        INT2            2
+lawal17         INT2            2
+lakhir17        INT2            2
+lawal18         INT2            2
+lakhir18        INT2            2
+lawal19         INT2            2
+lakhir19        INT2            2
+lawal20         INT2            2
+lakhir20        INT2            2
+lawal21         INT2            2
+lakhir21        INT2            2
+lawal22         INT2            2
+lakhir22        INT2            2
+lawal23         INT2            2
+lakhir23        INT2            2
+lawal24         INT2            2
+lakhir24        INT2            2
+lawal25         INT2            2
+lakhir25        INT2            2
+lDTDLP		STRING		11
+lDVOLBRGEXP	STRING		11
+
+MAP(mnext)
+tlmnobuk	r_string1	REPLACE
+
+CALCS()
+cok1		tlmtype1 != "EXPPOD" && tlmsts == "CLSI" && tlmsts2 == "CLSI"
+cexppod		tlmtype1 == "EXPPOD"
+ctexppod	tlmtype1 != "EXPPOD"
+ctgtexp		tlmtype1 == "TGTEXP"
+cvolekstrnl	tlmtype1 == "VOLEKSTRNL"
+ccoretax	tlmtype1 == "CORETAX"
+cruteexp	tlmtype1 == "RUTEEXP"
+cvalplgdlp	tlmtype1 == "VALPLGDLP"
+cfilename	"docupload/" + STRIP(tlmnobuk) + "/" + STRIP(tlmnobuk) + ".csv"
+cfilename2	"docupload/" + THBLS(tlmtgl) + "/" + STRIP(tlmnobuk) + "/" + STRIP(tlmnobuk) + ".csv"
+
+/*--------------UPLOAD FILE IMPORT--------------*/
+
+MAP(mupdtlm00)
+cfilename	tlmket		DO_CALC_IF cexppod
+cfilename	tlmket		DO_CALC_IF cvolekstrnl
+cfilename	tlmket		DO_CALC_IF ccoretax
+cfilename	tlmket		DO_CALC_IF cvalplgdlp
+cfilename	tlmket		DO_CALC_IF cruteexp
+cfilename2	tlmket		DO_CALC_IF ctexppod
+gv_INPG		tlmsts		REPLACE
+gv_INPG         tlmsts2         REPLACE
+
+DBCALCS(dupdtlm00)
+	DBC_COMMAND	UPDATE
+	DBC_TARGET	tlmprmidx tlmprm
+	DBC_MAP		mupdtlm00
+
+IMAGE(master)
+/---------------------------------\
+ /-------------------------------\
+  i.Tgl        : _________
+  i.Type       : ________________        
+  t.NoBuk      : ________________
+  i.Sts        : ________
+  t.UplSts     : ________
+  t.Dlmt       : ________
+  t.Namfil     : ________________
+ \-------------------------------/
+  _______________________________
+ /-------------------------------\
+  t.FileTlmCsv
+ \-------------------------------/
+ /---------s.DOCUPLOAD-----------\
+
+
+
+ \-------------------------------/
+ ______________ ______________
+\---------------------------------/
+
+
+FIELD(master)
+tlmtgl		NOCHANGE {DD-MM-YYYY}	INPUTRI		1
+tlmtype1	NOCHANGE                INPUTRI		2
+tlmnobuk	PROTECT			INPUTRI		3
+tlmsts		PROTECT			INPUTRI		4
+tlmsts2		PROTECT			INPUTRI		5
+tlmjml		NOCHANGE		INPUTRI		6
+tlmket		PROTECT			INPUTRI		7
+tlmdata		PROTECT QPROTECT 	INPUTRI		8
+
+ldetail         TOMBOL                  INPUTRI         55
+ldetail2        TOMBOL                  INPUTRI         55
+
+DEFAULTS(master)
+tlmdata		INIT		UPLEXP
+tlmdata		INIT_QUERY	UPLEXP
+tlmsts		INIT		{gv_OPEN}
+lINFOUMUM       INIT            INFOUMUM
+lTAHUNBULAN     INIT            TAHUNBULAN
+
+tlmjml		DFALT_SCAN_BLANKS	1 "Delimiter Tab"
+					2 "Delimiter Titik Koma (;)"
+					3 "Delimiter Garis Tegak (|)"
+
+
+tlmtype1	DFALT_SCAN_BLANKS	EXPPOD    
+					TGTEXP    
+					VOLEKSTRNL
+					CORETAX
+					VALPLGDLP
+					RUTEEXP
+
+tlmtgl		INIT		{g_tgltrn}
+tlmtgl		INIT_QUERY	{g_tgltrn}
+tlmscr		INIT		{g_scrnumstr}
+ldetail         INIT            "1d.Import Data"
+ldetail2        INIT            "2d.Hasil Upload"
+lDTDLP		INIT		DTDLP
+lDVOLBRGEXP	INIT		DVOLBRGEXP
+
+EDITS(master)
+e.Mandatory	tlmnobuk	MANDATORY
+e.Mandatory	tlmtype1	MANDATORY
+e.Mandatory	tlmjml		MANDATORY
+
+CALCS()
+cotY		stsotobukti == "Y"
+cnomer		"IXP"+THBLS(g_tgltrn)+"-"
+cadd		g_curcmd == 1
+
+MAP(mnomer)
+cnomer		tlmnobuk	DO_CALC_IF cadd
+
+HOOKS(master)
+AFTER_INPUT	cur_field=tlmnobuk	DO_MAP SHOW mnomer
+
+
+IMAGE(transat)
+/-------------------t-------------------t-------------t-------\
+|t.Awb              |i.NoFak            |t.Nominal    |i.Data |
+\-------------------.-------------------.-------------.-------/
+
+IMAGE(transa)
+|___________________|___________________|_____________|_______|
+
+FIELD(transa)
+amtbukoto         PROTECT SCROLL                INPUTRI 1
+amtstr1           PROTECT SCROLL                INPUTRI 2
+amtdf1            PROTECT SCROLL                INPUTRI 3
+amtdata           PROTECT SCROLL                INPUTRI 4
+
+CALCS()
+csdhpros	tlmsts == "CLSD" && tlmtype1 == "EXPPOD"
+csama		amtstr4 == tlmnobuk
+
+SUBFILE(transa)
+SFL_LINES(5)
+SFL_TITLE(transat)
+SFL_COND csdhpros
+SFL_SELECT csama
+SFL_TARGET amtdatotoidx lDTDLP
+
+IMAGE(transag1t)
+/----------t--------t-------------------t---------------------t--------------t-------\
+|t.Cab     |t.Thbl4 |i.Tipe             |t.Ket                |t.Rupiah      |t.Koli |
+\----------.--------.-------------------.---------------------.--------------.-------/
+
+IMAGE(transag1)
+|__________|________|___________________|_____________________|___________.__|_______|
+
+FIELD(transag1)
+mtdcab            PROTECT SCROLL                INPUTRI 1
+mtdsat            PROTECT SCROLL                INPUTRI 2
+mtdbrg            PROTECT SCROLL                INPUTRI 3
+mtdket            PROTECT SCROLL                INPUTRI 4
+mtdjml            PROTECT SCROLL                INPUTRI 5
+mtdhrg            PROTECT SCROLL                INPUTRI 6
+
+
+CALCS()
+ctransag1       tlmtype1 == "TGTEXP"
+ctransag1ok     mtdnobuk == tlmnobuk
+ctransag2       tlmtype1 == "RUTEEXP"
+ctransag2ok     tldnobuk == tlmnobuk
+
+SUBFILE(transag1)
+SFL_LINES(5)
+SFL_TITLE(transag1t)
+SFL_COND ctransag1
+SFL_SELECT ctransag1ok
+SFL_TARGET mtdbukurtidx tlmnobuk
+
+
+IMAGE(transag2t)
+/-------------------t-------------------t---------------------t--------------t---------------\
+|t.Prop             |t.Kota             |t.Kec                |t.Kel         |t.RutuBaru     |
+\-------------------.-------------------.---------------------.--------------.---------------/
+
+IMAGE(transag2)
+|___________________|___________________|_____________________|______________|_______________|
+
+FIELD(transag2)
+tldplg            PROTECT SCROLL                INPUTRI 1
+tldnoll           PROTECT SCROLL                INPUTRI 2
+tldkat            PROTECT SCROLL                INPUTRI 3
+tldbrg            PROTECT SCROLL                INPUTRI 4
+tldlok            PROTECT SCROLL                INPUTRI 5 
+
+SUBFILE(transag2)
+SFL_LINES(5)
+SFL_TITLE(transag2t)
+SFL_COND ctransag2
+SFL_SELECT ctransag2ok
+SFL_TARGET tldbukurtidx tlmnobuk
+
+
+IMAGE(transg1t)
+/----------------t----------------\
+|t.ProsesImport  |________________|
+\----------------.----------------/
+
+IMAGE(transg1)
+
+FIELD(transg1t)
+tlmnobuk        NOCHANGE        INPUTRI         1
+
+
+CALCS()
+cuplstsINPG     tlmsts2 == "INPG"
+cCORETAX	"CORETAX"
+cVALPLGDLP	"VALPLGDLP"
+cRUTEEXP  	"RUTEEXP"
+
+DEFAULTS(transg1t)
+IF cexppod lfields	INIT	amtbukoto+amtstr1+amtstr2+amtdf1+amtdata
+IF ctgtexp lfields	INIT	mtdcab+mtdsat+mtdbrg+mtdket+mtdjml+mtdhrg
+IF cvolekstrnl lfields	INIT	tldplg+tldnoll+tldbrg+tldperdis1+tldperdis2+tldperdis3
+IF ccoretax lfields	INIT	tldplg+tldnoll+tldket+tldket2+tldbrg+tldlok+tldsat+tldkat+tlddvs+tldukrwrn+tldnobbm+tldbisnis
+IF cvalplgdlp lfields	INIT	tldplg+tldnoll+tldkat+tldbrg+tldket
+IF cruteexp lfields	INIT	tldplg+tldnoll+tldkat+tldbrg+tldlok
+
+IF cexppod lmap		INIT	mamt
+IF ctexppod lmap	INIT	mmtd
+IF cvolekstrnl lmap	INIT	mtld
+IF ccoretax lmap	INIT	mtld2
+IF cvalplgdlp lmap	INIT	mtld3
+IF cruteexp   lmap	INIT	mtld4
+
+SUBFILE(transg1)
+SFL_TITLE(transg1t)
+SFL_LINES(1)
+SFL_APP_TYPE
+SFL_COND cuplstsINPG
+SFL_TARGET tlmprmidx tlmprm
+
+MAP(mamt)
+tlmnobuk        amtstr4         REPLACE
+
+MAP(mmtd)
+tlmnobuk	mtdnobuk	REPLACE
+tlmdata 	mtddata		REPLACE
+tlmtype1	mtdgrup		REPLACE
+tlmsts 		mtdsts		REPLACE
+
+MAP(mtld)
+tlmnobuk	tldnobuk	REPLACE
+lDVOLBRGEXP	tlddata		REPLACE
+
+MAP(mtld2)
+tlmnobuk	tldnobuk	REPLACE
+cCORETAX	tlddata		DO_CALC
+
+MAP(mtld3)
+tlmnobuk        tldnobuk        REPLACE
+cVALPLGDLP	tlddata		DO_CALC
+
+MAP(mtld4)
+tlmnobuk        tldnobuk        REPLACE
+cRUTEEXP  	tlddata		DO_CALC
+g_tgltrn	tldtglfak	REPLACE
+g_usrkode	tldukrwrn	REPLACE
+/*------------MAP------------------*/
+
+CALCS()
+ctab            tlmjml == 1
+ctitikkoma      tlmjml == 2
+ctegak          tlmjml == 3
+
+MAP(maddsub)
+tlmnobuk	tlmnobuk	REPLACE
+
+MAP(mupdtlmstsupl)
+gv_CLSD         tlmsts2         REPLACE_IF cexppod
+gv_CLSD         tlmsts          REPLACE_IF cexppod
+gv_CLSI		tlmsts2		REPLACE_IF ctexppod
+gv_CLSI		tlmsts		REPLACE_IF ctexppod
+gv_CLSI         tlmsts2         REPLACE_IF cvolekstrnl
+gv_CLSI         tlmsts          REPLACE_IF cvolekstrnl
+gv_CLSI         tlmsts2         REPLACE_IF ccoretax
+gv_CLSI         tlmsts          REPLACE_IF ccoretax
+gv_CLSI         tlmsts2         REPLACE_IF cvalplgdlp
+gv_CLSI         tlmsts          REPLACE_IF cvalplgdlp
+gv_CLSI         tlmsts2         REPLACE_IF cruteexp
+gv_CLSI         tlmsts          REPLACE_IF cruteexp
+
+/*----------POSTING----------------*/
+
+SPCALCS(saddsub)
+	DO_LIB_IF cotY	ap_dbclc(DNAME daddsub,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {stspjbuk},DMAP maddsub);
+
+SPCALCS(sptransg1)
+DO_LIB_IF ctab ap_imtab(tlmket,lfields,ldatetype,lmap,lnamacalc,&ljmlgagal);
+DO_LIB_IF ctitikkoma ap_imtkm(tlmket,lfields,ldatetype,lmap,lnamacalc,&ljmlgagal);
+DO_LIB_IF ctegak ap_imtgk(tlmket,lfields,ldatetype,lmap,lnamacalc,&ljmlgagal);
+DO_LIB ap_asimp(tlmket,ldir,lfields,ldatetype,ldebug,lawal1,lakhir1,lawal2,lakhir2,lawal3,lakhir3,lawal4,lakhir4,lawal5,lakhir5,lawal6,lakhir6,lawal7,lakhir7,lawal8,lakhir8,lawal9,lakhir9,lawal10,lakhir10,lawal11,lakhir11,lawal12,lakhir12,lawal13,lakhir13,lawal14,lakhir14,lawal15,lakhir15,lawal16,lakhir16,lawal17,lakhir17,lawal18,lakhir18,lawal19,lakhir19,lawal20,lakhir20,lawal21,lakhir21,lawal22,lakhir22,lawal23,lakhir23,lawal24,lakhir24,lawal25,lakhir25,lmap,lnamacalc,&ljmlgagal);
+
+DO_LIB ap_dbclc(DNAME dupdtlmstsupl,DCOMMAND UPDATE,DTARGET tlmbukidx tlmnobuk,DMAP mupdtlmstsupl);
+
+POSTING(master)
+  PST_SUB_ADDCMD saddsub
+
+POSTING(transg1)
+  PST_COMMAND sptransg1
+
+
+/*------------PERMIT------------*/
+
+CALCS()
+cnoOPEN		tlmsts == "OPEN"
+c0		0
+
+PERMIT(master)
+	PMT_UPDALL_COND	cnoOPEN
+	PMT_DEL_COND cnoOPEN
+
+PERMIT(trans)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(transa)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(transag1)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(transag2)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+END_SCREEN

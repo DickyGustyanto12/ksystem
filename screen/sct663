@@ -1,0 +1,504 @@
+SCREEN 663 QUERY_TYPE t.PengecekanArmada
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk
+SCR_NXT_POSTING	4725
+SCR_NXT_MAP mnext
+SCR_NXT_COND cposting663
+SCR_NXT_MSG	IF cOk1	Harus isi Detail 1d
+		IF cOk1a upload foto 1d
+		IF cOk2 Lengkapi Detail 2d
+		IF cOk2a upload foto 2d
+		IF cOk3 Isi Review 3d
+
+LOCAL
+PGM_FIELDS
+lKONDISIARMADA		STRING		21
+l1			INT2		2
+l2			INT2		2
+lCHECKARMD		STRING		11
+larmada			STRING		21
+lnamacab		STRING		21
+lnamadrv		STRING		61
+ljnsarmada		STRING		61
+ltomdet1		STRING		30
+ltomdet2		STRING		30
+ltomdet3		STRING		30
+ltypeaktiva		STRING		21
+lGA			STRING		21
+lCHECK1			STRING		21
+lCHECK2			STRING		21
+lversi			STRING		31
+lDTTABEL		STRING		11
+lDTTABEL21		STRING		21
+lINFOEXP		STRING		21
+lFORMCHECKLISTARMADA	STRING		21
+lgabtldbrg		STRING		41
+lgabtldbrg1		STRING		41
+lgabtldbrg2		STRING		41
+lblmselesai		INT2		2
+lselesai		INT2		2
+lselesai2		INT2		2
+lblmselesai2		INT2		2
+lrusak      		INT2		2
+lupl        		INT2		2
+lupl2        		INT2		2
+
+CALCS()
+csatu		1
+cblmselesai	tldukrwrn == BLANKS
+cselesai	tldukrwrn != BLANKS
+cselesai2	almkel != BLANKS
+cblmselesai2	almkel == BLANKS
+cjkRUSAK	tldkirim == "RUSAK"
+cjkblmUPLAD	tldperdis7 == 0
+cblmupl		almlat == 0
+
+MAP(mscantldcheck)
+csatu		lblmselesai		DO_CALC_IF cblmselesai
+csatu		lselesai		DO_CALC_IF cselesai
+
+DBCALCS(dscantldcheck)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      tldbukurtidx   tlmnobuk
+	DBC_SUM_MAP	mscantldcheck
+
+MAP(mscantldcheckrusak)
+csatu		lrusak			DO_CALC
+
+DBCALCS(dscantldcheckrusak)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      tldbukurtidx   tlmnobuk
+	DBC_SELECT	cjkRUSAK
+	DBC_SUM_MAP	mscantldcheckrusak
+
+MAP(mscantldcheckupl)
+csatu		lupl			DO_CALC
+
+DBCALCS(dscantldcheckupl)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      tldbukurtidx   tlmnobuk
+	DBC_SELECT	cjkblmUPLAD
+	DBC_SUM_MAP	mscantldcheckupl
+
+
+MAP(mscanalmcheck2)
+csatu		lblmselesai2	DO_CALC_IF cblmselesai2
+csatu		lselesai2	DO_CALC_IF cselesai2
+
+DBCALCS(dscanalmcheck2)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      almdatbukidx  lCHECKARMD tlmnobuk
+	DBC_SUM_MAP	mscanalmcheck2
+
+MAP(mscanalmcheck2upl)
+csatu		lupl2		DO_CALC
+
+DBCALCS(dscanalmcheck2upl)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      almdatbukidx  lCHECKARMD tlmnobuk
+	DBC_SELECT	cblmupl
+	DBC_SUM_MAP	mscanalmcheck2upl
+
+
+DBCALCS(djoinvireview)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      svidatbuktyp lCHECKARMD tlmnobuk
+
+CALCS()
+cposting663	(tlmsts == "OPEN" && dscantldcheck >= 0 && lblmselesai == 0 && dscantldcheckupl >= 0 && lupl == 0) || (tlmsts == "INPG" && djoinvireview == 1 && ((dscantldcheckrusak >= 0 && lrusak > 0 && dscanalmcheck2 >= 0 && lblmselesai2 == 0 && dscanalmcheck2upl >= 0 && lupl2 == 0) || (dscantldcheckrusak >= 0 && lrusak == 0)))
+cOk1            tlmsts == "OPEN" && dscantldcheck >= 0 && lblmselesai > 0
+cOk1a           tlmsts == "OPEN" && dscantldcheck >= 0 && lblmselesai == 0 && dscantldcheckupl >= 0 && lupl > 0
+cOk2            tlmsts == "INPG" && dscantldcheckrusak >= 0 && lrusak > 0 && dscanalmcheck2 >= 0 && lblmselesai2 > 0
+cOk2a           tlmsts == "INPG" && dscantldcheckrusak >= 0 && lrusak > 0 && dscanalmcheck2 >= 0 && lblmselesai2 == 0 && dscanalmcheck2upl >= 0 && lupl2 > 0
+cOk3            tlmsts == "INPG" && djoinvireview == 0
+
+
+MAP(mnext)
+tlmnobuk        r_string1       REPLACE
+
+IMAGE(master)
+/---------------------------------------------------------\
+|/-------------------------------------------------------\|
+||t.NoBuk             : _______________________________  ||
+||t.Nobuk459          : _______________________________  ||
+||t.Rute              : _______________________________  ||
+||t.Tanggal           : _______________________________  ||
+||t.Status            : ____________ t.Data : _________  ||
+||t.Cabang            : ______________   ______________  ||
+||t.Driver            : ______________   ______________  ||
+||t.Nopol             : _______________________________  ||_
+||t.JenisArmada       : _______________________________  ||
+||t.TipeForm          : _______________________________  ||
+||                                                       ||
+||t.Cukuppst1xuntuksetiapdetail                          ||
+||t.tdkperluuplfotosebelum                               ||
+|\-------------------------------------------------------/|
+|/-------------------------------------------------------\|
+||  ______________   ________________   _______________  ||
+|\-------------------------------------------------------/|
+\---------------------------------------------------------/
+
+FIELD(master)
+tlmnobuk		PROTECT		INPUTRI	1
+tlmdvs 			PROTECT		INPUTRI	1
+tlmgrup2		PROTECT		INPUTRI	1
+tlmtgl			PROTECT {DD-MM-YYYY}		INPUTRI	2
+tlmsts			PROTECT		INPUTRI	3
+tlmdata			PROTECT		INPUTRI	4
+tlmcab			PROTECT SCROLL	INPUTRI	5
+lnamacab		PROTECT		INPUTRI	6
+tlmuntuk		PROTECT	SCROLL	INPUTRI	7
+lnamadrv		PROTECT		INPUTRI	8
+tlmnoasal		PROTECT	SCROLL	INPUTRI	9
+larmada			PROTECT UNSEEN	INPUTRI	9
+ljnsarmada		PROTECT		INPUTRI	10
+tlmdari 		PROTECT SCROLL	INPUTRI	11
+
+ltomdet1		TOMBOL		INPUTRI	16
+ltomdet2		TOMBOL		INPUTRI	17
+ltomdet3		TOMBOL		INPUTRI	18
+
+DEFAULT(master)
+lKONDISIARMADA		INIT		KONDISIARMADA
+l1      		INIT		1      
+l2      		INIT		2
+lversi			INIT		v020925.1611
+lCHECKARMD		INIT		CHECKARMD
+ltomdet1		INIT		"1d. Checklist Pertama"
+ltomdet2		INIT		"2d. Checklist Kedua"
+ltomdet3		INIT		"3d. Review Hasil Cek"
+lGA			INIT		GA
+ltypeaktiva		INIT		TYPEAKTIVA
+lCHECK1			INIT		CHECK1
+lCHECK2			INIT		CHECK2
+tlmdata			INIT		CHECKARMD
+tlmdata			INIT_QUERY	CHECKARMD
+lDTTABEL		INIT		DTTABEL
+lDTTABEL21		INIT		DTTABEL
+lINFOEXP		INIT		INFOEXP
+lFORMCHECKLISTARMADA	INIT		FORMCHECKLISTARMADA
+
+EDITS(master)
+cabangValidate		tlmcab		VALIDATE	cabstskodidx    mcab 0 {Pgv_INPG}
+ValidateNopol		tlmnoasal	VALIDATE	brgpreurtidx mbrg sbrgnop2 {Sbrgurt}
+Validatejnsarmada	larmada		VALIDATE	tbtdattypkod mtbt stbtINV {Pgv_dtaktiva} {Pgv_dttabel21} {PlGA} {Pltypeaktiva} {PlGA}
+NamadrvValidate		tlmuntuk	VALIDATE	psikodidx    mpsi 0
+
+MAP(mbrg)
+brgprefik		tlmnoasal		REPLACE
+brgkat			larmada			REPLACE
+
+MAP(mtbt)
+tbtket          ljnsarmada      REPLACE
+
+MAP(mcab)
+cabkode		tlmcab		REPLACE
+cabnama		lnamacab	REPLACE
+
+MAP(mpsi)
+psikode		tlmuntuk	REPLACE
+psinama		lnamadrv	REPLACE
+
+/*------------------DETAIL  1D-------------------------*/
+
+IMAGE(transt)
+/-------------------------------------------------\
+|/-----------------------------------------------\|
+||t.Kategori   :_________________________        ||
+||t.item       :_________________________        ||
+||t.Pilihan    :_________________________        ||
+||t.Ket        :_________________________        ||
+|\-----------------------------------------------/|
+|| t.sblm                ||  t.sesudah           ||
+|/-----s.UPLOAD----------\/----s.UPLOAD2---------\|
+||                       ||                      ||
+||                       ||                      ||
+||                       ||                      ||
+||                       ||                      ||
+||                       ||                      ||
+||                       ||                      ||
+||                       ||                      ||
+|\-----------------------/\----------------------/|
+\-------------------------------------------------/
+IMAGE(trans)
+
+FIELD(transt)
+tldkat		PROTECT        		INPUTRI	1
+tldbrg		PROTECT        		INPUTRI	2
+tldukrwrn	ALLCAPS SCROLL		INPUTRI	3
+tldket		TEXTAREA 3 ALLCAPS	INPUTRI	4
+
+CALCS()
+cgabtldbrg		STRIP(tldbrg) + STRIP(tlmnoasal) + "1"
+
+EDITS(transt)
+Harus isi tldukrwrn MANDATORY
+pilihan item ini tidak ada	tldbrg	VALIDATE	tbtdattypkod	mtbtitem stbt {PlDTTABEL} {PlDTTABEL21} {PlINFOEXP} {PlFORMCHECKLISTARMADA} {Ptlmdari}
+Kondisi Armada Tidak Ada	tldukrwrn	VALIDATE	tbtdattypkod   mtbtkondisi stbt {PlDTTABEL} {PlDTTABEL21} {PlINFOEXP} {Ptldkat} {Ptldbrg}
+
+
+MAP(mtbtkondisi)
+tbtkode		tldukrwrn	REPLACE
+tbtket		tldkirim	REPLACE
+
+MAP(mtbtitem)
+tbtkode		tldbrg		REPLACE
+tldstr1		tldstr1		REPLACE
+cgabtldbrg	lgabtldbrg	DO_CALC
+
+MAP(misi)
+tlmdari		tldkat		REPLACE
+
+HOOKS(transt)
+BEFORE_INPUT	cur_field=tldkat	DO_MAP SHOW misi
+
+CALCS()
+cuplftsblm1d	tlmtotpph + 1
+cuplftssdh2d	tlmtothrg + 1
+csdhuplfoto	0
+ctamsatu	tldperdis7 + 1
+
+MAP(mupdfotosebelum1d)
+cuplftsblm1d	tlmtotpph		DO_CALC
+
+DBCALCS(dupdfotosebelum1d)
+        DCOMMAND UPDATE
+        DTARGET tlmbukidx tldnobuk
+        DMAP mupdfotosebelum1d
+
+MAP(mupdfotosesudah1d)
+cuplftssdh2d	tlmtothrg		DO_CALC
+ctamsatu	tldperdis7		DO_CALC
+
+DBCALCS(dupdfotosesudah1d)
+        DCOMMAND UPDATE
+        DTARGET tldotoidx   tldoto
+        DMAP mupdfotosesudah1d
+
+CALCS()
+cisiform	tlmdari != BLANKS
+cblhupl		tldperdis7 == 0
+csdhupl		tldperdis7 > 0
+
+SUBFILE(trans)
+SFL_LINES(1)
+SFL_TITLE(transt)
+SFL_UPLFLD_DBCALCS dupdfotosebelum1d
+SFL_UPLFLD tldstr1 tldket2
+SFL_UPLFLD2_DBCALCS dupdfotosesudah1d
+SFL_UPLFLD2 tldnobuk lgabtldbrg
+SFL_UPL_COND	cblhupl
+SFL_UPL_COND_MSG IF csdhupl Sudah Upload
+SFL_UPL_DELCOND csdhuplfoto
+SFL_COND cisiform
+SFL_TARGET tldbukbbmidx   tlmnobuk lCHECK1
+
+SFL_MAP
+tlmnobuk        tldnobuk        REPLACE
+tlmdata         tlddata         REPLACE
+lCHECK1		tldnobbm	REPLACE
+tlmcab		tldcab		REPLACE
+tlmtgl		tldtglfak	REPLACE
+tlmuntuk	tldnoll		REPLACE
+tlmnoasal	tldplg		REPLACE
+tlmdari 	tldlok		REPLACE
+
+/*---------------------------DETAIL  2D-------------------------------*/
+
+IMAGE(transat)
+/-------------------------------------------------\
+|/-----------------------------------------------\|
+||t.Kategori   :_________________________        ||
+||t.item       :_________________________        ||
+||t.Pilihan    :_________________________        ||
+||t.Ket        :_________________________        ||
+|\-----------------------------------------------/|
+|| t.sblm                ||  t.sesudah           ||
+|/-----s.UPLOAD----------\/----s.UPLOAD2---------\|
+||                       ||                      ||
+||                       ||                      ||
+||                       ||                      ||
+||                       ||                      ||
+||                       ||                      ||
+||                       ||                      ||
+||                       ||                      ||
+|\-----------------------/\----------------------/|
+\-------------------------------------------------/
+IMAGE(transa)
+
+FIELD(transat)
+almkec  	PROTECT	SCROLL		INPUTRI	1 
+almbukoto	PROTECT	SCROLL		INPUTRI	2
+almkel    	ALLCAPS	SCROLL		INPUTRI	3 
+almjalan	TEXTAREA 3 ALLCAPS	INPUTRI	6 
+
+CALCS()
+cgabtldbrg2		STRIP(almbukoto) + STRIP(tlmnoasal) + "2"
+cgabtldbrg1		STRIP(almbukoto) + STRIP(tlmnoasal) + "1"
+
+
+EDITS(transat)
+Harus isi almkel    	MANDATORY
+pilihan item ini tidak ada	almbukoto	VALIDATE	tbtdattypkod	mtbtitem2 stbt {PlDTTABEL} {PlDTTABEL21} {PlINFOEXP} {PlFORMCHECKLISTARMADA} {Ptlmdari}
+Kondisi Armada Tidak Ada	almkel    	VALIDATE	tbtdattypkod   mtbtkondisi2 stbt {PlDTTABEL} {PlDTTABEL21} {PlINFOEXP} {Palmkec}   {Palmbukoto}
+
+MAP(mtbtkondisi2)
+tbtkode		almkel    	REPLACE
+tbtket		almnama2	REPLACE 
+
+MAP(mtbtitem2)
+tbtkode		almbukoto	REPLACE
+cgabtldbrg2	lgabtldbrg2	DO_CALC
+cgabtldbrg1	lgabtldbrg1	DO_CALC
+
+MAP(misi2)
+tlmdari		almkec  	REPLACE
+
+HOOKS(transat)
+BEFORE_INPUT	cur_field=almkec  	DO_MAP SHOW misi2
+
+CALCS()
+cuplftsblm1d2	tlmtotppn + 1
+csdhuplfoto2	0
+ctamsatu1	almlat + 1
+cblhupl1	almlat == 0
+csdhupl1	almlat > 0
+
+MAP(mupdfotosebelum1d2)
+cuplftsblm1d2	tlmtotppn		DO_CALC
+
+DBCALCS(dupdfotosebelum1d2)
+        DCOMMAND UPDATE
+        DTARGET tlmbukidx almnobuk
+        DMAP mupdfotosebelum1d2
+
+MAP(mupdfotosesudah1d2)
+ctamsatu1	almlat			DO_CALC
+
+DBCALCS(dupdfotosesudah1d2)
+        DCOMMAND UPDATE
+        DTARGET almotoidx   almoto 
+        DMAP mupdfotosesudah1d2
+
+SUBFILE(transa)
+SFL_LINES(1)
+SFL_TITLE(transat)
+SFL_UPLFLD_DBCALCS dupdfotosebelum1d2
+SFL_UPLFLD tlmnobuk almnama   
+SFL_UPLFLD2_DBCALCS dupdfotosesudah1d2
+SFL_UPLFLD2 almnobuk lgabtldbrg2
+SFL_UPL_COND    cblhupl1
+SFL_UPL_COND_MSG IF csdhupl1 Sudah Upload
+SFL_UPL_DELCOND csdhuplfoto2
+SFL_TARGET almdatbukidx   tlmdata tlmnobuk
+
+SFL_MAP
+tlmnobuk        almnobuk        REPLACE 
+tlmdata         almdata         REPLACE 
+lCHECK2		almutama  	REPLACE 
+tlmuntuk	almkota 	REPLACE 
+tlmnoasal	almprop 	REPLACE 
+tlmdari 	almkec  	REPLACE 
+
+/*---------------------------DETAIL  3D-------------------------------*/
+
+IMAGE(transbt)
+/-------------------------------------\
+|/-----------------------------------\|
+||t.PI       : _____________________ ||
+||t.CA       : _____________________ ||
+||t.nipRview : _____________________ ||
+||t.nama     : _____________________ ||
+||                    ______________ ||
+|\-----------------------------------/|
+\-------------------------------------/
+
+IMAGE(transb)
+
+FIELD(transbt)
+sviket          TEXTAREA 3 ALLCAPS      INPUTRI 1
+sviket2         TEXTAREA 3 ALLCAPS      INPUTRI 2
+svikode		PROTECT			INPUTRI	3
+svinama		PROTECT			INPUTRI	4
+svidata         NOCHANGE                INPUTRI 5
+
+EDITS(transbt)
+Wajid isi Review PI     sviket  MANDATORY
+Wajid isi Review CA     sviket  MANDATORY
+nama reviewer	svikode	VALIDATE psikodidx    mpsi2 0
+
+MAP(mpsi2)
+psikode		svikode		REPLACE
+psinama		svinama		REPLACE
+
+MAP(misireview)
+tlmnobuk        svinobuk        REPLACE
+lCHECKARMD      svidata         REPLACE
+lCHECKARMD	svitype         REPLACE
+g_usrkode	svikode		REPLACE
+
+HOOKS(transbt)
+BEFORE_INPUT    cur_field=sviket        DO_MAP SHOW misireview
+
+SUBFILE(transb)
+SFL_LINES(1)
+SFL_TITLE(transbt)
+SFL_TARGET
+        svidatbuktyp lCHECKARMD tlmnobuk
+
+/*-----------------POSTING--------------------------*/
+
+/*CALCS()
+cjkrusak	tldket == "RUSAK"
+
+MAP(maddtld)
+tldnobuk        tldnobuk        REPLACE
+tldtglfak       tldtglfak       REPLACE
+gv_OPEN         tldsts          REPLACE
+lCHECKARMD      tlddata         REPLACE
+tldcab          tldcab          REPLACE
+tldnoll         tldnoll         REPLACE
+tldplg          tldplg          REPLACE
+tldstr2         tldstr2         REPLACE
+tldstr3         tldstr3         REPLACE
+tldkat          tldkat          REPLACE
+tldbrg          tldbrg          REPLACE
+lCHECK2         tldnobbm        REPLACE
+
+SPCALCS(spud)
+DO_LIB_IF cjkrusak	ap_dbclc(DNAME daddtld2,DCOMMAND ADD,DFILE tld, DMAP maddtld);
+
+POSTING(trans)
+	PST_UPDCMD	spud	
+*/
+/*-----------------PERMIT-------------------------*/
+
+CALCS()
+c0		0
+cbisa		tlmsts == "OPEN"
+cbisa1		tlmsts == "INPG"
+cpic		tlmsts == "INPG" && g_grpnam == "B.EXPMNG" /*tlmsts == "INPG" && (((g_usrkode == "1741040" && tlmcab == "SLP13") || (g_usrkode == "1005098" && (tlmcab == "KGW13" || tlmcab == "PWO13" || tlmcab == "BGN13")) || (g_usrkode == "1934771" && tlmcab == "SBL13")) || g_grpnam == "RI" || g_grpnam == "IT")*/
+
+PERMIT(master)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(trans)
+	PMT_ADD_COND	c0
+	PMT_UPDALL_COND	cbisa
+	PMT_DEL_COND	c0
+
+
+PERMIT(transa)
+	PMT_ADD_COND	c0
+	PMT_UPDALL_COND	cbisa1
+	PMT_DEL_COND	c0
+
+PERMIT(transb)
+	PMT_ADD_COND	cpic
+	PMT_UPDALL_COND	cpic
+	PMT_DEL_COND	cpic
+
+
+END_SCREEN

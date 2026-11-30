@@ -1,0 +1,310 @@
+SCREEN 4666 APP_TYPE  s.Nxt601
+SCR_NXT_POSTING 4661
+SCR_NXT_MAP mnext
+
+LOCAL
+PGM_FIELDS
+lnobuk		STRING	21 
+lppmcab       	STRING	21 
+lscr          	STRING	11 
+lversi        	STRING	21 
+lINPG   	STRING  5 
+lktgrnya 	STRING  21
+lprog3180	STRING  21
+lPROMO   	STRING  11
+lubrnilai	DFLOAT	8
+
+lppsnobuk     	STRING	21 
+lppsnobuk2     	STRING	21 
+lRekHutKtgr    	STRING	21 
+lRekBiaKtgr     STRING  21
+lRekHutAhmo    	STRING	21 
+lRekBiaAhmo     STRING  21
+lRekHutPtmn    	STRING	21 
+lRekBiaPtmn     STRING  21
+lHUTKTGR 	STRING 	11
+lBIAKTGR 	STRING  11
+lHUTAHMO 	STRING 	11
+lBIAAHMO 	STRING  11
+lHUTPTMN 	STRING 	11
+lBIAPTMN 	STRING  11
+lppstype 	STRING  11
+lbrcdf3  	DFLOAT	8
+lbrcklr  	DFLOAT	8
+
+MAP(mjoinbrc)
+brcdf3		lbrcdf3		REPLACE
+brcklr		lbrcklr		REPLACE
+
+DBCALCS(djoinbrc)
+DBC_COMMAND	JOIN
+DBC_TARGET	brcdttypidx   gv_dtbarang ppdbrg ppdcab 
+DBC_MAP 	mjoinbrc
+
+MAP(mjoinppsPPD)
+ppstype		lppstype	REPLACE
+
+DBCALCS(djoinppsPPD)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      ppsbukidx	lppsnobuk
+        DBC_MAP         mjoinppsPPD
+
+DBCALCS(djoinppsPPDa)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      ppsbukidx	lppsnobuk2
+
+MAP(mnext)
+lnobuk		r_string1 	REPLACE
+lscr		r_string2	REPLACE
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            i.NoBuk    : ______________
+| |            i.Cab      : ______________
+| |            t.Prog     : ________________________________
+| \------------------------------------------------------------------------------------------1---/ |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS             INPUTRI     3
+lppmcab         NOCHANGE            INPUTRI     3
+lprog3180       ALLCAPS             INPUTRI     3
+
+EDITS(master)
+. lnobuk    VALIDATE ppmbukidx mppm 0
+. lppmcab   VALIDATE cabkodidx mcab 0
+. lprog3180 VALIDATE vcrdatnoidx mvcr {PlPROMO}
+
+MAP(mvcr)
+    vcrver2	lktgrnya	REPLACE
+
+MAP(mppm)
+    ppmnobuk 	lnobuk		REPLACE
+
+MAP(mcab)
+cabkode         lppmcab       	REPLACE
+
+DEFAULTS(master)
+lnobuk 		INIT		{r_string1}
+lscr		INIT		{r_string5}
+lprog3180	INIT		{r_string6}
+lINPG		INIT		INPG
+lPROMO		INIT		PROMO
+lversi 		INIT 		v30.08.23.1705
+
+
+
+IMAGE(trans)
+|________|__________________________|___________________|
+
+
+FIELD(trans)
+ppmnobuk      	NOCHANGE          INPUTRI     1
+ppmcab        	NOCHANGE          INPUTRI     2
+ppmdvs		NOCHANGE          INPUTRI     3
+
+SUBFILE(trans)
+SFL_LINES(15)
+
+SFL_TARGET
+ppmnollidx     lnobuk 
+
+IMAGE(trans2)
+|________|__________________________|___________________|
+
+
+FIELD(trans2)
+ppdnobuk      	NOCHANGE          INPUTRI     1
+ppdbrg        	NOCHANGE          INPUTRI     2
+ppdjml       	NOCHANGE          INPUTRI     3
+
+EDITS(trans2)
+e.Validate ppdbrg     VALIDATE brgdatkodidx mbrg 0 {Pgv_dtbarang}
+e.Validate2 ppdbrg     VALIDATE_DUP ubrdatbbmidx mubr {PlPROMO} {Plprog3180} {Sppdplg}
+
+MAP(mubr)
+    ubrnilai	lubrnilai	REPLACE
+
+MAP(mbrg)
+    brgkat	brgkat		REPLACE
+
+SUBFILE(trans2)
+SFL_LINES(15)
+
+SFL_TARGET
+ppdbukurtidx   ppmnobuk 
+
+CALCS()
+/*cBO			"BO"*/
+cnomerpps               "TK" + STRIP(ppmnobuk) 
+cnomerpps2              "AO" + STRIP(ppmnobuk) 
+cnomerpps2a             "TO" + STRIP(ppmnobuk) 
+cnomerpps3              "TM" + STRIP(ppmnobuk) 
+cRekHutKtgr    		DO_LIB ap_amdvs(gv_dtdivisi21,lHUTKTGR,lRekHutKtgr);
+cRekBiaKtgr      	DO_LIB ap_amdvs(gv_dtdivisi21,lBIAKTGR,lRekBiaKtgr);
+cRekHutAhmo    		DO_LIB ap_amdvs(gv_dtdivisi21,lHUTAHMO,lRekHutAhmo);
+cRekBiaAhmo      	DO_LIB ap_amdvs(gv_dtdivisi21,lBIAAHMO,lRekBiaAhmo);
+cRekHutPtmn    		DO_LIB ap_amdvs(gv_dtdivisi21,lHUTPTMN,lRekHutPtmn);
+cRekBiaPtmn      	DO_LIB ap_amdvs(gv_dtdivisi21,lBIAPTMN,lRekBiaPtmn);
+cdjoinppsPPD		djoinppsPPD == 0 && (ppmsup == "REG" && ppmnopjk != "BLANKS") && ppdkat == lktgrnya
+cdjoinpps1PPD		djoinppsPPD == 1 && lppstype == "HLKTGR" && (ppmsup == "REG" && ppmnopjk != "BLANKS") && ppdkat == lktgrnya
+cdjoinppsPPDo		djoinppsPPD == 0 && (ppmsup == "REG" && ppmdvs == "AHMOLI")
+cdjoinpps1PPDo		djoinppsPPD == 1 && lppstype == "HLAHMO" && (ppmsup == "REG" && ppmdvs == "AHMOLI")
+cdjoinpps1PPDoa		djoinppsPPDa == 1 && lppstype == "HLAHMO" && (ppmsup == "REG" && ppmdvs == "AHMOLI")
+cdjoinppsPPDp		djoinppsPPD == 0 && (ppmsup == "REG" && ppmdvs == "PTMN")
+cdjoinpps1PPDp		djoinppsPPD == 1 && lppstype == "HLPTMN" && (ppmsup == "REG" && ppmdvs == "PTMN")
+cktgr                   "KTGR"
+cahmo                   "AHMOLI"
+cptmn                   "PTMN"
+cktgrok                  ppmdvs == "IDP" && ppmsup == "REG" && ppmnopjk != "BLANKS"
+cahmook 		 ppmdvs == "AHMOLI" && ppmsup == "REG"
+cptmnok 		 ppmdvs == "PTMN" && ppmsup == "REG"
+
+chlktgr              	"HLKTGR"
+chlahmo              	"HLAHMO"
+chlptmn              	"HLPTMN"
+crphlktgr		(lubrnilai / 100 * ppdtotfak) + ppshrg
+crphlahmo		(lbrcdf3 * ppdjml) + ppshrg
+crphlahmo2		ppshrg - (lbrcdf3 * ppdjml) 
+crphlptmn		(lubrnilai / 100 * ppdjml * lbrcklr) + ppshrg
+cjoinbrc1		djoinbrc == 1
+
+MAP(mmap)
+lnobuk			lnobuk			REPLACE
+cnomerpps               lppsnobuk       	DO_CALC_IF cktgrok
+cnomerpps2              lppsnobuk       	DO_CALC_IF cahmook
+cnomerpps2a             lppsnobuk2       	DO_CALC_IF cahmook
+cnomerpps3              lppsnobuk       	DO_CALC_IF cptmnok
+cRekHutKtgr    		lRekHutKtgr   		DO_CALC
+cRekBiaKtgr	        lRekBiaKtgr     	DO_CALC
+cRekHutAhmo    		lRekHutAhmo   		DO_CALC
+cRekBiaAhmo	        lRekBiaAhmo     	DO_CALC
+cRekHutPtmn    		lRekHutPtmn   		DO_CALC
+cRekBiaPtmn	        lRekBiaPtmn     	DO_CALC
+
+MAP(mmap2)
+cnomerpps               lppsnobuk       	DO_CALC_IF cktgrok
+cnomerpps2              lppsnobuk       	DO_CALC_IF cahmook
+cnomerpps2a             lppsnobuk2       	DO_CALC_IF cahmook
+cnomerpps3              lppsnobuk       	DO_CALC_IF cptmnok
+cRekHutKtgr    		lRekHutKtgr   		DO_CALC
+cRekBiaKtgr	        lRekBiaKtgr     	DO_CALC
+cRekHutAhmo    		lRekHutAhmo   		DO_CALC
+cRekBiaAhmo	        lRekBiaAhmo     	DO_CALC
+cRekHutPtmn    		lRekHutPtmn   		DO_CALC
+cRekBiaPtmn	        lRekBiaPtmn     	DO_CALC
+
+lppsnobuk		lppsnobuk		REPLACE
+lubrnilai		lubrnilai		REPLACE
+lbrcdf3			lbrcdf3			REPLACE_IF cjoinbrc1
+lbrcklr			lbrcklr			REPLACE_IF cjoinbrc1
+
+/*
+MAP(mupdmtd)
+cBO			mtdnomesin		DO_CALC
+*/
+
+MAP(maddpps)
+lppsnobuk               ppsnobuk                REPLACE
+ppdnobuk                ppsnomst                REPLACE
+gv_OPEN                 ppssts                  REPLACE
+ppdnourt                ppsjml                  REPLACE
+ppdtglfak               ppstglbuk               REPLACE
+chlktgr                 ppstype                 DO_CALC_IF cktgrok
+chlktgr                 ppsgrup                 DO_CALC_IF cktgrok
+cktgr          		ppsket			DO_CALC_IF cktgrok
+cktgr                   ppskdpm                 DO_CALC_IF cktgrok
+cktgr                   ppsplg                  DO_CALC_IF cktgrok
+chlahmo                 ppstype                 DO_CALC_IF cahmook
+chlahmo                 ppsgrup                 DO_CALC_IF cahmook
+cahmo          		ppsket			DO_CALC_IF cahmook
+cahmo                   ppskdpm                 DO_CALC_IF cahmook
+cahmo                   ppsplg                  DO_CALC_IF cahmook
+chlptmn                 ppstype                 DO_CALC_IF cptmnok
+chlptmn                 ppsgrup                 DO_CALC_IF cptmnok
+cptmn          		ppsket			DO_CALC_IF cptmnok
+cptmn                   ppskdpm                 DO_CALC_IF cptmnok
+cptmn                   ppsplg                  DO_CALC_IF cptmnok
+ppdcab                  ppscab                  REPLACE
+cabusaha		ppsbisnis		REPLACE
+ppddvs                  ppsdvs                  REPLACE
+gv_dthut                ppsdata                 REPLACE
+gv_F                    ppsfr                   REPLACE
+lRekHutKtgr        	ppsnobbm		REPLACE_IF cktgrok
+lRekBiaKtgr		ppsnohpp		REPLACE_IF cktgrok   
+lRekHutAhmo        	ppsnobbm		REPLACE_IF cahmook
+lRekBiaAhmo		ppsnohpp		REPLACE_IF cahmook   
+lRekHutPtmn        	ppsnobbm		REPLACE_IF cptmnok
+lRekBiaPtmn		ppsnohpp		REPLACE_IF cptmnok   
+
+MAP(mupdpps)
+lppsnobuk               ppsnobuk                REPLACE
+ppdnobuk                ppsnomst                REPLACE
+gv_OPEN                 ppssts                  REPLACE
+ppdnourt                ppsjml                  REPLACE
+ppdtglfak               ppstglbuk               REPLACE
+chlktgr                 ppstype                 DO_CALC_IF cktgrok
+chlktgr                 ppsgrup                 DO_CALC_IF cktgrok
+cktgr          		ppsket			DO_CALC_IF cktgrok
+cktgr                   ppskdpm                 DO_CALC_IF cktgrok
+cktgr                   ppsplg                  DO_CALC_IF cktgrok
+chlahmo                 ppstype                 DO_CALC_IF cahmook
+chlahmo                 ppsgrup                 DO_CALC_IF cahmook
+cahmo          		ppsket			DO_CALC_IF cahmook
+cahmo                   ppskdpm                 DO_CALC_IF cahmook
+cahmo                   ppsplg                  DO_CALC_IF cahmook
+chlptmn                 ppstype                 DO_CALC_IF cptmnok
+chlptmn                 ppsgrup                 DO_CALC_IF cptmnok
+cptmn          		ppsket			DO_CALC_IF cptmnok
+cptmn                   ppskdpm                 DO_CALC_IF cptmnok
+cptmn                   ppsplg                  DO_CALC_IF cptmnok
+ppdcab                  ppscab                  REPLACE
+cabusaha		ppsbisnis		REPLACE
+ppddvs                  ppsdvs                  REPLACE
+gv_dthut                ppsdata                 REPLACE
+gv_F                    ppsfr                   REPLACE
+lRekHutKtgr        	ppsnobbm		REPLACE_IF cktgrok
+lRekBiaKtgr		ppsnohpp		REPLACE_IF cktgrok   
+lRekHutAhmo        	ppsnobbm		REPLACE_IF cahmook
+lRekBiaAhmo		ppsnohpp		REPLACE_IF cahmook   
+lRekHutPtmn        	ppsnobbm		REPLACE_IF cptmnok
+lRekBiaPtmn		ppsnohpp		REPLACE_IF cptmnok   
+crphlktgr               ppshrg                  DO_CALC_IF cktgrok
+crphlahmo               ppshrg                  DO_CALC_IF cahmook
+crphlptmn               ppshrg                  DO_CALC_IF cptmnok
+ppshrg                  ppstotal                REPLACE
+ppshrg                  ppssisa                 REPLACE
+ppshrg                  ppstotal                REPLACE
+ppshrg                  ppssisprc               REPLACE
+ppshrg                  ppsawal                 REPLACE
+
+MAP(mupdpps2)
+crphlahmo2              ppshrg                  DO_CALC_IF cahmook
+ppshrg                  ppstotal                REPLACE
+ppshrg                  ppssisa                 REPLACE
+ppshrg                  ppstotal                REPLACE
+ppshrg                  ppssisprc               REPLACE
+ppshrg                  ppsawal                 REPLACE
+
+SPCALCS(sptrans)
+DO_LIB 				ap_dbclc(DNAME dmap,DCOMMAND MAPMAP,DMAP mmap);
+
+SPCALCS(sptrans2)
+DO_LIB 				ap_dbclc(DNAME dmap2,DCOMMAND MAPMAP,DMAP mmap2);
+/*DO_LIB 				ap_dbclc(DNAME dupdmtd,DCOMMAND UPDATE_RANGE DTARGET mtdbukbrgoto lINPG ppdnopsn ppdbrg ,DMAP mupdmtd);*/	
+DO_LIB_IF cdjoinppsPPD 		ap_dbclc(DNAME daddpps1,DCOMMAND ADD,DFILE pps,DMAP maddpps);
+DO_LIB_IF cdjoinpps1PPD 	ap_dbclc(DNAME dupdpps1,DCOMMAND UPDATE,DTARGET ppsbukidx lppsnobuk,DMAP mupdpps);
+DO_LIB_IF cdjoinppsPPDo 	ap_dbclc(DNAME daddpps2,DCOMMAND ADD,DFILE pps,DMAP maddpps);
+DO_LIB_IF cdjoinpps1PPDo 	ap_dbclc(DNAME dupdpps2,DCOMMAND UPDATE,DTARGET ppsbukidx lppsnobuk,DMAP mupdpps);
+DO_LIB_IF cdjoinpps1PPDoa 	ap_dbclc(DNAME dupdpps2a,DCOMMAND UPDATE,DTARGET ppsbukidx lppsnobuk2,DMAP mupdpps2);
+DO_LIB_IF cdjoinppsPPDp 	ap_dbclc(DNAME daddpps3,DCOMMAND ADD,DFILE pps,DMAP maddpps);
+DO_LIB_IF cdjoinpps1PPDp 	ap_dbclc(DNAME dupdpps3,DCOMMAND UPDATE,DTARGET ppsbukidx lppsnobuk,DMAP mupdpps);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+
+END_SCREEN

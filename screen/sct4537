@@ -1,0 +1,106 @@
+SCREEN 4537 APP_TYPE s.Mengurutkanhasilosrm3
+
+LOCAL
+PGM_FIELDS
+lDTOSRM			STRING		11
+lnobuk4521 		STRING	    	21 
+l2nomer			INT2		2
+lversi			STRING		21
+ldum 			STRING		11
+lJARTEM			STRING		11
+lrptkode1		STRING		21
+lrptkode2		STRING		21
+lrptkode3		STRING		21
+llatawl			DFLOAT		8
+llonawl			DFLOAT		8
+
+MAP(mjoinrptjartem)
+rptkode1	lrptkode1	REPLACE
+rptkode2	lrptkode2	REPLACE
+rptkode3	lrptkode3	REPLACE
+
+DBCALCS(djoinrptjartem)
+        DBC_COMMAND     JOIN    
+        DBC_TARGET      rptotoidx svinobuk
+        DBC_MAP         mjoinrptjartem
+
+IMAGE(master) 
+/-----------------------------------------------------\
+| /--------------------------------------------------\|
+| |            i.NoBuk    : ______________           ||
+| \--------------------------------------------------/|
+\-----------------------------------------------------/
+
+FIELD(master)
+lnobuk4521   		ALLCAPS		INPUTRI  1
+
+DEFAULTS(master)
+lJARTEM			INIT	JARTEM
+lDTOSRM			INIT	DTOSRM
+lnobuk4521		INIT	{r_string2}
+/*lnomer			INIT	0*/
+lversi			INIT	2601-08v1
+llatawl			INIT	{r_double1}
+llonawl			INIT	{r_double2}
+
+IMAGE(trans) 
+|____________________________|_____________.__|
+    
+FIELD(trans)
+svinobuk		NOCHANGE	INPUTRI 1
+sviprm			PROTECT		INPUTRI 2
+
+SUBFILE(trans)
+SFL_LINES(10)        /* Jml record yang kelihatan di layar */
+SFL_TARGET
+/*mtdbukurtidx		lnobuk4521*/
+svidatbuktyp   lJARTEM lnobuk4521 
+
+
+CALCS()
+curutan			l2nomer + 1
+cjoinrptjartem		djoinrptjartem == 1
+ccoba		"COBA"
+ctutup		stskode=="T"
+
+MAP(mupdsviurut)
+curutan			svinourt	DO_CALC
+curutan 		l2nomer		DO_CALC
+ccoba			svistr2		DO_CALC
+DEBUG 			ldum ldum 	REPLACE
+
+MAP(mmapmap)
+		ldum ldum	REPLACE
+
+MAP(maddtld)
+svinobuk		tldnobuk	REPLACE
+
+lDTOSRM			tlddata		REPLACE
+gv_INPG			tldsts		REPLACE
+lDTOSRM			tldbrg		REPLACE
+lDTOSRM			tldukrwrn	REPLACE
+svikode			tldsat   	REPLACE
+svitgl1                 tldtglfak	REPLACE
+
+svioto			tldnoll		REPLACE 		  /* oto svi 				*/
+lrptkode2		tldlok		REPLACE_IF cjoinrptjartem /* toko faktur               		*/
+svinourt    		tldnourt        REPLACE			  /* urut dari prm svi    		*/
+svikode			tldplg		REPLACE			  /* sales      	          	*/
+lrptkode1		tldcab		REPLACE_IF cjoinrptjartem /* cabang    				*/
+lrptkode3		tldstr3		REPLACE_IF cjoinrptjartem /* bisnis				*/
+svistr4			tldgrup2 	REPLACE /* tbdoto */
+llatawl			tldjml2		REPLACE
+llonawl			tldjml3		REPLACE
+
+/*
+tldstsbrgukr   tlddata tldsts tldbrg tldukrwrn tldsat tldtglfak 	dup
+*/
+SPCALCS(sptrans)
+DO_LIB_IF ctutup ap_dbclc(DNAME dupmtdurut,DCOMMAND UPDATE,DTARGET sviprmidx sviprm,DMAP mupdsviurut);
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+DO_LIB ap_dbclc(DNAME daddtld,DCOMMAND ADD,DFILE tld,DMAP maddtld);
+
+POSTING(trans)
+	PST_COMMAND	sptrans
+
+END_SCREEN

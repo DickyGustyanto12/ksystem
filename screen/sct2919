@@ -1,0 +1,426 @@
+SCREEN 2919 APP_TYPE t.AutoSpkAdmin   
+SCR_TGLTRN_PASS_OK
+SCR_ENTER_COND chanyarootri
+
+LOCAL
+PGM_FIELDS
+lnobuk		STRING		21 
+lpil		INT2		2
+lTGL  		STRING		11 
+ltglawl   	DATE		8
+ltglakh    	DATE		8
+ltanggal1  	DATE		8
+ltanggal2  	DATE		8
+ltglhmin1	DATE		8
+ltahun		STRING		11
+ltahun2		STRING		11
+lY		STRING		2
+lDTSPK 		STRING 		11
+lDTJADWAL 	STRING 		11
+lINPG		STRING 		5
+lKUNCIABSEN 	STRING 		11
+l877 		STRING 		5
+lminggu1 	INT2 		2
+lminggu2 	INT2 		2
+lhari1 		INT2 		2
+lhari2 		INT2 		2
+lhreff1		INT2		2
+lhreff2		INT2		2
+lkunci		INT2 		2
+lOPEN 		STRING 		5
+lVOID 		STRING 		5
+lBTL		STRING 		5
+lALAMAT 	STRING 		11
+l1		INT2		2
+lHK 		STRING 		11
+leffstr		STRING 		3
+lthbl		STRING 		5
+lDTTABEL 	STRING 		11
+lAREAKEL 	STRING 		21
+lkode1413 	STRING 		21
+lnipadmin 	STRING          21
+lDTSPKADMIN	STRING 		11
+lgruptoko 	STRING 		21
+lDTPIU 		STRING 		11
+lDTTGJL 	STRING 		11
+lversi 		STRING 		11
+ljamkosong 	TIME 		4
+lADM2 		STRING 		11
+
+/* ------------------ djointgm --------------*/
+MAP(mjointgm)
+tgmtgl 		ltanggal2 		REPLACE 
+
+DBCALCS(djointgm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	tgmdattypidx	gv_TGL lHK lthbl leffstr	
+        DBC_MAP         mjointgm 
+
+
+/* ------------------ djointbd 1413----------*/
+MAP(mjointbd1413)
+tbdrekbk		lnipadmin	REPLACE
+
+DBCALCS(djointbd1413)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	tbddatkodidx lDTTABEL lAREAKEL lkode1413 cmdarea  
+        DBC_MAP         mjointbd1413
+
+
+/* ------------------ djoincmp 3121 ---------*/
+MAP(mjoincmp)
+cmpkode2		lgruptoko	REPLACE
+
+DBCALCS(djoincmp)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	cmpkodidx	cmdcmpkode 
+        DBC_MAP         mjoincmp
+
+/* ------------------ djoinabk--------------*/
+DBCALCS(djoinabk)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatbukidx lKUNCIABSEN tlmnobuk 
+
+
+CALCS()
+chanyarootri            g_grpnam == "ROOT" || g_grpnam == "RI" || g_usrkode == "1072695"
+
+IMAGE(master) 
+/-------------------------------------------------------------------------------\
+|              i.Type       ___   __________ __________                         |  
+|              t.Tgl        _________ t.sd     ___________                      |
+|              i.Tahun      _________ t.th2    __________                       |
+|              t.Tgl1       _________ t.Minggu _________ t.Hari ____  t.Eff ___ |
+|              t.Tgl2       _________ t.Minggu _________ t.Hari ____  t.Eff ___ |
+|              t.Tglhmin1   _________                                           |
+|              i.NoBuk      ______________                     ________________ |
+|-------------------------------------------------------------------------------|
+|i.NoBuk                   i.Ket                    i.Sts                       |
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+   lpil    	NONE                        INPUTRI  1 
+   lINPG   	NOCHANGE                    INPUTRI  2 
+   lDTSPK   	NOCHANGE                    INPUTRI  3 
+   ltglawl   	NOCHANGE {DD-MM-YY}         INPUTRI  4 
+   ltglakh   	NOCHANGE {DD-MM-YY}         INPUTRI  5 
+   ltahun   	NOCHANGE                    INPUTRI  6 
+   ltahun2   	ALLCAPS                     INPUTRI  7 
+   ltanggal1 	NOCHANGE {DD-MM-YY}         INPUTRI  8 
+   lminggu1   	PROTECT                     INPUTRI  9 
+   lhari1     	PROTECT                     INPUTRI  10
+   lhreff1     	PROTECT                     INPUTRI  11
+   ltanggal2 	NOCHANGE {DD-MM-YY}         INPUTRI  12
+   lminggu2   	PROTECT                     INPUTRI  13
+   lhari2     	PROTECT                     INPUTRI  14
+   lhreff2     	PROTECT                     INPUTRI  15
+   ltglhmin1	NOCHANGE {DD-MM-YY}         INPUTRI  16
+   lnobuk   	NOCHANGE SCROLL             INPUTRI  17
+   lversi 	PROTECT 		    INPUTRI  18 
+
+CALCS()
+cthbl		THBLS(g_tgltrn)
+ctglhmin1	g_tgltrn - 1
+
+DEFAULTS(master)
+lnobuk		INIT		{g_usrkode}
+ltahun		INIT		{cthbl}
+lY    		INIT		Y
+lTGL		INIT		TGL
+ltglawl         INIT            {g_tgltrn}
+ltanggal1       INIT            {g_tgltrn}
+ltglhmin1       INIT            {ctglhmin1}
+lDTJADWAL 	INIT 		DTJADWAL
+lDTSPK 		INIT 		DTSPK 
+lOPEN 		INIT		OPEN
+lINPG 		INIT 		INPG
+lVOID 		INIT 		VOID
+lBTL 		INIT 		BTL
+lKUNCIABSEN 	INIT 		KUNCIABSEN
+l877 		INIT 		877
+lALAMAT 	INIT 		ALAMAT
+l1		INIT 		1
+lkunci		INIT 		1
+lHK 		INIT 		HK 	
+lDTTABEL 	INIT 		DTTABEL
+lAREAKEL 	INIT 		AREAKEL
+lDTSPKADMIN 	INIT 		DTSPKADMIN
+lDTPIU 		INIT 		DTPIU
+lDTTGJL 	INIT 		DTTGJL
+ljamkosong 	INIT 		000000
+lADM2		INIT 		ADM2 
+lversi 		INIT 		v29.11.22  
+
+
+lminggu1         DFALT_SCAN_BLANKS      1 "MINGGU1"
+                                        2 "MINGGU2"
+                                        3 "MINGGU3"
+                                        4 "MINGGU4"
+                                        5 "MINGGU5"
+                                        6 "MINGGU6"
+
+
+lhari1           DFALT_SCAN_BLANKS      1 "SENIN "
+                                        2 "SELASA"
+                                        3 "RABU  "
+                                        4 "KAMIS "
+                                        5 "JUMAT "
+                                        6 "SABTU "
+
+
+lpil		DFALT_SCAN      	1 "proses add spk admin "
+					2 "proses del spk admin"
+					3 "proses btl spk admin"
+					4 "proses void faktur"			
+					5 "proses upd type spk"
+
+CALCS()
+chreff2		lhreff1 + 2 
+ceffstr		FLD_TO_STRING(lhreff2)
+cjointgm1 	djointgm == 1
+ctgl2isi 	ltanggal2 != BLANKS 
+cthbl2		THBLS(ltglakh)
+
+EDITS(master)
+e.Validate 	ltanggal1 VALIDATE_DUP tgmdattglidx mtanggal1 {PlTGL} 
+e.Validate 	ltanggal2 VALIDATE_DUP_IF ctgl2isi tgmdattglidx mtanggal2 {PlTGL} 
+
+MAP(mtanggal1)
+tgmke 		lhari1 		REPLACE
+tgmminggu 	lminggu1 	REPLACE	
+ctglhmin1	ltglhmin1	DO_CALC
+tgmhreff	lhreff1		REPLACE
+chreff2		lhreff2		DO_CALC
+ceffstr		leffstr		DO_CALC
+ltanggal2	ltanggal2	REPLACE_IF cjointgm1
+
+MAP(mtanggal2)
+tgmke 		lhari2 		REPLACE
+tgmminggu 	lminggu2 	REPLACE	
+
+MAP(misitanggal)
+cthbl2 		lthbl 		DO_CALC
+
+HOOKS(master)
+AFTER_INPUT     cur_field=ltglawl       DO_LIB ap_akhbl(ltglawl,&ltglakh);
+AFTER_INPUT     cur_field=ltglakh       DO_MAP SHOW misitanggal
+
+
+/*-- spk admin ---------------------------------------------------*/
+IMAGE(trans) 
+ _____________________ ___ ____ ____________________ ____________
+
+FIELD(trans)
+   cmdkode  	PROTECT  SCROLL    	INPUTRI         1 
+   cmdcmpkode   NOCHANGE SCROLL     	INPUTRI         2 
+   cmdint2  	PROTECT  SCROLL    	INPUTRI         3 
+   cmdint1  	PROTECT  SCROLL    	INPUTRI         4 
+   cmdsales 	PROTECT  SCROLL 	INPUTRI 	5    
+
+CALCS()
+cond_trans	lpil == 1
+csel_trans 	cmdkat == "RUTE" && 
+                ((lpil == 1 && ltahun2 == BLANKS && cmdthbl == ltahun && cmdint2 == lminggu2 && cmdint1 == lhari2) || 
+                (lpil == 1 && ltahun2 != BLANKS && cmdthbl == ltahun2 && cmdint2 == lminggu2 && cmdint1 == lhari2))
+ctahun1		ltahun2 == BLANKS 
+ctahun2		ltahun2 != BLANKS 
+
+SUBFILE(trans)
+SFL_COND        cond_trans
+SFL_SELECT      csel_trans
+SFL_LINES(8)
+SFL_SORT_BY_FIELD cmdsales
+
+SFL_TARGET_GTE_IF ctahun1 
+        cmddatthslm  lDTJADWAL ltahun {lDTJADWAL} {ltahun}
+
+SFL_TARGET_GTE_IF ctahun2 
+        cmddatthslm  lDTJADWAL ltahun2 {lDTJADWAL} {ltahun2}
+
+
+/* proses piutang  ------------------------------------------------ */
+IMAGE(trans2)
+ ______________________________ ____________________ ____________
+
+FIELD(trans2)
+   ppmnobuk         NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+   ppmsts           PROTECT  SCROLL     INPUTRI         2 /* Kode Rekening */
+   ppmsisa          PROTECT             INPUTRI         3 /* diskripsi */
+
+CALCS()
+cond_trans2     lpil == 1                  
+csel_trans2    	ppmsts == "INPG" && (ppmkdpiu != "TIRE" && ppmkdpiu != "IRP" && ppmkdpiu!="KLAIM" && ppmkdpiu!="LABEL" && ppmkdpiu!="KASUS" && ppmkdpiu!="MSLH") && ppmtgljtp <= ltanggal2 
+
+SUBFILE(trans2)
+SFL_COND        cond_trans2
+SFL_SELECT      csel_trans2
+SFL_LINES(8)
+SFL_TARGET_GTE
+	ppmdatpossts lDTPIU lgruptoko {lDTPIU} {lgruptoko}
+
+
+/* update tlm ----------------------------------------------------- */
+IMAGE(transg1)
+ ______________________________ ____________________ ____________
+
+FIELD(transg1)
+   tlmnobuk         NOCHANGE SCROLL     INPUTRI         1 /* Kode Rekening */
+   tlmsts           PROTECT  SCROLL     INPUTRI         2 /* Kode Rekening */
+   tlmtgl           PROTECT {DD-MM-YYY} INPUTRI         3 /* diskripsi */
+
+CALCS()
+cond_transg1	 lpil == 2 || lpil == 3  || lpil == 5 
+ctransg1a        lpil == 2 || lpil == 3  
+ctransg1b        lpil == 5 
+csel_transg1    (lpil == 2 && tlmsts == "OPEN") ||
+                (lpil == 3 && tlmsts == "OPEN") || 
+                (lpil == 5 && tlmbisnis == BLANKS )
+
+SUBFILE(transg1)
+SFL_COND        cond_transg1
+SFL_SELECT      csel_transg1
+SFL_LINES(8)
+SFL_TARGET_GTE_IF ctransg1a  tlmdattglidx lDTSPKADMIN ltglawl {lDTSPKADMIN} {ltglawl}
+SFL_TARGET_GTE_IF ctransg1b  tlmdattglidx lDTSPKADMIN ltglawl {lDTSPKADMIN} {ltglakh}
+
+/* update tlm void ------------------------------------------------ */
+IMAGE(transg2)
+ ______________________________ ____________________ ____________
+
+FIELD(transg2)
+   tlmnobuk         NOCHANGE SCROLL     INPUTRI         1 /* Kode Rekening */
+   tlmsts           PROTECT  SCROLL     INPUTRI         2 /* Kode Rekening */
+   tlmtgl           PROTECT {DD-MM-YYY} INPUTRI         3 /* diskripsi */
+
+CALCS()
+cond_transg2    lpil == 4                        
+csel_transg2    tlmsts == "OPEN" 
+                
+
+SUBFILE(transg2)
+SFL_COND        cond_transg2
+SFL_SELECT      csel_transg2
+SFL_LINES(8)
+SFL_TARGET_GTE
+        tlmdattglidx lDTSPKADMIN ltglhmin1 {lDTSPKADMIN} {ltglhmin1}
+
+
+
+CALCS()
+cblanks 	BLANKS 
+cOPEN 		"OPEN"
+ckode1413 	STRIP(cmdcab) + STRIP(cmddvs)
+cnobukspk2 	"ADM" + STRIP(lnipadmin) + THBLS_YY(ltanggal1) + THBLS_MM(ltanggal1) + THBLS_DD(ltanggal1)
+cjointbd1	djointbd1413 == 1 
+cjoincmp1	djoincmp == 1 
+cADM2		"ADM2"
+ctelat 		ltanggal2 - ppmtgljtp
+cisikat1	"SPK_SALES_HMIN2"
+cBTL 		"BTL"
+cVOID 		"VOID"
+cket 		"Selesaikan spk admin 877"
+
+MAP(mmap2)
+cblanks 	lnipadmin	DO_CALC
+cblanks 	lgruptoko	DO_CALC
+ckode1413	lkode1413	DO_CALC
+lnipadmin	lnipadmin 	REPLACE_IF cjointbd1
+cnobukspk2	tlmnobuk 	DO_CALC_IF cjointbd1
+lgruptoko 	lgruptoko 	REPLACE_IF cjoincmp1
+
+
+MAP(maddtlm)
+tlmnobuk    	tlmnobuk	REPLACE
+lDTSPKADMIN 	tlmdata 	REPLACE
+cOPEN		tlmsts 		DO_CALC
+ltanggal1	tlmtgl 		REPLACE
+ltanggal2 	tlmtgljtp	REPLACE
+cmdoto		tlmnoasal 	REPLACE
+cmdcab 		tlmcab 		REPLACE
+cmddvs 		tlmdvs 		REPLACE
+cmdarea 	tlmkode 	REPLACE
+cmdcmpkode 	tlmnobbm	REPLACE
+lgruptoko 	tlmgrup 	REPLACE
+lnipadmin 	tlmplg 		REPLACE
+cisikat1	tlmbisnis 	DO_CALC
+
+MAP(maddabk)
+lKUNCIABSEN     abkdata         REPLACE
+gv_INPG         abksts          REPLACE
+lnipadmin       abkkym          REPLACE
+lnipadmin       abkkym2         REPLACE
+l877            abkscr          REPLACE
+ltanggal1       abktgl          REPLACE
+tlmnobuk        abknobuk        REPLACE
+cket            abkkym2         DO_CALC
+cmdcmpkode      abknoll         REPLACE
+
+MAP(mmap3)
+tlmnobuk 	tlmnobuk 	REPLACE
+lgruptoko 	lgruptoko 	REPLACE
+
+MAP(maddsviadm)
+tlmnobuk 	svinobuk 	REPLACE
+cADM2		svitype 	DO_CALC
+ppmnobuk  	svikode 	REPLACE
+ppmplg 		svidtmkode	REPLACE
+ppmsisa 	svidf1		REPLACE
+ctelat 		svidf2 		DO_CALC
+lDTSPKADMIN	svidata		REPLACE
+
+MAP(mupdtlm)
+cBTL 		tlmsts 		DO_CALC
+cBTL 		tlmsts2 	DO_CALC
+
+MAP(mupdtlmvoid)
+cVOID 		tlmsts 		DO_CALC
+
+MAP(mupdabkvoid)
+cVOID 		abksts 		DO_CALC
+
+MAP(mupdtlmtype)
+cisikat1	tlmbisnis 	DO_CALC
+
+CALCS()
+cadmisi 	lnipadmin != BLANKS
+cjoinabk0 	djoinabk == 0 && lkunci == 0 && lnipadmin != BLANKS 
+cpil2		lpil == 2
+cpil3		lpil == 3
+cpil4a		lpil == 4
+cpil4b		lpil == 4 && djoinabk == 1 
+cpil5 		lpil == 5 
+
+SPCALCS(sptrans)
+DO_LIB 			ap_dbclc(DNAME dmap2,DCOMMAND MAPMAP,DMAP mmap2);
+DO_LIB_IF cadmisi      	ap_dbclc(DNAME daddtlmadm, DCOMMAND ADD, DFILE tlm, DLTARGET tlmbukidx tlmnobuk, DLLEN 20, DMAP maddtlm);
+DO_LIB_IF cjoinabk0     ap_dbclc(DNAME daddabk,DCOMMAND ADD,DFILE abk ,DMAP maddabk);
+
+SPCALCS(sptrans2)
+DO_LIB_IF cadmisi       ap_dbclc(DNAME dmap3,DCOMMAND MAPMAP,DMAP mmap3);
+DO_LIB_IF cadmisi	ap_dbclc(DNAME daddsviadm,DCOMMAND ADD,DFILE svi ,DMAP maddsviadm);
+
+
+SPCALCS(sptransg1)
+DO_LIB_IF cpil2 	ap_dbclc(DNAME ddelsvi1,DCOMMAND DELETE_RANGE,DTARGET svidatbuktyp lDTSPKADMIN tlmnobuk lADM2);
+DO_LIB_IF cpil2		ap_dbclc(DNAME ddeltlm,DCOMMAND DELETE,DTARGET tlmotoidx tlmoto);
+DO_LIB_IF cpil3 	ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmotoidx tlmoto,DMAP mupdtlm);
+DO_LIB_IF cpil5 	ap_dbclc(DNAME dupdtlmtype,DCOMMAND UPDATE,DTARGET tlmotoidx tlmoto,DMAP mupdtlmtype);
+
+SPCALCS(sptransg2)
+DO_LIB_IF cpil4a        ap_dbclc(DNAME dupdtlmvoid,DCOMMAND UPDATE,DTARGET tlmotoidx tlmoto,DMAP mupdtlmvoid);
+DO_LIB_IF cpil4b        ap_dbclc(DNAME dupdabkvoid,DCOMMAND UPDATE,DTARGET abkdatbukidx lKUNCIABSEN tlmnobuk,DMAP mupdabkvoid);
+
+POSTING(trans)
+    PST_COMMAND sptrans
+
+POSTING(trans2)
+    PST_COMMAND sptrans2
+
+POSTING(transg1)
+    PST_COMMAND sptransg1
+
+POSTING(transg2)
+    PST_COMMAND sptransg2
+
+
+END_SCREEN

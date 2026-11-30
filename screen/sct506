@@ -1,0 +1,630 @@
+SCREEN 506 QUERY_TYPE t.TrmInvoice 
+SCR_FILE pmb
+SCR_JRNFLD pmbnobuk pmbtglfak
+SCR_LOGFLD pmbnobuk 
+SCR_UPLFLD pmbnobuk
+SCR_UPL_DIRFLD pmbtglfak
+SCR_UPLFLD_DBCALCS dupdpmbUPL
+SCR_NXT_POSTING 4410 
+SCR_NXT_COND cpmbopen   
+SCR_NXT_MAP mnext
+SCR_NXT_MSG IF  cpmbopen1 t.kondG1
+            IF  cpmbopen2 t.Blm1d
+            IF  cpmbopen3 t.NoBukuBesarKosong  
+            IF  cpmbopen4 t.UplFotoInvoiceDulu  
+            IF  cpmbopen5 t.PpnInput2dPpn  
+            IF  cpmbopen6 t.PphInput2dPph  
+
+LOCAL
+PGM_FIELDS
+ltomdet_d    	STRING		30
+ltomdet_2d    	STRING		20
+lmtuang	        STRING	     	21
+lkodebukti	STRING		21
+ldum      	STRING		21
+lurut2          INT2            2
+lppn            STRING          21
+lpph            STRING          21
+ldpp            DFLOAT          8 
+ltotal          DFLOAT          8 
+lppnmsk         STRING          21
+lbimhrgppn      DFLOAT          8 
+lpph22            STRING          21
+lversi            STRING          21
+
+CALCS()
+cplus1          pmbtothutas2 + 1
+
+MAP(mupdpmbUPL)
+cplus1          pmbtothutas2         DO_CALC
+
+DBCALCS(dupdpmbUPL)
+        DBC_COMMAND     UPDATE
+        DBC_TARGET      pmbbukidx       pmbnobuk
+        DBC_MAP         mupdpmbUPL
+
+MAP(mnext)
+pmbnobuk        r_string10    REPLACE
+
+/*------------------djoinppf--------------*/
+DBCALCS(djoinppf)
+	DBC_COMMAND	JOIN
+	DBC_TARGET      ppfbuksjlidx   gv_dthut pmbnobuk 
+
+/*---------------djoinbimu--------------*/
+MAP(mjoinbimu)
+bimnourt     lurut2  REPLACE
+
+DBCALCS(djoinbimu)
+	DBC_COMMAND	JOIN_LAST_SFL
+	DBC_TARGET      bimbukurtidx   pmbnobuk
+        DBC_MAP         mjoinbimu
+
+MAP(mjoinbimPPN)
+bimhrg       lbimhrgppn  REPLACE
+
+DBCALCS(djoinbimPPN)
+	DBC_COMMAND	JOIN
+	DBC_TARGET      bimbuksupidx   pmbnobuk lppn
+        DBC_MAP         mjoinbimPPN
+
+DBCALCS(djoinbimPPH)
+	DBC_COMMAND	JOIN
+	DBC_TARGET      bimbuksupidx   pmbnobuk lpph
+
+IMAGE(master) 
+/---------------------------------------------------------\
+|/---------------------------\/--------------------------\|
+||t.NoIvc  :_________________||i.Data :______            ||
+||i.Tgl    :__________       ||i.Bruto:______________.__ ||
+||i.Cab    :_________________||i.Disc :______________.__ ||
+||i.Dvs    :______           ||i.YtPpn:__  __.__         ||
+||i.Sts    :______           ||i.Ppn  :______________.__ ||
+||i.Sup    :______ __________||t.YtPph:__  __.__         ||
+||i.Bis    :______           ||i.Pph  :______________.__ ||
+||i.Mtu    :______ __________||i.Ttl  :______________.__ ||
+||i.TypBeli:______           ||i.Byr  :______________.__ ||
+||t.JtpDpp :__________       ||t.Dc   :______________.__ ||
+|\---------------------------/\--------------------------/|
+|/--------------------\/------UPLOAD---------------------\| 
+||__________  ________||                                 ||
+||__________ _________||                                 ||
+||                    ||                                 ||
+|\--------------------/\---------------------------------/| 
+|/--------------------\/---------------------------------\|
+||i.HutLNDlmDolar     || i.HutDNDlmRp                    ||      
+||_________________.__|| __________________________.__   ||
+|\--------------------/\---------------------------------/|
+\---------------------------------------------------------/
+
+FIELD(master)
+   pmbnobuk       ALLCAPS            INPUTRI       	1 
+   pmbdata        PROTECT            INPUTRI   		        29
+   pmbtglfak      NONE {DD-MM-YY}    INPUTRI    	2 
+   pmbtothrg      PROTECT            NONE               	30 /* Total Bruto */
+
+   pmbcab         ALLCAPS SCROLL     INPUTRI    	3  /* Cabang */
+   pmbtotdis      PROTECT            INPUTRI       		31  /* Diskon */
+   pmbdvs         ALLCAPS SCROLL     INPUTRI    	4  /* Divisi */
+   pmbytppn       NOCHANGE           INPUTRI      	     32
+   pmbperppn      NUMERIC            INPUTRI      	     33
+   pmbsts 	  ALLCAPS PROTECT    INPUTRI		    5 
+   pmbtotppn      PROTECT            NONE                    34 /* Total PPN */
+
+   pmbtype        NOCHANGE           INPUTRI		6 /* DN/LN */
+   pmbsup         ALLCAPS SCROLL     INPUTRI    	7
+   pmbytpph       NOCHANGE           INPUTRI      	     32
+   pmbperpph      NUMERIC            INPUTRI      	     33
+   pmbbisnis      PROTECT            INPUTRI       	     31  /* Diskon */
+   pmbtotpph      PROTECT            NONE                    34  /*Total PPN*/
+
+
+   pmbuas1        ALLCAPS            SCROLL INPUTRI    	8 
+   pmbkursas1     NUMERIC            INPUTRI       	9  /* Total PPN */
+   ltotal         PROTECT            INPUTRI            37  /* Total PPN */
+   pmbtk          PROTECT            INPUTRI   		    23
+   pmbtotnd       PROTECT            INPUTRI            37  /* Total PPN */
+
+
+
+   pmbtgljtp      NONE {DD-MM-YY}  NOLIMIT  INPUTRI    	     35
+   pmbtotbyr      PROTECT            INPUTRI            37  /* Total PPN */
+
+   ltomdet_d  	  TOMBOL	      	    INPUTRI	38 /* Tombol Detil d*/
+   ltomdet_2d  	  TOMBOL	    	    INPUTRI	39 /* Tombol Detil 2d */
+
+   pmbfr	  PROTECT QPROTECT SCROLL UNSEEN NONE	45
+   pmbscr         PROTECT QPROTECT SCROLL UNSEEN NONE   46
+
+   pmbtothutas1   PROTECT                     MEDIUM      	49 /* Keterangan Total*/
+   pmbtotfak      PROTECT                     MEDIUM       51
+
+
+CALCS()
+ctkT           pmbtk == "T"
+
+cpmbopen       pmbsts == "OPEN" && djoinppf == 1 && pmbnobbm != BLANKS && pmbtothutas2 > 0 && ((pmbytppn=="Y" && djoinbimPPN==1 && lbimhrgppn==pmbtotppn) || pmbytppn=="T") && ((pmbytpph=="Y" && djoinbimPPH==1) || pmbytpph=="T")
+
+cpmbopen1      pmbsts !="OPEN"
+cpmbopen2      djoinppf == 0
+cpmbopen3      pmbnobbm == BLANKS
+cpmbopen4      pmbtothutas2 == 0
+cpmbopen5      pmbytppn == "Y" && djoinbimPPN==0
+cpmbopen6      pmbytpph == "Y" && djoinbimPPH==0
+
+cgsglbisdvs1	g_sglbisdvs == 1 
+cgsglcabbisdvs1	g_sglcabbisdvs == 1 
+cgsglcab1	g_sglcab == 1 || (stssetcabon == "Y" && djoinppf == 1)
+ccabisi		pmbcab != BLANKS && pmbdvs != BLANKS
+csettglT     	stssettglmm == "T"
+cotY       	stsotobukti == "T" 
+
+DEFAULTS(master)
+lversi		INIT		v.14.12.23.1529
+pmbytppn        DFALT_SCAN      BLANKS
+                                T "T"
+                                Y "Y"
+ltomdet_d    	INIT   		"1d.Isi No Bukti Trm Barang"
+ltomdet_2d    	INIT   		"2d.Jtp Ppn dan Pph"
+pmbscr       	INIT    	{g_scrnumstr}  
+pmbscr       	INIT_QUERY      {g_scrnumstr}
+IF cgsglbisdvs1 pmbdvs  INIT  	{g_grpbisdvs}
+IF cgsglcab1    pmbcab  INIT  	{g_grpcab}
+pmbdata		DFALT_SCAN      DTHUT "Data Hutang Dagang"
+pmbsts          INIT        	OPEN
+pmbsts          INIT_QUERY      OPEN
+pmbtk   	INIT        	K 
+pmbfr 		INIT	    	F
+pmbfr		INIT_QUERY  	F
+pmbtglfak       INIT        	{g_tgltrn}
+pmbtglfak       INIT_QUERY      {g_tgltrn}
+IF csettglT  pmbtglfak   INIT_UPDATE    {g_tgltrn}
+pmbtype         DFALT_SCAN   	DN "Pembelian Dalam Negeri"
+				LN "Pembelian Luar Negeri"
+pmbytpph        DFALT_LIST      Y T
+lppn            INIT            PPN
+lpph            INIT            PPH
+
+CALCS()
+cbknRP		pmbuas1 != stsmua
+cpphY           pmbytpph =="Y"
+
+EDITS(master)
+e.Mandatory      pmbuas1  MANDATORY
+e.ValidateMua    pmbuas1  VALIDATE_IF cbknRP dtmdtkodidx mdtmVL sdtm {Pgv_dtvaluta}
+e.Mandatory      pmbnobuk MANDATORY_IF ccabisi
+e.Dupkey         pmbnobuk DUPKEY pmbbukidx 
+e.Dupkey         pmbnobuk DUPKEY ppmbukidx 
+e.Dupkey         pmbnobuk DUPKEY tlmbukidx 
+e.MandatorySup   pmbsup   MANDATORY
+e.MandatoryCab   pmbcab   MANDATORY
+e.MandatoryDvs   pmbdvs   MANDATORY
+e.MandatoryDat   pmbdata  MANDATORY
+e.ValidateSup    pmbsup   VALIDATE cmpsuptykod mcmp scmp {Pgv_dtsup} {Ppmbtype}
+e.Validate       pmbcab   VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+e.ValidateDvs    pmbdvs VALIDATE cadcabdtidx mcadDV scad {Ppmbcab} {Pgv_cabbis} {Ppmbcab}
+e.ValidateDvs    pmbdvs VALIDATE dtmkodidx mdtmDV 0
+e.Mandatory      pmbytppn  MANDATORY
+e.MandatoryJtp   pmbtgljtp  MANDATORY
+e.MandatoryPph   pmbperpph  MANDATORY_IF cpphY
+
+MAP(mcadDV)
+cadkode		pmbdvs		REPLACE
+
+MAP(mdtmDV)
+dtmcab   	pmbbisnis	REPLACE
+
+MAP(mcab)  
+cabkode         pmbcab     	REPLACE
+g_cabbisdvs	pmbdvs		REPLACE_IF cgsglcabbisdvs1
+
+CALCS()
+cmuabeda	(pmbuas1 != lmtuang || lmtuang == BLANKS) && pmbsts == "OPEN"
+cDN		pmbtype == "DN"
+cLN		pmbtype == "LN"
+cdthutDN	pmbdata == gv_dthut && pmbtype == "DN"
+cdthutLN	pmbdata == gv_dthut && pmbtype == "LN"
+crekhutdn	DO_LIB ap_amdvs(gv_dtdivisi21,gv_hutdn,pmbnobbm);
+crekhutln	DO_LIB ap_amdvs(gv_dtdivisi21,gv_hutln,pmbnobbm);
+ckodebukti	DO_LIB ap_amdvs(pmbdvs,pmbscr,lkodebukti); 
+cdpp            pmbtotfak - pmbtotdis
+ctotal          pmbtotfak - pmbtotdis + pmbtotppn + pmbtotpph
+ctotpph        	(pmbtothrg - pmbtotdis) * (pmbperpph / 100)
+
+MAP(mdtmVL)
+dtmkode       	pmbuas1     	REPLACE
+dtmbsrkursp     pmbkursas1      REPLACE_IF cmuabeda
+
+MAP(mrekhut)
+crekhutdn	pmbnobbm	DO_CALC_IF cdthutDN
+crekhutln	pmbnobbm	DO_CALC_IF cdthutLN
+
+/*CALCS()
+cupdtgljtp     	pmbtglfak + pmbsyr*/
+/*
+CALCS()
+cY    pmbytppn=="Y"
+c0    0
+ctdk0    pmbytppn!="Y"*/
+
+MAP(mcmp)
+cmpkode        	pmbsup         	REPLACE
+cmptop    	pmbsyr 		NO_REPLACE
+/*cmpytppn    	pmbytppn	REPLACE*/
+/*cmpperppn   	pmbperppn	REPLACE_IF cY
+c0              pmbperppn       DO_CALC_IF ctdk0*/
+cmpmtuang       pmbuas1		REPLACE_IF cLN
+cdpp            ldpp            DO_CALC
+ctotal          ltotal          DO_CALC
+
+MAP(mperpph)
+ctotpph   	pmbtotpph       DO_CALC
+
+
+
+MAP(mdum)
+ldum      	ldum      	REPLACE
+/*
+MAP(mupdtgljtp)
+cupdtgljtp      pmbtgljtp     DO_CALC*/
+
+CALCS(master)
+chittotfak    	pmbtothrg + pmbsisprcas2 
+ctotppn        	(pmbtothrg - pmbtotdis) * (pmbperppn / 100)
+cbulatnet      	DO_LIB ap_bulat(pmbtotfak,pmbkursas2,&pmbtotfak,pmbblttype);
+cnetisi		pmbtotfak != 0.0 && pmbkursas2 != 0.0
+ctorksg         pmbtk =="T" || (pmbtk !="T" && pmbtotbyr == 0)
+cnomer     	STRIP(lkodebukti) + STRIP(cabkdfak) + THBLS(g_tgltrn) + "-"
+ctypadd    	g_curcmd == 1 
+cmuaok		pmbuas1 != stsmua || pmbtype == "DN"
+c1		1
+cbisdvs1		pmbdvs != BLANKS
+cpmbnobbm1	pmbnobbm != BLANKS
+
+
+MAP(mnomer)
+ckodebukti	lkodebukti	DO_CALC_IF cbisdvs1
+cnomer         	pmbnobuk   	DO_CALC_IF ctypadd
+
+MAP(msupTUNAI)
+pmbtglfak    	pmbtgljtp 	REPLACE
+
+MAP(mkdmua)
+stsmua		pmbuas1	        REPLACE_IF cDN
+c1		pmbkursas1	DO_CALC_IF cDN
+
+MAP(mmuasbl)
+pmbuas1		lmtuang		REPLACE
+
+MAP(mperppn)
+ctotppn   	pmbtotppn       DO_CALC
+chittotfak      pmbtotfak       DO_CALC
+cbulatnet	pmbtotfak       DO_CALC_IF cnetisi
+
+HOOKS(master)
+BEFORE_INPUT    cur_field=pmbcab   	DO_SKIP_IF cgsglcab1  
+BEFORE_INPUT    cur_field=pmbdvs   	DO_SKIP_IF cgsglcabbisdvs1  
+BEFORE_INPUT	cur_field=pmbtglfak  	DO_SKIP_IF csettglT
+BEFORE_INPUT	cur_field=pmbnobuk    	DO_SKIP_IF cotY
+BEFORE_INPUT	cur_field=pmbuas1 	DO_SKIP_IF cDN
+BEFORE_INPUT	cur_field=pmbkursas1   	DO_SKIP_IF cDN
+BEFORE_INPUT	cur_field=pmbsup 	DO_MAP SHOW mmuasbl
+AFTER_INPUT	cur_field=pmbcab  	DO_MAP SHOW IF cotY mnomer
+AFTER_INPUT	cur_field=pmbsup  	DO_MAP SHOW IF cotY mnomer
+BEFORE_INPUT	cur_keybd=EN      	DO_MAP SHOW IF cotY mnomer
+AFTER_INPUT	cur_field=pmbtype  	DO_MAP SHOW mkdmua
+AFTER_INPUT     cur_keybd=EN            DO_MAP SHOW 
+		IF cmuaok mdum
+		ELSE HKCURSOR STAY
+		     HKMSG h.LnMuaBknRp 
+AFTER_INPUT     cur_field=pmbtk         DO_MAP SHOW IF ctkT msupTUNAI
+/*AFTER_INPUT     cur_field=pmbtglfak     DO_MAP SHOW mupdtgljtp*/
+AFTER_INPUT 	cur_field=pmbtk     	DO_MAP SHOW
+    		IF ctorksg mdum
+    		ELSE HKCURSOR STAY 
+                     HKMSG h.HapusDet2
+AFTER_INPUT     cur_field=pmbsup   	DO_MAP SHOW mperppn
+AFTER_INPUT     cur_field=pmbsup    	DO_MAP SHOW mrekhut
+AFTER_INPUT     cur_field=pmbsup    	DO_MAP SHOW 
+		IF cpmbnobbm1 mdum
+		ELSE HKCURSOR STAY
+			HKMSG Isi Seting Jurnal utk 3004 detil utk Rek. Hutang dan Rek Hut blm Barang
+AFTER_INPUT     cur_field=pmbperppn 	DO_MAP SHOW mperpph
+AFTER_INPUT     cur_keybd=EN 	        DO_MAP SHOW mperpph
+
+IMAGE(transt) 
+/--------------------------t-------------t-------------t-------------t------------t-------------t-------------t-----\
+|   i.NoBuk                |i.Ket        |i.SubTot     | t.DiscCamp  |   i.Total  | i.Sisa      |i.NilAs      |i.Sts|
+\--------------------------.-------------.-------------.-------------.------------.-------------.-------------.-----/
+
+IMAGE(trans) 
+|__________________________|_____________|_____________|__________.__|____________|_____________|_____________|_____|
+    
+FIELD(trans)
+   ppfnosjl        ALLCAPS 		INPUTRI     1 
+   ppfotosjl       ALLCAPS        	INPUTRI     2 
+   ppftothrg       NUMERIC        	INPUTRI     3 
+   ppftothutll     NUMERIC        	INPUTRI     4 
+   ppftotfak       PROTECT        	INPUTRI     6 
+   ppftotbia       PROTECT        	INPUTRI     7 
+   ppftotas        PROTECT        	INPUTRI     8 
+   ppfsts          PROTECT        	INPUTRI     8 
+
+DEFAULTS(trans)
+ppfsts	INIT	OPEN
+
+CALCS()
+cadd		g_curcmd == 1
+cbknadd		g_curcmd != 1
+
+EDITS(trans)
+e.MandatoryBuk ppfnosjl MANDATORY
+e.ValidateBuk ppfnosjl VALIDATE_BUF3_IF cadd pmbstssupidx mpmb spmbBUF3a {Pgv_INPG} {Ppmbsup} {Pgv_F} {Pgv_HUTBF} 
+e.ValidateBuk ppfnosjl VALIDATE_BUF3_IF cbknadd pmbstssupidx mpmb spmbBUF3u {Pgv_INPG} {Ppmbsup} {Pgv_F} {Pgv_HUTBF} 
+
+CALCS()
+cppftotfak     ppftothrg - ppftothutll
+
+MAP(mpmb)
+#pmbnobuk	ppfnosjl	REPLACE
+#pmbsisprc	ppftothrg	NO_REPLACE
+#pmbtotppn	ppftotppn	REPLACE
+/*#pmbtotfak	ppftotfak	REPLACE*/
+#pmbtothutas1	ppftotas 	REPLACE
+/*#pmbsisa     	ppftotbia	REPLACE*/
+#pmbnobbm    	ppfnobbm 	REPLACE
+#pmbnobuk	ppfnosjl	REPLACE
+
+MAP(mtotal)
+cppftotfak      ppftotfak       DO_CALC
+cppftotfak   	ppftotbia	DO_CALC
+
+CALCS()
+csubtotok       ppftothrg <= #pmbsisa
+
+HOOKS(trans)
+AFTER_INPUT   cur_field=ppftothutll   DO_MAP SHOW mtotal
+AFTER_INPUT   cur_keybd=EN   DO_MAP SHOW mtotal
+  AFTER_INPUT	cur_field=ppftothrg	DO_MAP SHOW
+		IF csubtotok mdum
+		ELSE HKCURSOR STAY
+		     HKMSG h.HutLbhBsrHutBF
+
+
+
+SUBFILE(trans)
+SFL_LINES(5)       /* Rumusnya : 22 - base_row trans */
+SFL_TITLE(transt)
+
+SFL_TARGET
+ppfbuksjlidx   gv_dthut pmbnobuk 
+
+SFL_MAP
+gv_dthut        ppfdata         REPLACE
+pmbnobuk        ppfnobuk        REPLACE
+
+IMAGE(transat) 
+/------------------------------------------------------------------------\
+|i.Nama   : ________________________________                             |
+|-----t------t------------------t--------------------t------------t------|
+|Urt  |i.Typ | i.NoBuk          |     i.Total        |i.TglJtp    |i.Sts |
+\-----.------.------------------.--------------------.------------.------/
+
+FIELD(transat)
+   cmpnama     PROTECT           INPUTRI         1  
+
+IMAGE(transa) 
+|_____|______|__________________|____________________|____________|_____|
+
+FIELD(transa)
+   bimnourt    NUMERIC           INPUTRI         1  
+   bimtype    NOCHANGE 	 INPUTRI         2  
+   bimnobuk2   ALLCAPS SCROLL 	 INPUTRI    	 3  
+   bimhrg      PROTECT           INPUTRI  	 9  
+   bimtglfak   NONE {DD-MM-YY} NOLIMIT   INPUTRI         11  
+   bimsts      PROTECT           INPUTRI         11  
+
+DEFAULTS(transa)
+bimsts    	INIT    	OPEN
+bimtype         DFALT_SCAN      PPN  "PPn"
+                                PPH  "PPh"
+
+CALCS()
+cjoinbimu0    	djoinbimu == 0 && g_curcmd == 1
+cjoinbimu1    	djoinbimu == 1 && g_curcmd == 1
+curut2        	lurut2 + 1
+crekppn		DO_LIB ap_amdvs(gv_dtdivisi21,gv_ppnmsk,lppnmsk);
+crekpph		DO_LIB ap_amdvs(gv_dtdivisi21,gv_pph22,lpph22);
+
+EDITS(transa)
+e.MandatoryUrt Urut bimnourt MANDATORY
+e.MandatoryBuk bimnobuk2 MANDATORY
+e.MandatoryJtp bimtglfak MANDATORY
+/*e.DupkeyPmb bimnobuk2 DUPKEY bimbuk2idx */
+
+CALCS()
+cppn    bimtype=="PPN"
+cpph    bimtype=="PPH"
+
+MAP(mppn)
+pmbtotppn       bimhrg        REPLACE_IF cppn
+pmbtotpph       bimhrg        REPLACE_IF cpph
+pmbtgljtp       bimtglfak     REPLACE_IF cpph
+crekppn         bimrekbia     DO_CALC_IF cppn
+crekpph         bimrekbia     DO_CALC_IF cpph
+
+CALCS()
+csatu      1
+
+MAP(murut3)
+csatu       bimnourt    DO_CALC_IF cjoinbimu0
+curut2      bimnourt    DO_CALC_IF cjoinbimu1
+
+CALCS()
+cfakppn        	"PPN" + STRIP(pmbnobuk)
+cfakpph        	"PPH" + STRIP(pmbnobuk)
+/*cyt6Yadd    	stsotobukti == "Y" && g_curcmd == 1
+cyt6Y       	stsotobukti == "Y" */
+ctypeppn1       (bimtype=="PPN" && djoinbimPPN==0) || bimtype !="PPN"
+ctypepph1       (bimtype=="PPH" && djoinbimPPH==0) || bimtype !="PPH"
+
+MAP(mfak)
+cfakppn        bimnobuk2    DO_CALC_IF cppn
+cfakpph        bimnobuk2    DO_CALC_IF cpph
+
+HOOKS(transa)
+BEFORE_INPUT    cur_field=bimnourt      DO_MAP SHOW murut3
+AFTER_INPUT     cur_field=bimtype       DO_MAP SHOW mfak
+AFTER_INPUT     cur_keybd=EN            DO_MAP SHOW 
+		IF ctypeppn1  mdum
+		ELSE HKCURSOR STAY
+		     HKMSG h.TypeIniSudahAda 
+AFTER_INPUT     cur_keybd=EN            DO_MAP SHOW 
+		IF ctypepph1   mdum
+		ELSE HKCURSOR STAY
+		     HKMSG h.TypeIniSudahAda 
+AFTER_INPUT     cur_field=bimtype       DO_MAP SHOW mppn
+AFTER_INPUT     cur_keybd=EN            DO_MAP SHOW mppn
+/*BEFORE_INPUT    cur_field=bimnobuk2     DO_SKIP_IF cyt6Y*/
+
+SUBFILE(transa)
+SFL_LINES(6)   
+SFL_TITLE(transat)
+
+SFL_TARGET
+bimbukurtidx   pmbnobuk	
+
+SFL_MAP
+    pmbnobuk            bimnobuk
+    pmbsup              bimpmbsup
+    pmbsup              bimsup
+    pmbdata             bimdata 
+    pmbnobbm            bimrekhut
+
+
+CALCS()
+cpmbtotnd       pmbtotnd + ppftothutll
+cpmbtothrg	pmbtothrg + ppftotfak
+cpmbtotfak	pmbtotfak + ppftotfak 
+cpmbtothutas1	pmbtothutas1 + ppftotas
+cpmbsisa     	pmbsisa + ppftotbia 
+cpmbbyr		pmbtotfak - pmbsisa
+
+cpmbtotndu      pmbtotnd + ppftothutll - ~ppftothutll
+cpmbtothrgu	pmbtothrg + ppftotfak - ~ppftotfak
+cpmbtotfaku	pmbtotfak + ppftotfak - ~ppftotfak 
+cpmbtothutas1u	pmbtothutas1 + ppftotas - ~ppftotas
+cpmbsisau    	pmbsisa + ppftotbia - ~ppftotbia 
+
+cpmbtotndd      pmbtotnd - ppftothutll 
+cpmbtothrgd	pmbtothrg - ppftotfak 
+cpmbtotfakd	pmbtotfak - ppftotfak 
+cpmbtothutas1d	pmbtothutas1 - ppftotas 
+cpmbsisad    	pmbsisa - ppftotbia 
+
+cpmbsisprca	pmbsisprc - ppftothrg
+cpmbsisprcu	pmbsisprc + ~ppftothrg
+cpmbsisprcd	pmbsisprc +  ppftothrg
+
+MAP(mupdpmbBF_a)
+gv_CLSI  	pmbstsprc	 REPLACE
+cpmbsisprca      pmbsisprc       DO_CALC
+
+MAP(mupdpmbBF_u)
+gv_INPG		pmbstsprc	REPLACE
+cpmbsisprcu	pmbsisprc       DO_CALC
+
+MAP(mupdpmbBF_d)
+gv_INPG		pmbstsprc	REPLACE
+cpmbsisprcd	pmbsisprc       DO_CALC
+
+
+MAP(mupdpmba)
+cpmbtotnd       pmbtotnd	DO_CALC
+cpmbtothrg	pmbtothrg	DO_CALC
+ctotppn   	pmbtotppn	DO_CALC
+ctotpph   	pmbtotpph	DO_CALC
+cpmbtotfak	pmbtotfak	DO_CALC
+cpmbtothutas1	pmbtothutas1	DO_CALC
+cpmbsisa     	pmbsisa		DO_CALC
+pmbsisa        	pmbsisprc	REPLACE
+cpmbbyr      	pmbtotbyr	DO_CALC
+
+MAP(mupdpmbu)
+cpmbtotndu	pmbtotnd	DO_CALC
+cpmbtothrgu	pmbtothrg	DO_CALC
+ctotppn   	pmbtotppn	DO_CALC
+ctotpph   	pmbtotpph	DO_CALC
+cpmbtotfaku	pmbtotfak	DO_CALC
+cpmbtothutas1u	pmbtothutas1	DO_CALC
+cpmbsisau     	pmbsisa		DO_CALC
+pmbsisa        	pmbsisprc	REPLACE
+cpmbbyr      	pmbtotbyr	DO_CALC
+
+MAP(mupdpmbd)
+cpmbtotndd	pmbtotnd	DO_CALC
+cpmbtothrgd	pmbtothrg	DO_CALC
+ctotppn   	pmbtotppn	DO_CALC
+ctotpph   	pmbtotpph	DO_CALC
+cpmbtotfakd	pmbtotfak	DO_CALC
+cpmbtothutas1d	pmbtothutas1	DO_CALC
+cpmbsisad     	pmbsisa		DO_CALC
+pmbsisa        	pmbsisprc	REPLACE
+cpmbbyr      	pmbtotbyr	DO_CALC
+
+/**************PENAMBAHAN NOMOR OTOMATIS****************/
+MAP(maddsubPMB)
+    pmbnobuk   pmbnobuk  REPLACE
+			 
+SPCALCS(sptrnadd)
+DO_LIB ap_dbclc(DNAME dupdpmbBF_a,DCOMMAND UPDATE_BUF3,DTARGET pmbbukidx ppfnosjl,DMAP mupdpmbBF_a);
+DO_LIB ap_dbclc(DNAME dupdpmba,DCOMMAND UPDATE,DTARGET pmbbukidx ppfnobuk ,DMAP mupdpmba);
+
+SPCALCS(sptrnupd)
+DO_LIB ap_dbclc(DNAME dupdpmbBF_u,DCOMMAND UPDATE_BUF3,DTARGET pmbbukidx ~ppfnosjl,DMAP mupdpmbBF_u);
+DO_LIB ap_dbclc(DNAME dupdpmbBF_u2,DCOMMAND UPDATE_BUF3,DTARGET pmbbukidx ppfnosjl,DMAP mupdpmbBF_a);
+DO_LIB ap_dbclc(DNAME dupdpmbu,DCOMMAND UPDATE,DTARGET pmbbukidx ppfnobuk ,DMAP mupdpmbu);
+
+SPCALCS(sptrndel)
+DO_LIB ap_dbclc(DNAME dupdpmbBF_d,DCOMMAND UPDATE_BUF3,DTARGET pmbbukidx ppfnosjl,DMAP mupdpmbBF_d);
+DO_LIB ap_dbclc(DNAME dupdpmbd,DCOMMAND UPDATE,DTARGET pmbbukidx ppfnobuk ,DMAP mupdpmbd);
+
+SPCALCS(saddPMB)
+DO_LIB_IF cotY	ap_dbclc(DNAME daddsubPMB,DCOMMAND ADD_SUB,DFILE pmb,DLTARGET pmbbukidx pmbnobuk,DLLEN {stspjbuk},DMAP maddsubPMB);
+
+/*MAP(maddsubBIM)
+      bimnobuk2   bimnobuk2  REPLACE
+
+SPCALCS(saddBIM)
+DO_LIB_IF cyt6Y	ap_dbclc(DNAME daddsubBIM,DCOMMAND ADD_SUB,DFILE bim,DLTARGET bimbuk2idx bimnobuk2,DLLEN {stspjbuk},DMAP maddsubBIM);*/
+
+POSTING(master)
+PST_UPD_DET_COND c1  
+PST_SUB_ADDCMD saddPMB
+
+POSTING(trans)
+   PST_ADDCMD  sptrnadd     
+   PST_UPDCMD  sptrnupd     
+   PST_DELCMD  sptrndel    
+/*
+POSTING(transa)
+  	PST_SUB_ADDCMD  saddBIM*/
+
+CALCS()
+cpmbOPEN     pmbsts=="OPEN"
+
+PERMIT(master)
+        PMT_UPDALL_COND cpmbOPEN
+        PMT_DEL_COND cpmbOPEN
+
+PERMIT(trans)
+	PMT_ADD_COND cpmbOPEN
+	PMT_UPDALL_COND cpmbOPEN
+	PMT_DEL_COND cpmbOPEN
+
+PERMIT(transa)
+	PMT_ADD_COND cpmbOPEN
+	PMT_UPDALL_COND cpmbOPEN
+	PMT_DEL_COND cpmbOPEN
+
+END_SCREEN

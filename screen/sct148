@@ -1,0 +1,306 @@
+SCREEN 148 QUERY_TYPE t.KPI             
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk
+SCR_TGLTRN_PASS_OK
+SCR_NXT_POSTING 4276
+SCR_NXT_MAP mnext
+SCR_NXT_COND cOPEN_OK
+SCR_APR capprove
+SCR_APR_COND cstsOPEN
+SCR_APRFLD tlmnobuk
+SCR_APR_MSG  IF capr1   t.sdhapr                                   
+
+
+LOCAL
+PGM_FIELDS
+lkodebukti      	STRING          21
+ltmpisistr3		STRING		21
+ltmpisistr2		STRING		21
+
+ltomdet_1d		STRING		21
+ltomdet_2d		STRING		21
+lKPI1			STRING		21
+
+lyturutapr              STRING          3
+lnamafldsts             STRING          30
+lnamafldfak             STRING          30
+lnamaidxfak             STRING          30
+lnamfldapr_mst          STRING          30
+lnamfldtot_mst          STRING          30
+ltmpkpi			STRING		21
+
+l4639			INT2		2
+lm4639			STRING		15
+
+lbatasapr		DFLOAT		8
+lcabang			STRING		21
+lrincimst		STRING		21
+lpersenmst	  	STRING		2	
+
+MAP(m4639)
+tlmnobuk        r_string1      REPLACE
+
+DBCALCS(djoinapr148)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      aprbukkeurt  tlmnobuk
+
+CALCS()
+cOPEN_OK        tlmsts == "OPEN" && tlmstsapr=="OK"
+capr1		tlmsts == "OPEN" && djoinapr148==1
+cstsOPEN        tlmsts == "OPEN" && tlmstsapr == BLANKS && djoinapr148==0 
+capprove        DO_LIB ap_aprmt(tlmnobuk,gv_aprumum,lcabang,tlmkodeapr,lbatasapr,lnamafldsts,lnamafldfak,lnamaidxfak,tlmjmltlk,lyturutapr,g_usrstr,g_usrstr);
+
+MAP(mnext)
+tlmnobuk        r_string1               REPLACE
+
+
+IMAGE(master)
+/--------------------------------------------\
+|/------------------------------------------\|
+||i.NoBuk  : ______________      _____      ||
+||i.Tgl    : __________                     ||
+||i.Sts    : __________                     || 
+||i.Nip    : _________  ___________________ ||
+||i.Cab    : _________  ___________________ ||
+||t.Dvs    : _________                      ||
+||i.SDep   : __________                     ||
+||i.Jabatan: __________                     ||
+||i.Th-Bl  : _________                      ||
+||t.TtlNil : _______.__ ____________        ||
+|\------------------------------------------/|
+|/------------------------------------------\|
+||i.KdApr  : _______________ ___ ________   ||
+|\------------------------------------------/|
+| __________ __________                      |
+\--------------------------------------------/
+
+FIELDS(master)
+tlmnobuk        PROTECT                         INPUTRI         1  /* No Buk */
+tlmdata         PROTECT QPROTECT                INPUTRI         2  /* Data */
+tlmtgl          PROTECT  {DD-MM-YY}             INPUTRI         6  /* Tgl */
+tlmsts          PROTECT                         INPUTRI         2  /* Sts */
+tlmplg          ALLCAPS                         INPUTRI         7  /* Nip */
+psmnama         PROTECT                         INPUTRI         8  /* Nama */
+tlmcab          PROTECT                         INPUTRI         9  /* Cab */
+cabnama         PROTECT                         INPUTRI         10 /* Nama Cab */
+tlmdvs          PROTECT                         INPUTRI         14 /* Divisi */
+tlmtype1	PROTECT				INPUTRI		11 /* Jab */
+tlmbisnis	PROTECT				INPUTRI		13 /* Jab */
+tlmdari  	ALLCAPS 			INPUTRI		15 /* THBL */
+tlmtotal	PROTECT 			INPUTRI		16 /* Total Nilai */
+tlmgrup		PROTECT				INPUTRI		17 /* Ket Nilai */
+tlmkodeapr      PROTECT                         INPUTRI         5  /* Kd Apr */
+tlmstsapr       PROTECT                         INPUTRI         4  /* Sts Apr */
+tlmusrapr       PROTECT                         INPUTRI         5  /* Kd Apr */
+ltomdet_1d	TOMBOL				INPUTRI		18
+ltomdet_2d	TOMBOL				INPUTRI		19
+
+DEFAULTS(master)
+tlmsts		INIT			OPEN
+tlmtgl		INIT			{g_tgltrn}
+tlmkode		INIT_ADD		{g_usrkode}
+tlmscr          INIT                    {g_scrnumstr}
+ltomdet_1d	INIT			1d. Detail KPI
+ltomdet_2d	INIT			2d. Hasil KPI
+tlmdata		INIT			KPIX
+tlmdata		INIT_QUERY		KPIX
+lKPI1		INIT			KPI1
+lbatasapr	INIT			1
+lcabang		INIT			BLANKS
+lnamfldapr_mst  INIT            	"tlmkodeapr"
+lnamfldtot_mst  INIT            	"lbatasapr"
+lnamafldsts     INIT            	"tlmstsapr"
+lnamafldfak     INIT            	"tlmnobuk"
+lnamaidxfak     INIT            	"tlmbukidx"
+lyturutapr      INIT            	Y
+ltmpkpi		INIT			TMPKPI
+l4639		INIT			4639
+lm4639		INIT			m4639
+lrincimst	INIT			RINCI
+lpersenmst	INIT			%
+
+
+EDITS(master)
+e.MandatoryNip	  tlmplg  MANDATORY
+e.MandatoryDiv    tlmdvs  MANDATORY
+e.MandatoryThbl	  tlmdari MANDATORY
+e.ValidatePsm	  tlmplg    VALIDATE psmdtkodidx mpsm1 spsm {Pgv_dtkaryawan} {Pgv_INPG}
+e.ValidatePsi 	  tlmplg    VALIDATE psikodidx mpsi  0      
+e.ValidateCab 	  tlmcab    VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+e.ValidateTbdThbl tlmdari   VALIDATE tbddatkodidx mtbd stbd {Pgv_dttabel} {Pgv_infoumum} {Pgv_thbl21}
+e.ValidateTbd2    tlmbisnis VALIDATE tbddatkodidx mtbd2 0 {Pgv_dttabel} {Pgv_personal} {Pgv_jabatan}
+
+MAP(mpsm1)
+psmkode		tlmplg 		REPLACE
+psmktp		tlmnoasal	REPLACE
+
+MAP(mpsi)
+psikode		tlmplg		REPLACE
+psisdep    	tlmtype1	REPLACE
+psijabatan	tlmbisnis	REPLACE
+psidvs		tlmdvs		REPLACE
+psicabskr	tlmcab		REPLACE
+
+MAP(mcab)	
+cabkode		tlmcab		REPLACE
+
+MAP(mtbd)
+tbdkode		tlmdari  	REPLACE
+
+MAP(mtbd2)
+tbdrekbrg       tlmkodeapr      REPLACE
+
+CALCS()
+ctypadd         g_curcmd == 1
+ckodebukti      DO_LIB ap_amdvs(tlmdvs,tlmscr,lkodebukti);
+ckode           STRIP(lkodebukti) + STRIP(cabkdfak)+ THBLS(tlmdari)
+cdvs1           tlmdvs != BLANKS
+
+MAP(mkode)
+ckodebukti      lkodebukti      DO_CALC_IF cdvs1
+ckode           tlmnobuk        DO_CALC_IF ctypadd
+
+HOOKS(master)
+AFTER_INPUT     cur_field=tlmdari       DO_MAP SHOW mkode
+
+
+IMAGE(transt)
+/---------------------t----------------------------\
+| i.Detil             | i.Keterangan               |
+\---------------------.----------------------------/
+
+
+IMAGE(trans)
+|_____________________|____________________________|
+
+FIELD(trans)
+tmpkode		NOCHANGE			INPUTRI 1
+tmpket          PROTECT SCROLL                  INPUTRI 2
+
+CALCS()
+ckpi		tmpdvs == BLANKS
+
+SUBFILE(trans)
+SFL_LINES(6)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(transt)
+SFL_TRANS2_FIELD tmpisistr1
+SFL_TRANS2_FIELD2 tmpisistr2
+SFL_SELECT	ckpi
+SFL_TARGET
+tmpdatdvskod   gv_dttemplate ltmpkpi
+
+SUBFILE(trans2)
+SFL_TEMPLATE(tmp_hrdhslkpi)  
+
+SUBFILE(trans2g1)
+SFL_TEMPLATE(tmp_hrdproskpi)
+
+SUBFILE(trans2g2)
+SFL_TEMPLATE(tmp_hrdpeoplekpi)
+
+SUBFILE(trans2g3)
+SFL_TEMPLATE(tmp_hrdahasskpi)
+
+SUBFILE(trans2g4)
+SFL_TEMPLATE(tmp_hrdm4wkpi)
+
+SUBFILE(trans2g5)
+SFL_TEMPLATE(tmp_hrdexpreskpi)
+
+IMAGE(transat)
+/--------------t------t---t----------t------------\
+| i.Kode       | t.Bt | % | t.NilKPI | t.Hasil    |
+\--------------.------.---.----------.------------/
+
+IMAGE(transa)
+|______________|______|___|__________|____________|
+
+FIELD(transa)
+tldbrg                    PROTECT                        INPUTRI 1
+tldjml2			  PROTECT			 INPUTRI 2
+lpersenmst		  PROTECT			 INPUTRI 2
+tldperdis1                PROTECT                        INPUTRI 3
+tldperdis2                PROTECT                        INPUTRI 4
+
+CALCS()
+ckon2		tldlok == "REKAP"
+
+SUBFILE(transa)
+SFL_LINES(6)
+SFL_TITLE(transat)
+SFL_SELECT  ckon2
+SFL_TARGET  tldbukurtidx  tlmnobuk
+
+
+CALCS()
+cotY            g_curcmd == 1
+
+MAP(maddbuk)
+tlmnobuk       tlmnobuk        REPLACE
+
+SPCALCS(sadd)
+DO_LIB_IF cotY          ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {stspjbuk},DMAP maddbuk);
+
+SPCALCS(spmadd)
+DO_LIB_IF cotY          ap_nxpst(l4639,lm4639); 
+
+POSTING(master)
+        PST_SUB_ADDCMD  sadd
+        PST_ADDCMD      spmadd
+
+
+/* PERMIT */
+CALCS()
+cnol0            0 
+csatu		 1
+copend          tlmsts == "OPEN" && tlmkode == g_usrkode 
+
+PERMIT(master)
+        PMT_ADD_COND    csatu
+        PMT_UPDALL_COND copend
+        PMT_DEL_COND    copend
+
+PERMIT(trans)
+        PMT_ADD_COND    cnol0
+        PMT_UPDALL_COND cnol0
+        PMT_DEL_COND    cnol0
+
+
+PERMIT(trans2)
+	PMT_ADD_COND    cnol0
+	PMT_UPDALL_COND copend
+	PMT_DEL_COND    cnol0
+
+
+PERMIT(trans2g1)
+	PMT_ADD_COND	cnol0
+	PMT_UPDALL_COND	copend
+	PMT_DEL_COND	cnol0
+
+
+PERMIT(trans2g2)
+	PMT_ADD_COND	cnol0
+	PMT_UPDALL_COND	copend
+	PMT_DEL_COND	cnol0
+
+PERMIT(trans2g3)
+	PMT_ADD_COND	cnol0
+	PMT_UPDALL_COND	copend
+	PMT_DEL_COND	cnol0
+
+PERMIT(trans2g4)
+	PMT_ADD_COND	cnol0
+	PMT_UPDALL_COND	copend
+	PMT_DEL_COND	cnol0
+
+PERMIT(trans2g5)
+	PMT_ADD_COND	cnol0
+	PMT_UPDALL_COND	copend
+	PMT_DEL_COND	cnol0
+
+PERMIT(transa)
+       PMT_ADD_COND	cnol0
+       PMT_UPDALL_COND  cnol0
+       PMT_DEL_COND	cnol0
+
+END_SCREEN

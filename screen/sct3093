@@ -1,0 +1,147 @@
+SCREEN 3093 APP_TYPE s.Ambilstruktur
+SCR_TGLTRN_PASS_OK
+
+LOCAL
+PGM_FIELDS
+lpil 		INT2		2
+ltmpdtmkode	STRING		21
+ltmpdvs		STRING		21
+l3091           INT2            2
+l3092           INT2            2
+l3095           INT2            2
+l3094           INT2            2
+l3096           INT2            2
+l3097           INT2            2
+l3099           INT2            2
+lm3092          STRING          15
+ltgl1		DATE		4
+ltgl2		DATE		4
+ltgl3		DATE		4
+lversi          STRING          21
+
+IMAGE(master) 
+/-----------------------------------------------------\
+| /--------------------------------------------------\|
+| |            i.Pil      : ______________           ||
+               t.tgl	  : ________ t.sd ________
+| \--------------------------------------------------/|
+\-----------------------------------------------------/
+
+FIELD(master)
+lpil   		NUMERIC			INPUTRI 1
+ltgl1		NONE {DD-MM-YYYY}	INPUTRI 2
+ltgl2		NONE {DD-MM-YYYY}	INPUTRI 3
+
+
+CALCS()
+cawlbln		ststglprjgl + 1
+cakhbln		DO_LIB ap_akhbl(ltgl1,&ltgl3);
+cthbl		THBLS(ltgl2)
+
+CALCS()
+cDLP		lpil == 1
+cADH		lpil == 2
+cPARTNS		lpil == 3
+cMKTG		lpil == 4
+cSPK  		lpil == 5 || lpil == 6 || lpil == 7 || lpil == 8 || lpil == 9 
+crldlp		lpil == 10
+cketDLPARTS	"DLPARTS"
+cketDLPMKTG	"DLPARTS"
+cketDLP		"DLP"
+csuperset	"STRUKSUPERSET"
+csupersetdlp	"STRUKSUPERSETDLP"
+csupersetpartns	"STRUKSUPERSETPARTNS"
+csupersetmktg	"STRUKSUPERSETMKTG"
+csupersetspk	"STRUKSUPERSETSPK"
+csupersetrl 	"STRUKSUPERSETRLDLP"
+
+MAP(m3092)
+tmpkode		r_string1	REPLACE
+ltgl1		r_date1		REPLACE
+ltgl2		r_date2		REPLACE
+ltgl3		r_date3		REPLACE
+lpil            r_long1         REPLACE
+cthbl		r_string2	DO_CALC
+
+DEFAULTS(master)
+lpil			DFALT_SCAN	
+			1 "STRUKTUR DLP"
+			2 "STRUKTUR DLP ADH"
+			3 "STRUKTUR DLP PARTNS"
+			4 "STRUKTUR DLP MKTG"
+			5 "STRUKTUR DLP SPK W1"
+			6 "STRUKTUR DLP SPK W2"
+			7 "STRUKTUR DLP SPK W3"
+			8 "STRUKTUR DLP SPK W4"
+			9 "STRUKTUR DLP SPK W5"
+			10 "STRUKTUR RL DLP"
+
+l3091			INIT	3091
+l3092			INIT	3092
+l3094			INIT	3094
+l3095			INIT	3095
+l3096			INIT	3096
+l3097			INIT	3097
+l3099			INIT	3099
+lm3092			INIT	m3092
+
+ltgl1		INIT		{cawlbln}
+ltgl2		INIT		{g_tgltrn}
+ltgl3		INIT		{cakhbln}
+lversi		INIT		v.12.07.24.1718
+
+
+MAP(mpil)
+cawlbln         ltgl1           DO_CALC
+g_tgltrn        ltgl2           REPLACE
+cakhbln         ltgl3           DO_CALC
+cketDLP	        ltmpdvs		DO_CALC_IF cDLP
+cketDLPARTS     ltmpdvs		DO_CALC_IF cADH    
+cketDLPARTS     ltmpdvs		DO_CALC_IF cSPK    
+cketDLPARTS     ltmpdvs		DO_CALC_IF crldlp  
+cketDLPARTS     ltmpdvs		DO_CALC_IF cPARTNS
+cketDLPMKTG     ltmpdvs		DO_CALC_IF cMKTG   
+csuperset       ltmpdtmkode	DO_CALC_IF cDLP
+csupersetdlp	ltmpdtmkode	DO_CALC_IF cADH
+csupersetpartns	ltmpdtmkode	DO_CALC_IF cPARTNS
+csupersetmktg	ltmpdtmkode	DO_CALC_IF cMKTG
+csupersetspk  	ltmpdtmkode	DO_CALC_IF cSPK  
+csupersetrl   	ltmpdtmkode	DO_CALC_IF crldlp
+
+HOOKS(master)
+AFTER_INPUT	cur_field=lpil	DO_MAP SHOW mpil
+
+IMAGE(transt) 
+/----------------t---------------------------------------------------\
+|  i.Kode        | t.Ket                                             |
+\----------------.---------------------------------------------------/
+
+IMAGE(trans) 
+|_____ __________|___________________________________________________|
+
+FIELD(trans)
+tmpdvs		PROTECT SCROLL		INPUTRI	    1
+tmpkode		NOCHANGE		INPUTRI     2 
+tmpket		PROTECT SCROLL		INPUTRI     3 
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_LINES(15)    
+SFL_SORT_BY_FIELD tmpnourt 
+SFL_SORT_UPDOWN UP
+
+SFL_TARGET
+tmpdatdvskod   gv_dttemplate ltmpdtmkode ltmpdvs 
+
+SPCALCS(sptrans)
+DO_LIB_IF cDLP ap_nxpst(l3092,lm3092);				
+DO_LIB_IF cADH ap_nxpst(l3091,lm3092);				
+DO_LIB_IF cMKTG ap_nxpst(l3095,lm3092);				
+DO_LIB_IF cSPK ap_nxpst(l3094,lm3092);				
+DO_LIB_IF crldlp ap_nxpst(l3097,lm3092);				
+DO_LIB_IF cPARTNS ap_nxpst(l3099,lm3092);				
+
+POSTING(trans)
+PST_COMMAND	sptrans
+
+END_SCREEN

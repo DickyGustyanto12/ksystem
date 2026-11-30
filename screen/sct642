@@ -1,0 +1,227 @@
+SCREEN 642 QUERY_TYPE t.OrsCastrol
+SCR_FILE mts
+SCR_LOGFLD mtsnobuk 
+SCR_NXT_POSTING 4695 
+SCR_NXT_MAP mnext
+SCR_NXT_COND cOPENok
+
+MAP(mnext)
+mtsnobuk    	r_string1    	REPLACE
+mtsket      	r_string10   	REPLACE
+mtstgl    	r_date1      	REPLACE
+
+LOCAL
+PGM_FIELDS
+ltomdet_d    	STRING		20
+lversi       	STRING		21
+l11          	INT2  		2 
+
+CALCS()
+cOPENok   	mtssts == "OPEN" && CHKTG(mtstgl) == 1
+
+    
+IMAGE(master) 
+/------------------------------------------------------------------------------------------------------\
+ /--------------------------------------------------\/------------------------------------------------\
+ |i.NoBuk : ________________                        ||i.Tgl    : ____________                         |
+ |i.Cab   : _______                                 ||i.Sts    : _____                                |
+ |i.Dvs   : _________                               ||i.Nip    : ____________                         |
+ |i.Plg   : _________                               ||i.ThBl   : _____                                |
+ |t.Grup  : _________                               ||           ____________                         |
+ \--------------------------------------------------/\------------------------------------------------/   
+   ________________                                                                  
+\------------------------------------------------------------------------------------------------------/
+
+
+FIELD(master)
+   mtsnobuk     PROTECT            	INPUTRI   1 
+   mtstgl      	PROTECT {DD-MM-YY} 	INPUTRI   2  
+   mtscab      	ALLCAPS SCROLL 		INPUTRI   3 
+   mtssts      	PROTECT 	        INPUTRI   4
+   mtsdvs   	ALLCAPS SCROLL     	INPUTRI   5 
+   mtsgrup2 	PROTECT SCROLL     	INPUTRI   6 
+   mtsplg      	ALLCAPS SCROLL    	INPUTRI   7
+   mtstype1    	ALLCAPS           	INPUTRI   8
+   mtsgrup  	PROTECT SCROLL     	INPUTRI   9 
+   mtsdata  	PROTECT SCROLL     	INPUTRI   10
+
+   ltomdet_d  	TOMBOL	      	        INPUTRI	  11
+
+EDITS(master)
+e.ValidateCab mtscab VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+e.ValidateDvs mtsdvs VALIDATE cadcabdtidx mcadDV scad {Pmtscab} {Pgv_cabbis} {Pmtscab}
+e.ValidatePlg mtsplg VALIDATE cmpplgkodidx mcmp scmp {Pgv_dtplg}
+
+MAP(mcmp)
+cmpkode          mtsplg    	REPLACE
+cmpkode2         mtsgrup   	REPLACE
+
+MAP(mcab)
+cabkode		mtscab		REPLACE
+
+MAP(mcadDV)
+cadkode		mtsdvs		REPLACE
+
+DEFAULTS(master)
+lversi		INIT		v.26.12.25.1018
+mtsdata		INIT		ORSCASTROL
+mtsdata		INIT_QUERY	ORSCASTROL
+ltomdet_d    	INIT   		"1d.Rinci ORS"
+mtsscr       	INIT            {g_scrnumstr}
+mtstgl		INIT 		{g_tgltrn}
+mtstgl		INIT_UPDATE	{g_tgltrn}
+mtstgl		INIT_QUERY 	{g_tgltrn}
+mtssts		INIT 		OPEN
+l11		INIT		11
+
+
+IMAGE(transt) 
+/------------------------------------------------------\
+| /--------------------------------------------------\ |
+| |                                     ________     | | 
+| |i.Plg     : _________________ _____ _____         | |
+| |t.KdProg  : _________________________________     | |
+| |i.Sts     : _________________                     | |
+| |i.Brg     : _________________                     | |
+| |i.Ktgr    : _________________                     | |
+| |i.Kat     : _________________                     | |
+| |i.typ     : ____                                  | | 
+| |i.Tgl     : _________________                     | | 
+| |i.cab     : _________________                     | | 
+| |i.ThBl    : _________________                     | | 
+| |i.NoBuk   : _________________                     | | 
+| \--------------------------------------------------/ |
+\------------------------------------------------------/
+
+IMAGE(trans)
+
+FIELD(transt)
+tlddata  		PROTECT SCROLL			INPUTRI 	1
+tldnobuk  		ALLCAPS SCROLL			INPUTRI         2
+tldplg  		PROTECT SCROLL			INPUTRI 	3
+tldnoll 		PROTECT SCROLL			INPUTRI 	4
+tldbrg    		ALLCAPS SCROLL			INPUTRI         5
+tldsts    		PROTECT SCROLL			INPUTRI         6
+tldsat  		ALLCAPS SCROLL			INPUTRI 	7
+tldlok  		PROTECT SCROLL			INPUTRI 	8
+tldkat  		PROTECT SCROLL			INPUTRI 	9
+tldjasbrg		PROTECT SCROLL			INPUTRI 	10
+tldtglfak		PROTECT SCROLL			INPUTRI 	11
+tldcab   		PROTECT SCROLL			INPUTRI 	12
+tldukrwrn		PROTECT SCROLL			INPUTRI 	13
+tldnobbm 		PROTECT SCROLL			INPUTRI 	14
+
+
+DEFAULTS(transt)
+tlddata			INIT			CASTROL 
+tlddata			INIT_QUERY		CASTROL 
+
+CALCS()
+csyarat			tldukrwrn == mtstype1
+
+SUBFILE(trans)
+SFL_LINES(1)
+SFL_TITLE(transt)
+SFL_SELECT csyarat
+SFL_TARGET
+        tldbukurtidx	   mtsplg
+
+SFL_MAP
+mtsplg 		tldnobuk  
+mtsdata		tlddata
+
+IMAGE(trans2t) 
+/------------------------------------------------------\
+| /--------------------------------------------------\ |
+| |                                     ________     | | 
+| |t.Ubah    : _________________                     | |
+| |t.Awal    : _________________                     | |
+| |t.Akhir   : _________________                     | |
+| |SPASI                                             | |
+| \--------------------------------------------------/ |
+\------------------------------------------------------/
+
+IMAGE(trans2)
+
+FIELD(trans2t)
+mtddata  		PROTECT SCROLL			INPUTRI 	1
+mtdnobbm  		NOCHANGE SCROLL			INPUTRI         2
+mtdsat  		PROTECT SCROLL			INPUTRI 	3
+mtdkat  		NOCHANGE SCROLL			INPUTRI 	4
+
+DEFAULTS(trans2t)
+mtddata			INIT_ADD		CASTROL 
+mtddata			INIT_QUERY		CASTROL 
+mtdsts			INIT_ADD		OPEN
+mtdnobbm		DFALT_SCAN		BLANKS
+						STATUS
+mtdkat  		DFALT_SCAN		BLANKS
+						VOID  
+
+
+SUBFILE(trans2)
+SFL_LINES(1)
+SFL_TITLE(trans2t)
+SFL_TARGET
+        mtdbukurtidx	   tldoto
+
+SFL_MAP
+mtsnobuk	mtdbrg  
+tldoto		mtdnobuk
+
+
+CALCS()
+cotY       	stsotobukti == "Y"
+cnomer       	"ORS" + THBLS(mtstgl)
+ctypadd      	g_curcmd == 1
+
+MAP(mnomer)
+cnomer     	mtsnobuk        DO_CALC_IF ctypadd
+
+HOOKS(master)
+AFTER_INPUT	cur_field=mtsplg      	DO_MAP SHOW IF cotY mnomer
+
+
+MAP(maddsub)
+mtsnobuk   	mtsnobuk  	REPLACE
+
+
+/*****************************************************************************/
+SPCALCS(sadd)
+DO_LIB_IF cotY	ap_dbclc(DNAME daddsub,DCOMMAND ADD_SUB,DFILE mts,DLTARGET mtsbukidx mtsnobuk,DLLEN {l11},DMAP maddsub);
+
+
+POSTING(master)
+PST_SUB_ADDCMD sadd
+
+
+CALCS()
+cstsOPEN_PMT	mtssts == "OPEN"
+cOPEN_det0      mtssts == "OPEN"
+
+PERMIT(master)
+  PMT_IGNDET_COND cOPEN_det0      
+  PMT_UPDALL_COND cstsOPEN_PMT 
+  PMT_DEL_COND cstsOPEN_PMT
+
+
+IMAGE(report) 
+/---------------------------------\
+
+   i.NoBuk     : ______________
+
+\---------------------------------/
+
+
+FIELD(report)
+    mtsnobuk      NOCHANGE                     NONE               6
+
+MAP(mparam)
+mtsnobuk 	mtsnobuk 	REPLACE
+
+RTREE(report)
+USES_SCRIPT(scr642.rptdesign)
+RT_MAP   mparam
+RT_HTML
+
+END_SCREEN

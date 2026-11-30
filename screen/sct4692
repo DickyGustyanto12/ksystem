@@ -1,0 +1,103 @@
+SCREEN 4692 APP_TYPE t.Posting420
+
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		21 
+lbarang		STRING		21 
+lversi      	STRING		21
+lOP         	STRING		3 
+
+
+DBCALCS(djoinppm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	ppmbukidx btfnobuk
+
+DBCALCS(djoinppd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	ppdotoidx btfbukoto
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/-----------------------------------------------------------------------------------\
+| /-------------------------------------------------------------------------------\ |
+| |            i.NoBuk    : ______________                                        | |
+| |            i.Barang   : ______________                                        | |
+| \-------------------------------------------------------------------------------/ |
+\-----------------------------------------------------------------------------------/
+
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	1
+lbarang  	ALLCAPS             INPUTRI  	1
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+lbarang		INIT	{r_string4}
+lversi		INIT	v.08.02.26.2245
+lOP		INIT	OP
+
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(trans) 
+ ____________________
+
+FIELD(trans)
+   btfnobuk         NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+
+CALCS()
+cstsOPEN	tlmsts == "OPEN" && btfbrg == lbarang && btfscr2 == "Y" &&
+		(btfscr == "603" || btfscr == "4678" || btfscr == "812" || btfscr == "665" || btfscr == "230")
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_SELECT cstsOPEN
+SFL_TARGET
+     btfstsbbmidx   lOP
+
+/****************************************************************************************/
+
+CALCS()
+cVOID		"VOID"
+cBT		"BT"
+cbalikinsisa	brdsisprc + btfjml
+csdhCLSD	brdsts == "CLSD"
+cjoinppm1	djoinppm == 1
+cjoinppd1	djoinppd == 1
+
+MAP(mmapmap)
+tlmnobuk	tlmnobuk	REPLACE
+
+MAP(mupdtlm)
+gv_CLSD		tlmsts		REPLACE
+
+MAP(mupdppm)
+cVOID     	ppmsts  	DO_CALC
+
+MAP(mupdppd)
+cVOID     	ppdsts  	DO_CALC
+
+MAP(mupdbtf)
+cBT		btfsts		DO_CALC
+
+MAP(mupdbrd)
+cbalikinsisa  	brdsisprc	DO_CALC
+gv_INPG		brdsts 		REPLACE_IF csdhCLSD
+
+SPCALCS(spmaster)
+DO_LIB 	ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP, DMAP mmapmap);
+
+SPCALCS(sptrans)
+DO_LIB	ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DBC_TARGET tlmbukidx lnobuk ,DMAP mupdtlm);
+DO_LIB_IF cjoinppm1   ap_dbclc(DNAME dupdppm,DCOMMAND UPDATE,DTARGET ppmbukidx btfnobuk,DMAP mupdppm);
+DO_LIB_IF cjoinppd1   ap_dbclc(DNAME dupdppd,DCOMMAND UPDATE,DTARGET ppdotoidx btfbukoto,DMAP mupdppd);
+DO_LIB_IF cjoinppm1   ap_dbclc(DNAME dupdbrd,DCOMMAND UPDATE,DTARGET brdotoidx btfbrdoto,DMAP mupdbrd);
+DO_LIB_IF cjoinppm1   ap_dbclc(DNAME dupdbtf,DCOMMAND UPDATE,DTARGET btfprmidx btfprm,DMAP mupdbtf);
+
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+END_SCREEN

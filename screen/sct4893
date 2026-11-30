@@ -1,0 +1,127 @@
+SCREEN 4893 APP_TYPE  t.Nxt4560
+
+LOCAL
+PGM_FIELDS
+lnobuk          STRING          21
+lscreen         STRING          21
+lDTRKPDUS	STRING		11
+lkardus		STRING		21
+lblanks		STRING		5
+lpanjang        DFLOAT          8
+llebar          DFLOAT          8
+ltinggi         DFLOAT          8
+lvolumecm       DFLOAT          8
+lppmperdis4	DFLOAT		8
+ldum		STRING		5
+ldttabel	STRING		11
+lbarang		STRING		21
+lversi		STRING		21
+
+/*----------------JOIN-----------------------*/
+
+DBCALCS(djointbddus)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tbddatkodidx gv_dttabel gv_barang lkardus tkdnoll
+
+
+IMAGE(master)
+/------------------------------------\
+|/----------------------------------\|
+||i.NoBuk    : ______________ _____ ||
+|\----------------------------------/|
+\------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS             INPUTRI     1
+lscreen         ALLCAPS             INPUTRI     2
+
+DEFAULTS(master)
+lnobuk          INIT    {r_string1}
+lscreen         INIT    {r_string2}
+lDTRKPDUS	INIT	DTRKPDUS
+lkardus		INIT	KARDUS
+lblanks		INIT	BLANKS
+ldttabel	INIT	DTTABEL
+lbarang		INIT	BARANG
+lversi		INIT	v07012026
+
+IMAGE(trans)
+|_______________|__________|_____|________|
+
+FIELD(trans)
+tkdjwbstr1      NOCHANGE        INPUTRI     	1
+tkdnoll         NOCHANGE        INPUTRI     	2
+tkdjml          NOCHANGE        INPUTRI		3
+tkddata		NOCHANGE	INPUTRI		4
+
+EDITS(trans)
+e.Validate tkdjwbstr1  VALIDATE ppmbukidx mppm 0
+e.ValidateDus tkdnoll VALIDATE tbddatkodidx  mdos 0 {Pgv_dttabel} {Pgv_barang} {Plkardus}
+
+
+MAP(mppm)
+ppmnobuk        tkdjwbstr1      REPLACE
+lblanks		lppmperdis4	REPLACE
+ppmperdis4	lppmperdis4	REPLACE
+
+MAP(mdos)
+tbdkode         tkdnoll         REPLACE
+lblanks		lpanjang	REPLACE
+tbddf10         lpanjang        REPLACE
+lblanks		llebar		REPLACE
+tbddf11         llebar          REPLACE
+lblanks		ltinggi		REPLACE
+tbddf12         ltinggi         REPLACE
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_TARGET tkddatbukll lDTRKPDUS lnobuk
+
+
+/*--------------MAP & KONDISI----------------*/
+
+CALCS()
+cvolumecm       ((lpanjang * llebar * ltinggi) * tkdjml) 
+ctotvolcm	lvolumecm + lppmperdis4
+ctotvolm3	(lvolumecm + lppmperdis4) / 1000000
+cdjointbddus	djointbddus == 1
+
+MAP(mmaphitvol)
+lblanks         lpanjang        REPLACE
+tbddf10         lpanjang        REPLACE_IF cdjointbddus
+lblanks         llebar          REPLACE
+tbddf11         llebar          REPLACE_IF cdjointbddus
+lblanks         ltinggi         REPLACE
+tbddf12         ltinggi         REPLACE_IF cdjointbddus
+lblanks         lvolumecm       REPLACE
+cvolumecm       lvolumecm       DO_CALC
+DEBUG ldum	ldum		REPLACE
+
+MAP(mupdppmvolume)
+ctotvolcm       ppmperdis4      DO_CALC
+ctotvolm3       ppmperdis2      DO_CALC
+DEBUG ldum	ldum		REPLACE
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmaphitvol,DCOMMAND MAPMAP,DMAP mmaphitvol);
+DO_LIB ap_dbclc(DNAME dupdppmvol,DCOMMAND UPDATE,DTARGET ppmbukidx tkdjwbstr1, DMAP mupdppmvolume);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+
+END_SCREEN
+
+
+
+
+
+
+
+
+
+
+
+
+
+

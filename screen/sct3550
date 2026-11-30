@@ -1,0 +1,532 @@
+SCREEN 3550 APP_TYPE s.Posting3501
+SCR_GRPMENU s.PrgLanVoidData
+
+LOCAL
+PGM_FIELDS
+lnobtl 		STRING		21 
+lmnext		STRING		31
+lmnext2		STRING		31
+lmnext3		STRING		31
+lmnext4		STRING		31
+lmnext5		STRING		31
+lmnext6		STRING		31
+lmnext7		STRING		31
+lmnext9		STRING		31
+lnoscr		INT2  		2
+lkunciabsen     STRING  	11
+lppsnobbm	STRING		21
+lKM		STRING		3
+lrekkoreksi	STRING		21
+lH1		STRING		21
+lnamamap        STRING          31
+lurut1          INT2            2
+lurut2          INT2            2
+l1		INT2		2
+l0		INT2		2
+l10rb		DFLOAT		8
+ldvs		STRING		21
+lcabusaha	STRING		21
+lbisnis		STRING		21
+lHMC		STRING		21
+lleasing	STRING		21
+ltcmnocek       STRING          21
+lbrtoto		STRING		21 
+lversi          STRING          21
+
+DBCALCS(djoinabk)
+DBC_COMMAND     JOIN
+DBC_TARGET      abkdatbukidx   lkunciabsen btlnobuk
+
+DBCALCS(djointlm)
+DBC_COMMAND     JOIN
+DBC_TARGET      tlmbukidx	bkmbkjln
+
+MAP(mjoincab)
+cabusaha	lcabusaha	REPLACE
+
+DBCALCS(djoincab)
+DBC_COMMAND	JOIN
+DBC_TARGET	cabkodidx	btlcab
+DBC_MAP		mjoincab
+
+MAP(mjointcm)
+tcmnocek        ltcmnocek       REPLACE
+
+DBCALCS(djointcm)                                                                                                                      
+DBC_COMMAND     JOIN
+DBC_TARGET      tcmbukurtidx    btlnobuk
+DBC_MAP         mjointcm
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            i.NoBtl    : ______________                                                       | |
+| \----------------------------------------------------------------------------------------------/ |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobtl   	ALLCAPS             INPUTRI  	3 
+
+DEFAULTS(master)
+lnobtl		INIT	{r_string10}
+lmnext		INIT	mnext
+lmnext2		INIT	mnext2
+lmnext3		INIT	mnext3
+lmnext4		INIT	mnext4
+lmnext5		INIT	mnext5
+lmnext6		INIT	mnext6
+lmnext7		INIT	mnext7
+lmnext9		INIT	mnext9
+lkunciabsen     INIT    KUNCIABSEN
+lrekkoreksi	INIT	"411.01.4308"
+lKM		INIT	KM
+lH1		INIT	H1
+lHMC		INIT	HMC
+lurut1		INIT	1
+lurut2		INIT	2
+l1		INIT	1
+l0		INIT	0
+l10rb		INIT	10000
+lleasing	INIT	LEASING
+lversi     	INIT    v.28.05.25.1653
+
+CALCS()
+cvoidaprl       btlscrtrn=="607"
+cvoid607        "VOIDAPRL"
+
+MAP(mnext)
+btlnobuk	r_string1	REPLACE
+btlexp		r_string9	REPLACE
+btlno 		r_string11	REPLACE
+btlscrtrn	r_string12	REPLACE
+btlscrtrn	r_string5	REPLACE
+cvoid607        r_string2       DO_CALC_IF cvoidaprl
+
+MAP(mnext2)
+btlnobuk	r_string1	REPLACE
+tlmnoasal	r_string2	REPLACE
+btlexp		r_string9	REPLACE
+btlno 		r_string11	REPLACE
+btlscrtrn	r_string12	REPLACE
+
+MAP(mnext3)
+btlnobuk2	r_string1	REPLACE
+btlnobuk	r_string2	REPLACE
+btlexp		r_string9	REPLACE
+btlno		r_string11	REPLACE
+btlscrtrn	r_string12	REPLACE
+
+MAP(mnext4)
+btlnobuk        r_string1       REPLACE
+ltcmnocek       r_string2       REPLACE
+btlexp          r_string9       REPLACE
+btlno           r_string11      REPLACE
+btlscrtrn       r_string12      REPLACE
+
+MAP(mnext5)
+btlnobuk        r_string1       REPLACE
+btlexp          r_string9       REPLACE
+btlno           r_string11      REPLACE
+btlscrtrn       r_string12      REPLACE
+btlscrtrn       r_string5       REPLACE
+btlscrtrn	r_string2	REPLACE
+
+MAP(mnext6)
+btlnobuk        r_string12      REPLACE
+	
+MAP(mnext7)
+btlnobuk        r_string10      REPLACE
+	
+MAP(mnext9)
+btlnobuk        r_string1	REPLACE
+	
+IMAGE(transt) 
+/---------t---------t-----------------t----------------t-------------t---------t--------t----------\
+|i.DrScr  |i.Cab    | i.NoBtl         |i.NoBuk         |i.Tgl        | i.Sts   | i.Scr  |i.Kode    |
+\---------.---------.-----------------.----------------.-------------.---------.--------.----------/
+
+IMAGE(trans) 
+|_________|_________|_________________|________________|_____________|_________|________|__________|
+
+FIELD(trans)
+btlscrtrn    NOCHANGE   		INPUTRI    1
+btlcab       NOCHANGE   		INPUTRI    2
+btlno	     PROTECT 			INPUTRI    3
+btlnobuk     NOCHANGE   		INPUTRI    4
+
+btltgl	     PROTECT NOLIMIT {DD-MM-YY} INPUTRI    5
+btlsts       PROTECT 			INPUTRI    6
+btlscr       NOCHANGE   		INPUTRI    7
+btlkode      PROTECT         		INPUTRI    8
+
+CALCS()
+c765		btlscrtrn == "765" 
+c739		btlscrtrn == "739"
+cbkn504JL	btlscrtrn != "504JL"
+
+EDITS(trans)
+e.Validate 	btlnobuk	VALIDATE_IF c765 	bkmbukidx mbkm 0
+e.Validate 	btlnobuk	VALIDATE_IF c739 	tlmbukidx mtlm 0
+
+MAP(mbkm)
+bkmbkjln	bkmbkjln	REPLACE
+
+MAP(mtlm)
+tlmnobuk        tlmnobuk        REPLACE
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_LINES(15)    
+SFL_COND cbkn504JL
+SFL_TARGET
+btlstsnoidx   gv_OPEN lnobtl 
+
+IMAGE(transg1t)
+/-----------------------------------t-----------------------------------\
+|/---------------------------------\|/---------------------------------\|
+||t.Faktur1 : ____________________ |||t.Faktur2 : ____________________ ||
+||t.KdDet1  : ____________________ |||t.KdDet2  : ____________________ ||
+||t.KdBrd1  : ____________________ |||t.KdBrd2  : ____________________ ||
+||t.Lokasi1 : ____________________ |||t.Lokasi2 : ____________________ ||
+||t.Jml1    : ____________________ |||t.Jml2    : ____________________ ||
+||t.Hrg1    : _______________.____ |||t.Hrg2    : _______________.____ ||
+||t.HrgJl1  : _______________.____ |||t.HrgJl2  : _______________.____ ||
+||t.Tgl1    : _______________.____ |||t.Tgl2    : _______________.____ ||
+||                                 |||t.Yt      : ________             ||
+|\---------------------------------/|\---------------------------------/|
+\-----------------------------------.-----------------------------------/
+
+IMAGE(transg1)
+
+FIELDS(transg1t)
+tldnoll		PROTECT			INPUTRI 1
+tldcab 		NOCHANGE		INPUTRI 2
+tldplg 		PROTECT			INPUTRI 3
+tlddvs 		PROTECT SCROLL		INPUTRI 4
+tldbrg 		PROTECT			INPUTRI 5
+tldsat 		PROTECT SCROLL		INPUTRI 6
+tldlok 		PROTECT			INPUTRI 7
+tldkat 		PROTECT SCROLL		INPUTRI 8
+tldjml 		PROTECT			INPUTRI 9
+tldperdis1	PROTECT       		INPUTRI 10
+tldjml2		PROTECT			INPUTRI 11
+tldperdis2	PROTECT       		INPUTRI 12
+tldjml3		PROTECT			INPUTRI 13
+tldperdis3	PROTECT       		INPUTRI 14
+tldtglfak	PROTECT {DD-MM-YY}	INPUTRI 15
+tldtgl2  	PROTECT {DD-MM-YY}	INPUTRI 16
+tldtydis  	PROTECT       		INPUTRI 17
+
+CALCS()
+c504JL		btlscrtrn == "504JL"
+
+EDITS(transg1t)
+e.Validateg1 	tldbrg	VALIDATE_DUP	btfbukotobrd mbtf {Ptldnoll} {Ptldplg}
+
+MAP(mbtf)
+btfbrtoto	lbrtoto		REPLACE
+
+SUBFILE(transg1)
+SFL_TITLE(transg1t)
+SFL_COND c504JL
+SFL_LINES(11)   
+
+SFL_TARGET
+tldbukurtidx   btlno 
+
+CALCS()
+c201		btlscrtrn == "201" 
+c202		btlscrtrn == "202" 
+c207		btlscrtrn == "207" 
+c203		btlscrtrn == "203" 
+c204		btlscrtrn == "204" 
+c206		btlscrtrn == "206" 
+c614		btlscrtrn == "614" 
+c305		btlscrtrn == "305" 
+c302		btlscrtrn == "302" 
+c301		btlscrtrn == "301"  || btlscrtrn == "301SB"
+c301BA		btlscrtrn == "301BA"
+c308		btlscrtrn == "308"
+c309		btlscrtrn == "309" 
+c758		btlscrtrn == "758"
+c150		btlscrtrn == "150"
+c312		btlscrtrn == "312"
+c307		btlscrtrn == "307"
+c116		btlscrtrn == "116"
+c828		btlscrtrn == "828"
+c211		btlscrtrn == "211"
+c738		btlscrtrn == "738"
+c627		btlscrtrn == "627"
+c628		btlscrtrn == "628"
+c623		btlscrtrn == "623"
+c303            btlscrtrn == "303"
+c618		btlscrtrn == "618"
+c313BS		btlscrtrn == "313BS"
+c313PBS		btlscrtrn == "313PBS"
+c650m2w         btlscrtrn == "650" && btldvs!="M4W"
+c651m2w         btlscrtrn == "651" && btldvs!="M4W"
+c650m4w         btlscrtrn == "650" && btldvs=="M4W"
+c651m4w         btlscrtrn == "651" && btldvs=="M4W"
+c213            btlscrtrn == "213"
+c506            btlscrtrn == "506"
+c603            btlscrtrn == "603" || btlscrtrn=="230" || btlscrtrn=="2502" || btlscrtrn=="812"
+c605		btlscrtrn == "605" 
+c665            btlscrtrn == "665" || btlscrtrn == "630" || btlscrtrn == "640"
+c2503           btlscrtrn == "2503"
+c208		btlscrtrn == "208"
+c210		btlscrtrn == "210"
+c215I		btlscrtrn == "215I"
+c215C		btlscrtrn == "215C"
+c503            btlscrtrn == "503"
+c607     btlscrtrn == "607"
+
+c4502		4502
+c4504		4504
+c4535		4535
+c4719		4719
+c4429		4429
+c4224		4224
+c4226		4226
+c4204		4204
+c4205		4205
+c4520		4520
+c4571		4571
+c4546		4546
+c4514		4514
+c4714		4714
+
+/*HRD*/
+c144		btlscrtrn == "144" 
+c153            btlscrtrn == "153"
+c932            btlscrtrn == "932"
+c171		btlscrtrn == "171" 
+cbtlexp		btlscrtrn == "660" || btlscrtrn == "661"
+c4261		4261
+c4286		4286   
+c4225		4225
+c4252		4252
+c4251		4251
+c4325		4325
+c4253		4253
+c4210		4210
+c4342		4342
+c4715		4715
+c4277           4277
+c4340		4340
+c4296		4296
+c4297		4297
+c4718           4718
+c4717           4717
+c4424           4424
+c4426           4426
+c4747           4747
+c4834		4834
+c4410           4410
+c4721		4721
+c4799		4799
+c4206		4206
+c4402           4402
+
+cjointcm1	djointcm==1
+
+MAP(mmapscr)
+ltcmnocek       ltcmnocek       REPLACE_IF cjointcm1
+c4204		lnoscr		DO_CALC_IF c201
+c4205		lnoscr		DO_CALC_IF c202
+c4205		lnoscr		DO_CALC_IF c207
+c4224		lnoscr		DO_CALC_IF c203
+c4225		lnoscr		DO_CALC_IF c204
+c4224		lnoscr		DO_CALC_IF c206
+c4261		lnoscr		DO_CALC_IF c144
+c4286		lnoscr		DO_CALC_IF c171
+c4520		lnoscr		DO_CALC_IF c614
+c4571		lnoscr		DO_CALC_IF c305
+c4226		lnoscr		DO_CALC_IF c765
+c4252		lnoscr		DO_CALC_IF c302
+c4251		lnoscr		DO_CALC_IF c301
+c4799		lnoscr		DO_CALC_IF c301BA
+c4251		lnoscr		DO_CALC_IF c308
+c4252		lnoscr		DO_CALC_IF c309
+c4546		lnoscr		DO_CALC_IF c758
+c4325		lnoscr		DO_CALC_IF c150
+c4277		lnoscr		DO_CALC_IF c153
+c4834		lnoscr		DO_CALC_IF c932
+c4251		lnoscr		DO_CALC_IF c312
+c4253		lnoscr		DO_CALC_IF c307
+c4210		lnoscr		DO_CALC_IF c116
+c4342		lnoscr		DO_CALC_IF c828
+c4204		lnoscr		DO_CALC_IF c211
+/*c4714		lnoscr		DO_CALC_IF c738*/
+c4715		lnoscr		DO_CALC_IF c739
+c4718           lnoscr          DO_CALC_IF c650m2w
+c4717           lnoscr          DO_CALC_IF c651m2w
+c4424           lnoscr          DO_CALC_IF c650m4w
+c4426           lnoscr          DO_CALC_IF c651m4w
+c4747           lnoscr          DO_CALC_IF c213
+c4410           lnoscr          DO_CALC_IF c506
+c4402           lnoscr          DO_CALC_IF c503
+
+DEBUG	c4429		lnoscr		DO_CALC_IF c627
+DEBUG	c4719		lnoscr		DO_CALC_IF c628
+DEBUG	c4502		lnoscr		DO_CALC_IF c623
+c4253           lnoscr          DO_CALC_IF c303
+c4340		lnoscr		DO_CALC_IF c618
+c4296		lnoscr		DO_CALC_IF c313BS
+c4297		lnoscr		DO_CALC_IF c313PBS
+c4502		lnoscr		DO_CALC_IF c603
+c4504		lnoscr		DO_CALC_IF c605
+c4535		lnoscr		DO_CALC_IF c665
+c4514		lnoscr		DO_CALC_IF c2503
+c4714		lnoscr		DO_CALC_IF c215I
+c4205		lnoscr		DO_CALC_IF c215C
+c4721		lnoscr		DO_CALC_IF cbtlexp
+c4204		lnoscr		DO_CALC_IF c208
+c4206		lnoscr		DO_CALC_IF c210
+c4297    lnoscr      DO_CALC_IF c607
+
+MAP(mupdbtl)
+gv_CLSD		btlsts		REPLACE
+
+CALCS()
+csisaprcksg     ppssisprc == 0
+csisaksg        ppssisa == 0
+cppssisa        ppssisa + btljml
+cppstotbyr      ppstotbyr  - btljml
+cdealer		djoincab == 1 && lcabusaha == "DEALER"
+cfinco		djoincab == 1 && lcabusaha == "FINCO"
+
+MAP(mupdpps)
+   cppssisa             ppssisa         DO_CALC
+   cppstotbyr           ppstotbyr       DO_CALC
+   gv_CLSD              ppssts          REPLACE_IF csisaksg
+   gv_CLSD              ppsstsprc       REPLACE_IF csisaprcksg
+   ppsnobbm		lppsnobbm	REPLACE
+   gv_dealer		lbisnis		REPLACE_IF cdealer
+   lleasing		lbisnis		REPLACE_IF cfinco
+   lH1			ldvs		REPLACE_IF cdealer
+   lHMC			ldvs		REPLACE_IF cfinco
+
+CALCS()
+ctlmtotal		tlmtotal + bkmtotal
+
+MAP(mupdtlm)
+ctlmtotal		tlmtotal 	DO_CALC
+
+MAP(mmaptest)
+DEBUG lnoscr		lnoscr	REPLACE
+
+MAP(mupdabk)
+gv_VOID         abksts          REPLACE
+
+CALCS()
+cdjoinabk       btlscrtrn == "765" && djoinabk == 1
+c765isi		btlscrtrn == "765" && djointlm == 1 && bkmbkjln != BLANKS
+cbrdsisaAwal	brdsisa - tldperdis1
+cbrdsispAwal	brdsisprc - tldperdis1
+cbrdsisa    	brdsisa + tldperdis1
+cbrdsisp    	brdsisprc + tldperdis1
+cmoubah		tldtydis == "UBAH"
+
+MAP(mupdbtf80)
+tldbrg   	btfnobuk2	REPLACE
+tldsat   	btfbrdoto	REPLACE
+tldkat   	btflok   	REPLACE
+tldperdis1	btfjml   	REPLACE
+tldperdis2   	btfhrg   	REPLACE
+tldperdis3 	btfhrgjl 	REPLACE
+tldtgl2		btftglbrd	REPLACE
+
+MAP(mupdbrt80)
+tldbrg   	brtnobuk2	REPLACE
+tldsat   	brtbrdoto	REPLACE
+tldkat   	brtlok   	REPLACE
+tldperdis1	brtjml   	REPLACE
+tldperdis2   	brthrg   	REPLACE
+tldperdis3	brthrgklr	REPLACE
+tldtgl2		brttgltrn	REPLACE
+
+MAP(mupdbrd80awal)
+cbrdsisaAwal 	brdsisa  	DO_CALC
+cbrdsispAwal 	brdsisprc  	DO_CALC
+
+MAP(mupdbrd80)
+cbrdsisa 	brdsisa  	DO_CALC
+cbrdsisp 	brdsisprc	DO_CALC
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dupdbtl,DCOMMAND UPDATE,DTARGET btlprmidx btlprm,DMAP mupdbtl);
+DO_LIB_IF c765isi ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmbukidx   bkmbkjln,DMAP mupdtlm);
+DO_LIB ap_dbclc(DNAME dmapscr,DCOMMAND MAPMAP,DMAP mmapscr);
+DO_LIB_IF c614 ap_dbclc(DNAME dupdpps,DCOMMAND UPDATE,DTARGET ppsbukidx btlnobuk2,DMAP mupdpps);
+DO_LIB_IF c614 ap_adjrn(l1,lppsnobbm,btlno,btlket,gv_K,lKM,l10rb,btltgl,btlscr,btlcab,lbisnis,ldvs,g_usrkode,lurut1,lnamamap);
+DO_LIB_IF c614 ap_adjrn(l0,lrekkoreksi,btlno,btlket,gv_D,lKM,l10rb,btltgl,btlscr,btlcab,lbisnis,ldvs,g_usrkode,lurut2,lnamamap);
+DO_LIB_IF c305 ap_dbclc(DNAME dupdpps305,DCOMMAND UPDATE,DTARGET ppsbukidx btlnobuk2,DMAP mupdpps);
+DO_LIB_IF c305 ap_adjrn(l1,lppsnobbm,btlno,btlket,gv_K,lKM,l10rb,btltgl,btlscr,btlcab,lbisnis,ldvs,g_usrkode,lurut1,lnamamap);
+DO_LIB_IF c305 ap_adjrn(l0,lrekkoreksi,btlno,btlket,gv_D,lKM,l10rb,btltgl,btlscr,btlcab,lbisnis,ldvs,g_usrkode,lurut2,lnamamap);
+DO_LIB_IF cdjoinabk ap_dbclc(DNAME dupdabk,DCOMMAND UPDATE_RANGE,DBC_TARGET abkdatbukidx lkunciabsen bkmnobuk,DMAP mupdabk);
+DO_LIB ap_dbclc(DNAME dmaptest,DCOMMAND MAPMAP,DMAP mmaptest);
+DO_LIB_IF c828 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c171 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c144 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c153 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c116 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c201 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c202 ap_nxpst(lnoscr,lmnext5);
+DO_LIB_IF c207 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c203 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c204 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c206 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c614 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c305 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c765 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c302 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c301 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c301BA ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c308 ap_nxpst(lnoscr,lmnext4);
+DO_LIB_IF c309 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c758 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c150 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c932 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c312 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c307 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c211 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c738 ap_nxpst(lnoscr,lmnext2);
+DO_LIB_IF c739 ap_nxpst(lnoscr,lmnext2);
+DO_LIB_IF c627 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c628 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c623 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c303 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c618 ap_nxpst(lnoscr,lmnext3);
+DO_LIB_IF c650m2w ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c650m4w ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c651m2w ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c651m4w ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c213 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c313BS ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c313PBS ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c506 ap_nxpst(lnoscr,lmnext7);
+DO_LIB_IF c603 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c605 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c665 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c2503 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c215I ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c215C ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF cbtlexp ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c208 ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF c210 ap_nxpst(lnoscr,lmnext6);
+DO_LIB_IF c503 ap_nxpst(lnoscr,lmnext9);
+DO_LIB_IF c607 ap_nxpst(lnoscr, lmnext);
+
+SPCALCS(sptransg1)
+DO_LIB ap_dbclc(DNAME dupdbtl2,DCOMMAND UPDATE,DTARGET btlprmidx btlprm,DMAP mupdbtl);
+DO_LIB_IF cmoubah ap_dbclc(DNAME dupdbrd80awal,DCOMMAND UPDATE,DTARGET brdotoidx tldbrg,DMAP mupdbrd80awal);
+DO_LIB_IF cmoubah ap_dbclc(DNAME dupdbrd80,DCOMMAND UPDATE,DTARGET brdotoidx tldsat,DMAP mupdbrd80);
+DO_LIB ap_dbclc(DNAME dupdbrt80,DCOMMAND UPDATE,DTARGET brtotoidx lbrtoto,DMAP mupdbrt80);
+DO_LIB ap_dbclc(DNAME dupdbtf80,DCOMMAND UPDATE_RANGE,DTARGET btfbukotobrd tldnoll tldplg tldbrg,DMAP mupdbtf80);
+
+POSTING(trans)
+PST_COMMAND sptrans
+POSTING(transg1)
+PST_COMMAND sptransg1
+
+END_SCREEN

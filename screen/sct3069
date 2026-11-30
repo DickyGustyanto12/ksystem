@@ -1,0 +1,69 @@
+SCREEN 3069 APP_TYPE s.BayarOnline
+SCR_VOIDPST /* SCR_BATALPST-->g_batalpst = 1, SCR_VOIDPST-->g_batalpst == 2*/
+
+LOCAL
+PGM_FIELDS
+/* doda symbol name	field type 	field length */
+   lpiknobuk         STRING       15
+   lke               INT2 	   2
+   ltglbyr           DATE          4
+   lresi             STRING       31
+   lagen             STRING       21
+   ljmlbyr           DFLOAT        8
+   lhasil	     STRING	 100
+   lpil		     STRING	  11
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/--------------------------------------------------------------\
+|   /------------------------------------------------------\   |
+      i.Pil         : _______________                          
+      i.NoFak       : _______________                          
+      i.AngKe       : __                                       
+      i.NoResi      : _______________________________          
+      i.TotByr      : ____________                             
+      i.TglByr      : _____________                                 
+      i.agen        : _____________                                 
+      i.Respon      : __________________________                
+|   \------------------------------------------------------/   |
+\--------------------------------------------------------------/
+
+FIELD(master)
+   lpil   	   NOCHANGE		 INPUTRI           1 
+   lpiknobuk   	   ALLCAPS		 INPUTRI           2 
+   lke   	   ALLCAPS		 INPUTRI           2
+   lresi   	   NONE   		 INPUTRI           3
+   ljmlbyr  	   ALLCAPS		 INPUTRI           4
+   ltglbyr   	   NONE {DD-MM-YY}	 INPUTRI           5
+   lagen  	   NOCHANGE		 INPUTRI           6
+   lhasil   	   NOCHANGE	  	 INPUTRI           7
+
+DEFAULTS(master)
+ltglbyr  INIT     {g_tgltrn}
+lpil	DFALT_LIST	BATAL
+lagen	DFALT_LIST	0000001 0090000 0090704 9990000 8510000
+
+EDITS(master)
+Harus Masukkan nomer faktur lpiknobuk MANDATORY
+Harus Masukkan Angsuran ke lke MANDATORY
+Harus Masukkan Tanggal bayar ltglbyr MANDATORY
+Harus Masukkan No Resi lresi MANDATORY
+Harus Masukkan jumlah bayar ljmlbyr MANDATORY
+
+MAP(mhasil)
+  lhasil	lhasil	REPLACE
+
+DBCALCS(dmaphasil)
+   DBC_COMMAND MAPMAP
+   DBC_MAP     mhasil
+
+CALCS()
+cpilbatal	lpil == "BATAL"
+
+SPCALCS(spmaster)
+	DO_LIB_IF cpilbatal ap_btlfk(lpiknobuk,lke,ltglbyr,lresi,ljmlbyr,lagen,lhasil); 
+	dmaphasil
+
+POSTING(master)
+	PST_COMMAND spmaster
+
+END_SCREEN

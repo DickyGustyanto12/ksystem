@@ -1,0 +1,337 @@
+SCREEN 2904 APP_TYPE t.Prosespengecekan
+
+LOCAL
+PGM_FIELDS
+lpil		INT2		2
+ltgl1		DATE		4
+ltgl2		DATE		4
+ltotppm		DFLOAT		8
+ltotppd		DFLOAT		8
+ltotbtf		DFLOAT		8
+ltotjrn		DFLOAT		8
+ltg		STRING		3
+lbl		STRING		3
+lth		STRING		5
+ltg1		STRING		3
+lbl1		STRING		3
+lth1		STRING		5
+lpiutppd	DFLOAT		8
+lpiutjrn	DFLOAT		8
+lpiutppm	DFLOAT		8
+lkunciabsen     STRING		11
+lppnpotongan	DFLOAT		8
+lhppjrn		DFLOAT		8
+lppnkjrn	DFLOAT		8
+lppndjrn	DFLOAT		8
+ljualjrn	DFLOAT		8
+lcocokan603	STRING		11
+lthbls		STRING		11
+lnobuk		STRING		21
+lkuncian603	STRING		11
+lnotrn		INT2		2	
+lRekHpp		STRING		21
+lket		STRING		61
+lrekjual	STRING		21
+lksg		STRING		11
+   lurt9    		INT2		 8 
+lnamamap	STRING		  31
+ljrnscr		STRING		11
+
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            t.Pil    : ____ 
+               t.Tanggal: ________ t.sd ________  
+               t.Nobuk  : ______________________
+| \----------------------------------------------------------------------------------------------/ |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lpil		NUMERIC		INPUTRI 1
+ltgl1		NONE {DD-MM-YYYY}	INPUTRI 3
+ltgl2		NONE {DD-MM-YYYY}	INPUTRI 4
+lnobuk		ALLCAPS SCROLL		INPUTRI 5
+
+CALCS()
+ctgl1		ststglprjgl + 1
+
+MAP(mmapjrn)
+jrnnobuk	jrnnobuk2	REPLACE
+ppmtglfak	jrncrttgl	REPLACE
+ppmtglfak		jrntgl		REPLACE
+ppmtglfak	jrntgl2		REPLACE
+
+DEFAULTS(master)
+ltgl1		INIT		{ctgl1}	
+ltgl2		INIT		{g_tgltrn}
+lkunciabsen     INIT    	KUNCIABSEN
+lcocokan603	INIT		COCOKAN603
+lkuncian603	INIT		KUNCIAN603
+lurt9		INIT		9
+lnamamap	INIT		"mmapjrn"
+
+
+MAP(mawal)
+r_string1	lnobuk		REPLACE
+r_double1	lpil		REPLACE
+lpil		lpil		REPLACE
+
+
+HOOKS(master)
+BEFORE_INPUT	cur_field=lpil		DO_MAP SHOW mawal
+
+IMAGE(trans) 
+|_____________________|________|__________|
+    
+FIELD(trans)
+ppmnobuk	NOCHANGE		INPUTRI	2
+ppmsts		PROTECT SCROLL		INPUTRI 3
+ppmtglfak	PROTECT {DD-MM-YYYY}	INPUTRI 3
+
+CALCS()
+cpil1		lpil == 1
+cspil1		ppmdata == "DTPIU" && ppmfr == "F" && (ppmsts == "INPG" || ppmsts == "CLSD") && ppmsup != "FG" 
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_SELECT cspil1
+SFL_COND  cpil1                                                   
+
+SFL_TARGET_GTE
+ppmtglstsplg   ltgl1 {ltgl2}
+
+
+IMAGE(transg1) 
+|_____________________|________|__________|
+    
+FIELD(transg1)
+ppmnobuk	NOCHANGE		INPUTRI	2
+ppmsts		PROTECT SCROLL		INPUTRI 3
+ppmtglfak	PROTECT {DD-MM-YYYY}	INPUTRI 3
+
+CALCS()
+cpil2		lpil == 2 && lnobuk != BLANKS
+
+SUBFILE(transg1)
+SFL_LINES(10)
+SFL_COND  cpil2
+
+SFL_TARGET
+ppmbukidx   lnobuk 
+
+
+
+IMAGE(transg2) 
+|_____________________|________|__________|
+    
+FIELD(transg2)
+ppmnobuk	NOCHANGE		INPUTRI	2
+ppmsts		PROTECT SCROLL		INPUTRI 3
+ppmtglfak	PROTECT {DD-MM-YYYY}	INPUTRI 3
+
+CALCS()
+cpil3		lpil == 3 && lnobuk != BLANKS
+
+SUBFILE(transg2)
+SFL_LINES(10)
+SFL_COND  cpil3
+
+SFL_TARGET
+ppmbukidx   lnobuk 
+
+
+
+
+
+
+CALCS()
+cselisih	(((ltotppm + ltotppd + ltotbtf + ltotjrn) / 4) - ltotppm != 0) || lpiutppm != lpiutppd || lpiutppm != lpiutjrn || lpiutppd != lpiutjrn || ltotppd != lhppjrn || ppmtotppn != lppnkjrn || lppnpotongan != lppndjrn
+ctothpp		btfhrg * btfjml
+cpersediaan	jrnnobbm == "141.001.101"
+cpiutang	jrnnobbm == "131.001.101" || jrnnobbm == "111.001.101"
+chpp		jrnnobbm == "421.001.101"
+cppnpenjualan	jrnnobbm == "231.001.101" && jrndk == "K"
+cppnpotongan	jrnnobbm == "231.001.101" && jrndk == "D"
+ctotdis              (ppmtotdisdet / 110 * 10) 
+cjual		jrnnobbm == "411.001.101"
+cthbls		THBLS(ppmtglfak)
+
+
+
+MAP(mscanppm)
+cthbls		lthbls		DO_CALC
+ppmhpp		ltotppm		REPLACE
+ppmtotfak	lpiutppm	REPLACE
+ctotdis		lppnpotongan	DO_CALC
+
+MAP(mscanppd)
+ppdtothpp	ltotppd		REPLACE
+ppdtotfak	lpiutppd	REPLACE
+
+
+MAP(mscanbtf)
+ctothpp		ltotbtf		DO_CALC
+
+MAP(mscanjrn)
+jrnjml		ltotjrn		REPLACE_IF cpersediaan
+jrnjml		lpiutjrn	REPLACE_IF cpiutang
+jrnjml		lhppjrn		REPLACE_IF chpp
+jrnjml		lppnkjrn	REPLACE_IF cppnpenjualan
+jrnjml		lppndjrn	REPLACE_IF cppnpotongan
+jrnjml		ljualjrn	REPLACE_IF cjual
+
+
+
+CALCS()
+cSELISIH603	"COCOKAN603"
+ctg		THBLS_DD(ppmtglfak)
+cbl		THBLS_MM(ppmtglfak)
+cth		THBLS_YY(ppmtglfak)
+
+ctg1		THBLS_DD(g_tgltrn)
+cbl1		THBLS_MM(g_tgltrn)
+cth1		THBLS_YY(g_tgltrn)
+
+ct_ppmtotbrJ    lpiutppd - ppmbyrum + ppmtotdisdet - ppmtotppn
+ctgblth		STRIP(ltg1) + STRIP(lbl1) + STRIP(lth1)
+cKUNCIAN603	"KUNCIAN603"
+
+MAP(maddrpt)
+cKUNCIAN603	rptdata		DO_CALC
+ppmnobuk	rptkode1	REPLACE
+ppmnobuk	rpttype1	REPLACE
+ctg		ltg		DO_CALC
+cbl		lbl		DO_CALC
+cth		lth		DO_CALC
+ctg1		ltg		DO_CALC
+cbl1		lbl		DO_CALC
+cth1		lth		DO_CALC
+cthbls		rptth		DO_CALC
+ltotppm		rptbl1		REPLACE
+ltotppd		rptbl2		REPLACE
+ltotbtf		rptbl3		REPLACE
+ltotjrn		rptbl4		REPLACE
+g_tgltrn		rpttgl		REPLACE
+lpiutppm		rpttbh1		REPLACE		/* nilai faktur	di master	*/
+lpiutppd		rpttbh2		REPLACE		/* nilai faktur di ppd		*/
+lpiutjrn		rpttbh3		REPLACE		/* nilai faktur di jrn		*/
+ltotppd		rptbl5		REPLACE			/* persediaan barang */
+lhppjrn		rptbl6		REPLACE			/* Jurnal hpp 	*/
+ppmtotppn	rptbl7		REPLACE			/* PPN keluaran di Master	*/	
+lppnkjrn	rptbl8		REPLACE			/* PPN keluaran di jurnal	*/
+lppnpotongan	rptbl9		REPLACE			/* PPN potongan discount master	*/
+lppndjrn	rptbl10		REPLACE			/* PPN potongan discount di jrn	*/
+ct_ppmtotbrJ	rptbl11		DO_CALC			/* Penjualan di master ppm	*/
+ljualjrn	rptbl12		REPLACE			/* penjualan di jrn		*/
+ctgblth		rptkode2	DO_CALC
+
+
+
+MAP(maddrptg1)
+cSELISIH603	rptdata		DO_CALC
+ppmnobuk	rptkode1	REPLACE
+ppmnobuk	rpttype1	REPLACE
+ctg		ltg		DO_CALC
+cbl		lbl		DO_CALC
+cth		lth		DO_CALC
+ctg1		ltg		DO_CALC
+cbl1		lbl		DO_CALC
+cth1		lth		DO_CALC
+cthbls		rptth		DO_CALC
+ltotppm		rptbl1		REPLACE
+ltotppd		rptbl2		REPLACE
+ltotbtf		rptbl3		REPLACE
+ltotjrn		rptbl4		REPLACE
+g_tgltrn		rpttgl		REPLACE
+lpiutppm		rpttbh1		REPLACE		/* nilai faktur	di master	*/
+lpiutppd		rpttbh2		REPLACE		/* nilai faktur di ppd		*/
+lpiutjrn		rpttbh3		REPLACE		/* nilai faktur di jrn		*/
+ltotppd		rptbl5		REPLACE			/* persediaan barang */
+lhppjrn		rptbl6		REPLACE			/* Jurnal hpp 	*/
+ppmtotppn	rptbl7		REPLACE			/* PPN keluaran di Master	*/	
+lppnkjrn	rptbl8		REPLACE			/* PPN keluaran di jurnal	*/
+lppnpotongan	rptbl9		REPLACE			/* PPN potongan discount master	*/
+lppndjrn	rptbl10		REPLACE			/* PPN potongan discount di jrn	*/
+ct_ppmtotbrJ	rptbl11		DO_CALC			/* Penjualan di master ppm	*/
+ljualjrn	rptbl12		REPLACE			/* penjualan di jrn		*/
+ctgblth		rptkode2	DO_CALC
+
+
+
+CALCS()
+c1706695	"1706695"
+c603		"603"
+cnobukabk               "603"+ STRIP(ppmnobuk)
+cketabk		"CEK SALDO PPM,PPD,BTF,JRN"
+crekhpp		"421.001.101"
+cket            "Penj Ke " + STRIP(ppmnama) 
+crekjual	"411.001.101"
+c1		1
+
+MAP(maddabk)
+c1706695       abkkym		DO_CALC
+lkunciabsen     abkdata         REPLACE
+gv_INPG         abksts          REPLACE
+c603            abkscr          DO_CALC
+g_tgltrn        abktgl          REPLACE
+ppmnobuk        abknoll         REPLACE
+cnobukabk       abknobuk        DO_CALC
+cketabk         abkkym2         DO_CALC
+
+
+MAP(mmapmapg2)
+crekjual	lrekjual	DO_CALC
+c1		lnotrn		DO_CALC
+crekhpp		lRekHpp		DO_CALC
+cket		lket		DO_CALC
+
+MAP(mmapmapg2a)
+DEBUG lrekjual		lrekjual		REPLACE
+
+MAP(mupdjrnjual)
+ct_ppmtotbrJ	jrnjml		DO_CALC
+jrnscr		ljrnscr		REPLACE
+
+
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dscanppm,DCOMMAND SCANSCAN,DTARGET ppmbukidx   ppmnobuk,DBC_SUM_MAP mscanppm);
+DO_LIB ap_dbclc(DNAME dscanppd,DCOMMAND SCANSCAN,DTARGET ppdbukurtidx   ppmnobuk,DBC_SUM_MAP mscanppd);
+DO_LIB ap_dbclc(DNAME dscanbtf,DCOMMAND SCANSCAN,DTARGET btfbukstsidx   ppmnobuk,DBC_SUM_MAP mscanbtf);
+DO_LIB ap_dbclc(DNAME dscanjrn,DCOMMAND SCANSCAN,DTARGET jrnbukidx   ppmnobuk,DBC_SUM_MAP mscanjrn);
+DO_LIB ap_dbclc(DNAME ddelrpt,DCOMMAND DELETE_RANGE,DTARGET rptdttypkod   lkuncian603 lthbls ppmnobuk);
+DO_LIB_IF cselisih ap_dbclc(DNAME daddrpt,DCOMMAND ADD,DFILE rpt,DMAP maddrpt);
+DO_LIB_IF cselisih ap_dbclc(DNAME daddabk,DCOMMAND ADD,DFILE abk, DMAP maddabk);
+
+
+SPCALCS(sptransg1)
+DO_LIB ap_dbclc(DNAME dscanppmg1,DCOMMAND SCANSCAN,DTARGET ppmbukidx   ppmnobuk,DBC_SUM_MAP mscanppm);
+DO_LIB ap_dbclc(DNAME dscanppdg1,DCOMMAND SCANSCAN,DTARGET ppdbukurtidx   ppmnobuk,DBC_SUM_MAP mscanppd);
+DO_LIB ap_dbclc(DNAME dscanbtfg1,DCOMMAND SCANSCAN,DTARGET btfbukstsidx   ppmnobuk,DBC_SUM_MAP mscanbtf);
+DO_LIB ap_dbclc(DNAME dscanjrng1,DCOMMAND SCANSCAN,DTARGET jrnbukidx   ppmnobuk,DBC_SUM_MAP mscanjrn);
+DO_LIB ap_dbclc(DNAME ddelrptg1,DCOMMAND DELETE_RANGE,DTARGET rptdttypkod   lcocokan603 lthbls ppmnobuk);
+DO_LIB ap_dbclc(DNAME daddrptg1,DCOMMAND ADD,DFILE rpt,DMAP maddrptg1);
+
+
+
+SPCALCS(sptransg2)
+DO_LIB ap_dbclc(DNAME dscanppdg2,DCOMMAND SCANSCAN,DTARGET ppdbukurtidx   ppmnobuk,DBC_SUM_MAP mscanppd);
+DO_LIB ap_dbclc(DNAME dmapmapg2,DCOMMAND MAPMAP,DMAP mmapmapg2);
+DO_LIB ap_dbclc(DNAME dupdjrnjual,DCOMMAND UPDATE_RANGE,DTARGET jrnbukidx ppmnobuk lrekjual,DMAP mupdjrnjual);
+DO_LIB ap_adjrn(lnotrn,lRekHpp,ppmnobuk,lket,gv_D,gv_PJ,ltotppd,ppmtglfak,ljrnscr,ppmcab,ppmbisnis,ppmdvs,lksg,lurt9,lnamamap);
+DO_LIB ap_dbclc(DNAME dmapmapg2a,DCOMMAND MAPMAP,DMAP mmapmapg2a);
+
+
+POSTING(trans)
+	PST_COMMAND	sptrans
+
+POSTING(transg1)
+	PST_COMMAND	sptransg1
+
+POSTING(transg2)
+	PST_COMMAND	sptransg2
+
+
+
+END_SCREEN

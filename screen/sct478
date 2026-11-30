@@ -1,0 +1,195 @@
+SCREEN 478 QUERY_TYPE t.Reminder
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk 
+SCR_QRYCMD_IGNORE_CABDVS
+SCR_NXT_POSTING 4829
+SCR_NXT_MAP mnext
+SCR_NXT_COND ctlm478
+SCR_NXT_MSG  IF ctlm4781 t.StsTdkOpen
+             IF ctlm4782 Belum Isi Keterangan
+
+SCR_AUTO_QRYFLD tlmnobuk
+SCR_AUTO_EQLFLD r_string1
+SCR_AUTO_QRYFLD_FLYONLY
+
+
+LOCAL
+PGM_FIELDS
+lblanks		STRING		5
+lnamausr	STRING		21
+lnamadriver	STRING		21
+ltomdet_d       STRING          21
+lversi		STRING		21
+
+MAP(mnext)
+tlmnobuk  	r_string1    	REPLACE
+tlmscr	        r_string2    	REPLACE
+
+
+
+/*---------------KONDISI POSTING-----------------*/
+
+CALCS()
+ctlm478         tlmsts == "OPEN" && tlmket != BLANKS
+
+ctlm4781        tlmsts != "OPEN"
+ctlm4782        tlmket == BLANKS
+
+
+IMAGE(master) 
+/--------------------------------------------\
+|/------------------------------------------\|
+||t.NoBuk    : _____________ _________ _____||_ _
+||t.usr      : ________ ____________________||
+||t.NipDriver: ________ ____________________||
+||t.Type     : _________________            ||
+||t.NobukPod : _________________            ||
+||t.Toko     : ________ ____________________||
+||t.Ket      : _____________________________||
+|\------------------------------------------/|
+|____________                                |
+|t.RmdPodTdkSesuaiJrk                        |
+\--------------------------------------------/
+
+FIELD(master)
+   tlmnobuk      PROTECT SCROLL      	INPUTRI		1
+   tlmtgl        PROTECT {DD-MM-YY}  	INPUTRI       	2 
+   tlmsts        PROTECT SCROLL   	INPUTRI         3
+   tlmcab        PROTECT UNSEEN   	INPUTRI         4 
+   tlmdata       PROTECT UNSEEN   	INPUTRI 	5
+ 
+   tlmdari       PROTECT SCROLL   	INPUTRI         6
+   lnamausr	 PROTECT SCROLL 	INPUTRI		7
+   tlmuntuk	 PROTECT SCROLL		INPUTRI		8 
+   lnamadriver	 PROTECT SCROLL		INPUTRI		9  
+   tlmbisnis	 PROTECT SCROLL         INPUTRI         10   
+
+   tlmnoasal	 NOCHANGE		INPUTRI		11
+   tlmplg	 PROTECT SCROLL		INPUTRI		12
+   tlmpst	 PROTECT SCROLL		INPUTRI		12
+   tlmket	 TEXTAREA 3 ALLCAPS	INPUTRI		12
+
+   ltomdet_d     TOMBOL			INPUTRI		13
+
+CALCS()
+ckoncari        r_string1 == BLANKS
+
+
+DEFAULTS(master)
+tlmdata         	INIT_ADD        REVIEWPOD
+tlmdata         	INIT_QUERY      REVIEWPOD
+tlmsts          	INIT_ADD        OPEN
+IF ckoncari tlmsts      INIT_QUERY      OPEN
+tlmtgl          	INIT            {g_tgltrn}
+IF ckoncari tlmtgl      INIT_QUERY      {g_tgltrn}
+tlmdari         	INIT_ADD        {g_usrkode}
+IF ckoncari tlmdari     INIT_QUERY      {g_usrkode}
+ltomdet_d       	INIT            "1d.View AWB"
+lversi			INIT		v22092025
+
+lblanks			INIT		BLANKS
+
+EDITS(master)
+e.Keterangan Masih Kosong tlmket MANDATORY
+e.Validate Nip User tlmdari VALIDATE psikodidx mpsi
+e.Validate Nip Driver tlmuntuk VALIDATE psikodidx mpsi2
+
+MAP(mpsi)
+psikode         tlmdari         REPLACE
+lblanks		lnamausr	REPLACE
+psinama		lnamausr	REPLACE
+
+MAP(mpsi2)
+psikode         tlmuntuk	REPLACE
+lblanks		lnamadriver	REPLACE
+psinama		lnamadriver	REPLACE
+
+
+CALCS()
+cnomer          "RPD" + THBLS(g_tgltrn) + "-"
+cadd_otY        g_curcmd == 1 && stsotobukti == "Y"
+
+
+MAP(mnomer)
+cnomer    	 tlmnobuk   	DO_CALC_IF cadd_otY
+
+HOOKS(master)
+AFTER_INPUT    cur_field=tlmdari     DO_MAP SHOW mnomer
+
+
+MAP(maddsub)
+tlmnobuk        tlmnobuk        REPLACE
+
+
+IMAGE(master2)
+/--------------------------------------------\
+|/------------------------------------------\|
+||t.NoBuk    : _____________ _________ _____||_ _
+||t.Type     : _________________            ||
+||t.NobukPod : _________________            ||
+||t.Toko     : ________ ____________________||
+|\------------------------------------------/|
+\--------------------------------------------/
+
+FIELD(master2)
+   tlmnobuk      PROTECT SCROLL         INPUTRI         1
+   tlmtgl        PROTECT {DD-MM-YY}     INPUTRI         2
+   tlmsts        PROTECT SCROLL         INPUTRI         3
+   tlmcab        PROTECT UNSEEN         INPUTRI         4
+   tlmdata       PROTECT UNSEEN         INPUTRI         5
+   tlmbisnis     PROTECT SCROLL         INPUTRI         6
+   tlmnoasal     NOCHANGE               INPUTRI         7
+   tlmplg        PROTECT SCROLL         INPUTRI         8
+   tlmpst        PROTECT SCROLL         INPUTRI         9
+
+
+/*---------------------------------DETAIL 1D-------------------------------------*/
+
+IMAGE(transt)
+/---------------t------t-----------t--------------t------------\
+|t.BrcdKoli     |t.Koli|t.Awb      |t.NoFak       | i.Plg      |
+\---------------.------.-----------.--------------.------------/
+
+IMAGE(trans)
+|_______________|______|___________|______________|____________|
+
+FIELD(trans)
+   tldbrg            ALLCAPS                    INPUTRI     1
+   tldjml            ALLCAPS SCROLL             INPUTRI     3
+   tldukrwrn         NOCHANGE SCROLL            INPUTRI     4
+   tldnoll           PROTECT SCROLL             INPUTRI     5
+   tldplg            PROTECT SCROLL             INPUTRI     6
+
+SUBFILE(trans)
+SFL_LINES(6)
+SFL_TITLE(transt)
+SFL_TARGET
+tldbukurtidx   tlmnoasal
+
+/*---------------POSTING-----------------*/
+
+SPCALCS(sadd)
+DO_LIB ap_dbclc(DNAME daddsub,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {stspjbuk},DMAP maddsub);
+
+POSTING(master)
+PST_SUB_ADDCMD sadd
+
+/*======================================================*/
+CALCS()
+c0              0
+cboleh		tlmsts == "OPEN" 
+
+
+PERMIT(master)
+	PMT_ADD_COND c0
+        PMT_UPDALL_COND cboleh
+        PMT_DEL_COND c0
+
+PERMIT(trans)
+        PMT_ADD_COND c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND c0
+
+
+END_SCREEN
+

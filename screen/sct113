@@ -1,0 +1,271 @@
+SCREEN 113 APP_TYPE s.TutupBulan
+SCR_TGLTRN_PASS_OK
+
+LOCAL
+PGM_FIELDS
+l4241           		INT2            2
+l3355           		INT2            2
+ltgl      			DATE  		4
+ltgldepan  			DATE  		4
+lbbcprm    			INT4  		4
+lket     			STRING		500
+lthbl        			STRING		11
+lthbldepan 			STRING		11
+lenter    			STRING		11
+lgol01       			STRING		21
+lgol03       			STRING		21
+lgol04       			STRING		21
+lgol05       			STRING		21
+lY       			STRING		2
+lksg     			STRING		21
+l1       			INT2  		2
+lmnext    	STRING		21
+lRL		STRING		21
+lpend		DFLOAT		8
+lbiaya		DFLOAT		8
+llaba		DFLOAT		8
+lsaldoakhir	DFLOAT		8
+lxxx		STRING		21
+
+
+DBCALCS(djoinbbc)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	bbcdatnoth   gv_dtbln cabrlbl lthbldepan cabkode tblkode
+
+MAP(mjoinbbclama)
+bbcsdakhbl		lsaldoakhir		REPLACE
+
+DBCALCS(djoinbbclama)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	bbcdatnoth	gv_dtbln cabrlbl lthbl	cabkode	tblkode
+	DBC_MAP		mjoinbbclama
+
+MAP(mnext)
+ltgl  				r_date1		REPLACE
+ltgldepan			r_date2		REPLACE
+lthbl    			r_string1	REPLACE
+lthbldepan			r_string2	REPLACE
+cabkode				r_string3	REPLACE
+bbcno				r_string4	REPLACE
+
+
+
+
+IMAGE(master) 
+/------------------------------------------------------------------------------------------------\
+|   /----------------------------------------------------------------------------------------\   | 
+|   |i.Fungsi                                                                                |   |
+|   |i.BlnKet1                                                                               |   |
+|   | ______________________________________________________________________________________ |   |
+|   |                                                                                        |   |
+|   |                                                                                        |   |
+|   \----------------------------------------------------------------------------------------/   |
+|   /----------------------------------------------------------------------------------------\   | 
+|   |      i.TglPrmj    : __________                                                         |   |
+|   |      i.ThBl       : __________                                                         |   |
+|   |      i.ThBlDepan  : __________                                                         |   |
+|   \----------------------------------------------------------------------------------------/   |
+|   /----------------------------------------------------------------------------------------\   | 
+|   |      i.Enter      : __________                                                         |   |
+|   \----------------------------------------------------------------------------------------/   |
+|                                                                                                |
+\------------------------------------------------------------------------------------------------/
+		
+FIELD(master)
+lket           PROTECT                        INPUTRI            1 
+ltgl           NONE {DD-MM-YY}                INPUTRI            2 
+lthbl          PROTECT                        INPUTRI            4 
+lthbldepan     PROTECT                        INPUTRI            4 
+lenter         NOCHANGE                       INPUTRI            6 
+
+CALCS()
+ctglprmj	ststglprjgl + 1
+ctglprmj0	DO_LIB ap_akhbl(g_tgltrn,&ltgl);
+cprmj0		ststglprjgl == BLANKS
+cprmj1		ststglprjgl != BLANKS
+
+
+DEFAULTS(master)
+l4241           INIT            4241
+l3355           INIT            3355
+lY		INIT		Y
+l1		INIT		1
+lgol01		INIT		01
+lgol03		INIT		03
+lksg		INIT		0000
+lxxx		INIT		ZZZZ
+IF cprmj0 ltgl	INIT		{ctglprmj0}
+IF cprmj1 ltgl	INIT		{ctglprmj}
+lmnext		INIT		mnext
+lRL		INIT		RL
+lgol04		INIT		04
+lgol05		INIT		05
+
+EDITS(master)
+Tanggal peremajaan harus diisi ltgl MANDATORY
+Tanggal Akhir Bulan Harus diisi lthbl MANDATORY
+
+CALCS()
+cthbl		THBLS(ltgl)
+cthbldepan	THBLS(ltgldepan)
+ctgldepan	ltgl + 5
+ctgljtp         DO_LIB ap_tambl(ststglprjgl,l1,&ltgl);
+ctglok		g_tgltrn >= ltgl || g_usrkode == "ROOT" || g_usrkode == "RI"
+
+MAP(mtgl)
+ltgl		ltgl		REPLACE
+cthbl          	lthbl    	DO_CALC	
+ctgldepan	ltgldepan	DO_CALC
+cthbldepan      lthbldepan    	DO_CALC	
+
+MAP(mtglawl)
+ctgljtp     	ltgl		DO_CALC
+
+MAP(mdum)
+lY		lY		REPLACE
+
+HOOKS(master)
+BEFORE_INPUT    cur_field=ltgl    DO_MAP SHOW mtglawl
+AFTER_INPUT     cur_field=ltgl    DO_MAP SHOW mtgl
+AFTER_INPUT	cur_field=ltgl	  DO_MAP SHOW
+		IF ctglok mdum
+		HKCURSOR STAY
+		HKMSG Data Blm Saatnya di Remajakan
+
+IMAGE(transt) 
+/--------------t-------------t-----------------\
+|i.Cab         |i.Bis        | i.RlThnBerjalan |
+\--------------.-------------.-----------------/
+
+IMAGE(trans) 
+|______________|_____________|_________________|
+    
+FIELD(trans)
+   cabkode         NOCHANGE		INPUTRI     1 
+   cabnama         NOCHANGE SCROLL	INPUTRI     2 
+   cabrlbl         PROTECT  SCROLL	INPUTRI     3 
+
+CALCS()
+cdlp		cabusaha != "XPDC"
+
+SUBFILE(trans)
+SFL_LINES(6)       /* Rumusnya : 22 - base_row trans */
+SFL_SELECT 	cdlp
+SFL_TITLE(transt)
+
+SFL_TARGET_GTE
+cabkodidx   lksg 	{lxxx} 
+
+
+IMAGE(trans2) 
+|______________|_____________|
+    
+FIELD(trans2)
+tblkode		NOCHANGE		INPUTRI 1
+tblket		PROTECT SCROLL		INPUTRI 2
+
+
+SUBFILE(trans2)
+SFL_LINES(6)       /* Rumusnya : 22 - base_row trans */
+
+SFL_TARGET
+tbldtdtmkod   gv_dttabel lRL 
+
+
+
+CALCS()
+c0		0
+cakhblD		bbcsdawlbl + bbcmtdebbl - bbcmtkrebl
+cakhblK		bbcsdawlbl - bbcmtdebbl + bbcmtkrebl
+c03		"03"
+c031		"031"
+cLB		"LB"
+cK		"K"
+c32100		"321.00."
+
+MAP(maddbbc)
+cabrlbl		bbcno		REPLACE
+gv_dtbln	bbcdata		REPLACE
+lthbldepan	bbcthbl		REPLACE
+ltgl    	bbctglawl	REPLACE
+cabkode		bbccab		REPLACE
+g_tgltrn	bbctgltrn	REPLACE
+cLB		bbcbbantu	DO_CALC
+c03		bbcgol1		DO_CALC
+c031		bbcgol2		DO_CALC
+cK	    	bbcdk    	DO_CALC
+c32100	 	bbcbbmno    	DO_CALC
+lsaldoakhir	bbcsdawlbl	REPLACE
+tblkode		bbcdvs		REPLACE
+g_tgltrn	bbctglakh	REPLACE
+
+CALCS()
+cmin		llaba < 0
+cplus		llaba > 0
+cdkD		bbcdk == "D"
+clabamin	llaba * -1
+cdkK		bbcdk == "K"
+
+MAP(mupdbbc)
+c0		bbcmtdebbl	DO_CALC
+c0		bbcmtkrebl	DO_CALC
+clabamin	bbcmtdebbl	DO_CALC_IF cmin
+llaba		bbcmtkrebl	REPLACE_IF cplus
+cakhblD		bbcsdakhbl 	DO_CALC_IF cdkD
+cakhblK		bbcsdakhbl 	DO_CALC_IF cdkK
+
+
+CALCS()
+cdjoinbbclama1	djoinbbclama == 1
+
+MAP(mmapbbc)
+bbcprm		lbbcprm		REPLACE
+c0		lsaldoakhir	DO_CALC
+lsaldoakhir	lsaldoakhir	REPLACE_IF cdjoinbbclama1
+
+MAP(mmapcab)
+cabkode	cabkode		REPLACE
+
+MAP(mscanbbc04)
+bbcsdakhbl	lpend		REPLACE
+
+CALCS()
+cbbcsdakhbl	-1 * bbcsdakhbl
+
+MAP(mscanbbc05)
+cbbcsdakhbl	lbiaya		DO_CALC
+
+CALCS()
+claba		lpend + lbiaya
+cbbc1		djoinbbc == 1 && llaba != 0
+cbbc0		djoinbbc == 0 && llaba != 0
+
+MAP(mmapcad)
+claba		llaba		DO_CALC
+
+SPCALCS(sptrans1)
+DO_LIB ap_dbclc(DNAME dmapcab,DCOMMAND MAPMAP,DMAP mmapcab);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME dmapbbc,DCOMMAND MAPMAP,DMAP mmapbbc);
+DO_LIB ap_dbclc(DNAME dbscanbbc4,DCOMMAND SCANSCAN,DTARGET bbcdatthcab gv_dtbln lthbl cabkode tblkode lgol04,DBC_SUM_MAP mscanbbc04);
+DO_LIB ap_dbclc(DNAME dbscanbbc5,DCOMMAND SCANSCAN,DTARGET bbcdatthcab gv_dtbln lthbl cabkode tblkode lgol05,DBC_SUM_MAP mscanbbc05);
+DO_LIB ap_dbclc(DNAME dmapcad,DCOMMAND MAPMAP,DMAP mmapcad);
+DO_LIB_IF cbbc0 ap_dbclc(DNAME daddbbc,DCOMMAND ADD,DFILE bbc ,DMAP maddbbc);
+DO_LIB_IF cbbc1 ap_dbclc(DNAME dupdbbc,DCOMMAND UPDATE,DTARGET bbcdatnoth gv_dtbln cabrlbl lthbldepan cabkode tblkode,DMAP mupdbbc);
+
+/*
+bbcdatthcab   bbcdata bbcthbl bbccab bbcdvs bbcgol1 	dup
+bbcdatnoth   bbcdata bbcno bbcthbl bbccab bbcdvs 
+DO_LIB_IF cLB  ap_nxpst(l4241,lmnext);  Add bbc Laba Rugi Per Divisi
+*/
+
+POSTING(trans)
+     PST_COMMAND sptrans1
+     PST_COND    ctglok
+
+POSTING(trans2)
+     PST_COMMAND sptrans2
+     PST_COND    ctglok
+
+END_SCREEN

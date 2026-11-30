@@ -1,0 +1,327 @@
+SCREEN 136 QUERY_TYPE t.SDMPartOnline
+SCR_FILE mts
+SCR_LOGFLD mtsnobuk  
+
+LOCAL
+PGM_FIELDS
+ltomdet_1d      STRING  21
+ltomdet_2d      STRING  21
+ltomdet_3d      STRING  21
+ltomdet_4d      STRING  21
+ltomdet_5d      STRING  21
+ltomdet_6d      STRING  21
+ltomdet_7d      STRING  21
+lnamasdm        STRING  61
+lnamaspv        STRING  61
+lnamahead       STRING  61
+lnamagm         STRING  61
+ljabatansdm     STRING  21
+lKLIKNSS        STRING  21
+lBLANKS         STRING  21
+lversi          STRING  21
+/*
+lkelasact       STRING  21
+lppmnobuk       STRING  21
+lppmthbl        STRING  11
+*/
+
+IMAGE(master) 
+/----------------------------------------------------------------\
+|/--------------------------------------------------------------\|
+||  t.Data      :_____________                                  ||
+||  t.NipSDM    :_____________  _______________________         ||
+||  t.NipSPV    :_____________  _______________________         ||
+||  t.NipHEAD   :_____________  _______________________         ||
+||  t.NipGM     :_____________  _______________________         ||
+||  t.Tim       :____________                                   ||
+||  t.Jabatan   :_____________                                  ||
+||  spasi                                                       ||
+||  __________________  __________________  __________________  ||
+||  __________________  __________________  __________________  ||
+||  __________________                                          ||
+|\--------------------------------------------------------------/|
+\----------------------------------------------------------------/
+
+FIELD(master)
+mtsdata         QPROTECT PROTECT
+mtsnobuk        ALLCAPS INPUTRI 2
+lnamasdm        PROTECT INPUTRI 2
+mtsnoasal       ALLCAPS INPUTRI 3
+lnamaspv        PROTECT INPUTRI 3
+mtsdari         ALLCAPS INPUTRI 4
+lnamahead       PROTECT INPUTRI 4
+mtsuntuk        ALLCAPS INPUTRI 5
+lnamagm         PROTECT INPUTRI 6
+mtsplg          ALLCAPS INPUTRI 7
+mtsgrup         PROTECT INPUTRI 8
+ltomdet_1d      TOMBOL  INPUTRI 9
+ltomdet_2d      TOMBOL  INPUTRI 9
+ltomdet_3d      TOMBOL  INPUTRI 9
+ltomdet_4d      TOMBOL  INPUTRI 9
+ltomdet_5d      TOMBOL  INPUTRI 9
+ltomdet_6d      TOMBOL  INPUTRI 9
+ltomdet_7d      TOMBOL  INPUTRI 9
+CALCS()
+cblh           g_grpnam == "RAS" || g_grpnam == "ADH" || g_grpnam == "IT" || g_grpnam == "RI"
+
+EDITS(master)
+e.ValidateSDM           mtsnobuk    MANDATORY
+e.ValidateSPV           mtsnoasal   MANDATORY
+e.ValidateHEAD          mtsdari     MANDATORY
+e.ValidateGM            mtsuntuk    MANDATORY
+e.ValidateJbtn          mtsgrup     MANDATORY
+e.ValidatenamaSDM       mtsnobuk    VALIDATE  psikodidx mpsmsdm     0
+e.Validatejabatan       mtsnobuk    VALIDATE  psikodidx mpsisdm     0
+e.ValidatenamaSDM       mtsnobuk    VALIDATE  psikodidx mpsmsdm     0
+e.ValidatenamaSPV       mtsnoasal   VALIDATE  psikodidx mpsmspv     0
+e.ValidatenamaHEAD      mtsdari     VALIDATE  psikodidx mpsmhead    0
+e.ValidatenamaGM        mtsuntuk    VALIDATE  psikodidx mpsmgm      0
+
+MAP(mpsmsdm)
+psinama         lnamasdm        REPLACE
+
+MAP(mpsisdm)
+psijabatan      ljabatansdm     REPLACE
+psijabatan      mtsgrup         REPLACE
+
+MAP(mpsmspv)
+psinama         lnamaspv        REPLACE
+
+MAP(mpsmhead)
+psinama         lnamahead       REPLACE
+
+MAP(mpsmgm)
+psinama         lnamagm         REPLACE
+
+DEFAULT(master)
+mtsdata         INIT_QUERY      "SDMPRTONL"
+mtsdata         INIT_ADD        "SDMPRTONL"
+ltomdet_1d      INIT            "1d.Area"
+ltomdet_2d      INIT            "2d.Bisnis"
+ltomdet_3d      INIT            "3d.Pencapaian"
+ltomdet_4d      INIT            "4d.Pencapaian Area"
+ltomdet_5d      INIT            "5d.KPI"
+ltomdet_6d      INIT            "6d.Komisi"
+ltomdet_7d      INIT            "7d.Training"
+mtsplg	        DFALT_SCAN_BLANKS       JKT "JKT"      
+                                        SMG "SMG"    
+                                        ALL "ALL"
+lKLIKNSS        INIT            "KLIKNSS"
+lBLANKS         INIT            BLANKS
+lversi          INIT            21042026_V1G
+
+IMAGE(transt)
+/---------------t---------------t----------------t---------------t---------------\
+|t.Prop         |t.KotaKab      |t.Kec           |t.Kel          |t.KatDLP       |
+\---------------.---------------.----------------.---------------.---------------/
+
+IMAGE(trans)
+|_______________|_______________|________________|_______________|_______________|
+
+FIELD(trans)
+almprop         ALLCAPS INPUTRI 1
+almkota         ALLCAPS INPUTRI 2
+almkec          ALLCAPS INPUTRI 3
+almkel          ALLCAPS INPUTRI 4
+almnama2        ALLCAPS INPUTRI 5
+
+EDITS(trans)
+e.ValidateProp  almprop VALIDATE  dtmdtkodidx mdtmProp sdtm {Pgv_dtkota}
+e.ValidateKota  almkota VALIDATE  tbldtdtmkod  mtblKota stbl {Pgv_dtkota} {Palmprop}
+e.ValidateKec   almkec  VALIDATE   tbddatkodidx  mtbdKec stbd {Pgv_dtkota} {Palmprop} {Palmkota}
+e.ValidateKel   almkel  VALIDATE  tbtdattypkod  mtbtKel stbt {Pgv_dtkota} {Pgv_dtkota21} {Palmprop} {Palmkota} {Palmkec}
+
+MAP(mdtmProp)
+dtmkode			dtmkode  		REPLACE
+dtmket			dtmket      		REPLACE
+dtmkode                 almprop                 REPLACE
+
+MAP(mtblKota)
+tblkode			tblkode  		REPLACE
+tblket			tblket      		REPLACE
+tblkode                 almkota                 REPLACE
+
+MAP(mtbdKec)
+tbdkode			tbdkode  		REPLACE
+tbdket			tbdket      		REPLACE
+tbdkode			almkec			REPLACE
+
+MAP(mtbtKel)
+tbtkode			tbtkode  		REPLACE
+tbtket			tbtket      		REPLACE
+tbtkode                 almkel                  REPLACE
+
+DEFAULT(trans)
+almnama2        DFALT_SCAN_BLANKS       1 "DLP TIPE 1"      
+                                        2 "DLP TIPE 2"
+                                        3 "DLP TIPE 3"
+                                        4 "DLP TIPE 4"
+
+SUBFILE(trans)
+SFL_LINES(3)   
+SFL_TITLE(transt)
+SFL_TARGET
+almdatbukidx    mtsdata mtsnobuk
+SFL_MAP  
+mtsdata         almdata
+mtsnobuk        almnobuk
+
+
+IMAGE(transat)
+/--------------t-\
+| t.Bisnis     | |
+\--------------.-/
+
+IMAGE(transa)
+|______________|
+
+
+FIELD(transa)
+sgmbrg                  ALLCAPS                 INPUTRI 2
+
+
+SUBFILE(transa)
+SFL_LINES(10)   
+SFL_TITLE(transat)
+SFL_TARGET
+        sgmdatstrbrg    mtsdata mtsgrup mtsnobuk
+
+SFL_MAP  
+mtsdata                 sgmdata                 REPLACE
+mtsgrup                 sgmplg                  REPLACE
+mtsnobuk                sgmstr1                 REPLACE
+mtsnoasal               sgmstr2                 REPLACE
+mtsdari                 sgmstr3                 REPLACE
+
+/*
+IMAGE(transat)
+/-------t--------t-----------t----------t--------t------t----------t------------t--------t----------t---------t---------\
+|t.Thbl4|t.Bisnis|t.TargetJL |t.ActJual |t.pAcvJl|t.%Dis|t.tgtlk    |t.actlk    |t.pACVLK|t.t.pLKHPP|t.plkjual|t.tkaktif|
+\-------.--------.-----------.----------.--------.------.-----------.-----------.--------.----------.---------.---------/
+
+IMAGE(transa)
+|_______|________|___________|__________|___.____|______|___________|___________|___.____|_____.____|____.____|_________|
+
+FIELD(transa)
+ppdthbl         ALLCAPS INPUTRI 1
+ppddvs          ALLCAPS INPUTRI 2
+ppdjml          ALLCAPS INPUTRI 3
+ppdhrg          ALLCAPS INPUTRI 4
+ppdsubtot       ALLCAPS INPUTRI 5
+ppdtotfak       ALLCAPS INPUTRI 6
+ppdperdis       ALLCAPS INPUTRI 7
+ppdtotdis       ALLCAPS INPUTRI 8
+ppdhrgnet       ALLCAPS INPUTRI 9
+ppdperdism      ALLCAPS INPUTRI 10
+ppdtotdism      ALLCAPS INPUTRI 11
+ppdbisnis       ALLCAPS INPUTRI 12
+
+SUBFILE(transa)
+SFL_LINES(10)   
+SFL_TITLE(transat)
+SFL_TARGET
+ppdbukurtidx    mtsnobuk
+
+IMAGE(transa2t)
+/-----------------------t-----------------------t---------------\
+|t.Klik                 |t.NamaToko             |t.KelasAct     |
+\-----------------------.-----------------------.---------------/
+
+IMAGE(transa2)
+|_______________________|_______________________|_______________|
+
+FIELD(transa2)
+ppmgrup2        ALLCAPS INPUTRI 1
+cmpnama         ALLCAPS INPUTRI 2
+lkelasact       ALLCAPS INPUTRI 3
+
+EDITS(transa2)
+e.ValidateAct   ppmgrup2 VALIDATE cmddatcmpkod mcmpact {Pgv_dtplg} {PlKLIKNSS}
+
+CALCS()
+cambilppm       ppmthbl == ppdthbl && ppmdvs == ppddvs
+
+MAP(mcmpact)
+lBLANKS         lkelasact       REPLACE
+cmdnama1        lkelasact       REPLACE
+
+SUBFILE(transa2)
+SFL_LINES(3)   
+SFL_TITLE(transa2t)
+SFL_SELECT      cambilppm
+SFL_TARGET      
+ppmdatslstgl    gv_dtpiu ppdnobuk
+
+IMAGE(transbt)
+/---------------------t-\
+|t.Prop                 |
+\-----------------------/
+
+IMAGE(transb)
+|_______________________|
+
+FIELD(transb)
+dtmkode         NOCHANGE        INPUTRI 1
+
+SUBFILE(transb)
+SFL_LINES(5)   
+SFL_TITLE(transbt)
+SFL_TARGET
+dtmdtkodidx   gv_dtkota
+IMAGE(transb2t)
+/-------t--------t-----------t----------t--------t------t-------t-------t--------t----------t---------t---------\
+|t.Thbl4|t.Bisnis|t.TargetJL |t.ActJual |t.pAcvJl|t.%Dis|t.tgtlk|t.actlk|t.pACVLK|t.t.pLKHPP|t.plkjual|t.tkaktif|
+\-------.--------.-----------.----------.--------.------.-------.-------.--------.----------.---------.---------/
+
+IMAGE(transb2)
+|_______|________|___________|__________|________|______|_______|_______|________|__________|_________|_________|_
+
+FIELD(transb2)
+lppmnobuk       NOCHANGE        INPUTRI 1
+lppmthbl        NOCHANGE        INPUTRI 1
+lppmnobuk       NOCHANGE        INPUTRI 1
+lppmthbl        NOCHANGE        INPUTRI 1
+almnobuk        NOCHANGE        INPUTRI 1
+almnobuk        NOCHANGE        INPUTRI 1
+almnobuk        NOCHANGE        INPUTRI 1
+almnobuk        NOCHANGE        INPUTRI 1
+almnobuk        NOCHANGE        INPUTRI 1
+almnobuk        NOCHANGE        INPUTRI 1
+almnobuk        NOCHANGE        INPUTRI 1
+almnobuk        NOCHANGE        INPUTRI 1
+almnobuk        NOCHANGE        INPUTRI 1
+
+EDITS(transb2)
+e.Validateppm   almnobuk VALIDATE ppmbukidx mppmalm
+
+MAP(mppmalm)
+ppmnobuk        lppmnobuk       REPLACE
+ppmthbl         lppmthbl        REPLACE
+
+CALCS()
+cppmalm         dtmkode == almprop && almscr == "665" 
+
+SUBFILE(transb2)
+SFL_LINES(5)   
+SFL_TITLE(transb2t)
+SFL_SELECT      cppmalm
+SFL_TARGET
+almdatotobuk    gv_almkirim
+*/
+
+PERMIT(master)
+        PMT_ADD_COND    cblh
+        PMT_UPDALL_COND cblh
+        PMT_DEL_COND    cblh
+
+PERMIT(trans)
+        PMT_ADD_COND    cblh
+        PMT_UPDALL_COND cblh
+        PMT_DEL_COND    cblh
+
+PERMIT(transa)
+        PMT_ADD_COND    cblh
+        PMT_UPDALL_COND cblh
+        PMT_DEL_COND    cblh
+
+END_SCREEN

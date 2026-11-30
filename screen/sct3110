@@ -1,0 +1,205 @@
+SCREEN 3110 QUERY_TYPE s.DataKelurahan
+SCR_FILE tbt
+SCR_LOGFLD tbtkode  
+SCR_JOIN_FILE1 mtsbukidx   tbtoto
+
+LOCAL
+PGM_FIELDS
+lPV   		STRING		 11
+lDTKOTA		STRING		 11
+lpil		INT2		 2
+lTMPDETAIL3110  STRING           21
+ltomdet_d       STRING           30
+ltomdet2_d      STRING           30
+lversi 		STRING 		 21
+lTGT3110	STRING		 11
+l3110		STRING		 11	
+
+IMAGE(master) 
+/-----------s.DataKelurahan------------------------------------------\
+| /----------------------------------------------------------------\ |
+| |i.Prop        : ___________________ ____________________________| |
+| |i.Kota        : ___________________ ____________________________| |
+| |i.Kec         : ___________________ _____________________       | |
+| |i.Kel         : ___________________ _____________________       | |
+| |i.KodePos     : __________                                      | |
+| |i.Cab         : __________                                      | |
+| |i.Ring        : __________                                      | |
+| |t.Latitude    : __._____________                                | |
+| |t.Longitude   : __._____________                                | |
+| |i.YTGarap     : __                                              | |
+| |i.Kode2       : __________                                      | |
+| |t.AreaKirimExp: ________________                      __________| |
+| |t.SubRute     : ________________                                | |
+| |t.PosisiBrg   : __ 1.depan 2.tengah 3.blkg                      | |
+| \----------------------------------------------------------------/ |
+| /----------------------------------------------------------------\ |
+| | ______________                                                 | |
+| \----------------------------------------------------------------/ |
+\--------------------------------------------------------------------/
+
+FIELD(master)
+tbtdtmkode		ALLCAPS SCROLL			INPUTRI 1	/* Propinsi	*/
+tbtkettype		PROTECT SCROLL			INPUTRI 2	/* Nama Propinsi*/
+tbttblkode		ALLCAPS SCROLL			INPUTRI 3	/* Kode Kota	*/
+tbttblket		PROTECT SCROLL			INPUTRI	4	/* Nama Kota	*/
+tbttbdkode		ALLCAPS SCROLL			INPUTRI	5	/* kode Kecamatan*/
+tbttbdket		PROTECT SCROLL			INPUTRI 6 	/* Nama kecamatan*/
+tbtkode			ALLCAPS SCROLL			INPUTRI 7	/* Kode Kelurahan*/
+tbtket			ALLCAPS SCROLL			INPUTRI 8	/* Nama Kelurahan*/
+tbtkat    		ALLCAPS SCROLL			INPUTRI 9	/* Kode Pos	*/
+tbtcab    		ALLCAPS SCROLL			INPUTRI 10      /* Cabang Finco */
+tbtscr    		ALLCAPS SCROLL			INPUTRI 11      /* Ring    	*/
+tbtdf1                  NUMERIC {99.9999999999} SCROLL                  INPUTRI 11
+tbtdf2                  NUMERIC {99.99999999999} SCROLL                 INPUTRI 11
+tbtyt     		ALLCAPS SCROLL			INPUTRI 12      /* Garap/Tidak  */
+tbtkode2  		ALLCAPS SCROLL			INPUTRI 12      /* Garap/Tidak  */
+tbtusrcrt 		ALLCAPS SCROLL			INPUTRI 12      /* Garap/Tidak  */
+tbtdata			PROTECT QPROTECT UNSEEN		INPUTRI	13	
+mtsuntuk_1		ALLCAPS SCROLL			INPUTRI 13	/*sub rute*/
+tbtjml 			NOCHANGE               		INPUTRI	14	
+
+ltomdet_d		TOMBOL              		INPUTRI 45
+
+
+DEFAULTS(master)
+lTMPDETAIL3110          INIT    		TMPDETAIL3110
+ltomdet_d       	INIT   			"1d.Lihat Detil"
+lDTKOTA			INIT			DTKOTA
+lPV           		INIT_ADD		PV
+lPV           		INIT_UPDATE		PV
+lPV           		INIT_QUERY		PV
+lversi 			INIT			v07012026
+tbtdata			INIT_ADD		DTKOTA
+tbtdata			INIT_QUERY		DTKOTA
+tbtdata			INIT_UPDATE		DTKOTA
+tbttype			INIT        	        DTKOTA
+tbttype			INIT_UPDATE    	        DTKOTA
+tbtjml 			DFALT_SCAN 		BLANKS
+						1 "depan"
+						2 "tengah"
+						3 "blkg"
+
+lTGT3110		INIT			TGT3110
+l3110			INIT			3110
+
+EDITS(master)
+e.Mandatory			tbtkode	MANDATORY
+e.MandatoryPosisi		tbtjml	MANDATORY
+e.DupkeyKel			tbtkode	DUPKEY		tbtdattypkod	{Ptbtdata} {Ptbtdtmkode} {Ptbttblkode} {Ptbttbdkode} 
+
+e.Mandatory			tbttbdkode MANDATORY
+e.ValidateKec			tbttbdkode VALIDATE	tbddatkodidx	mtbd stbd {Ptbtdata} {Ptbtdtmkode} {Ptbttblkode}
+
+e.Mandatory			tbttblkode MANDATORY
+e.ValidateKota			tbttblkode VALIDATE	tbldtdtmkod	mtbl stbl {Ptbtdata} {Ptbtdtmkode} 
+
+e.Mandatory			tbtdtmkode MANDATORY
+e.Validateprop		        tbtdtmkode VALIDATE dtmdtkodidx  mdtm sdtm {Ptbtdata} 
+
+MAP(mtbd)
+tbdkode				tbttbdkode		REPLACE
+tbdket				tbttbdket		REPLACE
+
+MAP(mtbl)
+tblkode				tbttblkode		REPLACE
+tblket				tbttblket		REPLACE
+
+
+MAP(mdtm)
+dtmkode				tbtdtmkode			REPLACE
+dtmket				tbtkettype		REPLACE
+
+IMAGE(transt)
+/----------------------------------\
+|____________________              |
+|--------------------------------t-|
+| i.Keterangan                   | |
+\--------------------------------.-/
+FIELD(transt)
+ltomdet2_d               TOMBOL                          INPUTRI 1
+
+DEFAULTS(transt)
+ltomdet2_d              INIT            "d.UntukMelihatDetil"
+
+
+IMAGE(trans)
+|__________________________________|
+
+FIELD(trans)
+tmpket                  PROTECT SCROLL                  INPUTRI 4
+
+SUBFILE(trans)
+SFL_LINES(12)
+SFL_TITLE(transt)
+SFL_TRANS2_FIELD tmpisistr1
+SFL_TRANS2_FIELD2 tmpisistr2
+
+SFL_TARGET
+tmpdatkodurt   gv_dttemplate lTMPDETAIL3110
+
+SUBFILE(trans2)
+SFL_TEMPLATE(tmp_dataAreaKota)
+
+SUBFILE(trans2g1)
+SFL_TEMPLATE(tmp_dataAreaGarap)
+
+SUBFILE(trans2g2)
+SFL_TEMPLATE(tmp_Depo)
+
+SUBFILE(trans2g3)
+SFL_TEMPLATE(tmp_tgtPerbulan)
+
+CALCS()
+c0      0
+crasri	g_grpnam == "RAS" || g_grpnam == "RI" || g_grpnam == "IT"
+
+PERMIT(master)
+	PMT_DEL_COND	c0
+
+PERMIT(trans2)
+	PMT_ADD_COND	crasri
+	PMT_UPDALL_COND	crasri
+	PMT_DEL_COND	crasri
+
+PERMIT(trans2g1)
+	PMT_ADD_COND	c0
+	PMT_UPDALL_COND	c0
+	PMT_DEL_COND	c0
+
+PERMIT(trans2g2)
+	PMT_ADD_COND	c0
+	PMT_UPDALL_COND	c0
+	PMT_DEL_COND	c0
+
+IMAGE(report)
+/------------------------------------------------------------------\
+  /--------------------------------------------------------------\
+  	spasi
+  	i.Pil	: ___
+	spasi
+  \--------------------------------------------------------------/
+\------------------------------------------------------------------/
+
+FIELD(report)
+lpil	NOCHANGE INPUTRI	1
+
+DEFAULTS(report)
+lpil	DFALT_SCAN	1. "Tampilkan Di layar"
+			2. "Download & Simpan di Excel"
+
+CALCS()
+cpil1   lpil == 1
+cpil2   lpil == 2
+
+RTREE(report1)
+RT_COND cpil1
+USES_SCRIPT(scr31101-p1.rptdesign)
+RT_HTML
+
+RTREE(report2)
+RT_COND cpil2
+USES_SCRIPT(scr31101-p1.rptdesign)
+RT_XLS
+
+END_SCREEN

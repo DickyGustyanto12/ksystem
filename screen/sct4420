@@ -1,0 +1,133 @@
+SCREEN 4420 APP_TYPE t.PostingJkhpjIT
+
+LOCAL
+PGM_FIELDS
+lnobuk  	     STRING		  21
+lkunciabsen          STRING               11
+ltldplgbuk           STRING		  21
+labknobuk            STRING		  21
+l197                 STRING		  11
+ltgmke               INT2                 2
+ltgmtype             STRING               11
+
+
+DBCALCS(djoinabk) 
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	abkdatbukidx   lkunciabsen ltldplgbuk
+
+DBCALCS(djoinabk2) 
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	abkdatbukidx   lkunciabsen labknobuk
+
+DBCALCS(djointkd) 
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	tkdbukidx   tldnobuk gv_INPG 
+
+MAP(mjointgm)
+tgmke           ltgmke          REPLACE
+tgmtype         ltgmtype        REPLACE
+
+DBCALCS(djointgm)
+DBC_COMMAND     JOIN
+DBC_TARGET      tgmdattglidx   gv_dttgl g_tgltrn
+DBC_MAP         mjointgm
+
+IMAGE(master) 
+/-------------------------------------------------------------------------------------------------\
+|             No. Faktur   : ______________                                                       |
+|                                                                                                 |
+|-------------------------------------------------------------------------------------------------|
+\-------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+   lnobuk           ALLCAPS                   INPUTRI    8 
+
+DEFAULTS(master)
+lnobuk          INIT	{r_string1}
+lkunciabsen     INIT    KUNCIABSEN
+l197            INIT    197
+
+IMAGE(trans) 
+ _____________ _________ ________________
+
+FIELD(trans)
+   tldoto            NOCHANGE SCROLL         NONE      1 
+   tldnobuk    	     NOCHANGE SCROLL         NONE      2
+   tldplg            PROTECT SCROLL          NONE      3
+
+EDITS(trans)
+e.Validate tldplg VALIDATE psikodidx mpsi 0
+
+CALCS()
+ctldplgbuk      STRIP(tldplg) + THBLS_DD(g_tgltrn) + THBLS_MM(g_tgltrn) +THBLS_YY(g_tgltrn)
+cabknobuk       STRIP(tldnobuk) + "INPG" + FLD_TO_STRING(tldnourt) 
+
+MAP(mpsi)
+psikode        tldplg        REPLACE
+ctldplgbuk     ltldplgbuk    DO_CALC
+cabknobuk      labknobuk     DO_CALC
+
+SUBFILE(trans)
+SFL_LINES(9)   
+SFL_TARGET
+tldotoidx      lnobuk 
+
+CALCS()
+ctldstsOPEN     tldsts == gv_OPEN
+ctldstsOPEN2    tldsts == gv_OPEN && djointgm==1 && (ltgmke !=6 && ltgmtype=="HK")
+ctldstsINPG     tldsts == gv_INPG && tldukrwrn != BLANKS
+cjoinabk1	tldsts =="OPEN" && djoinabk == 1
+cjoinabk2	tldsts =="INPG" && djoinabk2 == 1
+cket            "Selesaikan 197"
+cjointkd        djointkd==0
+cbelum          tldukrwrn=="BELUM"
+csudah          tldukrwrn=="SUDAH"
+
+MAP(mupdtlm)
+gv_CLSD	        tkdsts          REPLACE_IF cjointkd
+
+MAP(mupdtkd)
+gv_CLSD	        tkdsts          REPLACE_IF csudah
+gv_INPG	        tkdsts          REPLACE_IF cbelum
+
+MAP(mupdtld)
+gv_INPG	        tldsts          REPLACE_IF ctldstsOPEN
+gv_CLSD	        tldsts          REPLACE_IF ctldstsINPG
+
+MAP(mupdabk)
+gv_CLSD	        abksts          REPLACE
+
+MAP(maddabkplg)
+lkunciabsen	abkdata		REPLACE
+gv_INPG		abksts		REPLACE
+tldplg 		abkkym		REPLACE
+l197		abkscr		REPLACE
+g_tgltrn	abktgl		REPLACE
+labknobuk	abknobuk	REPLACE
+cket     	abkkym2 	DO_CALC
+
+MAP(maddabkbrg)
+lkunciabsen	abkdata		REPLACE
+gv_INPG		abksts		REPLACE
+tldbrg 		abkkym		REPLACE
+l197		abkscr		REPLACE
+g_tgltrn	abktgl		REPLACE
+labknobuk	abknobuk	REPLACE
+cket     	abkkym2 	DO_CALC
+
+
+/*---------------SETIAP GANTI NO FAKTUR DIPROSES--------------*/
+SPCALCS(spcal1)
+DO_LIB_IF cjoinabk1 ap_dbclc(DNAME dupdabk,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen ltldplgbuk,DMAP mupdabk);
+DO_LIB_IF ctldstsOPEN2 ap_dbclc(DNAME maddabk1,DCOMMAND ADD,DBC_FILE abk,DMAP maddabkplg);
+DO_LIB_IF ctldstsOPEN2 ap_dbclc(DNAME maddabk2,DCOMMAND ADD,DBC_FILE abk,DMAP maddabkbrg);
+
+DO_LIB_IF cjoinabk2 ap_dbclc(DNAME dupdabk2,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen labknobuk,DMAP mupdabk);
+DO_LIB ap_dbclc(DNAME dupdtld,DCOMMAND UPDATE,DTARGET tldprmidx tldprm,DMAP mupdtld);
+DO_LIB ap_dbclc(DNAME dupdtkd,DCOMMAND UPDATE,DTARGET tkdotoidx tldnoll,DMAP mupdtkd);
+DO_LIB ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmbukidx tldnobuk,DMAP mupdtlm);
+
+POSTING(trans)		
+    	PST_COMMAND 	spcal1
+				
+END_SCREEN

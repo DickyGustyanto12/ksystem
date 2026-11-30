@@ -1,0 +1,427 @@
+SCREEN 3117 QUERY_TYPE t.DaftarTemplateLap
+SCR_FILE dtm
+SCR_LOGFLD dtmkode  
+
+LOCAL
+PGM_FIELDS
+ltomdet_d    		STRING		30
+ltomdet_2d    		STRING		30
+lgab_field    		STRING		100
+lenter 			STRING	        4
+lesc   			STRING	        4
+
+lfile_dtm		STRING	        4
+lfile_tmp		STRING	        4
+lfile_tbl		STRING	        4
+lfile_tbt		STRING	        4
+lfile_rmd		STRING	        4
+
+lcalc_dtm		STRING	        30
+lcalc_tmp		STRING	        30
+lcalc_tbl		STRING	        30
+lcalc_tbt		STRING	        30
+lcalc_rmd		STRING	        30
+
+ldelimiter		INT2   		2
+ldefdte   		INT2  		2
+lrata                   INT2            2
+
+lGRUPREKENING		STRING		21
+linforek      	STRING		11
+
+lDTTMPLAP		STRING	11
+lPERMITADD	STRING	21
+lPERMITUPD	STRING	21
+lPERMITDEL	STRING	21
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| | i.Data         : __________                    i.YtRek : __                                  | |
+| | i.Type         : __________                                                                  | |
+| | i.KodeData     : ____________________                                                        | |
+| | i.Keterangan   : ______________________________                                              | |
+| \----------------------------------------------------------------------------------------------/ |
+|  ______________________                                                                          |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+dtmdata           PROTECT QPROTECT	INPUTRI   	 1 
+dtmytppn          NOCHANGE         	INPUTRI          2 
+dtmtype           NOCHANGE         	INPUTRI          3 
+dtmkode           ALLCAPS          	INPUTRI          4 
+dtmket            ALLCAPS          	INPUTRI          5 
+ltomdet_d  	  TOMBOL	 	INPUTRI     	 6 /* Tombol Detil d*/
+
+CALCS()
+clapakum	dtmkode=="RUGILABA" || dtmkode=="RUGILABAEXP"
+cnoRL   	dtmkode!="RUGILABA" && dtmkode!="RUGILABAEXP"
+cPERMIT		dtmkode=="PERMITADD" || dtmkode=="PERMITUPD" || dtmkode=="PERMITDEL" || dtmkode=="SFLCOND"
+
+DEFAULTS(master)
+ltomdet_d    	INIT   		"1d.Input Perincian Template"
+dtmdata         INIT            DTTMPLAP  
+dtmdata     	INIT_QUERY	DTTMPLAP 
+dtmtype		DFALT_SCAN	TAMPILAN "Tamplate untuk menentukan Tampilan Detil"
+                      		ISIAN "Tamplate untuk Pengisian Data "
+dtmscr          INIT            {g_scrnumstr} 
+dtmusrcrt	INIT		{g_usrkode}
+dtmytppn	DFALT_SCAN	T Y
+linforek	INIT		INFOREK
+lDTTMPLAP	INIT		DTTMPLAP
+lPERMITADD	INIT		PERMITADD 
+lPERMITUPD	INIT		PERMITUPD
+lPERMITDEL	INIT		PERMITDEL
+
+lGRUPREKENING	INIT		GRUPREKENING
+
+EDITS(master)
+i.Mandatory dtmkode MANDATORY
+i.Dupkey dtmkode DUPKEY dtmdtkodidx {Pdtmdata} 
+i.Mandatory dtmket MANDATORY
+
+IMAGE(transt)
+/-----t----------t--------------------------t-------------t-------t-----------------t-------t-------t-----t------t------\
+|t.RL |t.Rek     |t.Ket                     |t.Grup1      |t.Grup2|t.KetGrup2       |t.Grup3|t.Grup4|t.RL |t.Cab |t.Pst | 
+\-----.----------.--------------------------.-------------.-------.-----------------.-------.-------.-----.------.------/
+
+IMAGE(trans)
+|____ |__________|__________________________|_____________|_______|_________________|_______|_______|_____|______|______|
+
+FIELD(trans)
+tmlkode1                ALLCAPS                          INPUTRI         1
+tmlkode2                ALLCAPS                          INPUTRI         2
+bbgket                  ALLCAPS                          INPUTRI         3
+tmlket4                 ALLCAPS                          INPUTRI         4
+tmlkode4                ALLCAPS                          INPUTRI         5
+tbdket                  ALLCAPS                          INPUTRI         6
+tbdlv2                  ALLCAPS                          INPUTRI         7
+tmlket1                 ALLCAPS                          INPUTRI         8
+tmlkode3                ALLCAPS                          INPUTRI         9
+tmlket2                 ALLCAPS                          INPUTRI         10
+tmlket3                 ALLCAPS                          INPUTRI         11
+
+
+EDITS(trans)
+i.Mandatory tmlkode1 MANDATORY
+i.Mandatory tmlkode2 MANDATORY
+t.ValidateBbg tmlkode2  VALIDATE_IF clapakum bbgnoidx mbbg 0
+t.ValidateTbd tmlkode4  VALIDATE_IF clapakum tbddatkodidx mtbd {Pgv_dttabel} {Pgv_infoumum} {PlGRUPREKENING}
+
+MAP(mbbg)
+bbgket			bbgket		REPLACE
+
+MAP(mtbd)
+tbdket		tbdket		REPLACE
+tbdlv2		tbdlv2		REPLACE
+
+DEFAULTS(trans)
+tmlkode1		DFALT_SCAN	BLANKS
+					BLN
+					DATARL
+
+DBCALCS(djointml3117add)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tmldatbukidx		lDTTMPLAP	lPERMITADD     g_grpnam	  
+
+DBCALCS(djointml3117upd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tmldatbukidx		lDTTMPLAP	lPERMITUPD     g_grpnam	 
+
+DBCALCS(djointml3117del)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tmldatbukidx		lDTTMPLAP	lPERMITDEL     g_grpnam	
+
+CALCS()
+cITonly_add		(g_usrkode=="1021723" || g_usrkode=="1711158" || g_usrkode=="1610666" || g_usrkode=="1741658") || djointml3117add ==1 
+cITonly_del		(g_usrkode=="1021723" || g_usrkode=="1711158" || g_usrkode=="1610666" || g_usrkode=="1741658") || djointml3117del ==1 
+cITonly_upd		(g_usrkode=="1021723" || g_usrkode=="1711158" || g_usrkode=="1610666" || g_usrkode=="1741658") || djointml3117upd ==1 
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_TITLE(transt)
+SFL_COND		clapakum
+SFL_SORT_BY_FIELD	tmlkode4
+SFL_TARGET
+tmldatbukidx    dtmdata dtmkode
+
+SFL_MAP
+dtmdata	        tmldata             REPLACE
+dtmkode		tmlnobuk            REPLACE
+
+/***********************************************************************************************/
+IMAGE(transg1t)
+/-----t----------t--------------------------t-------t----------------------t-------t--------------------t-------------------\
+|t.RL |t.Rek     |t.Ket                     |t.Grup1|t.Ket                 |t.Grup2|t.Ket               |t.Ket              |
+\-----.----------.--------------------------.-------.----------------------.-------.--------------------.-------------------/
+
+IMAGE(transg1)
+|____ |__________|__________________________|_______|______________________|_______|____________________|___________________|
+
+FIELD(transg1)
+tmlkode1                ALLCAPS                          INPUTRI         1
+tmlkode2                ALLCAPS SCROLL                   INPUTRI         2
+tmlket1                 ALLCAPS                          INPUTRI         3
+tmlkode3                ALLCAPS SCROLL                   INPUTRI         4
+tmlket3                 ALLCAPS                          INPUTRI         5
+tmlkode4                ALLCAPS SCROLL                   INPUTRI         6
+tmlket4                 ALLCAPS                          INPUTRI         7
+tmlket2                 ALLCAPS                          INPUTRI         8
+
+
+EDITS(transg1)
+i.Mandatory tmlkode1 MANDATORY
+
+
+SUBFILE(transg1)
+SFL_LINES(10)
+SFL_TITLE(transg1t)
+SFL_COND	cnoRL
+SFL_TARGET
+tmldatbukidx    dtmdata dtmkode
+
+SFL_MAP
+dtmdata	        tmldata             REPLACE
+dtmkode		tmlnobuk            REPLACE
+/*******************************************************************/
+
+/***********************************************************************************************/
+IMAGE(transg2t)
+/----------------t--------------------------\
+|t.Permit        |t.Layar                   | 
+\----------------.--------------------------/
+
+IMAGE(transg2)
+|________________|__________________________|
+
+FIELD(transg2)
+dtddtmkode              PROTECT                          INPUTRI         1
+dtdkode                 ALLCAPS                          INPUTRI         2
+
+EDITS(transg2)
+i.Mandatory dtdkode     MANDATORY
+
+CALCS()
+cdtdtype2		STRIP(dtmkode) + STRIP(dtdkode)
+
+MAP(mmapg2)
+cdtdtype2		dtdtype2			DO_CALC
+
+HOOKS(transg2)
+AFTER_INPUT	cur_field=dtdkode 	DO_MAP SHOW mmapg2 
+
+
+SUBFILE(transg2)
+SFL_LINES(10)
+SFL_TITLE(transg2t)
+SFL_COND		cPERMIT
+SFL_TARGET
+dtddatkodidx    dtmdata dtmkode
+
+SFL_MAP
+dtmdata	        dtddata             REPLACE
+dtmkode		dtddtmkode          REPLACE
+
+/*******************************************************************/
+/*******************************************************************/
+IMAGE(transg3t)
+/-----------t---------------t--------------------------\
+|t.Data     |t.NipDepCoo    |t.Jabatan                 |
+\-----------.---------------.--------------------------/
+
+IMAGE(transg3)
+|___________|_______________|__________________________|
+
+FIELD(transg3)
+dtddtmkode              PROTECT                          INPUTRI         1
+dtdusrcrt               ALLCAPS                          INPUTRI         2
+dtdkode                 ALLCAPS                          INPUTRI         2
+
+EDITS(transg3)
+i.Mandatory dtdkode     MANDATORY
+
+CALCS()
+cDCOO			dtmkode == "LAPSOP"
+cdtdtype3               STRIP(dtmkode) + STRIP(dtdusrcrt)
+
+MAP(mmapg3)
+cdtdtype3               dtdtype2                        DO_CALC
+
+HOOKS(transg3)
+AFTER_INPUT     cur_field=dtdkode       DO_MAP SHOW mmapg3
+
+
+SUBFILE(transg3)
+SFL_LINES(10)
+SFL_TITLE(transg3t)
+SFL_COND                cDCOO  
+SFL_TARGET
+dtddatkodidx    dtmdata dtmkode
+
+SFL_MAP
+dtmdata         dtddata             REPLACE
+dtmkode         dtddtmkode          REPLACE
+
+
+/******************************************************************/
+IMAGE(trans2t)
+/----------------------------------t------\
+|t.KeteranganReknening             |      |
+\----------------------------------.------/
+
+IMAGE(trans2)
+|___________________________              |
+
+FIELD(trans2)
+ketisi          TEXTAREA ALLCAPS                INPUTRI 2 
+
+SUBFILE(trans2)
+SFL_TITLE(trans2t)
+SFL_COND		clapakum
+SFL_LINES(2)        /* Jml record yang kelihatan di layar */
+SFL_TARGET
+ketdatbukkod             linforek    tmlkode2     tmlkode2 
+
+SFL_MAP
+tmlkode2			ketnobuk		REPLACE
+tmlkode2			ketkode 		REPLACE
+linforek			ketdata			REPLACE
+
+
+IMAGE(trans2g1t)
+/--------------------t--------------------t--------------------t------------------\
+|t.Permit            | t.Layar            | t.GrupUser         | t.Nip            |
+\--------------------.--------------------.--------------------.------------------/
+
+IMAGE(trans2g1)
+|___________________ |__________________  |___________________ | _______________  |
+
+FIELD(trans2g1)
+tmldata                 PROTECT                          INPUTRI         1
+tmlnobuk                PROTECT                          INPUTRI         2
+tmlkode1                ALLCAPS                          INPUTRI         4
+tmlkode2                ALLCAPS                          INPUTRI         4
+
+
+SUBFILE(trans2g1)
+SFL_TITLE(trans2g1t)
+SFL_COND		cPERMIT  
+SFL_LINES(2)        /* Jml record yang kelihatan di layar */
+SFL_TARGET
+tmldatbukidx             dtddata    dtdtype2   
+
+SFL_MAP
+dtddata         tmldata             REPLACE
+dtdtype2  	tmlnobuk            REPLACE
+
+/****************************************************************/
+IMAGE(trans2g2t)
+/--------------------t--------------------t--------------------t----------\
+|t.Data              | t.NoBukti          | t.Jabatan          | t.NipDCOO|
+\--------------------.--------------------.--------------------.----------/
+
+IMAGE(trans2g2)
+|___________________ |__________________  |____________________|__________|
+
+FIELD(trans2g2)
+tmldata                 PROTECT                          INPUTRI         1 /*datadcoo*/
+tmlnobuk                PROTECT                          INPUTRI         2 /*gab*/
+tmlkode1                ALLCAPS                          INPUTRI         4 /*jabatan*/
+tmlkode2		PROTECT				 INPUTRI 	 5
+
+SUBFILE(trans2g2)
+SFL_TITLE(trans2g2t)
+SFL_COND                cDCOO   
+SFL_LINES(15)        /* Jml record yang kelihatan di layar */
+SFL_TARGET
+tmldatbukidx             dtddata    dtdtype2
+
+SFL_MAP
+dtddata         tmldata             	REPLACE
+dtdtype2        tmlnobuk            	REPLACE
+dtdusrcrt	tmlkode2		REPLACE
+
+/****************************************************************/
+
+PERMIT(master)
+PMT_ADD_COND	cITonly_add
+PMT_UPDALL_COND	cITonly_upd
+PMT_DEL_COND	cITonly_del
+
+PERMIT(trans)
+PMT_ADD_COND	cITonly_add
+PMT_UPDALL_COND	cITonly_upd
+PMT_DEL_COND	cITonly_del
+
+IMAGE(report) 
+/------------------------------------------------------\                      
+|   i.Enter     : ________________                     |
+|                                                      |
+|   i.Esc       : _                                    |
+\------------------------------------------------------/
+
+FIELD(report)
+    lenter          NOCHANGE           INPUTRI ZERO     10
+    lesc            NOCHANGE           INPUTRI ZERO     11
+
+
+DEFAULTS(report)
+ldelimiter	INIT      	1
+ldefdte		DFALT_LIST	1 
+lrata		DFALT_LIST	0
+
+CALCS()
+cdtm       	"dtm"
+ctmp       	"tmp"
+ctbl       	"tbl"
+ctbt       	"tbt"
+crmd       	"rmd"
+cBLANKS		BLANKS
+cdtm_ok		dtmdata == gv_dttemplate
+ctmp_ok		tmpdata == gv_dttemplate
+ctbl_ok		tbldata == gv_dttemplate
+ctbt_ok		tbtdata == gv_dttemplate
+crmd_ok		rmddata == gv_dttemplate
+cldtm 		"cdtm_ok"
+cltmp 		"ctmp_ok"
+cltbl 		"ctbl_ok"
+cltbt 		"ctbt_ok"
+clrmd 		"crmd_ok"
+
+MAP(mmap)
+cdtm       lfile_dtm       DO_CALC
+cldtm	   lcalc_dtm	   DO_CALC
+ctmp       lfile_tmp       DO_CALC
+cltmp	   lcalc_tmp	   DO_CALC
+ctbl       lfile_tbl       DO_CALC
+cltbl	   lcalc_tbl	   DO_CALC
+ctbt       lfile_tbt       DO_CALC
+cltbt	   lcalc_tbt	   DO_CALC
+crmd       lfile_rmd       DO_CALC
+clrmd	   lcalc_rmd	   DO_CALC
+
+HOOKS(report)
+AFTER_INPUT	cur_field=lenter	DO_MAP SHOW mmap
+AFTER_INPUT	cur_field=lenter	DO_LIB ap_flexp(lfile_dtm,ldelimiter,ldefdte,lrata,lcalc_dtm,lgab_field,g_scrnumstr,g_scrnumstr,lrata);
+AFTER_INPUT	cur_field=lenter	DO_LIB ap_flexp(lfile_tmp,ldelimiter,ldefdte,lrata,lcalc_tmp,lgab_field,g_scrnumstr,g_scrnumstr,lrata);
+AFTER_INPUT	cur_field=lenter	DO_LIB ap_flexp(lfile_tbl,ldelimiter,ldefdte,lrata,lcalc_tbl,lgab_field,g_scrnumstr,g_scrnumstr,lrata);
+AFTER_INPUT	cur_field=lenter	DO_LIB ap_flexp(lfile_tbt,ldelimiter,ldefdte,lrata,lcalc_tbt,lgab_field,g_scrnumstr,g_scrnumstr,lrata);
+AFTER_INPUT	cur_field=lenter	DO_LIB ap_flexp(lfile_rmd,ldelimiter,ldefdte,lrata,lcalc_rmd,lgab_field,g_scrnumstr,g_scrnumstr,lrata);
+
+END_SCREEN

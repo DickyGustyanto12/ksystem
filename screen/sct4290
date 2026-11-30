@@ -1,0 +1,124 @@
+SCREEN 4290 APP_TYPE  t.PostingJadAbsen      
+
+LOCAL
+PGM_FIELDS
+lversi	STRING		21
+lnobuk	STRING		21
+lJDWABS  	STRING	11
+lJDWREV		STRING	11
+ldum    	STRING	1 
+
+l1		INT2	2
+l4		INT2	2
+labdtgl         DATE    4
+
+MAP(mjoinabd)
+abdtgl                   labdtgl         REPLACE
+
+DBCALCS(djoinabd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	abdkymtglidx	hrmnip1	tldtglfak
+        DBC_MAP         mjoinabd
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/-------------------------------------------------------------------------------\
+               t.NoBuk      : ______________
+|-------------------------------------------------------------------------------|
+ t.NoBuk        t.Data     t.Sts                    t.Nip                  
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS             INPUTRI     1
+
+DEFAULTS(master)
+lversi		INIT		v.20082925.1013
+lnobuk		INIT		{r_string1}
+lJDWABS  	INIT		JDWABS   
+lJDWREV  	INIT		JDWREV   
+l1		INIT		1
+l4		INIT		4
+
+IMAGE(trans)
+__  __________________ ________________
+
+FIELD(trans)
+   tldnourt	     NOCHANGE SCROLL	 INPUTRI	 1
+   tldnobuk	     NOCHANGE SCROLL     INPUTRI         2 /* jumlah */
+   tldtglfak	     PROTECT SCROLL	 INPUTRI	 3
+
+EDITS(trans)
+e.Validate   tldnobuk VALIDATE hrmbukidx   mhrm  0
+
+MAP(mhrm)
+hrmnobuk   tldnobuk   REPLACE
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_TARGET
+        tldbukurtidx lnobuk
+
+CALCS()
+cCLSD		"CLSD"
+
+/*cA              "A"
+cR		"R"
+*/
+cnomor		STRIP(hrmscr)+":"+STRIP(hrmnobuk)
+cdjoinabd0	djoinabd==0
+cdjoinabd1	djoinabd==1 && labdtgl >= g_tgltrn 
+c167		"167"
+cjikaWFO	tldgrup2 == "WFO"	
+cjikaWFH	tldgrup2 == "WFH"
+cn1		1	
+cn2		2
+cjam1kosong	abdjam1 == BLANKS	
+
+MAP(mupdhrm)
+cCLSD  		hrmsts 		DO_CALC   
+
+MAP(maddabd)
+tldgrup2	abdtype		REPLACE
+gv_OPEN         abdsts          REPLACE
+hrmnip1         abdkym          REPLACE
+c167            abdnobuk        DO_CALC 
+tldsat 		abdcab		REPLACE
+tldtglfak	abdtgl		REPLACE
+tldplg		abdshift	REPLACE
+hrmdvs		abdjabatan	REPLACE
+cn1		abdnil		DO_CALC_IF cjikaWFO
+cn2		abdnil		DO_CALC_IF cjikaWFH
+
+MAP(mupdabd)
+tldgrup2	abdtype		REPLACE_IF cjam1kosong
+cnomor		abdket		DO_CALC
+tldsat 		abdcab		REPLACE
+tldtglfak	abdtgl		REPLACE
+tldplg		abdshift	REPLACE
+tldplg		abdshift	REPLACE
+hrmdvs          abdjabatan      REPLACE
+c167            abdnobuk        DO_CALC 
+cn1		abdnil		DO_CALC_IF cjikaWFO
+cn2		abdnil		DO_CALC_IF cjikaWFH
+
+MAP(mupdtld)
+cCLSD		tldsts		DO_CALC
+
+MAP(mmap)
+ldum		ldum		REPLACE
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmap);
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dupdtld2d,DCOMMAND UPDATE,DTARGET tldprmidx tldprm,DMAP mupdtld);
+DO_LIB ap_dbclc(DNAME dupdhrm,DCOMMAND UPDATE,DTARGET hrmbukidx tldnobuk,DMAP mupdhrm);
+DO_LIB_IF cdjoinabd0 ap_dbclc(DNAME daddabd,DCOMMAND ADD,DBC_FILE abd ,DMAP maddabd);
+DO_LIB_IF cdjoinabd1 ap_dbclc(DNAME dupdabd,DCOMMAND UPDATE,DTARGET abdkymtglidx hrmnip1 tldtglfak,DMAP mupdabd);
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+PST_COMMAND sptrans  
+
+END_SCREEN                                                                                                                                                                                                                                                                                                                        

@@ -1,0 +1,302 @@
+SCREEN 4690 APP_TYPE t.Posting680
+
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		21 
+lcabang		STRING		21 
+ldivisi		STRING		21 
+lbisdis		STRING		21 
+lstsapr		STRING		3  
+lDTTABEL	STRING		11
+lDTKELAS	STRING		11
+lDTPLAFON	STRING		11
+lCABDIV 	STRING		11
+lGRADING	STRING		21
+lsts    	STRING		5 
+ltype2  	STRING		11
+lplg    	STRING		21
+ltgl1	  	DATE		8
+ltgl2	  	DATE		8
+lversi      	STRING		21
+lnilaiada	DFLOAT		8
+
+MAP(mdbscanakt)
+aktjml			lnilaiada	REPLACE
+
+DBCALCS(dbscanakt)
+   	DBC_COMMAND     SCANSCAN
+   	DBC_TARGET      aktbukotoidx   lnobuk
+   	DBC_SUM_MAP     mdbscanakt 
+
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/-----------------------------------------------------------------------------------\
+| /-------------------------------------------------------------------------------\ |
+| |            i.NoBuk    : ______________                                        | |
+| |            t.Cabang   : ______________                                        | |
+| |            t.Divisi   : ______________                                        | |
+| |            t.Plg      : ______________                                        | |
+| |            t.Sts      : ______________                                        | |
+| |            t.Type2    : ______________                                        | |
+| |            t.Periode  : ______________ sd ______________                      | | 
+| \-------------------------------------------------------------------------------/ |
+\-----------------------------------------------------------------------------------/
+
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	1
+lcabang  	ALLCAPS             INPUTRI  	2
+ldivisi  	ALLCAPS             INPUTRI  	3
+lplg     	ALLCAPS             INPUTRI  	3
+lsts     	ALLCAPS             INPUTRI  	3
+ltype2   	ALLCAPS             INPUTRI  	3
+ltgl1		NONE NOLIMIT {DD-MM-YYYY} INPUTRI 4
+ltgl2		NONE NOLIMIT {DD-MM-YYYY} INPUTRI 5
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+lcabang		INIT	{r_string2}
+ldivisi		INIT	{r_string3}
+lbisdis		INIT	{r_string4}
+lstsapr		INIT	{r_string5}
+ltgl1		INIT	{r_date1}
+ltgl2		INIT	{r_date2}
+lDTTABEL	INIT	DTTABEL
+lDTKELAS	INIT	DTKELAS
+lDTPLAFON	INIT	DTPLAFON
+lCABDIV 	INIT	CABDIV 
+lGRADING	INIT	GRADING
+lversi		INIT	v.24.02.25.1414
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(trans) 
+ ____________________
+
+FIELD(trans)
+   tblkode          NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+
+CALCS()
+cstsOPEN	tlmsts == "OPEN"
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_COND cstsOPEN
+SFL_TARGET
+tbldtdtmkod lDTTABEL lGRADING
+
+/*** SUBFILE INFORMATION ***/
+/*
+IMAGE(transg1) 
+ ____________________
+
+FIELD(transg1)
+   aktkode          NOCHANGE SCROLL     INPUTRI         2
+
+CALCS()
+cstsINPG	tlmsts == "INPG" && aktnobuk == lnobuk
+
+SUBFILE(transg1)
+SFL_LINES(8)
+SFL_COND cstsINPG
+SFL_TARGET
+akttgltypidx   g_tgltrn tlmdata tlmplg
+*/
+
+IMAGE(transg1) 
+ ____________________ ____________________
+
+FIELD(transg1)
+   cmpkode          NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+   cmpkode2         NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+
+CALCS()
+cstsINPGlm	tlmsts == "INPG" && tlmtype2 == "LAMA" && cmpdataplg == "DTPLG"
+cstsINPGlmOK	cmpdataplg == "DTPLG"
+
+SUBFILE(transg1)
+SFL_LINES(8)
+SFL_COND cstsINPGlm
+SFL_SELECT cstsINPGlmOK
+SFL_TARGET
+cmpkod2idx	tlmplg
+ 
+IMAGE(trans2) 
+ ____________________
+
+FIELD(trans2)
+   cmdkode          NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+
+CALCS()
+cstsINPGlm2	tlmtype2 == "LAMA"
+cstsINPGlm2OK	cmdcmpkode == cmpkode
+
+SUBFILE(trans2)
+SFL_LINES(8)
+SFL_COND cstsINPGlm2
+SFL_SELECT cstsINPGlm2OK
+SFL_TARGET
+cmddatcmpkod   lDTKELAS cmpkode
+
+IMAGE(transg2) 
+ ____________________
+
+FIELD(transg2)
+   dtdkode          NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+
+CALCS()
+cstsINPGbr	tlmsts == "INPG" && tlmtype2 == "BARU"
+
+SUBFILE(transg2)
+SFL_LINES(8)
+SFL_COND cstsINPGbr
+SFL_TARGET
+dtddatkodidx   lCABDIV tlmdari
+
+/****************************************************************************************/
+CALCS()
+cINPG		"INPG"
+cCLSD		"CLSD"
+cnilai		lnilaiada
+cGRU		"GRU"
+cGRM		"GRM"
+cGRL		"GRL"
+cSGR		"SGR"
+cRT 		"RT"
+cSRT		"SRT"
+cpnyGRU		tlmjml > 85
+cpnyGRM		tlmjml > 70 && tlmjml <= 85
+cpnyGRL		tlmjml > 55 && tlmjml <= 70
+cpnySGR		tlmjml > 45 && tlmjml <= 55
+cpnyRT 		tlmjml > 35 && tlmjml <= 45
+cpnySRT		tlmjml >= 0 && tlmjml <= 35
+cdrOPEN		tlmsts == "OPEN" && tlmytppn == "Y"
+cdrOPENt	tlmsts == "OPEN" && tlmytppn == "T"
+cdrINPG		tlmsts == "INPG"
+cnilaiada	dbscanakt != 0
+csoal		tlmtotpph + 1
+cplfGRU		500000000
+cplfGRM		300000000
+cplfGRL		100000000
+cplfSGR		 20000000
+cplfRT 		  5000000
+cplfSRT		  3000000
+cnilai100	100
+cnilai1  	1  
+cminus4		lnilaiada - 4
+cditandain	dtdyt == "Y"
+cketemuYi	tlmsts == "INPG" && tlmytppn == "Y"
+cketemuYc	tlmsts == "CLSD" && tlmytppn == "Y"
+cketemuTc	tlmsts == "CLSD" && tlmytppn == "T"
+
+MAP(mmapmap)
+tlmnobuk	tlmnobuk	REPLACE
+lnilaiada	lnilaiada	REPLACE_IF cnilaiada
+cminus4		lnilaiada	DO_CALC
+
+MAP(maddakt)
+tlmtgl 		akttgl		REPLACE
+tlmdata		aktdata		REPLACE
+tlmplg 		akttype		REPLACE
+tlmplg 		aktkode2	REPLACE
+tblkode		aktkode		REPLACE
+/*tblket		aktket		REPLACE*/
+tlmnobuk	aktnobuk	REPLACE
+tlmcab		aktcab		REPLACE
+tlmdvs		aktlok		REPLACE
+
+MAP(mupdtlm)
+cCLSD		tlmsts		DO_CALC_IF cdrINPG
+cCLSD		tlmsts		DO_CALC_IF cdrOPENt
+cINPG		tlmsts		DO_CALC_IF cdrOPEN
+
+MAP(mupdtlm0)
+csoal 		tlmtotpph	DO_CALC
+
+MAP(mupdtlm1)
+cnilai		tlmjml		DO_CALC
+cGRU		tlmnobbm	DO_CALC_IF cpnyGRU
+cGRM		tlmnobbm	DO_CALC_IF cpnyGRM
+cGRL		tlmnobbm	DO_CALC_IF cpnyGRL
+cSGR		tlmnobbm	DO_CALC_IF cpnySGR
+cRT 		tlmnobbm	DO_CALC_IF cpnyRT 
+cSRT		tlmnobbm	DO_CALC_IF cpnySRT
+
+
+MAP(mupdcmdKls)
+cGRU		cmdstr1		DO_CALC_IF cpnyGRU
+cGRM		cmdstr1		DO_CALC_IF cpnyGRM
+cGRL		cmdstr1		DO_CALC_IF cpnyGRL
+cSGR		cmdstr1		DO_CALC_IF cpnySGR
+cRT 		cmdstr1		DO_CALC_IF cpnyRT 
+cSRT		cmdstr1		DO_CALC_IF cpnySRT
+
+MAP(maddcmdKLS)
+dtdtype2	cmdcab		REPLACE
+dtdtype 	cmddvs		REPLACE
+dtdkode 	cmdkode		REPLACE
+cGRU		cmdstr1		DO_CALC_IF cpnyGRU
+cGRM		cmdstr1		DO_CALC_IF cpnyGRM
+cGRL		cmdstr1		DO_CALC_IF cpnyGRL
+cSGR		cmdstr1		DO_CALC_IF cpnySGR
+cRT 		cmdstr1		DO_CALC_IF cpnyRT 
+cSRT		cmdstr1		DO_CALC_IF cpnySRT
+cmdstr1		cmdkat		REPLACE
+tlmplg		cmdcmpkode	REPLACE
+lDTKELAS	cmddata		REPLACE
+
+MAP(maddcmdPLF)
+dtdkode 	cmdkode		REPLACE
+tlmplg		cmdcmpkode	REPLACE
+lDTPLAFON	cmddata		REPLACE
+cplfGRU		cmddf1		DO_CALC_IF cpnyGRU
+cplfGRM		cmddf1		DO_CALC_IF cpnyGRM
+cplfGRL		cmddf1		DO_CALC_IF cpnyGRL
+cplfSGR		cmddf1		DO_CALC_IF cpnySGR
+cplfRT 		cmddf1		DO_CALC_IF cpnyRT 
+cplfSRT		cmddf1		DO_CALC_IF cpnySRT
+
+MAP(mupdcmp100)
+cnilai100	cmpdf7		DO_CALC_IF cketemuYc
+cnilai1  	cmpdf7		DO_CALC_IF cketemuTc
+
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP, DMAP mmapmap);
+DO_LIB 	ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DBC_TARGET tlmbukidx lnobuk ,DMAP mupdtlm);
+
+SPCALCS(sptrans)
+DO_LIB_IF cketemuYi ap_dbclc(DNAME daddakt, DCOMMAND ADD, DFILE akt, DMAP maddakt);
+DO_LIB_IF cketemuYi ap_dbclc(DNAME dupdtlm0,DCOMMAND UPDATE,DBC_TARGET tlmbukidx aktnobuk ,DMAP mupdtlm0);
+
+SPCALCS(sptransg1)
+DO_LIB ap_dbclc(DNAME dmapmapg1,DCOMMAND MAPMAP, DMAP mmapmap);
+
+SPCALCS(sptrans2)
+DO_LIB 	ap_dbclc(DNAME dupdtlm1,DCOMMAND UPDATE,DBC_TARGET tlmbukidx lnobuk ,DMAP mupdtlm1);
+DO_LIB	ap_dbclc(DNAME dupdcmdKls,DCOMMAND UPDATE,DTARGET cmdprmidx cmdprm ,DMAP mupdcmdKls);
+DO_LIB	ap_dbclc(DNAME dupdcmp100,DCOMMAND UPDATE,DTARGET cmpkodidx cmdcmpkode ,DMAP mupdcmp100);
+/*DO_LIB	ap_dbclc(DNAME dupdcmdKls,DCOMMAND UPDATE,DTARGET cmddatcmpkod lDTKELAS akttype aktkode2 ,DMAP mupdcmdKls);*/
+
+SPCALCS(sptransg2)
+DO_LIB 	ap_dbclc(DNAME dupdtlm2,DCOMMAND UPDATE,DBC_TARGET tlmbukidx lnobuk ,DMAP mupdtlm1);
+DO_LIB	ap_dbclc(DNAME dupdcmp101,DCOMMAND UPDATE,DTARGET cmpkodidx cmdcmpkode ,DMAP mupdcmp100);
+DO_LIB  ap_dbclc(DNAME daddcmdKLS, DCOMMAND ADD, DFILE cmd, DMAP maddcmdKLS);
+DO_LIB_IF cditandain  ap_dbclc(DNAME daddcmdPLF, DCOMMAND ADD, DFILE cmd, DMAP maddcmdPLF);
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(transg1)
+PST_COMMAND sptransg1
+
+POSTING(transg2)
+PST_COMMAND sptransg2
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+
+END_SCREEN

@@ -1,0 +1,167 @@
+SCREEN 4840 APP_TYPE  t.Nxt480
+
+LOCAL
+PGM_FIELDS
+
+lnobuk          STRING          21
+lLISTFAK	STRING		11
+lLISTBRG	STRING		11
+lblanks		STRING		5
+ltldjml		DFLOAT		8
+ldum		STRING		5
+lversi		STRING		21
+lkodebrg	STRING		21
+ldtbarang	STRING		11
+l4887           INT2            2                                                                                                                                                                           lm4887          STRING          15
+lppmplg         STRING          21
+
+
+/*------------JOIN--------------*/
+MAP(mjoinppm)
+ppmplg          lppmplg         REPLACE
+DBCALCS(djoinppm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      ppmbukidx tkdnoll
+        DBC_MAP         mjoinppm
+
+MAP(mjoinbrg)
+brgfrefik2 	lkodebrg        REPLACE
+
+DBCALCS(djoinbrg)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      brgdatkodidx ldtbarang btfbrg
+        DBC_MAP         mjoinbrg
+
+
+MAP(mjointldlistbrg)
+tldjml		ltldjml		REPLACE
+
+DBCALCS(djointldlistbrg)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tldbukbrglok lnobuk lkodebrg btflok
+	DBC_MAP		mjointldlistbrg
+
+IMAGE(master)
+/---------------------------------------------------\
+|/-------------------------------------------------\|
+|| i.NoBuk    : __________________                 ||
+|\-------------------------------------------------/|
+\---------------------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS             INPUTRI     1
+
+DEFAULTS(master)
+lnobuk          INIT    {r_string1}
+lLISTFAK	INIT	LISTFAK
+lLISTBRG	INIT	LISTBRG
+lblanks		INIT	BLANKS
+lversi		INIT	v10112025
+ldtbarang       INIT    DTBARANG
+l4887           INIT    4887
+lm4887          INIT    m4887
+
+
+IMAGE(trans)
+|____________________|__________|_______|
+
+FIELD(trans)
+tkdnoll          NOCHANGE SCROLL        INPUTRI         1
+tkdstr1          PROTECT SCROLL         INPUTRI         2
+tkddata          PROTECT SCROLL         INPUTRI         3
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_TARGET tkddatbukll lLISTFAK lnobuk
+
+
+IMAGE(trans2)
+|_______________|______________|_______|
+
+FIELD(trans2)
+btfnobuk         NOCHANGE SCROLL        INPUTRI         1
+btfbrg           PROTECT SCROLL         INPUTRI         2
+btfjml           PROTECT SCROLL         INPUTRI         3
+
+SUBFILE(trans2)
+SFL_LINES(5)
+SFL_TARGET btfbukstsidx tkdnoll
+
+/*---------------MAP DAN KONDISI-------------------*/
+
+CALCS()
+cdjointldlistbrg0	djointldlistbrg == 0
+cdjointldlistbrg1	djointldlistbrg == 1
+cdjoinbrg		djoinbrg == 1
+
+cjmlbrg		ltldjml + btfjml		
+c450		"450"
+cPICKMUL        "PICKMUL"
+cPICKINGMULAI   "PICKING MULAI"
+cSYSTIME        SYSTIME
+
+
+MAP(mmapmap2)
+lblanks		ltldjml		REPLACE
+ltldjml		ltldjml		REPLACE_IF cdjointldlistbrg1
+lblanks		lkodebrg	REPLACE
+lkodebrg	lkodebrg	REPLACE_IF cdjoinbrg
+
+MAP(maddtldlistbrg)
+lnobuk          tldnobuk        REPLACE
+lkodebrg        tldbrg          REPLACE
+lLISTBRG        tlddata         REPLACE
+btflok		tldlok		REPLACE
+
+MAP(mupdtldlistbrg)
+cjmlbrg		tldjml		DO_CALC
+DEBUG ldum	ldum		REPLACE
+
+MAP(mupdtkm)
+gv_INPG		tkmsts		REPLACE
+
+MAP(maddaktpickmul)
+tkdnoll         aktkode         REPLACE
+cPICKMUL        aktdata         DO_CALC
+c450            akttype         DO_CALC
+g_tgltrn        aktcrttgl       REPLACE
+g_tgltrn        akttgl          REPLACE
+tkdstr3         aktkode2        REPLACE
+cPICKINGMULAI   aktket          DO_CALC
+g_usrkode       aktcrtusr       REPLACE
+cSYSTIME        aktjam          DO_CALC
+lnobuk          aktnobuk        REPLACE
+
+CALCS()
+cklikns         djoinppm==1 && lppmplg=="KLIKNSS"
+cPACKING        "PACKING"
+c480A           "480A"
+
+MAP(m4887)
+cPACKING        r_string1      DO_CALC
+tkdnoll        r_string2       REPLACE
+g_tgltrn        r_date1         REPLACE
+cSYSTIME        r_time1         DO_CALC
+c480A           r_string10      DO_CALC
+
+
+
+/*-----------------------POSTING------------------------------*/
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME daddaktpickmul,DCOMMAND ADD,DFILE akt, DMAP maddaktpickmul);
+DO_LIB ap_dbclc(DNAME dupdtkm,DCOMMAND UPDATE,DTARGET tkmbukidx lnobuk,DMAP mupdtkm);
+DO_LIB_IF cklikns       ap_nxpst(l4887,lm4887);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME dmapmap2,DCOMMAND MAPMAP, DMAP mmapmap2);
+DO_LIB_IF cdjointldlistbrg0 ap_dbclc(DNAME daddtldlistbrg,DCOMMAND ADD,DFILE tld, DMAP maddtldlistbrg);
+DO_LIB_IF cdjointldlistbrg1 ap_dbclc(DNAME dupdtldlistbrg,DCOMMAND UPDATE_RANGE,DTARGET tldbukbrglok lnobuk lkodebrg btflok, DMAP mupdtldlistbrg);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+
+END_SCREEN

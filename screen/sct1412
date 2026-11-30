@@ -1,0 +1,282 @@
+SCREEN 1412 QUERY_TYPE t.MasterTarget
+SCR_TGLTRN_PASS_OK 
+SCR_FILE tbl
+SCR_LOGFLD tblkode  
+SCR_QRY_SCAN  dbscantbd
+
+LOCAL
+PGM_FIELDS
+ltbldtmkode	STRING		21
+ltomdet_d    	STRING		30
+lBANK           STRING          21
+lBI		STRING		21
+ltblkode	STRING		21
+lpil		INT2		2
+lext		STRING		5
+llokahass	STRING		21
+llokbekas	STRING		21
+llokbonus	STRING		21
+llokhga		STRING		21
+llokaparel	STRING		21
+llokbatik 	STRING		21
+lkode		STRING		21
+ljenissdm	STRING		21
+lkodegaji	STRING		21
+lm4w21		STRING		21
+lmerk21		STRING		21
+lBUH            STRING          21
+lBM             STRING          21
+lADH            STRING          21
+ltipedivisi     STRING          21
+lPENSIUN	STRING		11
+l1              INT2            2
+l2              INT2            2
+l3              INT2            2
+l4              INT2            2
+l5              INT2            2
+
+MAP(mscantbd)
+tbddf1		tbljml	REPLACE
+
+DBCALCS(dbscantbd)
+   	DBC_COMMAND     SCANSCAN  
+	DBC_TARGET 	tbddtmstidx    		 tbldata tbldtmkode tblkode    
+        DBC_SUM_MAP     mscantbd 
+
+IMAGE(master) 
+/---------------------------------------------s.DataTabel------------------------------------------\
+| /----------------------------------------------\/----------------------------------------------\ |
+| |i.Data       : ______________                 || t.JmlTgtDtl   : ___________________.__       | |
+| |i.Kode       : ______________________         || t.JmlTgt      : ___________________.__       | |
+| |i.Keterangan : ______________________________ || i.Data        : ___________                  | |
+| \----------------------------------------------/\----------------------------------------------/ |
+|   __________________                                                                             |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+   tbldtmkode        ALLCAPS PROTECT    INPUTRI          1 
+   tbljml            PROTECT QPROTECT 	INPUTRI          2 
+   tblkode           ALLCAPS          	INPUTRI          3 
+   tbltot2           NUMERIC          	INPUTRI          3 
+   tblket            ALLCAPS          	INPUTRI          5 
+   tbldata           PROTECT QPROTECT 	INPUTRI          6 
+   ltomdet_d  	     TOMBOL	 	INPUTRI     	 10 /* Tombol Detil d*/
+
+DEFAULTS(master)
+ltomdet_d    	INIT            "1d.Input Tabel"
+tbldata         INIT_QUERY      DTTABEL   
+tbldtmkode      INIT_QUERY      AREAKEL   
+tbldtmkode      INIT_QUERY_F11 "(tbldtmkode != "PROMOJUAL" &&tbldtmkode != "PRODUKSI")"
+lBI      	INIT		BI
+llokahass	INIT		LOKAHASS
+llokbekas	INIT		LOKBEKAS
+llokbonus	INIT		LOKBONUS
+lBUH            INIT            BUH
+lBM             INIT            BM
+lADH            INIT            ADH
+lBANK           INIT            BANK
+llokhga		INIT		LOKHGA
+llokaparel	INIT		LOKAPAREL
+llokbatik 	INIT		LOKBATIK 
+ljenissdm       INIT            JENISSDM
+lkodegaji       INIT            KODEGAJI
+lmerk21		INIT		MERK
+lm4w21		INIT		M4W 
+ltipedivisi	INIT		TIPEDIVISI
+lPENSIUN	INIT		PENSIUN
+l1              INIT            1
+l2              INIT            2
+l3              INIT            3
+l4              INIT            4
+l5              INIT            5
+
+EDITS(master)
+Tombol d tidak ltomdet_d SHOW_SFL trans
+i.Mandatory tblkode MANDATORY
+i.Dupkey tblkode DUPKEY tbldtdtmkod {Ptbldata} {Ptbldtmkode}
+i.Mandatory tblket MANDATORY
+i.Validate tbldtmkode VALIDATE dtmdtkodidx mdtm sdtm {Pgv_dttabel}
+
+MAP(mdtm)
+dtmkode		tbldtmkode	REPLACE
+
+/************************************************************************************/
+IMAGE(transt)
+/--------------t---------t---------t----------t--------------t----------------\
+|   i.Kode     | t.Sales | t.Kdh   | i.Cab    | i.Divisi     | t.TgtJual      |
+\--------------.---------.---------.----------.--------------.----------------/
+
+IMAGE(trans)
+|______________|_________|_________|__________|______________|________________|
+
+FIELD(trans)
+   tbdkode       ALLCAPS                INPUTRI     1
+   tbdket        ALLCAPS SCROLL		INPUTRI     2
+   tbdkettype	 ALLCAPS SCROLL		INPUTRI	    3
+   tbdlv1        ALLCAPS                INPUTRI     4
+   tbdlv2        ALLCAPS                INPUTRI     5
+   tbddf1        NUMERIC                INPUTRI     6
+
+DEFAULTS(trans)
+tbdtglcrt	INIT		{g_tgltrn}
+tbdusrcrt 	INIT		{g_usrkode}
+
+EDITS(trans)
+i.Mandatory tbdkode	MANDATORY
+i.Mandatory tbdket	MANDATORY
+i.Mandatory tbdkettype	MANDATORY
+i.Dupkey tbdkode DUPKEY tbddatkodidx {Ptbldata} {Ptbldtmkode} {Ptblkode} 
+
+CALCS()
+cAREAKEL        tbldtmkode=="AREAKEL"
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_TITLE(transt)
+SFL_COND cAREAKEL  
+
+SFL_TARGET
+tbddtmstidx    		 tbldata tbldtmkode tblkode    
+
+SFL_MAP
+    tbldata              tbddata       REPLACE  /* DTTABEL */
+    tbldata              tbdtype       REPLACE  /* DTTABEL */
+    tbldtmkode           tbddtmkode    REPLACE
+    tblkode              tbdtblkode    REPLACE
+
+
+
+/*********************************************************************/
+CALCS()
+c0		0
+cbisa		g_grpnam == "RI" || g_grpnam == "IT" || g_grpnam == "DATA" || g_grpnam == "PDCA" || g_grpnam == "RASDVH" || g_grpnam == "RAS" || g_grpnam == "DATAANALYS"
+
+PERMIT(master)
+	PMT_DEL_COND    c0
+	PMT_ADD_COND    c0
+	PMT_UPDALL_COND    cbisa
+
+IMAGE(report) 
+/-----------------------------------------------------\
+  spasi
+		t.Pil       : __      
+		t.KodeBrang : _________________
+		t.Data      : _________________
+		t.Kode      : _________________
+		t.Xls	    : _____
+  spasi
+\-----------------------------------------------------/
+                                                      
+
+FIELD(report)
+    lpil            NUMERIC          INPUTRI 1
+    lkode           ALLCAPS          INPUTRI 2
+    ltbldtmkode     ALLCAPS          INPUTRI 3
+    ltblkode        ALLCAPS          INPUTRI 4
+    lext            NOCHANGE         INPUTRI 5
+
+
+DEFAULTS(report)
+lpil		DFALT_SCAN		1 "LAPORAN"
+					2 "BARCODE"
+					3 "LAPORAN RINCI"
+lext		DFALT_LIST HTML XLS	
+
+CALCS()
+cpil1h		lpil == 1 && lext == "HTML"
+cpil1x		lpil == 1 && lext == "XLS"
+cpil2h          lpil == 2 && lext == "HTML"
+cpil2x          lpil == 2 && lext == "XLS"
+cpil3h          lpil == 3 && lext == "HTML"
+cpil3x          lpil == 3 && lext == "XLS"
+cp2		lpil == 2
+cp3		lpil == 3
+
+EDITS(report)
+e.Mandatory		lpil		MANDATORY
+e.MandatoryKodeBarang	lkode		MANDATORY_IF cp2
+e.Mandatory          	ltbldtmkode	MANDATORY_IF cp3
+e.Mandatory          	ltblkode	MANDATORY_IF cp3
+e.ValidateKodeBarang	lkode		VALIDATE_IF cp2 tbddatkodidx mtbdreport stbd1 {Pgv_dttabel} {Ptbldtmkode} {Ptblkode}
+
+MAP(mtbdreport)
+tbdkode		lkode		REPLACE
+
+MAP(mparam)
+tbldtmkode	tbldtmkode	REPLACE
+tblkode		tblkode		REPLACE
+
+MAP(mparam2)
+tbldata		tbldata	   REPLACE
+tbldtmkode	tbldtmkode REPLACE
+tblkode		tblkode    REPLACE
+lkode           lkode      REPLACE
+
+MAP(mparam3)
+ltbldtmkode	ltbldtmkode	REPLACE
+ltblkode	ltblkode	REPLACE
+
+DEFAULTS(qrtstbl1)
+psmsts 		INIT_QUERY	INPG          
+psmdatakry 	INIT_QUERY	DTKARYAWAN   
+
+
+
+RTREE(report1)
+RT_COND cpil1h
+USES_SCRIPT(scr31061-p1.rptdesign)
+RT_DEFAULT qrtstbl1 
+RT_MAP mparam
+RT_HTML
+
+
+RTREE(report2)
+RT_COND cpil1x
+USES_SCRIPT(scr31061-p1.rptdesign)
+RT_DEFAULT qrtstbl1 
+RT_MAP mparam
+RT_XLS 
+
+RTREE(report2h)
+RT_COND cpil2h
+USES_SCRIPT(scr31061-p2.rptdesign)
+RT_MAP mparam2
+RT_HTML
+
+
+RTREE(report2x)
+RT_COND cpil2x
+USES_SCRIPT(scr31061-p2.rptdesign)
+RT_MAP mparam2
+RT_XLS
+
+RTREE(report3h)
+RT_COND cpil3h
+USES_SCRIPT(scr31061-p3.rptdesign)
+RT_MAP mparam3
+RT_HTML
+
+
+RTREE(report3x)
+RT_COND cpil3x
+USES_SCRIPT(scr31061-p3.rptdesign)
+RT_MAP mparam3
+RT_XLS
+
+END_SCREEN

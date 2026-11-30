@@ -1,0 +1,152 @@
+SCREEN 2530 QUERY_TYPE t.DataDiri    
+SCR_FILE psm
+SCR_LOGFLD psmkode 
+SCR_GRPMENU i.DaftarScrFly
+SCR_AUTO_QRYFLD psmkode      
+SCR_AUTO_EQLFLD g_usrkode   
+SCR_AUTO_ADD
+
+LOCAL
+PGM_FIELDS
+lpanjangktp             INT2    2
+lpanjangref             INT2    2
+ld1                     STRING  21
+ld16                    STRING  21
+ldg1                    STRING  21
+ldg7                    STRING  21
+ln1                     INT2    2
+ln2                     INT2    2
+ln3                     INT2    2
+ldum                    INT2    2
+l2540         INT2              2
+lm2540        STRING            15
+l3650                   INT2    2
+/*
+MAP(mjoinpsm)
+psmtgllahir             lpsmtgllahir	REPLACE
+
+DBCALCS(djoinpsm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	psmktpidx   bymktp 
+	DBC_MAP		mjoinpsm
+*/
+IMAGE(master) 
+/-----------------------------------------\
+|/---------------------------------------\|
+||i.Id     :______________________       ||
+||i.Ktp    :______________________       ||
+||i.Nama   :______________________       ||
+||t.Gender :__                           ||
+||t.TglLhr :__________ t.01101995        ||       
+||t.Ref    :______________________       ||
+||t.Email  :______________________       ||
+||t.StsAkun:______________________       ||       
+||spasi                                  ||
+||t.TekanGoDiHp                          ||
+||t.TekanGoDiHp2                         ||
+||spasi                                  ||
+|\---------------------------------------/|
+\-----------------------------------------/
+
+FIELD(master)
+psmkode		PROTECT    		INPUTRI 	1
+psmkode2        ALLCAPS     		INPUTRI 	2
+psmnama		ALLCAPS    		INPUTRI 	3
+psmgender       NOCHANGE   		INPUTRI 	5
+psmtgllahir     NONE NOLIMIT {DD-MM-YY} NO_CALENDAR INPUTRI		7
+psmins          DIGITS     		INPUTRI 	9
+psmemail        NONE       		INPUTRI 	9
+psmhp   	PROTECT    		INPUTRI 	9
+
+EDITS(master)
+e.mandatoryKTP		psmkode2        MANDATORY
+e.mandatoryNama		psmnama 	MANDATORY
+t.mandatoryGender  	psmgender	MANDATORY
+e.mandatoryTgllahir	psmtgllahir     MANDATORY
+
+DEFAULTS(master)
+psmdatakry  		INIT		DATADIRI
+psmkode			INIT		{g_usrkode}
+psmgender               DFALT_SCAN      BLANKS
+                                        P "Perempuan"
+                                        L "Laki-Laki"
+ln1			INIT		1
+ln2			INIT		16
+ln3			INIT		7 
+psmtgl                  INIT            {g_tgltrn}
+l2540        		INIT               2540
+lm2540       		INIT             m2540
+l3650                   INIT             3650
+
+MAP(m2540)
+g_usrkode       r_string1  REPLACE
+g_scrnumstr     r_string2  REPLACE
+
+CALCS()
+cpanjangktp          DO_LIB ap_strln(psmkode2,&lpanjangktp);
+cpanjangref          DO_LIB ap_strln(psmins,&lpanjangref);
+cpjgktp              lpanjangktp == 16 
+cpjgref              lpanjangref == 7  
+cktpawal             DO_LIB ap_amstr(psmkode2,ln1,ln1,&ld1);
+cktpakhir            DO_LIB ap_amstr(psmkode2,ln2,ln2,&ld16);
+crefawal             DO_LIB ap_amstr(psmkode2,ln1,ln1,&ldg1);
+crefakhir            DO_LIB ap_amstr(psmkode2,ln3,ln3,&ldg7);
+/*cok                  "OK"
+csdhver              "TERVERIFIKASI"
+cnot                 "NOT"
+cverok               djoinpsm == 1 && bymtgllhr == lpsmtgllahir
+cvernotok            (djoinpsm==0 || djoinpsm == 1 && bymtgllhr != lpsmtgllahir)*/
+cumurok              (g_tgltrn - psmtgllahir) > l3650 
+
+MAP(mpanjangktp)
+cpanjangktp        lpanjangktp        DO_CALC
+
+MAP(mpanjangref)
+cpanjangref        lpanjangref        DO_CALC
+
+MAP(maturanktp)
+cktpawal        ld1             DO_CALC
+cktpakhir       ld16            DO_CALC
+
+MAP(maturanref)
+crefawal        ldg1             DO_CALC
+crefakhir       ldg7             DO_CALC
+
+MAP(mdum)
+ldum   ldum   REPLACE
+/*
+MAP(mbym)
+cok      bymsts DO_CALC_IF cverok
+csdhver  bymhp  DO_CALC_IF cverok
+cnot   bymsts DO_CALC_IF cvernotok*/
+
+HOOKS(master)
+AFTER_INPUT             cur_field=psmkode2      DO_MAP SHOW mpanjangktp
+AFTER_INPUT             cur_field=psmins        DO_MAP SHOW mpanjangref
+AFTER_INPUT             cur_field=psmkode2      DO_MAP SHOW maturanktp
+AFTER_INPUT             cur_field=psmkode2      DO_MAP SHOW maturanref
+AFTER_INPUT             cur_field=psmkode2      DO_MAP SHOW
+                        IF cpjgktp mdum
+                        ELSE HKCURSOR STAY
+                        HKMSG t.KtpLimit16Digits
+AFTER_INPUT             cur_field=psmins           DO_MAP SHOW
+                        IF cpjgref mdum
+                        ELSE HKCURSOR STAY
+                        HKMSG t.RefLimit7Digits
+
+AFTER_INPUT             cur_field=psmtgllahir   DO_MAP SHOW IF
+                        cumurok mdum
+                        ELSE HKCURSOR STAY
+                        HKMSG Pemilik Ktp Usianya Belum 10th
+/*AFTER_INPUT             cur_keybd=EN            DO_MAP SHOW mbym*/
+
+CALCS()
+ctu     g_curcmd != 0
+
+SPCALCS(sadd)
+DO_LIB_IF ctu ap_nxpst(l2540,lm2540);    /*Add Pps Subsidi*/
+
+POSTING(master)
+PST_ADDCMD  sadd
+
+END_SCREEN

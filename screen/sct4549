@@ -1,0 +1,168 @@
+SCREEN 4549 APP_TYPE t.PstInputTugas
+
+LOCAL
+PGM_FIELDS
+lnobuk       STRING    21
+lversi       STRING    21
+linp1        STRING    21
+lBLANKS      STRING    21
+lKUNCIABSEN  STRING    11
+labkoto      STRING    21
+l952         STRING    21
+lACCTACC     STRING    21
+lKOREKSI     STRING    21
+ldum         STRING    21
+
+DBCALCS(djointlmnbk)
+    DBC_COMMAND JOIN
+    DBC_TARGET  tlmbukidx  lnobuk
+CALCS()
+/*
+cusekode         abkkym == g_usrkode && abksts == "INPG"
+*/
+cusekodepengaju  abkkym == tlmdari && abksts == "INPG"
+cusekodepeng     abkkym == tlmplg && abksts == "INPG"
+
+MAP(mdjointlmabk)
+abkoto    labkoto   REPLACE
+/*
+DBCALCS(djointlmabk)
+    DBC_COMMAND JOIN
+    DBC_TARGET  abkdatbukidx lKUNCIABSEN lnobuk
+    DBC_SELECT  cusekode
+    DBC_MAP     mdjointlmabk
+*/
+
+DBCALCS(djointlmabkpeng)
+    DBC_COMMAND JOIN
+    DBC_TARGET  abkdatbukidx lKUNCIABSEN lnobuk
+    DBC_SELECT  cusekodepeng
+    DBC_MAP     mdjointlmabk
+
+
+DBCALCS(djointlmabkdari)
+    DBC_COMMAND JOIN
+    DBC_TARGET  abkdatbukidx lKUNCIABSEN lnobuk
+    DBC_SELECT  cusekodepengaju
+    DBC_MAP     mdjointlmabk
+
+IMAGE(master)
+/--SCT4601----------------s.PostingInputTugas-------------\
+| /-----------------------------------------------------\ |
+| |No.Bukti   : ________________________________        | |
+| \-----------------------------------------------------/ |
+\---------------------------------------------------------/
+
+FIELD(master)
+lnobuk       ALLCAPS             INPUTRI     1
+
+CALCS()
+ctlmupd                 djointlmnbk == 1 && tlmgrup == "Y"
+cabkupdtgas             djointlmabkpeng == 1 && tlmgrup == "Y" && tlmytppn != BLANKS && g_usrkode == tlmdari
+ctlmupdrch              djointlmnbk == 1 && tlmgrup == "T" && tlmjml < 2  && g_usrkode == tlmplg
+cabkaddrch              djointlmabkdari == 0 && tlmgrup == "T" && tlmjml < 2  && g_usrkode == tlmplg
+/*cabkupdrch1             djointlmabkdari == 1 && tlmgrup == "T" && tlmjml < 2  && g_usrkode == tlmplg*/
+ctlmupdrsv1             djointlmnbk == 1 && tlmgrup == "T" && g_usrkode == tlmdari && tlmsts == "INP1" 
+cabkupdrsv1             djointlmabkdari == 1 && tlmgrup == "T" && g_usrkode == tlmdari && tlmsts == "INP1"
+cabkupdrsv2             djointlmabkpeng == 1 && tlmgrup == "T" && g_usrkode == tlmdari && tlmsts == "INP1" && tlmgrup2 == "ACC"
+c1                      tlmjml + 1
+ctgsdoneacc             tlmgrup == "Y" && tlmytppn == "Y"
+ctgsdonenotacc          tlmgrup == "Y" && g_usrkode == tlmplg && tlmytppn != "Y"
+ctgsdonenotaccnip       tlmgrup == "Y" && tlmsts == "RCLS" && g_usrkode == tlmdari && tlmytppn != "Y"
+cupdabkspv              djointlmabkdari == 1 && tlmgrup == "Y" && g_usrkode == tlmdari && tlmytppn != BLANKS
+cabknip                 tlmgrup == "Y" && g_usrkode == tlmdari && tlmytppn == "T"
+                 
+
+
+DEFAULTS(master)
+lversi			        INIT	"20260225"
+lnobuk                  INIT    {r_string1}
+linp1                   INIT    "INP1"
+lBLANKS                 INIT    BLANKS
+lKUNCIABSEN             INIT    KUNCIABSEN
+lKOREKSI                INIT    KOREKSI
+l952                    INIT    952
+lACCTACC                INIT    "ACCTACC952"
+
+MAP(mmapmap)
+DEBUG ldum ldum REPLACE
+
+MAP(mupdtlmstsclsd)
+gv_INPG   tlmsts  REPLACE_IF ctgsdonenotaccnip
+gv_RCLS   tlmsts  REPLACE_IF ctgsdonenotacc
+gv_CLSD   tlmsts  REPLACE_IF ctgsdoneacc
+
+MAP(mupdtlmstsinp1)
+linp1    tlmsts  REPLACE 
+c1       tlmjml  DO_CALC
+lBLANKS  tlmgrup2  REPLACE
+lBLANKS  tlmytppn  REPLACE
+
+
+MAP(mupdtlmstssv1)
+gv_INPG  tlmsts    REPLACE
+
+MAP(mupdabkstsclsd)
+gv_CLSD  abksts    REPLACE
+
+MAP(maddabkrsch)
+lKUNCIABSEN	abkdata		REPLACE
+lnobuk      abknobuk	REPLACE
+l952		abkscr		REPLACE
+g_tgltrn	abktgl		REPLACE
+tlmdari 	abkkym		REPLACE
+gv_INPG		abksts		REPLACE
+lACCTACC	abkkym2		REPLACE
+lACCTACC	abktype		REPLACE
+DEBUG       ldum    ldum   	REPLACE
+
+MAP(maddabknip)
+lKUNCIABSEN	abkdata		REPLACE
+lnobuk	    abknobuk		REPLACE
+l952		abkscr		REPLACE
+g_tgltrn	abktgl		REPLACE
+tlmplg 	    abkkym		REPLACE
+gv_INPG		abksts		REPLACE
+lKOREKSI	abkkym2		REPLACE
+lKOREKSI	abktype		REPLACE
+DEBUG       ldum    ldum    	REPLACE
+
+/*MAP(mupdabkstsinpg1)
+gv_INPG         abksts          REPLACE
+DEBUG ldum ldum REPLACE*/
+
+MAP(mupdabkstsinpg2)
+gv_CLSD     abksts      REPLACE
+DEBUG ldum ldum 		REPLACE
+
+MAP(mupdabkstsinpg3)
+gt_RINP     abksts      REPLACE
+tlmtgl2     abktgl      REPLACE
+DEBUG ldum ldum 		REPLACE
+
+SPCALCS(spmaster)
+DO_LIB 		            ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP, DMAP mmapmap);
+DO_LIB_IF ctlmupd           ap_dbclc(DNAME dupdtlmclsd, DCOMMAND UPDATE, DTARGET tlmbukidx lnobuk, DMAP mupdtlmstsclsd);
+DO_LIB_IF cabkupdtgas       ap_dbclc(DNAME dupdabkclsd, DCOMMAND UPDATE, DTARGET abkotoidx labkoto, DMAP mupdabkstsclsd);
+DO_LIB_IF cupdabkspv        ap_dbclc(DNAME dupdabspv, DCOMMAND UPDATE, DTARGET abkotoidx labkoto, DMAP mupdabkstsinpg2);
+DO_LIB_IF ctgsdonenotacc    ap_dbclc(DNAME daddabkspv, DCOMMAND ADD, DFILE abk, DMAP maddabkrsch);
+DO_LIB_IF cabknip           ap_dbclc(DNAME daddabknip, DCOMMAND ADD, DFILE abk, DMAP maddabknip);
+
+DO_LIB_IF cabkaddrch        ap_dbclc(DNAME daddabkrsch, DCOMMAND ADD, DFILE abk, DMAP maddabkrsch);
+DO_LIB_IF ctlmupdrch        ap_dbclc(DNAME dupdtlminp1, DCOMMAND UPDATE, DTARGET tlmbukidx lnobuk, DMAP mupdtlmstsinp1);
+/*DO_LIB_IF cabkupdrch1     ap_dbclc(DNAME dupdabkinpg1, DCOMMAND UPDATE, DTARGET abkotoidx labkoto, DMAP mupdabkstsinpg1);*/
+
+
+/*jikaditolak*/
+DO_LIB_IF cabkupdrsv1       ap_dbclc(DNAME dupdabkinpg2, DCOMMAND UPDATE, DTARGET abkotoidx labkoto, DMAP mupdabkstsinpg2);
+DO_LIB_IF cabkupdrsv2       ap_dbclc(DNAME dupdabkinpg3, DCOMMAND UPDATE, DTARGET abkotoidx labkoto, DMAP mupdabkstsinpg3);
+DO_LIB_IF ctlmupdrsv1       ap_dbclc(DNAME dupdtlmsv1, DCOMMAND UPDATE, DTARGET tlmbukidx lnobuk, DMAP mupdtlmstssv1);
+
+
+
+
+POSTING(master)
+PST_COMMAND spmaster
+
+
+END_SCREEN

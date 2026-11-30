@@ -1,0 +1,133 @@
+SCREEN 4538 APP_TYPE s.Mengurutkanhasilosrm5
+
+LOCAL
+PGM_FIELDS
+lnobuk 			STRING		21 
+lnobuko			STRING		21 
+lnobuki			STRING		21 
+lmenit			DFLOAT		8
+ljarak			DFLOAT		8
+lurutkirim		DFLOAT		8
+llonglat		STRING		21
+llatitude		STRING		21
+ldum			STRING		11
+lversi			STRING		11
+lDTOSRM			STRING		11
+lDTOSRM21		STRING		21
+lnip  			STRING		21
+ltglkunj		DATE		4
+
+IMAGE(master) 
+/-----------------------------------------------------\
+| /--------------------------------------------------\|
+| |            i.NoBuk    : ______________           ||
+| \--------------------------------------------------/|
+\-----------------------------------------------------/
+
+FIELD(master)
+lnobuk   		ALLCAPS       	INPUTRI 1
+
+DEFAULTS(master)
+lnobuk			INIT	{r_string2}
+lnip			INIT	{r_string3}
+ltglkunj		INIT	{r_date1}
+lversi			INIT	2601-06v1
+lnobuko			INIT	BOBO
+lnobuki			INIT	BIBI
+lDTOSRM			INIT	DTOSRM
+lDTOSRM21		INIT	DTOSRM  
+
+IMAGE(trans) 
+|_________|____________________________|_____________.__|____|______.__|______.__|______.__|
+    
+FIELD(trans)
+tlddata			NOCHANGE		INPUTRI 1
+tldnobuk		NOCHANGE		INPUTRI 1
+tldprm			PROTECT			INPUTRI 2
+tldnourt		PROTECT			INPUTRI 2
+tldperdis1		PROTECT			INPUTRI 2
+tldperdis2		PROTECT			INPUTRI 2
+tldperdis3		PROTECT			INPUTRI 2
+
+CALCS()
+c0			0
+
+SUBFILE(trans)
+/*SFL_SELECT clistload*/
+SFL_LINES(5)        /* Jml record yang kelihatan di layar */
+SFL_TARGET
+/*tldbukurtidx		lnobuk*/
+/*tldplgbrgidx            lDTOSRM*/
+tldstsbrgukr  		lDTOSRM gv_INPG lDTOSRM21 lDTOSRM21 lnip ltglkunj
+
+CALCS()
+curutansama		tldnourt == mtdtmp1
+curutansamao		lurutkirim == mtdtmp1
+cstr1			FLD_TO_STRING(mtdplg)
+cstr2			FLD_TO_STRING(mtdkat)
+cBLANKS			BLANKS
+
+MAP(mscanmtdi)
+mtdjml			lurutkirim	REPLACE_IF curutansama
+cstr1			llonglat	DO_CALC_IF curutansama
+cstr2			llatitude	DO_CALC_IF curutansama
+			ldum ldum 	REPLACE
+
+MAP(mscanmtdo)
+mtdsatbsr		lmenit		REPLACE_IF curutansamao
+mtdhrg 			ljarak		REPLACE_IF curutansamao
+			ldum ldum 	REPLACE
+
+/*CALCS()
+cnomeri			STRIP(lnobuk4521) + "I"
+cnomero			STRIP(lnobuk4521) + "O"*/
+
+MAP(mmapmaptrans)
+c0			lurutkirim	DO_CALC
+c0			lmenit		DO_CALC
+c0			ljarak		DO_CALC
+cBLANKS			llatitude	DO_CALC
+cBLANKS			llonglat	DO_CALC
+ 			ldum ldum 	REPLACE
+
+CALCS()
+cbukanpulang	tldbrg != "PULANG"
+
+MAP(mupdtldurut)
+lurutkirim		tldperdis1	REPLACE
+lmenit			tldperdis2	REPLACE
+ljarak			tldperdis3	REPLACE
+llonglat		tldstr1		REPLACE_IF cbukanpulang
+llatitude		tldstr2		REPLACE_IF cbukanpulang
+			ldum ldum	REPLACE
+
+DBCALCS(djointld735)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tldplgbrgidx  	gv_kunjungan11 gv_INPG tldnoll
+
+CALCS()
+cpulang			tldbrg == "PULANG"
+chihihi			mtdnobuk == "BIBI"
+chohoho			mtdnobuk == "BOBO"
+cadatld735		djointld735==1 && stskode == "T"
+
+MAP(mmapmappulang)
+tldnourt		lurutkirim	REPLACE
+ 			ldum ldum	REPLACE
+
+MAP(mupdtld735)
+lurutkirim		tldtmp1		REPLACE
+ 			ldum ldum	REPLACE
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmaptrans,DCOMMAND MAPMAP,DMAP mmapmaptrans);
+DO_LIB_IF cbukanpulang ap_dbclc(DNAME dscanmtdi,DCOMMAND SCANSCAN,DTARGET mtdbukurtidx lnobuki,DBC_SELECT chihihi,DBC_SUM_MAP mscanmtdi);
+DO_LIB_IF cpulang ap_dbclc(DNAME dmappulang,DCOMMAND MAPMAP,DMAP mmapmappulang);
+DO_LIB ap_dbclc(DNAME dscanmtdo,DCOMMAND SCANSCAN,DTARGET mtdbukurtidx lnobuko,DBC_SELECT chohoho,DBC_SUM_MAP mscanmtdo);
+DO_LIB ap_dbclc(DNAME dupdtldurut,DCOMMAND UPDATE,DTARGET tldprmidx tldprm,DMAP mupdtldurut);
+DO_LIB_IF cadatld735 ap_dbclc(DNAME dupdtld735,DCOMMAND UPDATE_RANGE,DTARGET tldplgbrgidx gv_kunjungan11 gv_INPG tldnoll,DMAP mupdtld735);
+
+POSTING(trans)
+	PST_COMMAND	sptrans
+
+END_SCREEN

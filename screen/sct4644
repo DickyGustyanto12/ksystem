@@ -1,0 +1,193 @@
+SCREEN 4644 APP_TYPE t.autoRdlp403
+SCR_TGLTRN_PASS_OK
+SCR_NXT_POSTING_IF cjoinbim1 4418
+SCR_NXT_MAP mnext
+
+
+LOCAL
+PGM_FIELDS
+lKDONLINE	STRING		11
+lLOKTOKPED	STRING		21
+lnobuk   	STRING		21
+lKLIKNSS        STRING          21
+lJENISSTOK      STRING          21
+lmarket         STRING          21
+lkaliU1         DFLOAT          8
+lkaliU2         DFLOAT          8
+lthbl11         STRING          11
+lONLINE         STRING          21
+lMARKETPLACE    STRING          21
+lcabdiv         STRING          21
+   lurl                 STRING          1001
+   lgudang1             STRING          31
+   lmasterurl            STRING          1001
+   lreturnlabel         STRING          50
+   lexpectedreturnvalue STRING          50
+   ldettitle            STRING          31
+   ldetlabel            STRING          201
+   ldetfields           STRING          201
+   lurlaccesstoken      STRING          101
+   lclientid            STRING          100
+   lclientsecret        STRING          100
+
+lscr		STRING	21
+lppmpry		STRING	21
+lversi 		STRING 		21
+lbimsup   	STRING		21
+lbimtotal	DFLOAT		8
+
+MAP(mnext)
+lnobuk          r_string1       REPLACE
+lscr            r_string3       REPLACE
+
+CALCS()
+c603 		lscr == "603" || lscr == "2502" || lscr == "693" || lscr == "230" || lscr == "812"
+c665		lscr == "665"
+
+/* ------------------ djoinbim --------------*/
+MAP(mjoinbim)
+bimsup    lbimsup    REPLACE
+bimtotal  lbimtotal  REPLACE
+ 
+DBCALCS(djoinbim)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      bimbukurtidx   lnobuk
+        DBC_MAP         mjoinbim   
+
+CALCS()
+cjoinbim1       djoinbim == 1
+
+
+IMAGE(master)
+/-------------------------------------------------------------------------------\
+|         i.nobuk      __________________                                       |
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+   lnobuk       NONE                        INPUTRI  1
+
+CALCS()
+cthbls		THBLS(g_tgltrn)
+curl_stok1              STRIP(lmasterurl) + STRIP(rpttype3)
+
+DEFAULT(master)
+lnobuk		INIT		{r_string1}
+lscr  		INIT		{r_string3}
+lKDONLINE       INIT            KDONLINE
+lLOKTOKPED	INIT		LOKTOKOPEDIA
+lONLINE         INIT            ONLINE
+lMARKETPLACE    INIT            MARKETPLACE
+lKLIKNSS	INIT		KLIKNSS
+lJENISSTOK	INIT		JENISSTOK
+lthbl11         INIT            {cthbls}
+lversi 		INIT 		v08.12.23.1805
+
+lmasterurl              INIT    "https://fs.tokopedia.net/inventory/v1/fs/15881/stock/update?shop_id=11263630&warehouse_id="
+lreturnlabel    INIT   ""
+lexpectedreturnvalue  INIT   ""
+ldettitle       INIT        ""
+ldetlabel       INIT     "sku+new_stock"
+ldetfields      INIT    "rptkode1+rptbl1"
+
+lurlaccesstoken INIT    "https://accounts.tokopedia.com/token"
+lclientid       INIT    "f89b4c088d0b4784ae0576a53098179a"
+lclientsecret   INIT    "c0f1fff3e19648e2b6def4aa3b3aeba5"
+
+
+IMAGE(transt) 
+/---------------t-----------------t-------t---------\
+| i.Nobuk       | i.KodeBrg       | i.Sts |  t.Stok |
+\---------------.-----------------.-------.---------/
+
+IMAGE(trans) 
+| ______________|_________________| ______| _______ | 
+
+FIELD(trans)
+   mtdnobuk      PROTECT SCROLL		INPUTRI     1 
+   mtdbrg        ALLCAPS 		INPUTRI     2 
+   mtdsts        PROTECT SCROLL		INPUTRI     3 
+   mtdjml        PROTECT SCROLL		INPUTRI     3 
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_LINES(15)
+SFL_TARGET
+    mtdbukurtidx      lnobuk
+
+IMAGE(trans2)
+ ___________ ____________________ ____________________ ____________________ _____ _____ _____
+
+FIELD(trans2)
+   rptkode3     NOCHANGE                INPUTRI         1
+   rptkode2     PROTECT  SCROLL         INPUTRI         1
+   rpttype1     PROTECT  SCROLL         INPUTRI         1
+   rptkode1     PROTECT  SCROLL         INPUTRI         1
+   rptbl1       PROTECT  SCROLL         INPUTRI         1
+   rptbl10       PROTECT  SCROLL         INPUTRI         1
+   rptbl11       PROTECT  SCROLL         INPUTRI         1
+
+CALCS()
+cpil85          lnobuk != BLANKS
+cpil85ok        (rptbl10 > 0 || rptbl11 > 0 ) && rptkode3 == "TOKOPEDIA" && (rptkode2 == "SLP11" || rptkode2 == "SLP21" || rptkode2 == "SLP51" || rptkode2 == "SLP61" || rptkode2 == "SMG21" || rptkode2 == "KGW21" || rptkode2 == "KGW51" || rptkode2 == "KGW61" || rptkode2 == "KGW71")
+cmarket         STRIP(rptkode3) + "-" + STRIP(rptstr2)
+cCABDIV         STRIP(rptkode2) + "-" + STRIP(rptstr1)
+cjmlunit28      (lkaliU2 * rptbl10) + (lkaliU1 * rptbl11)
+cjmlrp28        (lkaliU2 * rptjml10) + (lkaliU1 * rptjml11)
+cmtsINPG	mtssts == "INPG"
+
+EDITS(trans2)
+t.ValidateMarket rptkode3 VALIDATE tbddatkodidx mtbdg28 {Pgv_dttabel} {PlONLINE} {PlMARKETPLACE}
+e.Validatetbt rptkode3 VALIDATE tbtdatkodtyp mtbtg28 {Pgv_dttabel} {PlKLIKNSS} {PlJENISSTOK} {Plmarket} {Slcabdiv}
+
+MAP(mtbdg28)
+cmarket         lmarket         DO_CALC
+cCABDIV         lcabdiv         DO_CALC
+
+MAP(mtbtg28)
+tbtdf1          lkaliU1         REPLACE
+tbtdf2          lkaliU2         REPLACE
+
+SUBFILE(trans2)
+SFL_COND        cpil85
+SFL_SELECT      cpil85ok
+SFL_LINES(8)
+SFL_TARGET
+        rptdttypkod lKDONLINE lthbl11 lLOKTOKPED mtdbrg mtdcab
+
+MAP(mupdrptKlik28)
+cjmlunit28      rptbl1          DO_CALC
+cjmlrp28        rptjml1         DO_CALC
+lkaliU2         rpttbh10        REPLACE
+lkaliU1         rpttbh11        REPLACE
+
+
+MAP(mmapmap)
+lnobuk			lnobuk		REPLACE
+
+MAP(mmapmap2)
+lmasterurl              lmasterurl      REPLACE
+rpttype3                lgudang1        REPLACE
+lgudang1                lgudang1        REPLACE
+curl_stok1              lurl            DO_CALC
+DEBUG	lnobuk	lnobuk	REPLACE
+	/* https://fs.tokopedia.net/inventory/v1/fs/15881/stock/update?shop_id=11263630&warehouse_id=11891902 */
+
+SPCALCS(sptrans)
+DO_LIB 			ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+
+SPCALCS(sptrans2)
+DO_LIB                  ap_dbclc(DNAME dupdrptKlik28,DCOMMAND UPDATE,DTARGET rptprmidx rptprm,DMAP mupdrptKlik28);
+DO_LIB_IF cmtsINPG	ap_toped(lclientid,lclientsecret,lurlaccesstoken); 
+DO_LIB_IF cmtsINPG	ap_dbclc(DNAME dmapmap2,DCOMMAND MAPMAP,DMAP mmapmap2);
+/*DO_LIB_IF cmtsINPG	ap_snjsp(lurl,lreturnlabel,lexpectedreturnvalue); */
+DO_LIB_IF cmtsINPG	ap_jsndt(ldettitle,ldetlabel,ldetfields);
+
+
+POSTING(trans)
+    PST_COMMAND sptrans
+
+POSTING(trans2)
+    PST_COMMAND sptrans2
+
+END_SCREEN
+

@@ -1,0 +1,191 @@
+SCREEN 4647 APP_TYPE t.Posting860
+
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		21 
+lcabang		STRING		21 
+ldivisi		STRING		21 
+lDTTABEL	STRING		11
+lMEKANIK	STRING		21
+lsts    	STRING		5 
+ltype2  	STRING		11
+lplg    	STRING		21
+ltgl1	  	DATE		8
+lversi      	STRING		21
+
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/-----------------------------------------------------------------------------------\
+| /-------------------------------------------------------------------------------\ |
+| |            i.NoBuk    : ______________                                        | |
+| |            t.Cabang   : ______________                                        | |
+| |            t.Divisi   : ______________                                        | |
+| |            t.Plg      : ______________                                        | |
+| |            t.Sts      : ______________                                        | |
+| |            t.Type2    : ______________                                        | |
+| |            t.Periode  : ______________                                        | | 
+| \-------------------------------------------------------------------------------/ |
+\-----------------------------------------------------------------------------------/
+
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	1
+lcabang  	ALLCAPS             INPUTRI  	2
+ldivisi  	ALLCAPS             INPUTRI  	3
+lplg     	ALLCAPS             INPUTRI  	3
+lsts     	ALLCAPS             INPUTRI  	3
+ltype2   	ALLCAPS             INPUTRI  	3
+ltgl1		NONE NOLIMIT {DD-MM-YYYY} INPUTRI 4
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+lcabang		INIT	{r_string2}
+ldivisi		INIT	{r_string3}
+ltgl1		INIT	{r_date1}
+lDTTABEL	INIT	DTTABEL
+lMEKANIK	INIT	MEKANIK
+lversi		INIT	v.18.10.24.1525
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(trans) 
+ ____________________
+
+FIELD(trans)
+   tblkode          NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+
+CALCS()
+cstsOPEN	mtssts == "OPEN"
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_COND cstsOPEN
+SFL_TARGET
+tbldtdtmkod lDTTABEL lMEKANIK
+
+IMAGE(transg1) 
+ ____________________
+
+FIELD(transg1)
+   mtsnobuk         NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+
+CALCS()
+cnotOPEN	mtssts == "INP1"
+
+SUBFILE(transg1)
+SFL_LINES(8)
+SFL_COND cnotOPEN
+SFL_TARGET
+mtsbukidx lnobuk
+
+IMAGE(transg2) 
+ ____________________
+
+FIELD(transg2)
+   ppmnobuk         NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+
+SUBFILE(transg2)
+SFL_LINES(8)
+SFL_TARGET
+ppmbukidx lnobuk
+
+/****************************************************************************************/
+CALCS()
+cINP1		"INP1"
+cINP2		"INP2"
+cINP3		"INP3"
+cCLSD		"CLSD"
+cdrOPEN		mtssts == "OPEN"
+cdrINP1		mtssts == "INP1"
+cdrINP2		mtssts == "INP2"
+cdrINP3		mtssts == "INP3"
+cdrCLSD		mtssts == "CLSD"
+c860		"860"
+cMEK0		"MEKANIKMULAI"
+cMEK2		"MEKANIKSELESAI"
+cPIC 		"CEKPIC"
+cSELESAI	"SELESAI"
+
+
+MAP(mmapmap)
+mtsnobuk	mtsnobuk	REPLACE
+
+MAP(maddakt)
+mtstgl 		akttgl		REPLACE
+mtsdata		aktdata		REPLACE
+mtsplg 		akttype		REPLACE
+tblkode		aktkode		REPLACE
+tblket		aktket		REPLACE
+mtsnobuk	aktnobuk	REPLACE
+mtsnobuk	aktkode2	REPLACE
+
+MAP(mupdmts)
+cCLSD		mtssts		DO_CALC_IF cdrINP3
+cINP3		mtssts		DO_CALC_IF cdrINP2
+cINP2		mtssts		DO_CALC_IF cdrINP1
+cINP1		mtssts		DO_CALC_IF cdrOPEN
+cSELESAI	mtshcex		DO_CALC_IF cdrCLSD
+cPIC 		mtshcex		DO_CALC_IF cdrINP3
+cMEK2		mtshcex		DO_CALC_IF cdrINP2
+cMEK0		mtshcex		DO_CALC_IF cdrINP1
+
+MAP(mupdppm)
+c860		ppmstskrm	DO_CALC_IF cdrCLSD
+
+CALCS()
+cHISMEKANIK	"HISMEKANIK"
+csystime	SYSTIME
+c860INP1	"860INP1"
+c860INP2	"860INP2"
+c860INP3	"860INP3"
+c860CLSD	"860CLSD"
+cket860INP1	"POSTING 860 INP1"
+cket860INP2	"POSTING 860 INP2"
+cket860INP3	"POSTING 860 INP3"
+cket860CLSD	"POSTING 860 CLSD"
+
+MAP(maddaktHis)
+g_tgltrn	akttgl		REPLACE
+cHISMEKANIK	aktdata		DO_CALC
+mtsnobuk	aktkode		REPLACE
+mtsnobuk	aktnobuk	REPLACE
+mtsnobuk	aktkode2	REPLACE
+g_usrkode	aktcrtusr	REPLACE
+csystime	aktjam		DO_CALC
+c860CLSD	akttype		DO_CALC_IF cdrCLSD
+cket860CLSD	aktket		DO_CALC_IF cdrCLSD
+c860INP3	akttype		DO_CALC_IF cdrINP3
+cket860INP3	aktket		DO_CALC_IF cdrINP3
+c860INP2	akttype		DO_CALC_IF cdrINP2
+cket860INP2	aktket		DO_CALC_IF cdrINP2
+c860INP1	akttype		DO_CALC_IF cdrINP1
+cket860INP1	aktket		DO_CALC_IF cdrINP1
+
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP, DMAP mmapmap);
+DO_LIB ap_dbclc(DNAME dupdmts,DCOMMAND UPDATE,DBC_TARGET mtsbukidx lnobuk ,DMAP mupdmts);
+DO_LIB ap_dbclc(DNAME daddaktHis, DCOMMAND ADD, DFILE akt, DMAP maddaktHis);
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME daddakt, DCOMMAND ADD, DFILE akt, DMAP maddakt);
+
+SPCALCS(sptransg1)
+DO_LIB ap_dbclc(DNAME dmapmapg1,DCOMMAND MAPMAP, DMAP mmapmap);
+
+SPCALCS(sptransg2)
+DO_LIB ap_dbclc(DNAME dupdppm,DCOMMAND UPDATE,DBC_TARGET ppmbukidx lnobuk ,DMAP mupdppm);
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(transg1)
+PST_COMMAND sptransg1
+
+POSTING(transg2)
+PST_COMMAND sptransg2
+
+END_SCREEN

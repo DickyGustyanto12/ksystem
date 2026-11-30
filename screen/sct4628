@@ -1,0 +1,212 @@
+SCREEN 4628 APP_TYPE s.PostingKorStok
+
+LOCAL
+PGM_FIELDS
+lnobuk 			STRING		21 
+ltanggal 		DATE 		4
+lstatus 		STRING 		5
+ltcmtype      		STRING          5
+ltcmnobbm 		STRING 		21
+ltcmbank 		STRING 		21
+l0                      INT2            2
+l1                      INT2            2
+lurut1                  INT2            2
+lurut2                  INT2            2
+lblanks                 STRING          2
+lJM                     STRING          3
+lnamamap                STRING          31
+ljrnket                 STRING          60
+lrekppn                 STRING          21
+lrekhutppn              STRING          21
+lmtstotal               DFLOAT          8
+lppntotal               DFLOAT          8
+lversi                  STRING          21
+
+
+/* ------------------ djointcm --------------*/
+MAP(misitcm)
+tcmtype         ltcmtype        REPLACE
+tcmnobbm 	ltcmnobbm 	REPLACE
+tcmbank 	ltcmbank 	REPLACE
+
+DBCALCS(djointcm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tcmbukurtidx   lnobuk
+        DBC_MAP         misitcm
+
+/*------------------djoinpps--------------*/
+DBCALCS(djoinpps)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      ppsbukidx       ltcmbank
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            i.NoBuk    : ______________    i.Tgl  : _____________      i.Sts : _______        | |
+| \----------------------------------------------------------------------------------------------/ |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS             	INPUTRI  	1 
+ltanggal 	PROTECT {DD-MM-YY}	INPUTRI  	2
+lstatus 	PROTECT 		INPUTRI 	3
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+ltanggal 	INIT 	{r_date1}
+lstatus 	INIT 	{r_string2}
+ltcmtype	INIT 	{r_string3}
+l1              INIT    1
+l0              INIT    0
+lurut1          INIT    1
+lurut2          INIT    2
+lnamamap        INIT    "mbukti"
+lversi		INIT	v.16.02.26.1440
+
+
+CALCS()
+cthbl           THBLS(jrntgl)
+
+MAP(mbukti)
+mtstgl          jrncrttgl       REPLACE
+mtstgl          jrntgl          REPLACE
+cthbl           jrnthbl         DO_CALC
+
+
+IMAGE(trans) 
+| _______________   | 
+
+FIELD(trans)
+mtsnobuk 		NOCHANGE	INPUTRI 2
+
+SUBFILE(trans)
+SFL_LINES(15)    
+
+SFL_TARGET
+	mtsbukidx lnobuk
+
+
+/*----------------------------------------------------------------*/
+IMAGE(trans2)
+|_________________________|_______________________________________|
+
+FIELD(trans2)
+mtdnobuk                NOCHANGE SCROLL         INPUTRI 1
+mtdbrg                  NOCHANGE SCROLL         INPUTRI 2
+
+CALCS()
+cond_trans2     lstatus == "OPEN"
+
+SUBFILE(trans2)
+SFL_LINES(5)
+SFL_COND   cond_trans2
+SFL_TARGET
+        mtdbukurtidx lnobuk            
+
+CALCS()
+cCLSD 		"CLSD"
+cjointcm1 	djointcm == 1 
+cjrnket 	"KOREKSI STOK" + " - " + STRIP(mtsnobuk)
+
+cppssisa	ppssisa - mtstothrg 
+cppstotbyr	ppstotbyr + mtstothrg
+cppssisa0	ppssisa <= 0   
+cdjoinpps1	djoinpps == 1
+ 
+cpmbsisa	pmbsisa - mtstothrg 
+cpmbsisprc	pmbsisprc - mtstothrg 
+cpmbtotbyr	pmbtotbyr + mtstothrg
+cpmbsisa0	pmbsisa <= 0   
+
+cbrdsisa 	brdsisa - mtdjml 
+cbrdsisa0 	brdsisa == 0 
+
+cbknHD		
+ltcmtype != "HD1" && tcmtype != "HD1" &&
+ltcmtype != "HD2" && tcmtype != "HD2" &&
+ltcmtype != "HD3" && tcmtype != "HD3" &&
+ltcmtype != "HD4" && tcmtype != "HD4" &&
+ltcmtype != "HD5" && tcmtype != "HD5" &&
+ltcmtype != "HD6" && tcmtype != "HD6" &&
+ltcmtype != "HD7" && tcmtype != "HD7" &&
+ltcmtype != "HD8" && tcmtype != "HD8" &&
+ltcmtype != "HD9" && tcmtype != "HD9" &&
+ltcmtype != "HD0" && tcmtype != "HD0" 
+ciyaHD		
+ltcmtype == "HD1" || tcmtype == "HD1" ||
+ltcmtype == "HD2" || tcmtype == "HD2" ||
+ltcmtype == "HD3" || tcmtype == "HD3" ||
+ltcmtype == "HD4" || tcmtype == "HD4" ||
+ltcmtype == "HD5" || tcmtype == "HD5" ||
+ltcmtype == "HD6" || tcmtype == "HD6" ||
+ltcmtype == "HD7" || tcmtype == "HD7" ||
+ltcmtype == "HD8" || tcmtype == "HD8" ||
+ltcmtype == "HD9" || tcmtype == "HD9" ||
+ltcmtype == "HD0" || tcmtype == "HD0" 
+cmtstotal	mtstotal * 111 / 111
+cppntotal	mtstotal * 11 / 111
+crekppn		"161.001.101"
+crekhutppn	"211.001.101"
+
+MAP(mmap1)
+ltcmtype 	ltcmtype	REPLACE_IF cjointcm1
+ltcmnobbm 	ltcmnobbm 	REPLACE_IF cjointcm1
+ltcmbank  	ltcmbank  	REPLACE_IF cjointcm1
+cjrnket 	ljrnket 	DO_CALC
+cmtstotal	lmtstotal	DO_CALC_IF ciyaHD
+cppntotal	lppntotal	DO_CALC_IF ciyaHD
+crekppn		lrekppn		DO_CALC_IF ciyaHD
+crekhutppn	lrekhutppn	DO_CALC_IF ciyaHD
+
+MAP(mupdpps)
+cppssisa                ppssisa         DO_CALC
+cppstotbyr              ppstotbyr       DO_CALC
+gv_CLSD                 ppssts          REPLACE_IF cppssisa0
+gv_CLSD                 ppsstsprc       REPLACE_IF cppssisa0
+
+MAP(mupdpmb)
+cpmbsisa                pmbsisa         DO_CALC
+cpmbsisprc              pmbsisprc       DO_CALC
+cpmbtotbyr              pmbtotbyr       DO_CALC
+gv_CLSD                 pmbsts          REPLACE_IF cpmbsisa0
+gv_CLSD                 pmbstsprc       REPLACE_IF cpmbsisa0
+
+
+MAP(mupdmts)
+cCLSD 		mtssts 		DO_CALC
+
+MAP(mupdtcm)
+cCLSD 		tcmsts 		DO_CALC
+
+
+MAP(mupdbrd)
+cbrdsisa	brdsisa 	DO_CALC
+gv_CLSD		brdsts 		REPLACE_IF cbrdsisa0
+
+MAP(mupdmtd)
+cCLSD 		mtdsts 		DO_CALC
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmap1,DCOMMAND MAPMAP,DMAP mmap1);
+DO_LIB ap_adjrn(l1,ltcmnobbm,mtsnobuk,ljrnket,gv_D,lJM,mtstothrg,mtstgl,mtsscr,mtscab,mtsbisnis,mtsdvs,lblanks,lurut1,lnamamap);
+DO_LIB_IF cbknHD ap_adjrn(l0,mtsnobbm,mtsnobuk,ljrnket,gv_K,lJM,mtstotal,mtstgl,mtsscr,mtscab,mtsbisnis,mtsdvs,lblanks,lurut2,lnamamap);
+DO_LIB_IF ciyaHD ap_adjrn(l1,mtsnobbm,mtsnobuk,ljrnket,gv_K,lJM,mtstotal,mtstgl,mtsscr,mtscab,mtsbisnis,mtsdvs,lblanks,lurut2,lnamamap);
+DO_LIB_IF ciyaHD ap_adjrn(l0,lrekppn,mtsnobuk,ljrnket,gv_K,lJM,mtstotppn,mtstgl,mtsscr,mtscab,mtsbisnis,mtsdvs,lblanks,lurut2,lnamamap);
+DO_LIB_IF ciyaHD ap_adjrn(l0,lrekhutppn,mtsnobuk,ljrnket,gv_D,lJM,mtstotppn,mtstgl,mtsscr,mtscab,mtsbisnis,mtsdvs,lblanks,lurut2,lnamamap);
+DO_LIB ap_dbclc(DNAME dupdtcm,DCOMMAND UPDATE,DTARGET tcmbukurtidx lnobuk,DMAP mupdtcm);
+DO_LIB ap_dbclc(DNAME dupdmts,DCOMMAND UPDATE,DTARGET mtsbukidx lnobuk,DMAP mupdmts);
+DO_LIB_IF cdjoinpps1 ap_dbclc(DNAME dupdpps,DCOMMAND UPDATE,DTARGET ppsbukidx ltcmbank,DMAP mupdpps);
+DO_LIB_IF ciyaHD ap_dbclc(DNAME dupdpmb,DCOMMAND UPDATE,DTARGET pmbbukidx ltcmbank,DMAP mupdpmb);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME dupdbrd,DCOMMAND UPDATE,DTARGET brdotoidx mtdnoll,DMAP mupdbrd);
+DO_LIB ap_dbclc(DNAME dupdmtd,DCOMMAND UPDATE_RANGE,DTARGET mtdprmidx mtdprm,DMAP mupdmtd);
+
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+
+END_SCREEN

@@ -1,0 +1,139 @@
+SCREEN 1621 REPORT_TYPE t.LaporanPiutang
+SCR_GRPMENU t.LaporanPiutang
+
+LOCAL
+PGM_FIELDS
+ltglfak1	    	DATE		4
+ltglfak2	    	DATE		4
+ltgljtp1	    	DATE		4
+ltgljtp2	    	DATE		4
+lketpil			STRING		50
+lpil			INT2  		2
+lcab     	        STRING  	21
+lxls   		        STRING          15
+
+IMAGE(report) {LSTFLD_ADVANCE}
+  /------------------------------------------------------------------\
+     i.Pil         : ____  ___________________________________
+    spasi
+     i.Cab 	   : __________
+     i.TglFak      : ___________  i.Sd  ____________
+     i.Jtp         : ___________  i.Sd  ____________
+     t.Xls         : _____
+  \------------------------------------------------------------------/
+
+FIELD(report)
+   lpil          NOCHANGE        	INPUTRI           1 
+   lketpil       PROTECT         	INPUTRI           2 
+   lcab          NOCHANGE        	INPUTRI           3 
+   ltglfak1      NONE {DD-MM-YY}	INPUTRI           4 
+   ltglfak2      NONE {DD-MM-YY}	INPUTRI           5
+   ltgljtp1      NONE {DD-MM-YY}	INPUTRI           6 
+   ltgljtp2      NONE {DD-MM-YY}	INPUTRI           7
+   lxls          NONE                   INPUTRI           8
+
+DEFAULTS(report)
+lpil	 	DFALT_SCAN	1 "Laporan Piutang Per Faktur"
+				2 "Laporan Piutang Per Cabang Per Tgl Jtp"
+				3 "Laporan Piutang Per Cabang Per Usia"
+lcab            DFALT_SCAN_BLANKS
+                                KGW21 KGW51 KGW61 KGW71
+                                KRW51
+                                SBL11
+                                MKS11 KDI11
+                                SLP11 SLP51
+lxls            DFALT_LIST      TIDAK YA
+
+CALCS()
+cketpil1           	"Laporan Piutang Per Faktur"
+cketpil2           	"Laporan Piutang Per Cabang Per Tgl Jtp"
+cketpil3           	"Laporan Piutang Per Cabang Per Usia"
+cpilnot1	   	lpil != 1
+cpil1		   	lpil == 1
+cpil2		   	lpil == 2
+cpil3		   	lpil == 3
+cpil1T           	lpil == 1 && lxls == "TIDAK"
+cpil1Y           	lpil == 1 && lxls == "YA"
+cpil2T           	lpil == 2 && lxls == "TIDAK"
+cpil2Y           	lpil == 2 && lxls == "YA"
+cpil3T           	lpil == 3 && lxls == "TIDAK"
+cpil3Y           	lpil == 3 && lxls == "YA"
+ctglawl			ststglprjgl + 1
+
+EDITS(report)
+e.Mandatory lcab MANDATORY_IF cpilnot1 
+e.Mandatory ltglfak1 MANDATORY_IF cpil1 
+e.Mandatory ltglfak2 MANDATORY_IF cpil1 
+e.Mandatory ltglfak1 MANDATORY_IF cpil3 
+e.Mandatory ltglfak2 MANDATORY_IF cpil3 
+e.Mandatory ltgljtp1 MANDATORY_IF cpil2 
+e.Mandatory ltgljtp2 MANDATORY_IF cpil2 
+
+MAP(mketpil)
+cketpil1		lketpil		DO_CALC_IF cpil1
+cketpil2		lketpil		DO_CALC_IF cpil2
+cketpil3		lketpil		DO_CALC_IF cpil3
+ctglawl			ltglfak1	DO_CALC_IF cpil1
+g_tgltrn		ltglfak2	REPLACE_IF cpil1
+
+HOOKS(report)
+AFTER_INPUT		cur_field=lpil		DO_MAP SHOW mketpil
+BEFORE_INPUT		cur_field=lcab    	DO_SKIP_IF cpil1
+BEFORE_INPUT		cur_field=ltglfak1	DO_SKIP_IF cpil2
+BEFORE_INPUT		cur_field=ltglfak2	DO_SKIP_IF cpil2
+BEFORE_INPUT		cur_field=ltgljtp1	DO_SKIP_IF cpil1
+BEFORE_INPUT		cur_field=ltgljtp2	DO_SKIP_IF cpil1
+BEFORE_INPUT		cur_field=ltgljtp1	DO_SKIP_IF cpil3
+BEFORE_INPUT		cur_field=ltgljtp2	DO_SKIP_IF cpil3
+
+MAP(mrts)
+ltglfak1           ltglfak1        REPLACE
+ltglfak2           ltglfak2        REPLACE
+
+MAP(mrts2)
+lcab               lcab            REPLACE
+ltgljtp1           ltgljtp1        REPLACE
+ltgljtp2           ltgljtp2        REPLACE
+
+MAP(mrts3)
+lcab               lcab            REPLACE
+ltglfak1           ltglfak1        REPLACE
+ltglfak2           ltglfak2        REPLACE
+
+RTREE(report1)
+RT_COND cpil1T
+USES_SCRIPT(scr1621-p1.rptdesign)   
+RT_MAP mrts
+RT_HTML 
+
+RTREE(report2)
+RT_COND cpil1Y
+USES_SCRIPT(scr1621-p1.rptdesign)   
+RT_MAP mrts
+RT_XLSX 
+
+RTREE(report3)
+RT_COND cpil2T
+USES_SCRIPT(scr1621-p2.rptdesign)
+RT_MAP mrts2
+RT_HTML 
+
+RTREE(report4)
+RT_COND cpil2Y
+USES_SCRIPT(scr1621-p2.rptdesign)
+RT_MAP mrts2
+RT_XLSX
+
+RTREE(report5)
+RT_COND cpil3T
+USES_SCRIPT(scr1621-p3.rptdesign)
+RT_MAP mrts3
+RT_HTML 
+
+RTREE(report6)
+RT_COND cpil3Y
+USES_SCRIPT(scr1621-p3.rptdesign)
+RT_MAP mrts3
+RT_XLSX
+
+END_SCREEN

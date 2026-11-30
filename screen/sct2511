@@ -1,0 +1,137 @@
+SCREEN 2511 QUERY_TYPE s.barangonline
+SCR_FILE brg
+SCR_LOGFLD brgkode  
+SCR_UPLFLD brgkode   /* Nama Upload Foto */
+
+
+LOCAL
+PGM_FIELDS
+lKATSEMBAKO		STRING		21
+
+
+IMAGE(master) 
+/------------------------------------------------------------------------------\
+ t.Nomorsku   : __________________
+ t.Namabarang : _______________________________
+ t.Kategori   : __________________
+ t.Subkat     : __________________
+ t.Hargabeli  : ____________.__        
+ t.Hargajual  : ____________.__
+  spasi
+ /---s.UPLOAD------------------------------------------\
+
+
+
+
+
+
+
+
+
+
+
+
+
+ \-----------------------------------------------------/
+|                                                                 __________   |
+\------------------------------------------------------------------------------/
+
+FIELD(master)
+brgkode		PROTECT SCROLL		INPUTRI		1
+brgnama		ALLCAPS SCROLL		INPUTRI 	2
+brgkat		ALLCAPS SCROLL		INPUTRI 	3
+brgkat2		ALLCAPS SCROLL		INPUTRI		4
+brghrgbeli	NUMERIC			INPUTRI		5
+brghrgjl	NUMERIC			INPUTRI		6
+brgdata		PROTECT QPROTECT UNSEEN	INPUTRI		100
+
+CALCS()
+ctambah		g_curcmd == 1
+csku		"SBK" + THBLS(g_tgltrn) 
+
+DEFAULTS(master)
+brgdata	      INIT      	DTSEMBAKO
+brgdata	      INIT_QUERY      	DTSEMBAKO
+lKATSEMBAKO	INIT		KATSEMBAKO
+lKATSEMBAKO	INIT_QUERY	KATSEMBAKO
+brgtgl1	      INIT		{g_tgltrn}
+IF ctambah brgkode		INIT		{csku}
+brgsts		INIT		INPG
+
+EDITS(master)
+e.Mandatorykode brgkode MANDATORY
+e.Mandatorynama brgnama MANDATORY
+e.Mandatorykat  brgkat	MANDATORY
+e.Mandatorykat2 brgkat2	MANDATORY
+e.Mandatorybeli	brghrgbeli	MANDATORY
+e.Mandatoryjual	brghrgjl	MANDATORY
+
+e.Validatekat	brgkat	VALIDATE tbldtdtmkod  mtbl stbl {Pgv_dttabel} {PlKATSEMBAKO} 
+e.Validatekat2	brgkat2	VALIDATE tbddatkodidx   mtbd stbd {Pgv_dttabel}  {PlKATSEMBAKO} {Pbrgkat} 
+
+MAP(mtbd)
+tbdkode		brgkat2		REPLACE
+
+MAP(mtbl)
+tblkode		brgkat		REPLACE
+
+
+IMAGE(transt) 
+/-----------t-------------------t-------------------t--------------\
+| t.Satuan  |    t.Hargabeli    |    t.Hargajual    | t.Koversipcs |
+\-----------.-------------------.-------------------.--------------/
+
+IMAGE(trans) 
+|___________|________________.__|________________.__|______________|
+    
+FIELD(trans)
+ubrkode		NOCHANGE		INPUTRI 	1
+ubrawl		NUMERIC			INPUTRI 	2
+ubrklr		NUMERIC			INPUTRI 	3
+ubrakh		NUMERIC			INPUTRI		4
+
+
+DEFAULTS(trans)
+ubrkode		DFALT_SCAN_BLANKS	PCS
+					KARTON
+
+EDITS(trans)
+e.Mandatorysatuan		ubrkode		MANDATORY
+e.Mandatorybeli			ubrawl		MANDATORY
+e.Mandatoryjual			ubrklr		MANDATORY
+e.Mandatorykonversi		ubrakh		MANDATORY
+
+
+SUBFILE(trans)
+SFL_LINES(5)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(transt)
+
+SFL_TARGET
+ubrbrgdatkod   brgkode brgdata
+
+
+SFL_MAP
+brgkode			ubrbrg		REPLACE
+brgdata			ubrdata		REPLACE
+
+
+MAP(maddbrg)
+brgkode		brgkode		REPLACE
+
+SPCALCS(sbukoto)
+DO_LIB ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE brg,DLTARGET brgdatkodidx brgdata brgkode,DLLEN {stspjbuk},DMAP maddbrg);
+  
+POSTING(master)
+   PST_SUB_ADDCMD sbukoto
+
+CALCS()
+cnotdel		0
+
+PERMIT(master)
+	PMT_DEL_COND cnotdel
+
+PERMIT(trans)
+	PMT_DEL_COND cnotdel
+
+
+END_SCREEN

@@ -1,0 +1,171 @@
+SCREEN 3063 APPLICATION_TYPE Program untuk xmlrpc
+SCR_NXT_POSTING 3062
+SCR_NXT_MAP mnext
+SCR_NXT_COND cTgagal
+SCR_TGLTRN_PASS_OK
+
+MAP(mnext)
+pgmnobuk        r_string1       REPLACE
+
+LOCAL
+PGM_FIELDS
+/* doda symbol name	field type 	field length */
+   	lnamfil               	STRING          31
+   	lfields               	STRING          201
+   	ldatetype             	INT2            2
+   	lnamafield    	 	STRING		21
+   	l14			INT2 		2
+	ljmlgagal		INT2		2
+	lpgmbukidx		STRING		21
+	lnamamap		STRING		100
+	lnamacalc               STRING          100
+	lOK                     STRING          3
+        lisi0                   INT2            2
+ 	ltanda                  STRING          2
+	lgagal			STRING		3
+	lketgagal               STRING          40
+	lpiksts			STRING		5
+	langtgljtp1		DATE		4
+	langsispok		DFLOAT		8
+	langsisbg		DFLOAT		8
+	ltelat1                 DFLOAT          8
+	ldatagagal              INT2            2
+	lhariini		DATE		4	
+	lsysdate		DATE		4	
+	ljamini			TIME		4
+
+DBCALCS(djoinpgm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      pgmfakstsgat pgmnofak gv_INPG
+
+MAP(misipik)
+piksts		lpiksts		REPLACE
+
+DBCALCS(djoinpik)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      pikdatbukidx gv_dtpiu pgmnofak
+	DBC_MAP		misipik
+
+MAP(misiang1)
+        angtgljtp       langtgljtp1     REPLACE
+	angsispok	langsispok	REPLACE
+	angsisbg	langsisbg	REPLACE
+
+DBCALCS(djoinang1)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      angbukstsidx pgmnofak gv_ANG gv_INPG
+        DBC_MAP         misiang1
+
+CALCS()
+cprefix         "SYB" + THBLS(g_tgltrn)
+clastnum        DO_LIB ap_lsnum(lnamafield,lpgmbukidx,l14);
+cdjoinpik       djoinpik == 1
+
+MAP(maddmst)
+        cprefix         pgmnobuk        DO_CALC
+        clastnum        pgmnobuk        DO_CALC
+        gv_CLSD         pgmsts          REPLACE
+
+IMAGE(master) {BASE_ROW=2} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/--------------------------------------------------------------------------------------------------\
+		Baru Nama file yang dibaca: ___________    
+   ___________________________________________________________________
+   Tipe Tanggal: _  1.DDMMYY 2.MMDDYY 3.YYMMDD 4.YYYYMMDD
+
+\--------------------------------------------------------------------------------------------------/
+
+FIELDS(master)
+  lnamfil   NONE         INPUTRI 1
+  lfields   PROTECT      NONE    2
+  ldatetype NOCHANGE     INPUTRI 3
+
+DEFAULTS(master) 
+ lnamfil   		INIT     	{r_string1} 
+  ldatetype     	DFALT_LIST 4 1 2 3 
+  lfields       	INIT    "pgmnofak"
+  lnamamap		INIT	maddmst
+  lnamacalc		INIT	cdjoinpik
+  lpgmbukidx      	INIT    "pgmbukidx"
+  lnamafield      	INIT    "pgmnobuk"
+  l14			INIT	14
+  ltanda		INIT	|
+  lisi0			INIT	0
+  lOK			INIT	OK
+  ldatagagal    	INIT    0
+  lhariini              INIT    {g_tgltrn}
+  lsysdate              INIT    {g_sysdate}
+
+EDITS(master)
+  Nama file yang dibaca harus diisi lnamfil MANDATORY
+
+HOOKS(master)
+        BEFORE_INPUT    cur_field=lnamfil    DO_LIB ap_imtab(lnamfil,lfields,ldatetype,lnamamap,lnamacalc,&ljmlgagal);
+
+CALCS()
+cKANTORPOS	"KANTORPOS"
+c14             "14"
+cgagal14        djoinpik == 0 || (djoinpik == 1 && lpiksts != "INPG")
+cketgagal14     "No Kontrak Salah"
+c88             "88"
+cgagal88        djoinpgm == 1
+cketgagal88     "Tagihan Sudah di bayar"
+c87             "87"
+cgagal87        djoinang1 == 0  || ltelat1 > 120
+cketgagal87     "Tagihan Tidak ditemukan"
+c99		"99"
+cgagal99	lsysdate != lhariini
+cketgagal99	"Off"
+cisi1           1
+cYgagal         ldatagagal > 0
+clama1          lhariini - langtgljtp1
+cdjoinang	djoinang1 == 1
+cTgagal		ldatagagal == 0
+cquery		"Query"
+cjamini		SYSTIME
+
+MAP(mmapmap)
+   	pgmnobuk	pgmnobuk	REPLACE_IF cdjoinang
+	cjamini		ljamini		DO_CALC
+	clama1		ltelat1		DO_CALC
+   	c14             lgagal          DO_CALC_IF cgagal14
+	cketgagal14     lketgagal       DO_CALC_IF cgagal14
+	cisi1           ldatagagal      DO_CALC_IF cgagal14
+	c88             lgagal          DO_CALC_IF cgagal88
+	cketgagal88     lketgagal       DO_CALC_IF cgagal88
+	cisi1           ldatagagal      DO_CALC_IF cgagal88
+	c87             lgagal          DO_CALC_IF cgagal87
+	cketgagal87     lketgagal       DO_CALC_IF cgagal87
+	cisi1           ldatagagal      DO_CALC_IF cgagal87
+	c99             lgagal          DO_CALC_IF cgagal99
+	cketgagal99     lketgagal       DO_CALC_IF cgagal99
+	cisi1           ldatagagal      DO_CALC_IF cgagal99
+
+DBCALCS(dmapmap)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmap
+
+
+MAP(mupdpgm)
+cKANTORPOS      pgmgate 	DO_CALC
+cquery		pgmkode		DO_CALC
+lhariini	pgmtglreq	REPLACE
+ljamini		pgmjamreq	REPLACE
+
+DBCALCS(dupdpgm)
+        DBC_COMMAND     UPDATE
+        DBC_TARGET      pgmbukidx       pgmnobuk
+        DBC_MAP         mupdpgm
+
+
+
+/*---------------------------------------------------------------*/
+SPCALCS(spcal1)
+   dmapmap
+   dupdpgm
+   DO_LIB_IF cYgagal ap_xmlst(lgagal,ltanda,lisi0);
+   DO_LIB_IF cYgagal ap_xmlst(lketgagal,ltanda,lisi0);
+
+POSTING(master)
+   PST_COMMAND     spcal1       
+				
+END_SCREEN

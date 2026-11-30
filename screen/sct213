@@ -1,0 +1,154 @@
+SCREEN 213 QUERY_TYPE t.GiroCs
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk 
+SCR_NXT_POSTING 4825
+SCR_NXT_MAP mnext
+SCR_NXT_COND cposting
+SCR_NXT_MSG IF 	cposting1 Status Harus Open Ya
+	    IF	cposting2 Approval Harus Ok Ya
+SCR_APR capprove
+SCR_APRFLD tlmnobuk
+SCR_APR_COND cmshopen
+SCR_APR_MSG IF	capr1 Sudah Minta Approval
+	    IF	capr2 Status Sudah Tidak Open
+	    IF	capr3 Tanggal JTP Baru Harus Diisi
+	    IF	capr4 Silahkan Upload Foto Giro Dulu
+
+SCR_UPLFLD tlmnobuk            /* Nama Upload Foto  */
+SCR_UPL_DIRFLD tlmtgl          /* Nama Upload Foto  */
+SCR_UPLFLD_DBCALCS dupdtlmupl  /* Update Nil Upload */
+SCR_UPL_DELCOND c0
+
+MAP(mnext)
+tlmnobuk	r_string1	REPLACE
+
+CALCS()
+cisi1          tlmjml + 1
+c0             0
+
+MAP(mupdtlmupl)
+cisi1          tlmjml             DO_CALC
+
+DBCALCS(dupdtlmupl)
+        DBC_COMMAND     UPDATE
+        DBC_TARGET      tlmprmidx       tlmprm
+        DBC_MAP         mupdtlmupl
+
+LOCAL
+PGM_FIELDS
+lgirocs		STRING		11
+lnamafldsts     STRING          30
+lnamafldfak     STRING          30
+lnamaidxfak     STRING          30
+lyurutapr       STRING          3
+ltotal          DFLOAT          8
+
+CALCS()
+cposting        tlmsts == "OPEN" && tlmstsapr == "OK"
+cposting1       tlmsts != "OPEN"
+cposting2       tlmstsapr != "OK"
+
+IMAGE(master) 
+/-----------------------------------------\
+| /-------------------------------------\ |
+| | t.NoBuk	_______________________ | |_
+| | t.Tgl	__________		| |	
+| | t.Sts	_____			| |
+| | t.NoCek   	_______________________	| |
+| | t.Plg	_______________________	| |
+| | t.TglJtp	__________		| |
+| | t.TglJtpBr	__________		| |
+| | t.Apr	__________ ___		| |_
+| \-------------------------------------/ |
+|  spasi 	                          |
+| /---s.UPLOAD--------------------------\ |
+| |					| |
+| |					| |
+| |					| |
+| |					| |
+| |					| |
+| |					| |
+| \-------------------------------------/ |
+\-----------------------------------------/
+
+FIELD(master)
+tlmnobuk	PROTECT			INPUTRI		1	/* Nomor bukti */
+tlmdata		PROTECT	QPROTECT	INPUTRI		2	/* GIROCS */
+tlmtgl		PROTECT {DD-MM-YYYY}    INPUTRI		3       /* Tanggal */
+tlmsts          PROTECT                 INPUTRI         4	/* Status */
+tlmnoasal       ALLCAPS                 INPUTRI         5	/* No tcm */
+tlmplg     	PROTECT                 INPUTRI         6	/* No cek */
+tlmtgljtp	PROTECT {DD-MM-YYYY}	INPUTRI		7	/* Tgl jtp lama */
+tlmtgljtp2	NONE {DD-MM-YYYY} NOLIMIT INPUTRI	8	/* Tgl jtp baru */
+tlmusrapr	PROTECT 		INPUTRI		9	/* Nip approval */
+tlmstsapr	PROTECT			INPUTRI		10	/* Status approval */
+tlmkodeapr	PROTECT			INPUTRI		11	/* Kode approvl */
+
+
+DEFAULTS(master)
+tlmdata         INIT            GIROCS
+tlmdata         INIT_QUERY      GIROCS
+tlmsts		INIT		OPEN
+tlmtgl		INIT_ADD	{g_tgltrn}
+tlmtgl		INIT_QUERY	{g_tgltrn}
+lgirocs		INIT		GIROCS
+tlmkodeapr	INIT		APR_GIROCS
+lnamafldsts     INIT		"tlmstsapr"
+lnamafldfak     INIT		"tlmnobuk"
+lnamaidxfak     INIT		"tlmbukidx"
+lyurutapr       INIT		Y
+ltotal          INIT		1
+
+CALCS()
+capprove        DO_LIB ap_aprmt(tlmnobuk,gv_aprumum,tlmcab,tlmkodeapr,ltotal,lnamafldsts,lnamafldfak,lnamaidxfak,tlmjmltlk,lyurutapr,g_usrstr,g_usrstr);
+cmshopen        tlmstsapr == BLANKS && tlmsts == "OPEN" && tlmtgljtp2 != BLANKS && tlmjml > 0 
+capr1		tlmstsapr != BLANKS
+capr2		tlmsts != "OPEN"
+capr3		tlmtgljtp2 == BLANKS
+capr4		tlmjml == 0
+cOPEN		tlmsts == "OPEN"
+
+EDITS(master)
+e.MandatoryNo tlmnoasal MANDATORY
+e.ValidateNo tlmnoasal VALIDATE tcmdknoidx mtcm 0 {Pgv_D}
+
+MAP(mtcm)
+tcmnocek	tlmnoasal   	REPLACE
+tcmnobuk	tlmplg          REPLACE
+tcmkode		tlmbisnis	REPLACE
+tcmtgljtp	tlmtgljtp	REPLACE_IF cOPEN
+tcmcab		tlmcab		REPLACE
+
+CALCS()
+cotY		g_curcmd==1
+ckode		"GIR" + THBLS(tlmtgl)
+cbukancs	tcmtype == "CS"
+cubahtgl	g_curcmd==2
+
+MAP(mnomer)
+ckode		tlmnobuk	DO_CALC_IF cotY
+
+HOOKS(master)
+AFTER_INPUT	cur_field=tlmnoasal DO_MAP SHOW 
+		IF cbukancs mnomer 
+		ELSE HKCURSOR STAY
+		HKMSG t.NobukBukanTypeCS
+BEFORE_INPUT	cur_field=tlmnoasal DO_SKIP_IF cubahtgl
+
+MAP(maddbuk)
+tlmnobuk        tlmnobuk        REPLACE
+
+SPCALCS(sadd)
+DO_LIB_IF cotY          ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {stspjbuk},DMAP maddbuk);
+
+POSTING(master)
+PST_SUB_ADDCMD  sadd
+
+CALCS()
+cBolehU		tlmsts == "OPEN" 
+
+PERMIT(master)
+        PMT_UPDALL_COND cBolehU
+        PMT_DEL_COND c0
+
+END_SCREEN

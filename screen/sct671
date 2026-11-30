@@ -1,0 +1,378 @@
+SCREEN 671 QUERY_TYPE t.VaPartNs
+SCR_LOGFLD svinobuk
+SCR_FILE svi
+
+LOCAL
+PGM_FIELDS
+ltombol		STRING	21
+ltombol2	STRING	21
+ltombol3	STRING	21
+l665		INT2	2
+lamttgl1	DATE	4
+lamtjam		TIME	4
+lWKTAPPS	STRING	11
+lversi  	STRING	11
+ltothrg         DFLOAT  8
+lppmsts         STRING  5
+lppmgrup2       STRING  21
+ldum            STRING  2
+lnobuktld       STRING  21
+lcarabayar      STRING  300
+lDTTABEL        STRING  11
+lKLIKNSSDLP     STRING  21
+lSTATIS671      STRING  21
+ltldnoll        STRING  21
+l1              DFLOAT  8
+lU              STRING  2
+lsvidf1         DFLOAT  8
+
+
+CALCS()
+cred            svists == "OPEN" 
+cyellow         svists == "INPG"
+cgreen          svists == "CLSD"
+ctldnoll        tldnoll == ltldnoll
+
+
+/*
+MAP(mjoinbrg)
+brgnama		lbrgnama	REPLACE
+
+DBCALCS(djoinbrg)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      brgdatkodidx gv_dtbarang btfbrg
+        DBC_MAP         mjoinbrg
+*/
+
+MAP(mjoinakt)
+akttgl 		lamttgl1	REPLACE
+aktjam		lamtjam 	REPLACE
+
+DBCALCS(djoinakt)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      aktkodtypidx   ppmnobuk	lWKTAPPS
+        DBC_MAP         mjoinakt
+
+MAP(mjoinppm)
+ppmsts          lppmsts         REPLACE
+ppmgrup2        lppmgrup2       REPLACE
+DBCALCS(djoinppm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      ppmbukidx tldnoll
+        DBC_MAP         mjoinppm
+
+DBCALCS(dscantotalva)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tldbukurtidx   svioto l665
+        DBC_SELECT      ctldnoll
+
+IMAGE(master)
+/-----------------------------------------------\
+ /---------------------------------------------\
+  i.NoBuk    : ____________________ _____ _____ 
+  i.Tgl      : ____________________ 
+  t.Klik     : ____________________
+  t.Hp       : ____________________
+  t.NoVA     : ____________________
+  t.Bayar    : ____________________
+ \---------------------------------------------/
+    __________  __________ __________
+ /---------------------------------------------\
+    __________
+ \---------------------------------------------/
+\-----------------------------------------------/
+
+FIELD(master)
+svinobuk	PROTECT                    	                INPUTRI 1
+svists  	PROTECT QNONMANDATORY COLOR=cred,cyellow,cgreen INPUTRI 1
+svitype 	PROTECT                    	                INPUTRI 1
+svitgl1 	PROTECT QNONMANDATORY {DD-MM-YYYY}              INPUTRI 2
+svistr10        ALLCAPS SCROLL                 	                INPUTRI 3
+svikode   	PROTECT				                INPUTRI	5
+svistr1         PROTECT                     	                INPUTRI 4
+svidf1   	PROTECT NUMERIC			                INPUTRI	6
+
+ltombol		TOMBOL				                INPUTRI	7
+ltombol2	TOMBOL				                INPUTRI	8
+ltombol3	TOMBOL				                INPUTRI	8
+svidata   	PROTECT QPROTECT UNSEEN		                INPUTRI	9
+
+CALCS()
+cnobuk          STRIP(svikode) + THBLS_DD(g_tgltrn) + THBLS_MM(g_tgltrn) + THBLS_YY(g_tgltrn)
+ccmptelpsms     "20679" + STRIP(cmptelpsms)
+c5000           5000
+ctypadd        g_curcmd==1
+
+DEFAULTS(master)
+lWKTAPPS	INIT		WKTAPPS
+ltombol         INIT		1d.Faktur
+ltombol2        INIT		2d.Cara_Bayar
+ltombol3        INIT		3d.VOID
+svidata		INIT		NOVA
+svidata		INIT_QUERY	NOVA
+svists 		INIT            INPG
+svists 		INIT_QUERY	INPG
+svitype 	INIT    	INPG
+svitype 	INIT_QUERY	INPG
+svitgl1         INIT            {g_tgltrn}
+svitgl1         INIT_QUERY      {g_tgltrn}
+svistr2         INIT            {g_usrkode}
+
+l665		INIT		665
+lversi		INIT		16072026
+
+lDTTABEL        INIT            "DTTABEL"
+lKLIKNSSDLP     INIT            "KLIKNSSDLP"
+lSTATIS671      INIT            "STATIS671"
+l1              INIT            1
+lU              INIT            U
+
+EDITS(master)
+t.ValidateKlik   svistr10 VALIDATE cmpkodidx mkodeklik
+
+MAP(mkodeklik)
+cmpkode         svistr10        REPLACE
+cmpnpwp         ppmnopjk        REPLACE
+cmptelpsms      svikode         REPLACE
+ccmptelpsms     svistr1         DO_CALC
+MAP(misi)
+c5000           svidf1          DO_CALC   
+
+MAP(mnobuk)
+cnobuk          svinobuk        DO_CALC
+
+HOOKS(master)
+AFTER_INPUT     cur_field=svistr10      DO_MAP SHOW mnobuk
+AFTER_INPUT     cur_field=svistr10      DO_MAP SHOW IF ctypadd misi
+
+IMAGE(transt)
+/-------------t-----------t--------t----------t----------t--------\
+|t.NoVA       |t.Faktur   |t.Bisnis| t.Rupiah | t.Tgl    | i.Sts  |
+\-------------.-----------.--------.----------.----------.--------/
+
+IMAGE(trans)
+|_____________|___________|________|__________|__________|________|
+
+FIELD(trans)
+tldket                  PROTECT SCROLL                  INPUTRI 1
+tldnoll                 ALLCAPS SCROLL                  INPUTRI 2
+tlddvs                  PROTECT SCROLL                  INPUTRI 3
+tldhrg                  PROTECT SCROLL                  INPUTRI 4
+lamttgl1		PROTECT {DD-MM-YYYY}		INPUTRI 5
+lamtjam			PROTECT SCROLL			INPUTRI 6
+
+CALCS()
+cdjoinamt	djoinakt == 1
+cblanks		BLANKS
+
+EDITS(trans)
+e.Validate tldnoll  VALIDATE ppmdatstsbuk mppm sppmklik {Pgv_dtpiu} {Pgv_F} {Pgv_INPG}
+
+MAP(mppm)
+cblanks		lamttgl1	DO_CALC
+cblanks		lamtjam 	DO_CALC
+
+ppmsts		ppmsts		REPLACE
+ppmtglfak       lamttgl1        REPLACE
+ppmstskrm       ppmstskrm       REPLACE
+ppmsisa         tldhrg          REPLACE
+ppmdvs          tlddvs          REPLACE
+lamttgl1	lamttgl1	REPLACE_IF cdjoinamt
+lamtjam 	lamtjam 	REPLACE_IF cdjoinamt
+
+svidata         tlddata         REPLACE
+svioto          tldnobbm        REPLACE
+svioto          tldnobuk        REPLACE
+
+ppmnobuk        tldnoll         REPLACE
+
+MAP(mdumstr)
+        ldum            ldum            REPLACE
+
+MAP(mtldnoll1)
+tldnoll         ltldnoll        REPLACE
+
+CALCS()
+/*cstrans		tldsts == "INPG" && svists== "INPG"*/
+cppmok          djoinppm == 1 && lppmsts == "INPG" && lppmgrup2 == svistr10
+cppmIN          djoinppm == 1 && lppmsts == "INPG"
+cppmWasAdded    dscantotalva == 0
+
+HOOKS(trans)
+        AFTER_INPUT     cur_field=tldnoll       DO_MAP SHOW
+                IF cppmok         mdumstr
+                ELSE HKCURSOR STAY
+                HKMSG t.FakturHrsINPGdanTokoSama
+        AFTER_INPUT     cur_field=tldnoll       DO_MAP SHOW
+                IF cppmIN         mdumstr
+                ELSE HKCURSOR STAY
+                HKMSG t.FakturHrsINPG
+        AFTER_INPUT     cur_field=tldnoll       DO_MAP SHOW mtldnoll1
+        AFTER_INPUT     cur_field=tldnoll       DO_MAP SHOW
+                IF cppmWasAdded         mdumstr
+                ELSE HKCURSOR STAY
+                HKMSG t.FakturSudahDitambahkan
+                
+
+
+SUBFILE(trans)
+SFL_LINES(10)
+/*SFL_SELECT cstrans*/
+SFL_TITLE(transt)
+SFL_TARGET
+tldbukurtidx   svioto l665
+SFL_MAP 
+svidata         tlddata         REPLACE
+svioto          tldnobbm        REPLACE
+svioto          tldnobuk        REPLACE
+gv_INPG         tldsts          REPLACE
+l665            tldnourt        REPLACE
+svikode         tldbrg          REPLACE
+svikode         tldket          REPLACE
+
+CALCS()
+cbisaT          g_grpnam=="DIGITAL" || g_grpnam=="IT" || g_grpnam=="RI" || g_grpnam=="ADHHEAD" || g_grpnam=="ADH" || g_grpnam=="ADHSPV"
+cbisaT2         svists=="INPG" && svitgl1==g_tgltrn
+/*c1004315	g_usrkode == "1004315"*/
+cbisaU          (g_usrkode == svistr2 || g_grpnam=="IT") && svists == "INPG" && svitgl1 == g_tgltrn
+c0		0
+/* ctotVA          ltothrg  + 5000*/
+ctotVAa          svidf1 + tldhrg
+ctotVAu          svidf1 - ~tldhrg + tldhrg
+ctotVAd          svidf1 - tldhrg
+cbulat          DO_LIB ap_bulat(lsvidf1,l1,&svidf1,lU);
+
+MAP(mapmap1)
+        tldnobuk        lnobuktld       REPLACE
+MAP(mapmap1void)
+        tkdnobuk        lnobuktld       REPLACE
+
+MAP(mscantld)
+tldhrg          ltothrg         REPLACE
+
+/* MAP(mupdsvi1)
+ctotVA         svidf1          DO_CALC */
+
+MAP(mupdsvi1a)
+
+ctotVAa         lsvidf1          DO_CALC
+cbulat          svidf1          DO_CALC
+MAP(mupdsvi1u)
+ctotVAu         lsvidf1          DO_CALC
+cbulat          svidf1          DO_CALC
+
+MAP(mupdsvi1d)
+ctotVAd         lsvidf1          DO_CALC
+cbulat          svidf1          DO_CALC
+
+IMAGE(transat)
+/----t-------------------------------------------------\
+|t.No|t.Cara Pembayaran Melalui Virtual Account        |
+\----.-------------------------------------------------/
+
+IMAGE(transa)
+|___|_________________________________________________|
+
+FIELD(transa)
+tbddf1        PROTECT SCROLL              INPUTRI 1
+tbdket          PROTECT SCROLL              INPUTRI 2
+
+SUBFILE(transa)
+SFL_LINES(10)
+SFL_TITLE(transat)
+SFL_TARGET
+tbddatkodurt   lDTTABEL lKLIKNSSDLP lSTATIS671
+SFL_MAP 
+tbdket         lcarabayar         REPLACE
+
+IMAGE(transbt)
+/-----------------------------------\
+ /---------------------------------\
+  t.NipUser   : ___________________
+  t.Tanggal   : ___________________
+  t.StsSblm   : ___________________
+  t.Acc       : ___________________
+  t.Keterangan: ___________________
+                ________
+ \---------------------------------/
+\-----------------------------------/
+IMAGE(transb)
+
+FIELD(transbt)
+tkdsisstr       PROTECT         INPUTRI 1
+tkdtgl          PROTECT         INPUTRI 2
+tkdrek          PROTECT         INPUTRI 3
+tkdjwbstr1      NOCHANGE        INPUTRI 4
+tkdket          TEXTAREA        INPUTRI 5
+tkddata         NOCHANGE        INPUTRI 6
+
+DEFAULTS(transbt)
+tkdjwbstr1      DFALT_SCAN_BLANKS       ACC  "671 VOID"
+tkdtgl          INIT_ADD                {g_tgltrn}
+
+
+SUBFILE(transb)
+SFL_TITLE(transbt)
+SFL_LINES(1)
+SFL_TARGET tkddatbukll  svidata svioto
+SFL_MAP
+g_usrkode       tkdsisstr       REPLACE
+svioto          tkdnobuk        REPLACE
+svidata         tkddata         REPLACE
+svikode         tkdnoll         REPLACE
+gv_CLSD         tkdsts          REPLACE
+gv_CLSD         tkdrek          REPLACE
+
+MAP(mupdsvivoid)
+gv_VOID         svists          REPLACE
+gv_VOID         svitype         REPLACE
+
+MAP(mupdtldvoid)
+gv_VOID         tldsts          REPLACE   
+
+SPCALCS(sptransadd)
+        DO_LIB  ap_dbclc(DNAME dmapmap1, DCOMMAND MAPMAP, DMAP mapmap1);
+        DO_LIB  ap_dbclc(DNAME dbscantld, DCOMMAND SCANSCAN, DTARGET tldbukurtidx lnobuktld, DBC_SUM_MAP mscantld);
+        DO_LIB  ap_dbclc(DNAME dupsvi1, DCOMMAND UPDATE, DTARGET sviotoidx lnobuktld, DMAP mupdsvi1a);
+SPCALCS(sptransupd)
+        DO_LIB  ap_dbclc(DNAME dmapmap1U, DCOMMAND MAPMAP, DMAP mapmap1);
+        DO_LIB  ap_dbclc(DNAME dbscantldU, DCOMMAND SCANSCAN, DTARGET tldbukurtidx lnobuktld, DBC_SUM_MAP mscantld);
+        DO_LIB  ap_dbclc(DNAME dupsvi1U, DCOMMAND UPDATE, DTARGET sviotoidx lnobuktld, DMAP mupdsvi1u);
+SPCALCS(sptransdel)
+        DO_LIB  ap_dbclc(DNAME dmapmap1D, DCOMMAND MAPMAP, DMAP mapmap1);
+        DO_LIB  ap_dbclc(DNAME dbscantldD, DCOMMAND SCANSCAN, DTARGET tldbukurtidx lnobuktld, DBC_SUM_MAP mscantld);
+        DO_LIB  ap_dbclc(DNAME dupsvi1D, DCOMMAND UPDATE, DTARGET sviotoidx lnobuktld, DMAP mupdsvi1d);
+SPCALCS(sptransb) 
+        DO_LIB  ap_dbclc(DNAME dmapmap1void, DCOMMAND MAPMAP, DMAP mapmap1void);
+        DO_LIB  ap_dbclc(DNAME dmapvoid, DCOMMAND UPDATE, DTARGET sviotoidx lnobuktld, DBC_MAP mupdsvivoid);
+        DO_LIB  ap_dbclc(DNAME dmapvoidtld,DCOMMAND UPDATE_RANGE,DTARGET tldbukurtidx lnobuktld,DMAP mupdtldvoid);
+
+POSTING(trans)
+        PST_ADDCMD sptransadd
+        PST_UPDCMD sptransupd
+        PST_DELCMD sptransdel
+POSTING(transb)                                                                                                                                                                                            
+        PST_ADDCMD      sptransb
+
+CALCS()
+cbolehvoid      svists == "INPG" && (g_grpnam=="ADHHEAD" || g_grpnam=="IT")
+
+PERMIT(master)
+PMT_ADD_COND		cbisaT
+/*PMT_UPDALL_COND		c1004315*/
+PMT_UPDALL_COND		cbisaU
+PMT_DEL_COND		c0
+
+PERMIT(trans)
+PMT_ADD_COND 		cbisaT2
+/*PMT_UPDALL_COND		c1004315*/
+PMT_UPDALL_COND		cbisaU
+PMT_DEL_COND		cbisaT2
+
+PERMIT(transb)
+        PMT_ADD_COND  cbolehvoid
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND  c0
+
+END_SCREEN
+

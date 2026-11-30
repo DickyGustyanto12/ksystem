@@ -1,0 +1,185 @@
+SCREEN 3146 QUERY_TYPE s.DataBiaListrik
+SCR_FILE bia
+SCR_LOGFLD biakode
+
+LOCAL
+PGM_FIELDS
+lnama			STRING		31
+lket                    STRING          31
+lalamat                 STRING          101
+ltombol                 STRING          10
+lblistrik               STRING          11
+ltbdnourt               INT2            2
+
+CALCS()
+c0              0
+c1              1
+
+/*----------------no urt detail-------------------*/
+MAP(mjointbd)                                   
+tbdnourt    ltbdnourt  REPLACE                  
+                                                
+DBCALCS(djointbd)                               
+        DBC_COMMAND     JOIN_LAST_SFL           
+        DBC_TARGET      tbddtkodidx   lblistrik biakode
+        DBC_MAP         mjointbd                
+/*................................................*/
+
+IMAGE(master) 
+/---------------s.DataBiaListrik------------------------------\
+| /---------------------------------------------------------\ |
+| | i.Data           :__________              i.Sts :_____  | |
+| | i.IdPel          :_____________                         | |
+| | i.Gdg            :_____  __________________             | |
+| | i.Alamat         :_________________________             | |
+| | i.BiaTot         :__________.__                         | |
+| \---------------------------------------------------------/ |
+| /---------------------------------------------------------\ |
+| |     __________                                          | |
+| \---------------------------------------------------------/ |
+\-------------------------------------------------------------/
+
+FIELD(master)
+biadata			PROTECT QPROTECT	INPUTRI		1
+biasts                  NOCHANGE                INPUTRI         1
+biakode                 ALLCAPS SCROLL          INPUTRI         2
+biacab                  NOCHANGE                INPUTRI         3
+lket                    ALLCAPS SCROLL          INPUTRI         4
+lalamat                 ALLCAPS SCROLL          INPUTRI         5
+biaplafon               PROTECT                 INPUTRI         6
+
+ltombol                 TOMBOL                  INPUTRI         13
+
+DEFAULTS(master)
+biasts			INIT_ADD        INPG
+biasts                  DFALT_LIST      INPG ""
+                                        CLSD ""
+biadata			INIT            BLISTRIK
+biadata			INIT_QUERY      BLISTRIK
+biadata			INIT_UPDATE     BLISTRIK
+biajns                  INIT            LISTRIK
+biajns                  INIT_UPDATE     LISTRIK
+lnama                   INIT            {g_usrkode}
+ltombol                 INIT            1d.detail
+lblistrik               INIT            BLISTRIK
+
+
+EDITS(master)
+/*e.Dupkey        biakode         DUPKEY  biaprmidx*/
+/*e.Checksfl      biaplafon       CHECKSFL SFLNAME=trans SFLFIELD=tbddf1 dupdbiaa*/
+e.ValidateTbd   biacab          VALIDATE tbddatkodidx mtbd stbd {Pgv_dttabel} {Pgv_infoumum} {Pgv_gedung}
+
+MAP(mtbd)
+tbdkode         biacab          REPLACE
+tbdket          lket            REPLACE
+tbdkettype      lalamat         REPLACE
+
+IMAGE(transt)
+/-----t----------t----------t----------------------t----------------\
+|i.No |i.Cab     |i.Dvs     |i.Alamat              |i.NoRek         |
+\-----.----------.----------.----------------------.----------------/
+
+IMAGE(trans)
+|_____|__________|__________|______________________|________________|
+
+FIELD(trans)
+        tbdnourt                NUMERIC         INPUTRI         1
+        tbdtblkode              ALLCAPS         INPUTRI         2
+        tbddtmkode              ALLCAPS         INPUTRI         3
+        tbdket                  ALLCAPS         INPUTRI         4
+        tbdrekbrg               ALLCAPS         INPUTRI         5
+/*        tbddf2                  NUMERIC         INPUTRI         6*/     /*persen*/
+/*        tbddf1                  PROTECT         INPUTRI         7*/     /*totalbiaya*/
+
+DEFAULTS(trans)
+tbddata         INIT            BLISTRIK
+
+EDITS(trans)
+/*e.Checksfl1     tbddf1          CHECKSFL SFLNAME=trans2 SFLFIELD=bkdtotal dupdtbda*/
+e.ValidateBid   tbdtblkode      VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+e.ValidateBid   tbddtmkode      VALIDATE caddatkodidx mcad scad {Pgv_cabbis} {Ptbdtblkode}
+e.ValidateNoRek tbdrekbrg       VALIDATE bbgnoidx mbbg 0
+
+MAP(mcab)
+cabkode         tbdtblkode      REPLACE
+cabalamat       tbdket          REPLACE
+
+MAP(mcad)
+cadkode         tbddtmkode      REPLACE
+
+MAP(mbbg)
+bbgno           tbdrekbrg       REPLACE
+
+/*---------no urt detail---------*/
+CALCS()
+cdjointbd0      djointbd == 0 && g_curcmd == 1
+cdjointbd1      djointbd == 1 && g_curcmd == 1
+cnomer          ltbdnourt + 1
+
+MAP(mnomer)
+c1              tbdnourt        DO_CALC_IF cdjointbd0
+cnomer          tbdnourt        DO_CALC_IF cdjointbd1
+
+HOOKS(trans)
+BEFORE_INPUT    cur_field=tbdnourt      DO_MAP SHOW mnomer
+/*................................*/
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_TITLE(transt)
+SFL_SORT_BY_FIELD tbdnourt
+
+SFL_TARGET
+tbddtkodidx   lblistrik biakode
+
+SFL_MAP
+biacab          tbdtype          REPLACE
+biakode         tbdkode          REPLACE
+
+IMAGE(trans2t)
+/------t---------------t-------------t---------t---------t------------------t--------------\
+|i.Tgl |i.NoBuk        |i.Kode       |i.Bkdcab |i.BkdDvs |i.Keterangan      | i.Jml        |
+\------.---------------.-------------.---------.---------.------------------.--------------/
+
+IMAGE(trans2)
+|______|_______________|_____________|_________|_________|__________________|______________|
+
+FIELD(trans2)
+        bkdtglbuk               PROTECT {DD-MM-YYYY}    INPUTRI         1
+        bkdnobuk                PROTECT                 INPUTRI         2
+        bkdbukll                PROTECT                 INPUTRI         3
+        bkdcab                  PROTECT                 INPUTRI         4
+        bkddvs                  PROTECT                 INPUTRI         5
+        bkdket                  PROTECT                 INPUTRI         6
+        bkdtotal                PROTECT                 INPUTRI         7
+
+SUBFILE(trans2)
+SFL_LINES(10)
+SFL_TITLE(trans2t)
+SFL_SORT_BY_FIELD bkdtglbuk
+SFL_SORT_UPDOWN DOWN
+
+SFL_TARGET
+bkdcabgrpsts    tbdtblkode biakode gv_CLSD
+/*
+CALCS()
+cbiatotal       tbddf1 + biaplafon
+ctbdtotal       bkdtotal + tbddf1
+
+MAP(mupdbiaa)
+cbiatotal       biaplafon       DO_CALC
+
+MAP(mupdtbda)
+ctbdtotal       tbddf1          DO_CALC
+
+SPCALCS(splsupd)
+DO_LIB ap_dbclc(DNAME dupdbiaa,DCOMMAND UPDATE,DTARGET biaprmidx biaprm,DMAP mupdbiaa);
+DO_LIB ap_dbclc(DNAME dupdtbda,DCOMMAND UPDATE,DTARGET tbddatkodidx lblistrik bkddvs bkdcab biakode,DMAP mupdtbda);
+
+POSTING(trans)
+PST_UPDCMD splsupd
+*/
+PERMIT(trans2)
+PMT_DEL_COND    c0
+
+END_SCREEN

@@ -1,0 +1,312 @@
+SCREEN  196 QUERY_TYPE t.InputAturanIT
+SCR_GRPMENU t.PekIt     
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk
+SCR_UPLFLD tlmnobuk
+SCR_UPL_DIRFLD tlmtgl
+SCR_UPLFLD_DBCALCS 	dupdtlmfoto
+SCR_UPL_DELCOND 	chapus
+SCR_NXT_MAP mnext
+SCR_NXT_POSTING 4299
+SCR_APR_COND cstsOPEN
+SCR_APRFLD tlmnobuk
+SCR_NXT_COND cstsOPEN
+SCR_NXT_MSG IF csts1 t.StsTdkOpen                
+            IF csts2 t.TglTdkHariIni             
+            IF csts3 t.DtlBlmAda                 
+            IF csts4 t.UploadDulu                
+
+
+
+
+LOCAL
+PGM_FIELDS
+lnamasdm		STRING		31
+lkodebukti              STRING          21
+lnamacab		STRING		31
+lurut                   INT2             2
+/*ldum                    INT2             2*/
+ltomdet_d		STRING		31
+
+MAP(mjointkd)
+tkdnourt		lurut		REPLACE
+
+DBCALCS(djointkd)
+	DBC_COMMAND	JOIN_LAST_SFL
+	DBC_TARGET	tkdbukidx   tlmnobuk 
+	DBC_MAP		mjointkd
+
+CALCS()
+cstsOPEN	tlmsts == "OPEN" && CHKTG(tlmtgl)==1 && djointkd==1 && tlmsts2=="OK"
+csts1   	tlmsts != "OPEN" 
+csts2   	CHKTG(tlmtgl) != 1 
+csts3   	djointkd == 0
+csts4   	tlmsts2 != "OK"
+chapus		tlmsts == "OPEN" && tlmsts2 == BLANKS 
+
+IMAGE(master)
+/---------------------------------\
+|/-------------------------------\|
+||t.Data     __________          ||
+||t.NoBuk    ____________________||  
+||t.Tgl      __________          ||
+||t.Sts      __________          ||
+||t.Cab      _____ ______________||
+|\-------------------------------/|
+|/-------------------------------\|
+||t.Nip      __________          ||
+||t.NamaKryw ____________________||
+||i.Dep      __________          ||
+||t.Dvs      __________          ||
+||t.TglBrlk1 ____________________||
+||t.TglBrlk2 ____________________||
+||t.TgtSls   ____________________||
+||t.Ket                          ||
+|| ______________________________||
+|\-------------------------------/|
+|            __________ _________ |
+|/-----------UPLOAD--------------\|
+||                               ||
+||                               ||
+||                               ||
+||                               ||
+|\-------------------------------/|
+\---------------------------------/
+
+FIELD(master)
+   tlmdata            PROTECT QPROTECT            	INPUTRI        	1
+   tlmnobuk           PROTECT          			INPUTRI        	2
+   tlmtgl             PROTECT NOLIMIT {DD-MM-YY}  	INPUTRI        	3
+   tlmsts             PROTECT          			INPUTRI        	4
+   tlmcab	      PROTECT          			INPUTRI		5
+   lnamacab	      PROTECT	       			INPUTRI		6
+
+   tlmplg  	      ALLCAPS SCROLL 			INPUTRI		7 
+   lnamasdm	      PROTECT        			INPUTRI		8 
+   tlmdari 	      PROTECT SCROLL 			INPUTRI		9 
+   tlmdvs  	      PROTECT SCROLL 			INPUTRI		10
+   tlmtgljtp	      NOLIMIT {DD-MM-YYYY}      	INPUTRI		11 
+   tlmtgljtp2	      NOLIMIT {DD-MM-YYYY}      	INPUTRI		12
+   tlmtgl2            NOLIMIT {DD-MM-YYYY}      	INPUTRI		13
+   tlmket  	      ALLCAPS 			INPUTRI		14
+   tlmsts2 	      PROTECT        			INPUTRI		15
+   ltomdet_d	      TOMBOL				INPUTRI 	13
+
+
+DEFAULTS(master)
+tlmdata		INIT_QUERY	       ITR     
+tlmdata		INIT    	       ITR     
+tlmtgl		INIT                   {g_tgltrn}
+tlmtgl          INIT_UPDATE            {g_tgltrn}
+tlmsts          INIT_QUERY             INPG
+tlmnobbm	INIT		       {g_usrkode}
+tlmnobbm	INIT_UPDATE	       {g_usrkode}
+tlmsts		INIT            OPEN
+tlmscr          INIT                    {g_scrnumstr}
+ltomdet_d	INIT			"1d.Detil"
+
+EDITS(master)
+t.HanyaSdmINPG	tlmplg  VALIDATE psmdtkodidx mpsm {Pgv_dtkaryawan} {Pgv_INPG} 
+t.ValidateNip   tlmplg  VALIDATE psikodidx mpsix 0
+t.ValidateCab   tlmcab VALIDATE cabkodidx mcab  
+t.ValidateCab   tlmcab VALIDATE cabkodidx mcab  
+t.MandatoryNip	tlmplg    MANDATORY
+t.MandatoryTgl	tlmtgljtp MANDATORY
+t.MandatoryKet	tlmket    MANDATORY
+Tombol d tidak ltomdet_d SHOW_SFL trans
+
+MAP(mpsm)
+psmkode	psmkode	REPLACE
+psmcab 	tlmcab 	REPLACE
+
+MAP(mnext)
+tlmnobuk        r_string1       REPLACE
+ 
+MAP(mpsix)
+psikode		tlmplg 		REPLACE
+psidep 		tlmdari		REPLACE
+psinama		lnamasdm	REPLACE
+psidvs		tlmdvs		REPLACE
+
+MAP(mcab)
+cabkode		tlmcab		REPLACE
+cabnama		lnamacab	REPLACE
+
+CALCS()
+cotY		g_curcmd==1
+ckodebukti      DO_LIB ap_amdvs(tlmdvs,tlmscr,lkodebukti);
+ckode           STRIP(lkodebukti) + THBLS(tlmtgl)
+cdvs1           psidvs != BLANKS
+ctlmbisnis	STRIP(tlmthbl) + STRIP(tlmdata) 
+cthbl		THBLS(g_tgltrn)
+
+MAP(mkode)
+ckodebukti      lkodebukti      DO_CALC_IF cdvs1
+ckode           tlmnobuk        DO_CALC_IF cotY    
+cthbl		tlmthbl		DO_CALC
+ctlmbisnis	tlmbisnis	DO_CALC
+
+HOOKS(master)
+AFTER_INPUT	cur_field=tlmplg 	DO_MAP SHOW mkode
+
+
+CALCS()
+cOK		"OK"
+
+MAP(mupdtlmfoto)
+cOK             tlmsts2         DO_CALC
+
+DBCALCS(dupdtlmfoto)
+	DBC_COMMAND	UPDATE
+	DBC_TARGET	tlmprmidx	tlmprm
+	DBC_MAP		mupdtlmfoto
+
+IMAGE(transt)
+/----t--------------------------------------t------t---------t----------t------------t---------t-----\
+|t.No|t.Pekerjaan                           | i.Scr|t.JnsPer |  t.KatPer| t.SdmIt    |t.SdmUat |i.Sts| 
+\----.--------------------------------------.------.---------.----------.------------.---------.-----/
+
+
+IMAGE(trans)
+!____|______________________________________|______|_________|__________|____________|_________|_____!
+
+FIELD(trans)
+tkdnourt     PROTECT                    INPUTRI          1
+tkdket       TEXTAREA ALLCAPS           INPUTRI          3 
+tkdnoll      NOCHANGE                   INPUTRI          4 
+tkdjenis     NOCHANGE                   INPUTRI          5 
+tkdsisstr    ALLCAPS                    INPUTRI          6
+tkdjwbstr1   ALLCAPS                    INPUTRI          7 
+tkdjwbstr2   ALLCAPS                    INPUTRI          8 
+tkdsts       PROTECT                    INPUTRI          9
+
+EDITS(trans)
+e.Mandatory tkdjwbstr1 MANDATORY
+e.Mandatory tkdjwbstr2 MANDATORY
+e.Mandatory tkdnoll  MANDATORY
+e.Mandatory tkdjenis MANDATORY
+e.ValidatePsi tkdjwbstr1 VALIDATE psmdtkodidx mpsm2 spsm  {Pgv_dtkaryawan} {Pgv_INPG}  
+e.ValidatePsi tkdjwbstr2 VALIDATE psmdtkodidx mpsm3 spsm  {Pgv_dtkaryawan} {Pgv_INPG}  
+
+CALCS()
+ctkdrek    STRIP(tlmdata) + STRIP(tlmnobuk)
+
+MAP(mpsm2)
+psmkode    tkdjwbstr1   REPLACE
+ctkdrek    tkdrek       DO_CALC
+
+MAP(mpsm3)
+psmkode    tkdjwbstr2   REPLACE
+
+DEFAULTS(trans)
+tkdsts		INIT_ADD	OPEN
+tkdnoll         DFALT_SCAN      REVISI  "Sudah Ada, Ada Revisi Alur"
+                                BARU    "Belum Ada Menjadi Ada"
+                                KOREKSI    "Program Ada Kekurangan Atau Kesalahan"
+tkdjenis        DFALT_SCAN      REGULER    "Reguler"
+                                URGENT     "Urgent"
+                                TOP        "Request Direksi"
+
+CALCS()
+c1		1
+ctbh1		lurut+1
+curut0		djointkd==0 && g_curcmd==1
+curut1		djointkd==1 && g_curcmd==1
+
+MAP(murut2)
+c1		tkdnourt	DO_CALC_IF curut0
+ctbh1		tkdnourt	DO_CALC_IF curut1
+
+HOOKS(trans)
+BEFORE_INPUT	cur_field=tkdket    		DO_MAP SHOW murut2
+/*
+MAP(mdum)
+ldum	ldum	REPLACE*/
+
+SUBFILE(trans)
+SFL_SORT_BY_FIELD tkdnourt
+SFL_LINES(1)
+SFL_TITLE(transt)
+
+SFL_TARGET
+tkdbukidx   tlmnobuk
+
+SFL_MAP   
+	tlmnobuk	tkdnobuk	
+	tlmdata  tkddata   
+
+
+MAP(maddbuk)
+tlmnobuk        tlmnobuk        REPLACE
+
+SPCALCS(sadd)
+DO_LIB_IF cotY          ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {stspjbuk},DMAP maddbuk);
+
+POSTING(master)
+        PST_SUB_ADDCMD  sadd
+
+CALCS()
+cboleh                 (g_usrkode=="1028688" || g_usrkode=="1027490" ||
+                        g_usrkode=="1000635" || g_usrkode=="1027492" ||
+                        g_usrkode=="1021723" || g_usrkode=="1004315" ||
+                        g_usrkode=="1019798" || g_usrkode=="1028689" ||
+                        g_usrkode=="1053446" || g_usrkode=="1028725" ||
+                        g_usrkode=="1085482" || g_usrkode=="1053481" ||
+			g_usrkode=="1625076" || g_usrkode=="1518397" ||
+			g_usrkode=="1103257" || g_usrkode=="1109905" ||
+			g_usrkode=="1939776" || g_usrkode=="1815112" ||
+			g_usrkode=="1606107" || g_usrkode=="1223436" ||
+			g_usrkode=="1606107" || g_usrkode=="1223436" ||
+			g_usrkode=="1602480" || g_usrkode=="1904989" ||
+			g_usrkode=="1610666" || g_usrkode=="1038688" ||
+			g_usrkode=="1800807" || g_usrkode=="1800175" ||
+			g_usrkode=="1604848" || g_usrkode=="1800060" ||
+			g_usrkode=="1819033" ||
+                        g_grpnam=="FINASSCO" || g_grpnam=="FINBPKBCO" ||
+                        g_grpnam=="FINSUB" || g_grpnam=="AHASSHEAD" ||
+                        g_grpnam=="MKTHEAD" || g_grpnam=="PDCA" ||
+                        g_grpnam=="FINARSIPCO" || g_grpnam=="FINANCE" ||
+                        g_grpnam=="RAS" || g_grpnam=="RASDVH" ||
+                        g_grpnam=="ACCMNG" || g_grpnam=="ACCSPV" ||
+                        g_grpnam=="ANSYSUAT" || g_grpnam=="ADHSPV" ||
+                        g_grpnam=="ADHDVH" || g_grpnam=="ADHSPV" ||
+                        g_grpnam=="BMM" || g_grpnam=="ADHSPV" ||
+                        g_grpnam=="FINBANKCO" || g_grpnam=="RASMGR")
+cbisa                   tlmsts=="OPEN" &&
+                       (g_usrkode=="1028688" || g_usrkode=="1027490" ||
+                        g_usrkode=="1000635" || g_usrkode=="1027492" ||
+                        g_usrkode=="1021723" || g_usrkode=="1004315" ||
+                        g_usrkode=="1019798" || g_usrkode=="1028689" ||
+                        g_usrkode=="1053446" || g_usrkode=="1028725" ||
+                        g_usrkode=="1085482" || g_usrkode=="1053481" ||
+			g_usrkode=="1103257" || g_usrkode=="1109905" ||
+			g_usrkode=="1939776" || g_usrkode=="1815112" ||
+			g_usrkode=="1606107" || g_usrkode=="1223436" ||
+			g_usrkode=="1602480" || g_usrkode=="1904989" ||
+			g_usrkode=="1610666" || g_usrkode=="1038688" ||
+			g_usrkode=="1800807" || g_usrkode=="1800175" ||
+			g_usrkode=="1604848" || g_usrkode=="1800060" ||
+			g_usrkode=="1819033" ||
+                        g_grpnam=="FINASSCO" || g_grpnam=="FINBPKBCO" ||
+                        g_grpnam=="FINSUB" || g_grpnam=="AHASSHEAD" ||
+                        g_grpnam=="MKTHEAD" || g_grpnam=="PDCA" ||
+                        g_grpnam=="FINARSIPCO" || g_grpnam=="FINANCE" ||
+                        g_grpnam=="RAS" || g_grpnam=="RASDVH" ||
+                        g_grpnam=="ACCMNG" || g_grpnam=="ACCSPV" ||
+                        g_grpnam=="ADHDVH" || g_grpnam=="ADHSPV" ||
+                        g_grpnam=="ANSYSUAT" || g_grpnam=="ADHSPV" ||
+                        g_grpnam=="BMM" || g_grpnam=="BMM" ||
+                        g_grpnam=="FINBANKCO" || g_grpnam=="RASMGR")
+
+
+PERMIT(master)
+PMT_ADD_COND            cboleh
+PMT_UPDALL_COND		cbisa  
+PMT_DEL_COND		cbisa  
+
+PERMIT(trans)
+PMT_ADD_COND            cbisa
+PMT_UPDALL_COND		cbisa 
+PMT_DEL_COND		cbisa 
+
+END_SCREEN

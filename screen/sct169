@@ -1,0 +1,368 @@
+SCREEN 169 QUERY_TYPE t.LiburDaerah    
+SCR_NXT_POSTING 4699
+SCR_NXT_MAP mnext
+SCR_FILE mts
+SCR_UPL_DIRFLD mtstgl
+SCR_LOGFLD mtsnobuk
+SCR_UPLFLD gv_ks3 mtsnobuk
+SCR_UPL_DELCOND cnotOK
+SCR_UPLFLD_DBCALCS dupdmtsfoto
+SCR_APR capprove 
+SCR_APRFLD mtsnobuk
+SCR_APR_COND cmshOPEN
+SCR_APR_MSG t.BlmIsidUpload
+SCR_NXT_COND cstsOPEN
+SCR_NXT_MSG IF csts1 t.BlmIsiDetail
+            IF csts2 t.TekanVyDuluUtkMintaApr
+            IF csts3 t.AtasanBlmApr
+	    IF csts4 t.HrdAccTacc
+
+LOCAL
+PGM_FIELDS
+lLIBDAERAH21	STRING		21
+lnamahrd	STRING		31
+lmtsplg         STRING          31
+lmtscab         STRING          31
+ltomdet_d       STRING          31
+ltomdet_2d       STRING          31
+lkodebukti      STRING          21
+lurut           INT2            2
+lblanks         STRING  	21
+lJDWSDM         STRING  	11
+lHMC            STRING  	21
+lM2W            STRING  	21
+lH1             STRING  	21
+ltotal          DFLOAT          8
+lnamafldsts     STRING          30
+lnamafldfak     STRING          30
+lnamaidxfak     STRING          30
+lnamfldtot_mst  STRING          30
+lyurutapr       STRING          3
+
+MAP(mjointld2d)
+tldnourt                lurut           REPLACE
+
+DBCALCS(djointld2d)
+        DBC_COMMAND     JOIN_LAST_SFL
+        DBC_TARGET      tldbukurtidx    mtsnobuk
+        DBC_MAP         mjointld2d
+
+CALCS()
+capprove	DO_LIB ap_aprmt(mtsnobuk,gv_aprumum,lblanks,mtskodeapr,ltotal,lnamafldsts,lnamafldfak,lnamaidxfak,mtsjmlctk,lyurutapr,g_usrstr,g_usrstr);
+c1		1
+cstsOPEN	(mtssts=="OPEN" && mtsstsapr=="OK" && djointld2d == 1) || (mtssts=="INPG" && (mtsgrup == "ACC" ||mtsgrup == "TACC"))
+csts1   	mtssts=="OPEN" && mtstypbrg == "OK" && djointld2d==0
+csts2   	mtssts=="OPEN" && mtsstsapr==BLANKS 
+csts3   	mtssts=="OPEN" && mtsstsapr=="IN"
+cnotOK          mtstypbrg == BLANKS
+csts4   	mtssts=="INPG" && mtsgrup != "ACC" && mtsgrup != "TACC"
+
+cmshOPEN	(mtssts=="OPEN" && mtstypbrg == "OK" && djointld2d == 1) 
+
+IMAGE(master) {BASE_ROW=2} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/------------------------------------------------------------------------\
+|/----------------------------------------------------------------------\|
+||t.NoBuk   : ____________________            t.TglInp : ___________    ||
+||t.Nip     : ________ ______________ ______  t.Sts    : ______   ___   ||
+||t.Jabatan : _______________________         t.CabUsr : ______         ||
+||t.Cab     : ________ ______________                                   ||
+||t.Tipe    : ____ t.TipeA                                              ||
+||                 t.TipeB                                              ||
+|\----------------------------------------------------------------------/|
+|/----------------------------------------------------------------------\|
+||t.TglLibur          : __________                                      ||  
+||t.NoSurat           : ____________________                            ||
+||t.Ket               : ______________________________________________  || 
+||                                                                      || 
+||t.AccHRD            : _____  ___________                              ||
+||t.KetAcc            : ______________________________________________  ||
+||t.Kodeapr           : ______________   ____  _____________            ||
+||                                                          __________  ||
+|\----------------------------------------------------------------------/|
+| _______________   _________________                                    |
+|                                                                        |
+| /--UPLOAD--------------------------\                                   |
+| |                                  |                                   |
+| |                                  |                                   |
+| |                                  |                                   |
+| |                                  |                                   |
+| |                                  |                                   |
+| |                                  |                                   |
+| |                                  |                                   |
+| |                                  |                                   |
+| \----------------------------------/                                   |
+\------------------------------------------------------------------------/
+
+FIELD(master)
+mtsnobuk	PROTECT SCROLL			INPUTRI 1
+mtstgl  	PROTECT {DD-MM-YY}		INPUTRI 1
+mtsplg   	PROTECT SCROLL			INPUTRI 2
+lmtsplg  	PROTECT SCROLL			INPUTRI 2
+mtsdvs   	PROTECT SCROLL			INPUTRI 2
+mtssts   	PROTECT SCROLL			INPUTRI 3
+mtstypbrg	PROTECT SCROLL			INPUTRI 3
+mtshcex  	PROTECT SCROLL			INPUTRI 3
+mtsgrup2 	PROTECT SCROLL			INPUTRI 4
+mtscab  	ALLCAPS SCROLL    		INPUTRI 4
+lmtscab  	PROTECT SCROLL    		INPUTRI 4
+mtstype1	ALLCAPS SCROLL    		INPUTRI 5
+mtstgl1         NOLIMIT {DD-MM-YY}              INPUTRI 6
+mtsdari 	ALLCAPS SCROLL    		INPUTRI 7
+mtsket  	ALLCAPS SCROLL    		INPUTRI 8
+mtsgrup 	ALLCAPS SCROLL    		INPUTRI 9
+mtsuntuk	PROTECT SCROLL    		INPUTRI 9 
+mtstype2	ALLCAPS SCROLL    		INPUTRI 10
+mtskodeapr	PROTECT SCROLL    		INPUTRI 10
+mtsstsapr 	PROTECT SCROLL    		INPUTRI 10
+mtsusrapr 	PROTECT SCROLL    		INPUTRI 10
+mtsdata 	PROTECT QPROTECT  		INPUTRI 10
+ltomdet_d	TOMBOL				INPUTRI 18
+ltomdet_2d	TOMBOL				INPUTRI 18
+
+DEFAULTS(master)
+mtssts          INIT_ADD        OPEN
+mtstgl          INIT_ADD        {g_tgltrn}
+mtsdata         INIT_ADD        LIBDAERAH
+mtsdata         INIT_QUERY      LIBDAERAH
+mtsplg 		INIT_ADD	{g_usrkode}
+mtsscr          INIT            {g_scrnumstr}
+ltomdet_d	INIT		"1d.Detail Jadwal Absen"
+ltomdet_2d	INIT		"2d.Ubah Status"
+lLIBDAERAH21	INIT		LIBDAERAH
+lHMC            INIT            HMC
+lM2W            INIT            M2W
+lH1             INIT            H1 
+lJDWSDM         INIT            JDWSDM
+lnamfldtot_mst	INIT		"ltotal"
+lnamafldsts     INIT            "mtsstsapr"
+lnamafldfak     INIT            "mtsnobuk"
+lnamaidxfak     INIT            "mtsbukidx"
+lyurutapr       INIT            Y
+ltotal		INIT		1
+lblanks		INIT		BLANKS
+mtstype1        DFALT_SCAN      BLANKS
+                                A "Libur Daerah"
+                                B "Cuti Bersama"
+
+mtsgrup         DFALT_SCAN      BLANKS
+                                ACC
+                                TACC
+CALCS()
+ckodebukti      DO_LIB ap_amdvs(psidvs,mtsscr,lkodebukti);
+cnomer          STRIP(lkodebukti) + THBLS(g_tgltrn)
+cadd_otY        g_curcmd == 1
+cbisdvs1        psidvs != BLANKS
+cbukaHrd	mtssts != "INPG"
+cHrd		mtssts == "INPG"
+cHrdTacc	mtssts == "INPG" && mtsgrup == "TACC"
+cOK		"OK"
+
+EDITS(master)
+t.ValidatePsi mtsplg   VALIDATE psikodidx mpsi 0
+t.ValidateCab mtscab   VALIDATE cabkodidx mcab scab
+e.ValidateTbd2 mtshcex  VALIDATE tbddatkodidx mtbd2  {Pgv_dttabel} {Pgv_personal} {Pgv_jabatan}
+Tombol d tidak ltomdet_d SHOW_SFL trans
+Tombol d tidak ltomdet_2d SHOW_SFL transa
+t.MandatoryTipe mtstype1 MANDATORY
+t.MandatoryTgl  mtstgl1  MANDATORY
+t.MandatoryNoSurat mtsdari  MANDATORY
+t.MandatoryKet  mtsket   MANDATORY
+t.MandatoryAcc  mtsgrup  MANDATORY_IF cHrd 
+t.MandatoryKet  mtstype2 MANDATORY_IF cHrdTacc
+
+MAP(mpsi)
+psikode		mtsplg 		REPLACE
+psinama		lmtsplg 	REPLACE
+psicabskr	mtsgrup2	REPLACE
+psidvs    	mtsdvs  	REPLACE
+psijabatan      mtshcex         REPLACE
+
+MAP(mtbd2)
+tbdrekbrg       mtskodeapr      REPLACE
+
+MAP(mcab)
+cabkode		mtscab		REPLACE
+cabnama		lmtscab		REPLACE
+
+MAP(mnext)
+mtsnobuk	r_string1	REPLACE
+
+MAP(mkode)
+ckodebukti      lkodebukti      DO_CALC_IF cbisdvs1
+cnomer          mtsnobuk        DO_CALC_IF cadd_otY
+
+MAP(muser)
+g_usrkode	mtsuntuk	REPLACE
+
+HOOKS(master)
+AFTER_INPUT	cur_field=mtstype1	DO_MAP SHOW mkode
+AFTER_INPUT	cur_field=mtsgrup 	DO_MAP SHOW muser
+BEFORE_INPUT    cur_field=mtsgrup       DO_SKIP_IF cbukaHrd  
+BEFORE_INPUT    cur_field=mtstype2      DO_SKIP_IF cbukaHrd  
+BEFORE_INPUT    cur_field=mtstype1      DO_SKIP_IF cHrd      
+BEFORE_INPUT    cur_field=mtstgl1       DO_SKIP_IF cHrd      
+BEFORE_INPUT    cur_field=mtsdari       DO_SKIP_IF cHrd      
+BEFORE_INPUT    cur_field=mtsket        DO_SKIP_IF cHrd      
+BEFORE_INPUT    cur_field=mtscab        DO_SKIP_IF cHrd      
+
+MAP(mupdmtsfoto)
+cOK             mtstypbrg       DO_CALC
+
+DBCALCS(dupdmtsfoto)
+        DBC_COMMAND     UPDATE
+        DBC_TARGET      mtsbukidx   mtsnobuk
+        /*DBC_COND      cUploadExist*/
+        DBC_MAP         mupdmtsfoto
+
+IMAGE(transt)
+/----t----------t----------t--------t-------------\
+|t.No| t.Nip    | t.TglAbs |t.CabAwl|t.Shifta     |
+\----.----------.----------.--------.-------------/
+
+
+IMAGE(trans)
+!___ |__________|__________|________|_____________!
+
+FIELD(trans)
+tldnourt     PROTECT                    INPUTRI          1
+tldplg       ALLCAPS SCROLL		INPUTRI          2
+tldtglfak    PROTECT {DD-MM-YY} 	INPUTRI          2
+tldcab       PROTECT SCROLL             INPUTRI          3
+tldkat       PROTECT SCROLL             INPUTRI          5
+
+DEFAULTS(trans)
+tldsts          INIT_ADD        OPEN
+
+EDITS(trans)
+t.Mandatory     tldplg         	MANDATORY
+t.ValidatePsi 	tldplg		VALIDATE psikodidx mpsix 0
+
+
+CALCS()
+ctbh1           lurut+1
+curut0          djointld2d==0 && g_curcmd==1
+curut1          djointld2d==1 && g_curcmd==1
+
+MAP(mpsix)
+psikode		tldplg		REPLACE
+psicabskr	tldcab		REPLACE
+psishift	tldkat		REPLACE
+
+MAP(murut2)
+c1              tldnourt        DO_CALC_IF curut0
+ctbh1           tldnourt        DO_CALC_IF curut1
+
+HOOKS(trans)
+BEFORE_INPUT    cur_field=tldplg	        DO_MAP SHOW murut2
+
+SUBFILE(trans)
+SFL_SORT_BY_FIELD tldnourt
+SFL_LINES(6)
+SFL_TITLE(transt)
+
+SFL_TARGET
+        tldbukurtidx   mtsnobuk
+
+SFL_MAP
+mtsnobuk             tldnobuk                   REPLACE
+lJDWSDM              tlddata                    REPLACE
+mtstgl1              tldtglfak                  REPLACE
+
+IMAGE(transat)
+/--------------------------------------------------------------------------------\
+|       t.UbhSts                                                                 |
+|       /----------------------------------------------------\                   |
+|       !_____________________                               |                   |
+|       !t.User       : ___________ _______________________  !                   |
+|       !t.StsSblm    : ________                             !                   |
+|       !t.StsSdh     : ________                             !                   |
+|       !t.Ket        : ____________________________________ !                   |
+|       \----------------------------------------------------/                   |
+\--------------------------------------------------------------------------------/
+IMAGE(transa)
+
+FIELD(transat)
+tldnobuk        PROTECT SCROLL          INPUTRI 1
+tldplg          PROTECT SCROLL          INPUTRI 2
+lnamahrd        PROTECT SCROLL          INPUTRI 4
+tldsat          PROTECT SCROLL         INPUTRI 5
+tldkat          NOCHANGE SCROLL          INPUTRI 6
+tldket          ALLCAPS SCROLL          INPUTRI 7
+
+EDITS(transat)
+t.Validate tldplg VALIDATE psikodidx mpsiubah 0
+t.Mandatory tldkat MANDATORY
+t.Mandatory tldket MANDATORY
+
+MAP(mpsiubah)
+psikode         tldplg          REPLACE
+psinama         lnamahrd        REPLACE
+
+DEFAULTS(transat)
+tldkat          DFALT_SCAN_BLANKS OPEN
+
+MAP(mnourtx)
+mtssts          tldsat                  REPLACE
+
+HOOKS(transat)
+BEFORE_INPUT    cur_field=tldkat        DO_MAP SHOW mnourtx
+
+SUBFILE(transa)
+SFL_LINES(1)
+SFL_TITLE(transat)
+SFL_TARGET
+tldbukbrgoto    mtsnobuk gv_CLSD lLIBDAERAH21
+
+SFL_MAP
+mtsnobuk        tldnobuk        REPLACE
+mtsdata         tlddata         REPLACE
+mtsdata         tldbrg          REPLACE
+gv_CLSD		tldsts		REPLACE
+g_usrkode	tldplg		REPLACE
+
+CALCS()
+cubah_mst		(mtssts=="OPEN" && g_usrkode==mtsplg) || (mtssts=="INPG" && (g_usrkode == "1046851" || g_usrkode == "1807122" || g_usrkode == "1014953"))
+cubah_d			mtssts=="OPEN" && (g_usrkode==mtsplg)
+ctidakclsd		mtssts!="CLSD" && (g_usrkode == "1046851" || g_usrkode == "1807122" || g_usrkode == "1014953")
+chanyahrd		g_usrkode == "1046851" || g_usrkode == "1807122" || g_usrkode == "1014953"
+
+CALCS()
+cotY            g_curcmd ==1   
+copen		djointld2d == 0 && mtssts=="OPEN" && mtstypbrg == ""
+copenX		mtssts=="OPEN" && mtstypbrg == ""
+c0		0
+
+MAP(maddbuk)
+mtsnobuk	mtsnobuk	REPLACE
+
+MAP(mupdmts)
+tldkat		mtssts		REPLACE
+
+SPCALCS(sadd)
+DO_LIB_IF cotY          ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE mts,DLTARGET mtsbukidx mtsnobuk,DLLEN {stspjbuk},DMAP maddbuk);
+
+SPCALCS(sptransa)
+DO_LIB ap_dbclc(DNAME dupdmts,DCOMMAND UPDATE,DTARGET mtsbukidx tldnobuk,DMAP mupdmts);
+
+POSTING(master)
+        PST_SUB_ADDCMD  sadd
+
+POSTING(transa)
+	PST_ADDCMD	sptransa
+
+PERMIT(master)
+	PMT_ADD_COND	chanyahrd
+	PMT_UPDALL_COND	cubah_mst
+	PMT_DEL_COND	copen
+
+PERMIT(trans)
+	PMT_ADD_COND	ctidakclsd
+	PMT_UPDALL_COND cubah_d      
+	PMT_DEL_COND	copenX
+
+PERMIT(transa)
+	PMT_ADD_COND    ctidakclsd
+	PMT_UPDALL_COND	c0
+	PMT_DEL_COND	c0
+
+END_SCREEN

@@ -1,0 +1,164 @@
+SCREEN 4837 APP_TYPE  t.Nxt881
+
+LOCAL
+PGM_FIELDS
+lnobuk          STRING          21
+lkodeplg	STRING		21
+ltype		STRING		11
+laccapr		STRING		3
+lblanks		STRING		5
+lDTJTP		STRING		11
+lversi		STRING		21
+
+
+/*-------------------JOIN----------------------*/
+
+DBCALCS(djoincmd3121jtp)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      cmddatcmpkod lDTJTP tldplg tldgrup
+
+
+IMAGE(master)
+/------------------------------------------------------------------------\
+|/----------------------------------------------------------------------\|
+||            i.NoBuk    : ______________  _________ ___________ ___    ||
+|\----------------------------------------------------------------------/|
+\------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS             INPUTRI     1
+lkodeplg	ALLCAPS		    INPUTRI	2
+ltype		ALLCAPS		    INPUTRI	3
+laccapr		NOCHANGE	    INPUTRI	4
+
+EDITS(master)
+e.Validate lnobuk VALIDATE tlmbukidx mtlm
+
+MAP(mtlm)
+tlmnobuk        tlmnobuk        REPLACE
+tlmtype1	tlmtype1	REPLACE
+tlmstsapr	laccapr		REPLACE
+
+DEFAULTS(master)
+lnobuk          INIT    {r_string1}
+lkodeplg	INIT	{r_string2}
+ltype		INIT	{r_string3}
+lblanks         INIT    BLANKS
+lDTJTP		INIT	DTJTP
+lversi		INIT	v.13.11.25.1702
+
+
+CALCS()
+ctypejtp	ltype == "SYRT_JTP"   
+cjktunai	ltype == "TOKO_WJBTN" || ltype == "TKBR_WJBTN"
+
+/*----------------------DETAIL-------------------------*/
+
+IMAGE(trans)
+|_______________|_________|_________|__________|_________________|____|_________
+
+FIELD(trans)
+tldnobuk                NOCHANGE        INPUTRI 1
+tlddata                 PROTECT         INPUTRI 2
+tlddvs                  NOCHANGE        INPUTRI 3
+tldcab                  PROTECT         INPUTRI 4
+tldgrup                 PROTECT         INPUTRI 5
+tldjml                  PROTECT         INPUTRI 6
+tldplg                  PROTECT         INPUTRI 7
+
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_COND ctypejtp
+SFL_TARGET tldbukurtidx lnobuk
+
+IMAGE(transg1)
+|_______________|_________|_________|__________|_________________|____|_________
+
+FIELD(transg1)
+tldnobuk                NOCHANGE        INPUTRI 1
+tlddata                 PROTECT         INPUTRI 2
+tlddvs                  NOCHANGE        INPUTRI 3
+tldcab                  PROTECT         INPUTRI 4
+tldgrup                 PROTECT         INPUTRI 5
+tldjml                  PROTECT         INPUTRI 6
+tldplg                  PROTECT         INPUTRI 7
+
+
+SUBFILE(transg1)
+SFL_LINES(5)
+SFL_COND cjktunai
+SFL_TARGET tldbukurtidx lnobuk
+
+
+/*------------------MAP & KONDISI-----------------------------*/
+
+CALCS()
+csdhadajtp	djoincmd3121jtp == 1 && laccapr == "OK"
+cblmadajtp	djoincmd3121jtp == 0 && laccapr == "OK"
+cT		"T"
+cjkapracc	laccapr == "OK"
+cjkaprtlk	laccapr == "TL"
+
+
+ctypetktunai	((ltype == "TOKO_WJBTN" || ltype == "TKBR_WJBTN") && djoincmd3121jtp == 1 && laccapr == "OK")
+ctypetkbrtunai	((ltype == "TOKO_WJBTN" || ltype == "TKBR_WJBTN") && djoincmd3121jtp == 0 && laccapr == "OK")
+ctypeisi	tlmytppn == "Y"
+
+MAP(mupdtlm)
+gv_CLSD		tlmsts		REPLACE_IF cjkapracc
+gv_VOID		tlmsts		REPLACE_IF cjkaprtlk
+
+MAP(mupdtld)
+DEBUG tlmsts		tldsts		REPLACE
+
+MAP(mupdcmd3121jtp)
+tldjml		cmddf1		REPLACE
+tldkat		cmdstr1		REPLACE
+
+MAP(maddcmd3121jtp)
+lDTJTP		cmddata		REPLACE
+tldcab		cmdcab		REPLACE
+tlddvs		cmddvs		REPLACE
+tldgrup		cmdkode		REPLACE
+tldjml		cmddf1		REPLACE
+tldplg		cmdcmpkode	REPLACE
+tldkat		cmdstr1		REPLACE
+cT		cmdkat		DO_CALC_IF cjktunai
+
+
+MAP(mupdcmd3121jtp2)
+lblanks		cmddf1		REPLACE
+cT		cmdkat		DO_CALC
+
+MAP(mupdcmp)
+tlmytppn	cmptype2	REPLACE
+
+/*--------------------POSTING-----------------------------*/
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DBC_TARGET tlmbukidx lnobuk, DMAP mupdtlm);
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dupdtld,DCOMMAND UPDATE,DTARGET tldprmidx tldprm, DMAP mupdtld);
+DO_LIB_IF csdhadajtp ap_dbclc(DNAME dupdcmd3121jtp,DCOMMAND UPDATE,DTARGET cmddatcmpkod lDTJTP tldplg tldgrup , DMAP mupdcmd3121jtp);
+DO_LIB_IF cblmadajtp ap_dbclc(DNAME daddcmd3121jtp,DCOMMAND ADD,DFILE cmd,DMAP maddcmd3121jtp);
+DO_LIB_IF ctypeisi ap_dbclc(DNAME dupdcmp,DCOMMAND UPDATE,DTARGET cmpkodidx tlmplg, DMAP mupdcmp);
+
+SPCALCS(sptransg1)
+DO_LIB ap_dbclc(DNAME dupdtld2,DCOMMAND UPDATE,DTARGET tldprmidx tldprm, DMAP mupdtld);
+DO_LIB_IF ctypetktunai ap_dbclc(DNAME dupdcmd3121jtp2,DCOMMAND UPDATE,DTARGET cmddatcmpkod lDTJTP tldplg tldgrup, DMAP mupdcmd3121jtp2);
+DO_LIB_IF ctypetkbrtunai ap_dbclc(DNAME daddcmd3121jtp2,DCOMMAND ADD,DFILE cmd,DMAP maddcmd3121jtp);
+
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(transg1)
+PST_COMMAND sptransg1
+
+
+END_SCREEN

@@ -1,0 +1,229 @@
+SCREEN 3566 APP_TYPE s.Hitungsisa459
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		 21 
+lDTPIU		STRING		11
+l459		STRING		5
+l471		STRING		5
+larmadaOdol	STRING		11
+lpelangganOdol	STRING		11
+lDTAKTIVA	STRING		11
+lnomerfaktur	STRING		21
+lgruptoko	STRING		21
+lkodeplg	STRING		21
+lKIRIMAN	STRING		11
+lpengiriman	INT2		2
+lliburtoko	INT2		2
+lALAMAT		STRING		11
+
+
+DBCALCS(djoinbim)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	bimbuk2idx   mtsnobuk
+
+CALCS()
+cminggu			0
+csenin			1
+cselasa			2
+crabu			3
+ckamis			4
+cjumat			5
+csabtu			6
+clibur_minggu		tkmtype == "MINGGU"
+clibur_senin		tkmtype == "SENIN"
+clibur_selasa		tkmtype == "SELASA"
+clibur_rabu		tkmtype == "RABU"
+clibur_kamis		tkmtype == "KAMIS"
+clibur_jumat		tkmtype == "JUMAT"
+clibur_sabtu		tkmtype == "SABTU"
+
+
+MAP(mjointkm)
+cminggu			lliburtoko		DO_CALC_IF clibur_minggu
+csenin			lliburtoko		DO_CALC_IF clibur_senin
+cselasa			lliburtoko		DO_CALC_IF clibur_selasa
+crabu			lliburtoko		DO_CALC_IF clibur_rabu
+ckamis			lliburtoko		DO_CALC_IF clibur_kamis
+cjumat			lliburtoko		DO_CALC_IF clibur_jumat
+csabtu			lliburtoko		DO_CALC_IF clibur_sabtu
+
+DBCALCS(djointkm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tkmdatbukidx   lALAMAT gv_INPG lkodeplg
+	DBC_MAP		mjointkm
+
+
+MAP(mjoincmd)
+cmdkat		lpelangganOdol		REPLACE
+
+DBCALCS(djoincmd)
+	DBC_COMMAND	JOIN	
+	DBC_TARGET	cmddatcmpkod   lKIRIMAN lgruptoko lgruptoko 
+	DBC_MAP		mjoincmd
+
+
+CALCS()
+cbrgkatodol	brgkat == "GA2302"
+cODOL		"ODOL"
+
+MAP(mjoinbrg)
+cODOL		larmadaOdol		DO_CALC_IF cbrgkatodol
+
+DBCALCS(djoinbrg)
+	DBC_COMMAND	JOIN	
+	DBC_TARGET	brgdatkodidx   lDTAKTIVA 	mtsbrdoto
+	DBC_MAP		mjoinbrg
+
+MAP(mjoinppd)
+ppdnobuk2	lnomerfaktur		REPLACE
+
+DBCALCS(djoinppd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	ppdbukurtidx   ppmnobuk
+	DBC_MAP		mjoinppd
+
+
+CALCS()
+cceklibur	"01" + STRIP(ppmplg)
+
+MAP(mjoinppm)
+ppmcabpos		lgruptoko	REPLACE
+cceklibur		lkodeplg	DO_CALC   	/* ditanyakan kenapa calcs nya da 01 di depan untuk grup lgruptoko */
+
+DBCALCS(djoinppm)
+	DBC_COMMAND	JOIN		
+	DBC_TARGET	ppmbukidx	lnomerfaktur
+	DBC_MAP		mjoinppm
+
+
+
+IMAGE(master) 
+/-----------------------------------------------------\
+| /--------------------------------------------------\|
+| |            i.NoBuk    : ______________           ||
+| \--------------------------------------------------/|
+\-----------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	3 
+
+DEFAULTS(master)
+lnobuk		INIT		{r_string1}
+lDTPIU		INIT		DTPIU
+l459		INIT		459
+l471		INIT		471
+lDTAKTIVA	INIT		DTAKTIVA
+lKIRIMAN	INIT		KIRIMAN
+lALAMAT		INIT		ALAMAT
+		
+
+CALCS()
+cdjoinbrg1	djoinbrg == 1
+cBLANKS		BLANKS
+
+EDITS(master)
+e.Validatenobuk	lnobuk VALIDATE mtsbukidx mmts
+
+MAP(mmts)
+cBLANKS		larmadaOdol	DO_CALC
+mtsnobuk	lnobuk		REPLACE
+larmadaOdol	larmadaOdol	REPLACE_IF cdjoinbrg1
+
+
+HOOKS(master)
+AFTER_INPUT	cur_field=lnobuk	DO_LIB ap_hrike(mtstgl1,&lpengiriman);
+
+IMAGE(trans) 
+|_________________________|_________|______________|
+
+FIELD(trans)
+ppmnobuk	NOCHANGE		INPUTRI 1 
+ppmcab		PROTECT SCROLL		INPUTRI 2
+ppmcabinduk	PROTECT SCROLL		INPUTRI 3
+
+EDITS(trans)
+e.Validatecabang	ppmcab VALIDATE cabkodidx mcabresi
+
+CALCS()
+cdjoinppd1		djoinppd == 1
+cdjoinppm1		djoinppm == 1
+cdjoincmd1		djoincmd == 1
+cdjointkm1		djointkm == 1
+
+MAP(mcabresi)
+cBLANKS			lnomerfaktur	DO_CALC
+cBLANKS			lliburtoko	DO_CALC
+cBLANKS			lpelangganOdol	DO_CALC
+cBLANKS			lkodeplg	DO_CALC
+cBLANKS			lgruptoko	DO_CALC
+
+cabkode			ppmcab		REPLACE
+lnomerfaktur		lnomerfaktur	REPLACE_IF cdjoinppd1
+lgruptoko		lgruptoko	REPLACE_IF cdjoinppm1
+lpelangganOdol		lpelangganOdol	REPLACE_IF cdjoincmd1
+lliburtoko		lliburtoko	REPLACE_IF cdjointkm1
+
+CALCS()
+cstokexpres		ppmgrup2 == BLANKS && larmadaOdol == lpelangganOdol && (ppmsts == "CLSD" || ppmsts == "INPG") && mtscab == ppmcab && lpengiriman != lliburtoko
+
+SUBFILE(trans)
+SFL_SELECT cstokexpres
+SFL_LINES(15)    
+
+SFL_TARGET
+ppmdatindsts   lDTPIU mtsbisnis l459
+
+
+MAP(mmapmaptrans)
+cBLANKS			lnomerfaktur	DO_CALC
+cBLANKS			lliburtoko	DO_CALC
+cBLANKS			lpelangganOdol	DO_CALC
+cBLANKS			lgruptoko	DO_CALC
+
+lnomerfaktur		lnomerfaktur	REPLACE_IF cdjoinppd1
+lgruptoko		lgruptoko	REPLACE_IF cdjoinppm1
+lpelangganOdol		lpelangganOdol	REPLACE_IF cdjoincmd1
+lliburtoko		lliburtoko	REPLACE_IF cdjointkm1
+
+CALCS()
+cdjoinbim0		djoinbim == 0
+cdjoinbim1		djoinbim == 1
+cbukan660		ppmscr != "660" && larmadaOdol == lpelangganOdol && (ppmsts == "CLSD" || ppmsts == "INPG") && mtscab == ppmcab && lpengiriman != lliburtoko
+chanya660		ppmscr == "660" && larmadaOdol == lpelangganOdol && (ppmsts == "CLSD" || ppmsts == "INPG") && mtscab == ppmcab && lpengiriman != lliburtoko
+ckondisiok		larmadaOdol == lpelangganOdol && (ppmsts == "CLSD" || ppmsts == "INPG") && mtscab == ppmcab && lpengiriman != lliburtoko
+ctotkoli		bimperdis3 + ppmjmlctk2
+ctotberat		bimperdis4 + ppmjmlctk3
+ctotvolnot660		bimperdis5 + ppmperdis4
+ctotvol660		bimperdis5 + ppmtotpph
+
+
+MAP(maddbim)
+mtsnobuk		bimnobuk		REPLACE
+mtsnobuk		bimnobuk2		REPLACE
+mtsbrdoto		bimsup			REPLACE
+larmadaOdol		larmadaOdol		REPLACE
+
+MAP(mupdbim)
+mtsperpph		bimtotal		REPLACE 	/* 	VOLUME ARMADA		*/
+mtsperdis		bimjml			REPLACE
+
+mtstotal        	bimhrg			REPLACE		/* 	VOLUME AWB		*/
+mtstothrg       	bimjml2			REPLACE
+mtstotdis       	bimhrg2			REPLACE
+
+ctotkoli		bimperdis3		DO_CALC_IF ckondisiok
+ctotberat		bimperdis4		DO_CALC_IF ckondisiok
+ctotvolnot660		bimperdis5		DO_CALC_IF cbukan660
+ctotvol660		bimperdis5		DO_CALC_IF chanya660
+DEBUG			lnobuk			lnobuk		REPLACE
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmaptrans,DCOMMAND MAPMAP,DMAP mmapmaptrans);
+DO_LIB_IF cdjoinbim0 ap_dbclc(DNAME daddbim,DCOMMAND ADD,DFILE bim,DMAP maddbim);
+DO_LIB_IF cdjoinbim1 ap_dbclc(DNAME dupdbim,DCOMMAND UPDATE,DTARGET bimbuk2idx mtsnobuk,DMAP mupdbim);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+END_SCREEN

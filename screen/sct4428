@@ -1,0 +1,188 @@
+SCREEN 4428 APP_TYPE api_detailmut
+
+
+LOCAL
+PGM_FIELDS
+   lnamfil              STRING          400
+   lrequestreply        STRING          31
+   lmstlabels           STRING          400
+   lmstfields           STRING          400
+   lmstnamamap          STRING          31
+   ldetnamamap          STRING          31
+   ldatetype            INT2            2
+   lmapnam              STRING          21
+   lcalcnam             STRING          21
+   lsavedata            INT2            2
+   lamtdata             STRING          11
+   lupd                 STRING          11
+   lmtsdata             STRING          21
+   lmtsscr              STRING          21
+   ldetlabelblast       STRING          251
+   ldetfieldblast       STRING          251
+   lmutlok              STRING          11
+   lmtdnobukakt         STRING          21
+   linpmap              STRING          21
+   ldum                 STRING          21
+   lPARFUM              STRING          21
+   lmtdoto		STRING		21
+   lmtsoto		STRING		21
+
+MAP(mjoinmts)
+mtsoto       lmtsoto    REPLACE
+
+DBCALCS(djoinmts)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      mtsbukidx       ftmno1
+        DBC_MAP         mjoinmts
+
+MAP(mjoinmtd)
+mtdoto       lmtdoto    REPLACE
+
+
+DBCALCS(djoinmtd)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      mtdbukurtidx    ftmno1
+	DBC_MAP         mjoinmtd
+
+MAP(mjoinakt)
+aktkode2        lmtdnobukakt    REPLACE
+
+DBCALCS(djoinakt)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      aktkodtypidx   ftmnofak lmutlok  ftmnofak  g_tgltrn
+        DBC_MAP         mjoinakt
+
+IMAGE(master)
+/--------------------------------------------------------\
+| /----------------------------------------------------\ |
+| |i.NoBuk   : ____________________                    | |
+| \----------------------------------------------------/ |
+\--------------------------------------------------------/
+
+FIELDS(master)
+   lnamfil            NONE           INPUTRI          1
+
+MAP(mbukti)
+lamtdata                mtsdata         REPLACE
+
+DEFAULTS(master)
+  lamtdata              INIT    MUTLOK
+  lnamfil               INIT    {r_string1}
+  ldatetype             INIT    1
+  lmapnam               INIT    BLANKS
+  lcalcnam              INIT    BLANKS
+  lrequestreply         INIT    "request"
+  lmstnamamap           INIT   "mbukti"
+  lsavedata             INIT    1
+  lupd                  INIT    03012025
+  lmtsscr               INIT    "426"
+  linpmap               INIT    "mftm"
+  ldetnamamap           INIT    "mftm"
+  lmutlok               INIT    MUTLOK
+  lmtsdata              INIT    MUTLOK
+  lPARFUM               INIT    PARFUM
+  lmstlabels            INIT    "jmladh+kategori+nobuk+status+barang+ket"
+  lmstfields            INIT    "ftmjml4+ftmnofak+ftmno1+ftmsts+ftmbrg+ftmket1"
+  ldetlabelblast        INIT    "jmladh+kategori+nobuk+status+barang+ket"
+  ldetfieldblast        INIT    "ftmjml4+ftmnofak+ftmno1+ftmsts+ftmbrg+ftmket1"
+
+MAP(mftm)
+lmutlok         ftmdata         REPLACE
+lmtsscr         ftmscr          REPLACE
+ftmtgl1         mtstgl          REPLACE
+
+
+IMAGE(transt)
+/-t--------------------\
+| |i.NoBukti           |
+\-.--------------------/
+
+IMAGE(trans)
+|________|
+
+FIELD(trans)
+ftmbrg           NOCHANGE        INPUTRI           1
+
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_TITLE(transt)
+SFL_TARGET
+        ftmdatbukidx   lmutlok lPARFUM
+
+CALCS()
+cdjoinakt1      ftmnofak == "PARFUM" && djoinakt == 0
+cdjoinakt0      ftmnofak == "PARFUM" && djoinakt == 1
+ckondsts	mtdjml != mtdtmp1
+
+MAP(mupdmts)
+lmtsscr         mtsscr          REPLACE
+gv_CLSD         mtssts          REPLACE
+gv_RCLS		mtssts		REPLACE_IF ckondsts
+ftmdata         mtsdata         REPLACE
+ftmno1          mtsnobuk        REPLACE
+
+
+/*
+MAP(maddmts)
+ftmdata         mtsdata         REPLACE
+ftmtgl1         mtstgl          REPLACE
+ftmcab		mtscab		REPLACE
+*/
+
+MAP(maddakt)
+ftmnofak        aktkode         REPLACE
+lmutlok         aktdata         REPLACE
+ftmnofak        akttype         REPLACE
+g_tgltrn        akttgl          REPLACE
+ftmno1        aktkode2        REPLACE
+
+
+MAP(mupdmtd)
+lmtsdata        mtddata         REPLACE
+ftmno1          mtdnobuk        REPLACE
+ftmjml4         mtdtmp1         REPLACE
+lmtsscr         mtsscr          REPLACE
+ftmbrg		mtdbrg		REPLACE
+ftmket1		mtdket		REPLACE
+/*lSESUAI		mtdket		REPLACE_IF csesuai
+lBEDAJML 	mtdket		REPLACE_IF ctdksesuai
+lBEDATIPE	mtdket		REPLACE_IF cbedatipe
+*/
+MAP(mmapHET)
+lmtdnobukakt       lmtdnobukakt       REPLACE_IF cdjoinakt1
+
+MAP(mdum)
+DEBUG   ldum    ldum            REPLACE
+
+
+HOOKS(master)
+   BEFORE_INPUT cur_field=lnamfil DO_LIB ap_rdjsn(lnamfil,lmstlabels,lmstfields,linpmap,ldetlabelblast,ldetfieldblast,ldetnamamap,lsavedata);
+
+CALCS()
+/*ctadamts        djoinmts == 0
+*/
+cadamts         djoinmts == 1
+cadamtd        djoinmtd == 1 
+
+
+SPCALCS(spmaster)
+   DO_LIB ap_jspok();
+   DO_LIB                ap_dbclc(DNAME dmapmapDum, DCOMMAND MAPMAP, DMAP mdum);
+
+
+SPCALCS(sptrans)
+  /* DO_LIB_IF ctadamts ap_dbclc(DNAME daddmts,DCOMMAND ADD,DFILE mts,DMAP maddmts);*/
+   DO_LIB_IF cdjoinakt0 ap_dbclc(DNAME daddakt, DCOMMAND ADD, DFILE akt, DMAP maddakt);
+   DO_LIB                ap_dbclc(DNAME dmapmapPO, DCOMMAND MAPMAP, DMAP mmapHET);
+/*   DO_LIB 	 ap_dbclc(DNAME daddmtd1, DCOMMAND ADD, DFILE mtd, DMAP maddmtdopen);*/
+   DO_LIB_IF cadamtd ap_dbclc(DNAME dupdmtd,DCOMMAND UPDATE,DTARGET mtdotoidx lmtdoto,DMAP mupdmtd);
+   DO_LIB_IF cadamts ap_dbclc(DNAME dupdmts,DCOMMAND UPDATE,DTARGET mtsotoidx lmtsoto,DMAP mupdmts);
+
+POSTING(master)
+   PST_COMMAND     spmaster
+
+POSTING(trans)
+   PST_COMMAND     sptrans
+
+END_SCREEN

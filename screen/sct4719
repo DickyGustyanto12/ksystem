@@ -1,0 +1,258 @@
+SCREEN 4719 APP_TYPE  t.LayarHit202
+SCR_NXT_POSTING 4724
+SCR_NXT_MAP mnext
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		21 
+llayar		STRING		5 
+ltcmtotal	DFLOAT		8
+lbkddf9		DFLOAT		8
+lbkddf10	DFLOAT		8
+lD		STRING		2
+lpil		INT2		2
+lnilai		INT2		2
+lproses		INT2		2
+
+MAP(mnext)
+lnobuk  r_string1       REPLACE
+llayar  r_string2       REPLACE
+
+IMAGE(master) 
+/------------------------------------------------------------------------\
+|/----------------------------------------------------------------------\|
+||        i.Pil : __    i.NoBuk    : _____________________      	||
+|\----------------------------------------------------------------------/|
+\------------------------------------------------------------------------/
+
+FIELD(master)
+lpil	   	NOCHANGE            INPUTRI  	1
+lnobuk   	ALLCAPS             INPUTRI  	2
+
+DEFAULTS(master)
+lD		INIT	D
+lnobuk		INIT	{r_string1}
+llayar          INIT    {r_string2}
+lpil		DFALT_LIST	1 2
+ltcmtotal	INIT	0
+lnilai		INIT	0
+
+/*
+CALCS()
+cpil1		lpil == 1
+cpil2		lpil == 2
+*/
+
+/*----------------DETAIL----------------------*/
+
+IMAGE(trans)
+_____________________ ________________ ______ ______ ______________
+
+FIELD(trans)
+tcmnobuk	ALLCAPS         INPUTRI         1
+tcmnocek
+tcmtype         NOCHANGE        INPUTRI         2
+tcmsts		NOCHANGE	INPUTRI		3
+tcmtotal        NOCHANGE        INPUTRI         4
+
+EDITS(trans)
+No.Cek ini tidak ada tcmnocek VALIDATE tcmdknoidx mtcma {PlD}
+
+MAP(mtcma)
+tcmtotal	ltcmtotal	REPLACE
+
+SUBFILE(trans)
+SFL_LINES(5)
+/*SFL_COND	cpil1*/
+SFL_SORT_BY_FIELD tcmnourt
+SFL_SORT_UPDOWN UP
+
+SFL_TARGET tcmbukurtidx lnobuk
+
+
+IMAGE(trans2)
+___ ______________ ______________ _____________ ______________ ______________ 
+
+FIELD(trans2)
+bkdurt		NOCHANGE	INPUTRI		1	
+bkdbukll	NOCHANGE	INPUTRI		2
+bkdtotal	NOCHANGE	INPUTRI		3
+ltcmtotal	NOCHANGE	INPUTRI		3
+bkddf9		NOCHANGE	INPUTRI		4
+bkddf10		NOCHANGE	INPUTRI		4
+
+CALCS()
+cmasih		bkdtotal > bkddf9 + bkddf10 
+cpil1		tcmtotal > 0
+
+SUBFILE(trans2)
+SFL_LINES(5)
+SFL_COND	cpil1
+SFL_SORT_BY_FIELD bkdurt
+SFL_SORT_UPDOWN UP
+SFL_SELECT	cmasih
+SFL_TARGET bkdbukurtidx lnobuk
+
+IMAGE(trans2g1)
+___ ______________ ______________ _____________ ______________ ______________ 
+
+FIELD(trans2g1)
+bkdurt		NOCHANGE	INPUTRI		1	
+bkdbukll	NOCHANGE	INPUTRI		2
+bkdtotal	NOCHANGE	INPUTRI		3
+ltcmtotal	NOCHANGE	INPUTRI		3
+bkddf9		NOCHANGE	INPUTRI		4
+bkddf10		NOCHANGE	INPUTRI		4
+
+CALCS()
+cpil2		tcmtotal == 0
+
+SUBFILE(trans2g1)
+SFL_LINES(5)
+SFL_COND	cpil2
+SFL_SORT_BY_FIELD bkdurt
+SFL_SORT_UPDOWN UP
+SFL_TARGET bkdbukurtidx lnobuk
+
+MAP(mmapmap2g1)
+bkdnobuk		bkdnobuk	REPLACE
+
+MAP(mmapmap)
+tcmnobuk		tcmnobuk	REPLACE
+
+/*-------------------MAP DAN KONDISI-------------------------*/
+
+
+CALCS()
+c0		0
+
+/*
+MAP(mupdbkda)
+c0		bkddf7		DO_CALC
+c0		bkddf9		DO_CALC
+c0		bkddf10		DO_CALC
+*/
+
+MAP(mmaptrans)
+bkdnobuk	bkdnobuk	REPLACE
+
+/* 
+bkddf9 	cek
+bkddf10 selain cek
+*/
+
+CALCS()
+/* 1 tunai lebih dari 1 faktur */
+ckurangt	tcmtype != "CS" && (bkdtotal - (bkddf9 + bkddf10)) > 0 && ltcmtotal >0 &&  ltcmtotal > bkdtotal - ((bkddf9 + bkddf10) - lbkddf10)
+ctcmsisat	ltcmtotal - lbkddf10
+
+/* 1 tunai 1 faktur */
+ccukupt		tcmtype != "CS" && (bkdtotal - (bkddf9 + bkddf10)) > 0 &&  ltcmtotal >0 && ltcmtotal <= bkdtotal - ((bkddf9 + bkddf10) - lbkddf10) 
+cbkddf10	lbkddf10 + bkddf10 
+ctcmtotalt	ltcmtotal - lbkddf10
+
+/* 1 cek lebih dari 1 faktur */
+ckurangc	tcmtype == "CS" && (bkdtotal - (bkddf9 + bkddf10)) > 0 && ltcmtotal >0 && ltcmtotal > bkdtotal - ((bkddf9 + bkddf10) - lbkddf9)
+ctcmsisac	ltcmtotal - lbkddf9
+
+/* 1 cek 1 faktur */
+ccukupc		tcmtype == "CS" && (bkdtotal - (bkddf9 + bkddf10)) > 0 && ltcmtotal >0 && ltcmtotal <= bkdtotal - ((bkddf9 + bkddf10) - lbkddf9) 
+cbkddf9		lbkddf9 + bkddf9 
+ctcmtotalc	ltcmtotal - lbkddf9
+
+cbkd12		bkdtotal - (bkddf9 + bkddf10)
+cnilai		lnilai + 1
+cisi1		1
+cisi2		2
+cisi3		3
+cisi4		4
+
+MAP(mupdbkd03)
+/* 1 tunai 2 faktur */
+cbkd12		lbkddf10	DO_CALC
+cbkddf10	bkddf10		DO_CALC
+
+ctcmsisat	ltcmtotal	DO_CALC
+ltcmtotal	bkddf7		REPLACE
+cnilai		lnilai		DO_CALC
+cisi1		lproses		DO_CALC
+
+MAP(mupdbkd04)
+/* 1 tunai 1 faktur*/
+ltcmtotal	lbkddf10	REPLACE
+cbkddf10	bkddf10		DO_CALC
+ctcmtotalt	ltcmtotal	DO_CALC
+ltcmtotal	bkddf7		REPLACE
+cnilai		lnilai		DO_CALC
+cisi2		lproses		DO_CALC
+
+MAP(mupdbkd05)
+/* 1 cek 2 faktur */
+cbkd12		lbkddf9		DO_CALC
+cbkddf9		bkddf9		DO_CALC
+ctcmsisac	ltcmtotal	DO_CALC
+ltcmtotal	bkddf7		REPLACE
+cnilai		lnilai		DO_CALC
+cisi3		lproses		DO_CALC
+
+MAP(mupdbkd06)
+/* 1 cek 1 faktur dan sisa tcm < dari bkd*/
+ltcmtotal	lbkddf9		REPLACE
+cbkddf9		bkddf9		DO_CALC
+ctcmtotalc	ltcmtotal	DO_CALC
+ltcmtotal	bkddf7		REPLACE
+cnilai		lnilai		DO_CALC
+cisi4		lproses		DO_CALC
+
+CALCS()
+cbkddf91	lbkddf9 != 0
+cbkddf101	lbkddf10 != 0
+
+MAP(maddsvt)
+bkdnobuk	svtnobuk	REPLACE
+bkdbukll	svtkode		REPLACE
+tcmtype		svtdata		REPLACE
+cnilai		svtnourt	DO_CALC
+lbkddf9		svtjml		REPLACE_IF cbkddf91
+lbkddf10	svtjml		REPLACE_IF cbkddf101
+lproses		svttot		REPLACE
+c0		lbkddf10	DO_CALC
+c0		lbkddf9		DO_CALC
+c0		lproses		DO_CALC
+
+MAP(mupdbkd07)
+bkdtotal	bkddf10		REPLACE
+
+/*------------------POSTING-------------------------------*/
+
+CALCS()
+ctambah		lbkddf10 != 0 || lbkddf9 != 0
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME dmaptrans,DCOMMAND MAPMAP,DMAP mmaptrans);
+DO_LIB_IF ckurangt ap_dbclc(DNAME dupdbkd03,DCOMMAND UPDATE,DTARGET bkdprmidx bkdprm,DMAP mupdbkd03);
+DO_LIB_IF ctambah ap_dbclc(DNAME daddsvt,DCOMMAND ADD,DFILE svt,DMAP maddsvt);
+DO_LIB_IF ccukupt  ap_dbclc(DNAME dupdbkd04,DCOMMAND UPDATE,DTARGET bkdprmidx bkdprm,DMAP mupdbkd04);
+DO_LIB_IF ctambah ap_dbclc(DNAME daddsvt1,DCOMMAND ADD,DFILE svt,DMAP maddsvt);
+DO_LIB_IF ckurangc ap_dbclc(DNAME dupdbkd05,DCOMMAND UPDATE,DTARGET bkdprmidx bkdprm,DMAP mupdbkd05);
+DO_LIB_IF ctambah ap_dbclc(DNAME daddsvt2,DCOMMAND ADD,DFILE svt,DMAP maddsvt);
+DO_LIB_IF ccukupc  ap_dbclc(DNAME dupdbkd06,DCOMMAND UPDATE,DTARGET bkdprmidx bkdprm,DMAP mupdbkd06);
+DO_LIB_IF ctambah ap_dbclc(DNAME daddsvt3,DCOMMAND ADD,DFILE svt,DMAP maddsvt);
+
+SPCALCS(sptrans2g1)
+DO_LIB ap_dbclc(DNAME dmapmap2g1,DCOMMAND MAPMAP,DMAP mmapmap2g1);
+DO_LIB ap_dbclc(DNAME dupdbkd07,DCOMMAND UPDATE,DTARGET bkdprmidx bkdprm,DMAP mupdbkd07);
+
+POSTING(trans)
+PST_COMMAND sptrans	
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+
+POSTING(trans2g1)
+PST_COMMAND sptrans2g1
+
+END_SCREEN

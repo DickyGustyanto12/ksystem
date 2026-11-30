@@ -1,0 +1,126 @@
+SCREEN 3224 QUERY_TYPE t.DataPL      
+SCR_LOGFLD ppsnobuk 
+SCR_FILE pps
+
+LOCAL
+PGM_FIELDS
+ltomdet_1d         STRING		30
+
+IMAGE(master)
+/--------------------------------------------------\
+|/------------------------------------------------\|
+||t.Data    : _________________	                  ||
+||t.Type    : _________________	                  ||
+||t.Cab     : ________________                    ||
+||t.NoBuk   : _________________                   ||
+||t.Sts     : _________________                   ||
+||t.Kode    : ________________                    ||
+||t.MD      : ________________                    ||
+||i.Tgl     : _________________                   ||
+||t.NoFak   : _________________		          ||
+||t.Total   : ____________.____		          ||
+||t.Hrg     : ____________.____		          ||
+||t.Sisa    : ____________.____		          ||
+||t.SisRen  : ____________.____		          ||
+||i.Angsuran: ____________.____		          ||
+||i.Rek	    : ________________			  ||
+||t.Ket     : ___________________________         ||
+||t.StsDaf  : ______________                      ||
+||	      ________				  || 
+|\------------------------------------------------/|
+|   ___________                                    |
+\--------------------------------------------------/
+
+FIELD(master)
+ppsdata			PROTECT	QPROTECT	INPUTRI 1
+ppstype			PROTECT		INPUTRI 1
+ppscab			PROTECT        	INPUTRI 2
+ppsnobuk		PROTECT		INPUTRI 3
+ppssts			PROTECT		INPUTRI 4
+ppsplg			ALLCAPS 	INPUTRI 5
+ppslokdoc		ALLCAPS		INPUTRI	6
+ppstglbuk		PROTECT {DD-MM-YY}	INPUTRI 7
+ppsnobuk2		ALLCAPS		INPUTRI 8
+ppstotal		PROTECT		INPUTRI 9
+ppshrg			PROTECT		INPUTRI 10
+ppssisa			PROTECT		INPUTRI 11
+ppssisprc	        NUMERIC		INPUTRI 12
+ppsdf1   	        PROTECT 	INPUTRI 13
+ppsnobbm	        ALLCAPS		INPUTRI 14
+ppsket			PROTECT		INPUTRI 15
+ppsscr		PROTECT QPROTECT UNSEEN		INPUTRI 16
+ppsstsdaf		PROTECT		INPUTRI	17
+ltomdet_1d	TOMBOL	        	INPUTRI	    18     /* Tombol Detil d*/
+
+CALCS()
+ctdkMKL    ppstype !="HUTMKLR"
+cMKL    ppstype =="HUTMKLR"
+
+EDITS(master)
+Tombol d tidak ltomdet_1d SHOW_SFL trans
+e.MandatoryPlg		ppsplg MANDATORY
+e.MandatoryCab		ppscab MANDATORY
+e.ValidateCab		ppscab VALIDATE cabkodidx mcab scab 
+e.ValidatePlg		ppsplg VALIDATE_IF ctdkMKL cmphlkodidx mcmp scmpcab {Pgv_DTHL}
+e.ValidateCmpHc ppsplg VALIDATE_IF cMKL psmsupstsktp mpsm spsmmitra {Pgv_dtmitra} {Pgv_INPG}
+
+MAP(mpsm)
+psmktp 		ppsplg 		REPLACE
+
+DEFAULTS(master)
+ltomdet_1d    INIT    "1d.Detail"
+ppsdata		INIT		DTPIU
+ppsdata		INIT_QUERY	DTPIU
+/*ppstype         INIT_QUERY_F11   "ppstype=="DTPL""*/
+ppssts 		INIT_QUERY	INPG  
+/*ppsscr		INIT		201*/
+
+CALCS()
+c0	0
+cupdm		g_grpnam=="ADHHEAD" || g_grpnam == "ADHSPV" || g_grpnam == "RI" || g_grpnam == "FINBANK" || g_grpnam == "ADH" || g_grpnam == "ADHDVH"
+
+MAP(mcab)
+cabkode		ppscab		REPLACE
+
+MAP(mcmp)
+cmpkode		ppsplg		REPLACE
+
+CALCS()
+cadafaktur      g_curcmd == 2 && (ppstglbuk > 20200322 && ppstype=="HUTMKLR" && g_usrkode != "1028689" && g_usrkode != "1030073" && g_usrkode != "1614900" && g_usrkode!="1027490")
+cbknadhspv	g_usrkode != "1028689" && g_usrkode != "1030073" && g_usrkode != "1614900"
+
+HOOKS(master)
+BEFORE_INPUT	cur_field=ppsplg    DO_SKIP_IF cadafaktur
+BEFORE_INPUT	cur_field=ppssisprc DO_SKIP_IF cbknadhspv
+
+IMAGE(transt)
+/------------------t------------\
+| i.NoBuk          | i.Tgl      |
+\------------------.------------/
+
+
+IMAGE(trans)
+|__________________|____________|
+
+FIELD(trans)
+bkmnobuk          ALLCAPS                         INPUTRI 1
+bkmtgl            PROTECT {DD-MM-YYYY}            MEDIUM  2
+
+SUBFILE(trans)
+SFL_LINES(5)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(transt)
+SFL_TARGET
+bkmstsbsidx   gv_CLSD ppsnobuk 
+
+
+PERMIT(master)
+PMT_UPDALL_COND cupdm
+PMT_ADD_COND	c0
+PMT_DEL_COND	c0
+
+PERMIT(trans)
+PMT_UPDALL_COND c0
+PMT_ADD_COND	c0
+PMT_DEL_COND	c0
+
+END_SCREEN

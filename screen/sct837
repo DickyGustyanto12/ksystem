@@ -1,0 +1,177 @@
+SCREEN 837 QUERY_TYPE s.TambahCek
+SCR_LOGFLD tlmnobuk 
+SCR_FILE tlm
+SCR_NXT_POSTING 4716
+SCR_NXT_MAP mnext
+SCR_NXT_COND cstsOPEN
+
+MAP(mnext)
+tlmnobuk		r_string1	REPLACE
+g_scrnumstr		r_string2	REPLACE
+tlmsts			r_string3	REPLACE
+tlmdata			r_string4	REPLACE
+
+LOCAL
+PGM_FIELDS
+ltomdet_d    	STRING		30
+lawlstr7	STRING		7
+lakhstr7	STRING		7
+lawlint4	INT4		4
+lakhint4	INT4		4
+ldum            INT2            2
+
+CALCS()
+cstsOPEN	tlmsts == "OPEN"
+cadd            g_curcmd == 1
+
+DBCALCS(djoinkwi1)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	kwinoidx	tlmgrup
+
+DBCALCS(djoinkwi2)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	kwinoidx	tlmgrup2
+
+IMAGE(master) 
+/----------------------------------\
+| /-------------------------------\|
+| |i.Sts    : ______              ||
+| |i.Cab    : __________          ||            
+| |i.Type   : _____               ||
+| |i.NoBuk  : ______________      ||
+| |i.Tgl    : __________          ||
+| |i.Prefik : ________            ||
+| |i.Jml    : ________            ||
+| |i.Awl    : _____ _ ____________||
+| |i.Akh    : _____ _ ____________||
+| \-------------------------------/|
+|  __________________ __________   |
+\----------------------------------/
+
+FIELD(master)
+tlmsts                  PROTECT              INPUTRI      1  /* Sts*/
+tlmcab                  ALLCAPS SCROLL       INPUTRI      2      /* Cabang */
+tlmnobbm                  NOCHANGE             INPUTRI      3  /* Type     */
+tlmnobuk                PROTECT              INPUTRI      4
+tlmtgl                  PROTECT NOLIMIT {DD-MM-YY}  INPUTRI  5
+tlmplg                 ALLCAPS              INPUTRI      6   /* Tahun prefik*/
+tlmtotal                NUMERIC              INPUTRI      7  /* Jml Cadangan */
+tlmtotppn               NONE                 INPUTRI         8  /* No.Awal */
+tlmtype1                PROTECT UNSEEN       INPUTRI         9  /* No.Awal */
+tlmgrup                   NOCHANGE             INPUTRI         9  /* No.Awal */
+tlmtotpph               NOCHANGE             INPUTRI         10  /* No.Awal */
+tlmtype2                PROTECT UNSEEN       INPUTRI         11  /* No.Akhir*/
+tlmgrup2                  NOCHANGE             INPUTRI         11  /* No.Akhir*/
+
+ltomdet_d  	        TOMBOL	     	     INPUTRI	12 /* Tombol Detil d*/
+tlmdata                 PROTECT QPROTECT     INPUTRI         13  
+
+DEFAULTS(master)
+ltomdet_d    	INIT   		"1d.Nomer Cek"
+tlmnobbm   	DFALT_SCAN_BLANKS 	C "CEK"
+tlmscr		INIT       	{g_scrnumstr}
+tlmdata		INIT		DTCEK
+tlmdata		INIT_QUERY	DTCEK 
+tlmtgl   	INIT  		{g_tgltrn}
+tlmsts   	INIT 	      	OPEN
+tlmsts   	INIT_QUERY     	OPEN
+
+EDITS(master)
+No.Awal harus diisi tlmtotppn MANDATORY
+Hrs masukkan jml tlmtotal MANDATORY
+Tanggal Transaksi Harus diisi tlmtgl MANDATORY
+Type harus diisi tlmnobbm    MANDATORY
+No. Bukti Harus diisi tlmnobuk MANDATORY
+No. Bukti sudah ada tlmnobuk DUPKEY tlmbukidx
+No.Awal harus diisi tlmtype1 MANDATORY
+No.Akhir harus diisi tlmtype2 MANDATORY
+Prefik harus diisi tlmplg MANDATORY
+e.MandatoryCab tlmcab MANDATORY
+e.ValidateCab tlmcab VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+
+MAP(mcab)
+cabkode		tlmcab		REPLACE
+
+CALCS()
+cnokwi		"CEK" + THBLS(tlmtgl) + "-"
+ctamawl		lawlint4 + (tlmtotal-1)
+cawal		STRIP(tlmplg) + STRIP(tlmtype1)
+cakhir		STRIP(tlmplg) + STRIP(tlmtype2)
+
+MAP(mnobuk)
+cnokwi 		tlmnobuk	DO_CALC_IF cadd
+
+MAP(mtype1)
+tlmtotppn	lawlint4	REPLACE
+lawlint4	lawlstr7	REPLACE
+lawlstr7     	tlmtype1	REPLACE
+
+ctamawl		tlmtotpph	DO_CALC
+tlmtotpph	lakhint4	REPLACE
+lakhint4	lakhstr7	REPLACE
+lakhstr7     	tlmtype2	REPLACE
+cawal		tlmgrup		DO_CALC
+cakhir		tlmgrup2		DO_CALC
+
+CALCS()
+c1		1
+cdjoinkwi1	djoinkwi1 == 0
+cdjoinkwi2	djoinkwi2 == 0
+
+MAP(mnoakh)
+c1		tlmtotppn	DO_CALC
+
+MAP(mdum)
+ldum            ldum            REPLACE
+
+HOOKS(master)
+AFTER_INPUT	cur_field=tlmtotal	DO_MAP SHOW mnoakh
+AFTER_INPUT	cur_field=tlmtotal	DO_MAP SHOW mnobuk
+AFTER_INPUT	cur_field=tlmtotal   	DO_MAP SHOW mtype1
+AFTER_INPUT	cur_field=tlmtotppn	DO_MAP SHOW mtype1
+AFTER_INPUT     cur_field=tlmgrup       DO_MAP SHOW
+                IF cdjoinkwi1 mdum
+                ELSE HKCURSOR STAY
+                     HKMSG No kwitansi awal sudah ada
+AFTER_INPUT     cur_field=tlmgrup2       DO_MAP SHOW
+                IF cdjoinkwi2 mdum
+                ELSE HKCURSOR STAY
+                     HKMSG No kwitansi akhir sudah ada
+
+IMAGE(transt) 
+/---------------t---------------\
+|i.NoKwi        |i.NoBuk        |
+\---------------.---------------/
+
+IMAGE(trans) 
+|_______________|_______________|
+    
+FIELD(trans)
+   kwino            PROTECT 		INPUTRI     1 
+   kwinobuk2        PROTECT        	INPUTRI     2
+
+SUBFILE(trans)
+SFL_LINES(5)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(transt)
+
+SFL_TARGET_GTE
+kwinoidx   	tlmgrup {tlmgrup2}
+
+SFL_MAP
+tlmnobuk	pjknobuk2
+
+/********************PENAMBAHAN NOMOR OTOMATIS ****************/
+MAP(maddbuk)
+tlmnobuk   tlmnobuk  REPLACE
+
+SPCALCS(sadd)
+DO_LIB ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {stspjbuk},DMAP maddbuk);
+
+POSTING(master)
+   PST_SUB_ADDCMD sadd
+
+PERMIT(master)
+	PMT_UPDALL_COND cstsOPEN
+	PMT_DEL_COND cstsOPEN
+
+END_SCREEN

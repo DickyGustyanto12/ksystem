@@ -1,0 +1,102 @@
+SCREEN 3148 QUERY_TYPE t.DataBiaDukRodaInfo
+SCR_FILE bia
+SCR_LOGFLD biakode
+
+LOCAL
+PGM_FIELDS
+lket                    STRING          61
+lalamat                 STRING          61
+ldtrodainfo             STRING          11
+lBI                     STRING          21
+lpil                    INT2            2
+lxls                    STRING          15
+
+IMAGE(master) 
+/-------------------------------------------------------------\
+| /---------------------------------------------------------\ |
+| | t.JenisBia  : __________                  i.Sts :_____  | |_
+| | t.Cab       : _____  _________________                  | |
+| | t.Alamat    : ________________________                  | |
+| | t.KodeRI    : __________                                | |
+| | t.NoRek     : ____________                              | |
+| | t.Nominal   : _________.__                              | |
+| \---------------------------------------------------------/ |
+\-------------------------------------------------------------/
+
+FIELD(master)
+biajns			PROTECT QPROTECT	INPUTRI		1
+biasts                  NOCHANGE                INPUTRI         1
+biadata                 NOCHANGE                INPUTRI         2
+biacab                  ALLCAPS                 INPUTRI         3
+lket                    PROTECT                 INPUTRI         4
+lalamat                 PROTECT                 INPUTRI         5
+biakode                 ALLCAPS                 INPUTRI         6
+bianobbm                ALLCAPS                 INPUTRI         7
+biaplafon               NUMERIC                 INPUTRI         8
+
+DEFAULTS(master)
+biasts			INIT_ADD        INPG
+biasts                  DFALT_LIST      INPG
+                                        CLSD
+biajns                  INIT            DUKRI
+biajns                  INIT_QUERY      DUKRI
+biadata			INIT            DTRDINFO
+biadata			INIT_QUERY      DTRDINFO
+biadata			INIT_UPDATE     DTRDINFO
+ldtrodainfo             INIT            DTRDINFO
+lBI                     INIT            BI
+
+CALCS()
+ccabtdkksg      biacab != BLANKS
+ckode           "DUKRI" + "-" + STRIP(biacab)
+
+EDITS(master)
+e.ValidateCab 	biacab 		VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+e.ValidateNoRek bianobbm        VALIDATE bbgbbtnoidx mbbg sbbgflL {PlBI}
+
+MAP(mcab)
+cabkode         biacab          REPLACE
+ckode           biakode         DO_CALC
+cabnama         lket            REPLACE
+cabalamat       lalamat         REPLACE
+
+MAP(mbbg)
+bbgno           bianobbm        REPLACE
+
+HOOKS(master)
+BEFORE_INPUT    cur_field=lket          DO_SKIP_IF ccabtdkksg
+BEFORE_INPUT    cur_field=lalamat       DO_SKIP_IF ccabtdkksg
+
+IMAGE(report)
+/--------------------------------------------------\
+    i.Pil       : ___
+    t.Xls       : _______
+
+\--------------------------------------------------/
+
+
+FIELD(report)
+    lpil                NOCHANGE        INPUTRI         1
+    lxls                NONE            INPUTRI         2
+
+DEFAULTS(report)
+lpil            DFALT_SCAN      1 "Lap. Rekap Dukri"
+lxls            DFALT_LIST      TIDAK
+                                YA
+
+
+CALCS(report)
+c1      lpil == 1 && lxls == "TIDAK"
+c1y     lpil == 1 && lxls == "YA"
+
+RTREE(report1)
+RT_COND c1
+USES_SCRIPT(scr31481-p1.rptdesign)
+RT_HTML
+
+RTREE(report1y)
+RT_COND c1y
+USES_SCRIPT(scr31481-p1.rptdesign)
+RT_XLS
+
+END_SCREEN

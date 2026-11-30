@@ -1,0 +1,80 @@
+SCREEN 4839 APP_TYPE  t.Nxt4560
+
+LOCAL
+PGM_FIELDS
+lnobuk          STRING          21
+ltotkoli        DFLOAT          8
+ltmpkoli        STRING          21
+lblanks		STRING		5
+ldum		STRING		5
+lversi		STRING		21
+lDTTEMPLATE	STRING		11
+
+IMAGE(master)
+/--------------------------------------------------------------------------\
+| /----------------------------------------------------------------------\ |
+| |            i.NoBuk    : ______________ ___                           | |
+| \----------------------------------------------------------------------/ |
+\--------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS             INPUTRI     1
+ltotkoli	ALLCAPS		    INPUTRI	3
+
+EDITS(master)
+e.Validate lnobuk VALIDATE tlmbukidx mtlm
+
+MAP(mtlm)
+tlmnobuk        tlmnobuk        REPLACE
+tlmnoasal       tlmnoasal       REPLACE
+lblanks         ltotkoli        REPLACE
+tlmperdis	ltotkoli	REPLACE
+DEBUG ldum	ldum		REPLACE
+
+DEFAULTS(master)
+lnobuk          INIT    {r_string1}
+ltmpkoli        INIT    TMPKOLI
+lversi		INIT	v07072026
+lDTTEMPLATE	INIT	DTTEMPLATE
+
+IMAGE(trans)
+|___|________________|______________|
+
+FIELD(trans)
+tmpnourt        NOCHANGE        INPUTRI     1
+tmpkode         NOCHANGE        INPUTRI     2
+tmpket          NOCHANGE        INPUTRI     3
+
+
+CALCS()
+ctampil		tmpnourt <= ltotkoli
+
+SUBFILE(trans)
+SFL_LINES(15)
+SFL_SORT_BY_FIELD tmpnourt
+SFL_SORT_UPDOWN UP
+SFL_SELECT ctampil
+SFL_TARGET tmpdatdvskod lDTTEMPLATE ltmpkoli
+
+/*------------------MAP & KONDISI------------------------------*/
+
+CALCS()
+cKOLI           "KOLI"
+cnobarcode	STRIP(tlmnobuk) + "-" + FLD_TO_STRING(tmpnourt)
+
+
+MAP(maddtkdkoli)
+cnobarcode      tkdnobuk        DO_CALC
+cKOLI           tkddata         DO_CALC
+tlmnobuk	tkdnoll		REPLACE
+tlmnoasal	tkdstr3		REPLACE
+tmpnourt	tkdnourt	REPLACE
+gv_INPG		tkdsts		REPLACE
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME daddtkdkoli,DCOMMAND ADD,DFILE tkd, DMAP maddtkdkoli);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+END_SCREEN

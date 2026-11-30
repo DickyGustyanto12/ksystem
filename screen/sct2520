@@ -1,0 +1,145 @@
+SCREEN 2520 QUERY_TYPE s.LandingPage
+SCR_FILE tbl
+SCR_LOGFLD tblkode  
+SCR_UPLFLD tblkode   /* Nama Upload Foto */
+/* toko */
+
+LOCAL
+PGM_FIELDS
+lHALDEPAN		STRING		21
+ldtsembako		STRING		11
+lKATSEMBAKO		STRING		21
+
+
+
+IMAGE(master) 
+/-----------------------------------------------------------------------------------\
+| /---i.Level1-----------------------------------\/--s.UPLOAD---------------\       |
+| |i.Typ        : ______________                 ||                         |       |
+| |i.Kode       : ______________________         ||                         |       |
+| |i.Keterangan : ______________________________ ||                         |       |
+| |i.Urut       : _____                          ||                         |       |  
+  |i.Tglberlaku : ________ t.sd ________
+   i.Bisnis     : ______________
+| |i.Scr        : _____                          ||                         |       |  
+| \----------------------------------------------/\-------------------------/       |
+| __________________  
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+\-----------------------------------------------------------------------------------/
+
+FIELD(master)
+tbldtmkode        NOCHANGE	       INPUTRI          1 
+tblkode           ALLCAPS          	INPUTRI          3 
+tblket            ALLCAPS          	INPUTRI          5 
+tblnourt	  NUMERIC		INPUTRI 	6
+tbltglcrt	  NONE NOLIMIT {DD-MM-YYYY}	INPUTRI 8
+tbltgl		  NONE NOLIMIT {DD-MM-YYYY}	INPUTRI 9
+tbltype2          NOCHANGE		INPUTRI 	10
+tblscr            PROTECT		INPUTRI 	11
+tbldata           PROTECT QPROTECT 	INPUTRI          14 
+
+DEFAULTS(master)
+tblusrcrt	INIT		{g_usrkode}
+tblscr		INIT		{g_scrnumstr}
+tblscr		INIT_QUERY	{g_scrnumstr}
+tbldata         INIT            HALDEPAN
+tbldata         INIT_QUERY     	HALDEPAN
+tbltglcrt	INIT		{g_tgltrn}
+tbltgl		INIT		{g_tgltrn}
+lHALDEPAN	INIT		HALDEPAN
+tbltype2	DFALT_LIST	PARTS
+				SEMBAKO
+ldtsembako	INIT		DTSEMBAKO
+lKATSEMBAKO	INIT		KATSEMBAKO
+lKATSEMBAKO	INIT_QUERY	KATSEMBAKO
+
+EDITS(master)
+i.Mandatory tblkode MANDATORY
+i.Dupkey tblkode DUPKEY tbldtdtmkod {Ptbldata} {Ptbldtmkode}
+i.Mandatory tblket MANDATORY
+i.Validate tbldtmkode VALIDATE_BUF3 tbldtdtmkod mtbl stbl {Pgv_dttabel} {PlHALDEPAN}
+
+MAP(mtbl)
+#tblkode		tbldtmkode	REPLACE
+
+
+IMAGE(transt) 
+/--------------------------------------------------------------------\
+ /-----------------------------------------------\ /---s.UPLOAD----\
+     i.Kat        : ___________________ 
+     i.Subkat     : ___________________
+ |   i.Kode       : ____________
+ |   i.Keterangan : ____________________________
+     i.Urt        : ____
+     i.Grup       : ____________
+ \--------------------.--------------------------/ \---------------/
+\--------------------------------------------------------------------/
+
+
+IMAGE(trans) 
+
+FIELD(transt)
+tbdlv1		ALLCAPS SCROLL	INPUTRI 1
+tbdlv2		ALLCAPS SCROLL	INPUTRI 2
+tbdkode       ALLCAPS 		INPUTRI     3 
+tbdket        ALLCAPS SCROLL	INPUTRI     4 
+tbdnourt	NUMERIC		INPUTRI 	5
+tbdkode2	ALLCAPS SCROLL	INPUTRI		6
+
+EDITS(transt)
+i.Mandatory tbdkode MANDATORY
+i.Mandatory tbdket  MANDATORY
+i.Dupkey tbdkode DUPKEY tbddatkodidx {Ptbldata} {Ptbldtmkode} {Ptblkode} 
+
+e.Validatekat	tbdlv1	VALIDATE_BUF3 tbldtdtmkod  mtblbrg stbl {Pgv_dttabel} {PlKATSEMBAKO} 
+e.Validatekat2	tbdlv2	VALIDATE_BUF3 tbddatkodidx   mtbdbrg stbd {Pgv_dttabel}  {PlKATSEMBAKO} {Ptbdlv1} 
+i.ValidateBarang	tbdkode	VALIDATE brgstdtkatbr   mbrg sbrgpromo {Pgv_INPG} {Pldtsembako} {Ptbdlv1} 
+
+
+MAP(mtblbrg)
+#tblkode		tbdlv1		REPLACE
+
+MAP(mtbdbrg)
+#tbdkode		tbdlv2		REPLACE
+
+MAP(mbrg)
+brgkode			tbdkode		REPLACE
+brgnama			tbdket		REPLACE
+
+DEFAULTS(transt)
+tbdtglcrt	INIT		{g_tgltrn}
+tbdusrcrt 	INIT		{g_usrkode}
+
+SUBFILE(trans)
+SFL_LINES(5) 
+SFL_TITLE(transt)
+SFL_UPLFLD tbdkode
+
+SFL_TARGET
+tbddtmstidx    		 tbldata tbldtmkode tblkode    
+
+SFL_MAP
+    tbldata              tbddata       REPLACE  /* DTTABEL */
+    tbldata              tbdtype       REPLACE  /* DTTABEL */
+    tbldtmkode           tbddtmkode    REPLACE
+    tblkode              tbdtblkode    REPLACE
+    tblket               tbdtblket     REPLACE
+    g_scrnumstr		 tbdscr	       REPLACE
+
+
+END_SCREEN

@@ -1,0 +1,118 @@
+SCREEN 3283 APP_TYPE api_printinv
+
+LOCAL
+PGM_FIELDS
+lnamfil               	STRING  31
+linplabels             	STRING  3000
+linpfields             	STRING  3000
+linpmap			STRING	21
+ldatetype             	INT2    2
+lsavedata	  	INT2	2
+lnobuk			STRING	21
+ldum			STRING	11
+
+lVERSI			STRING	21
+ljamskrng		TIME	4
+lrequestreply           STRING  31
+lmsttitle               STRING  31
+lmstlabel           	STRING  201
+lmstfields              STRING  201
+/*
+ldettitle               STRING  31
+ldetlabel           	STRING  200
+ldetfields              STRING  200
+*/
+lreturnlabel		STRING	50
+lexpectedreturnvalue	STRING	50
+lCTKINVKLIK		STRING	11
+l3282			INT2	2
+lm3282			STRING	21
+l4			INT2	2
+
+IMAGE(master)
+/--------------------------------------------------------\
+| /----------------------------------------------------\ |
+| |i.NoBuk     _________________ 		       | |
+| \----------------------------------------------------/ |
+\--------------------------------------------------------/
+
+FIELDS(master)
+   ftmnofak	NONE	NONE		2
+
+MAP(m3282)
+l4                      r_double1       REPLACE
+aktkode                 r_string1       REPLACE
+
+DEFAULTS(master)
+lrequestreply		INIT	"reply"
+lmstlabel		INIT	"Invoice+Url"
+lmstfields		INIT	"aktkode+aktket"
+lnamfil			INIT	{r_string1}
+ldatetype		INIT	1
+lsavedata		INIT	1
+lreturnlabel          	INIT	"error"
+lexpectedreturnvalue  	INIT	"false"
+linplabels		INIT	"Invoice" 
+linpfields		INIT	"ftmnofak"
+linpmap			INIT	mmapftm  
+lCTKINVKLIK		INIT	CTKINVKLIK
+ljamskrng		INIT	SYSTIME
+l3282			INIT	3282
+lm3282			INIT	m3282
+l4			INIT	4
+
+MAP(mmapftm)
+lCTKINVKLIK	ftmdata		REPLACE
+gv_INPG		ftmsts		REPLACE
+g_tgltrn	ftmtgl1		REPLACE
+
+HOOKS(master)
+BEFORE_INPUT cur_field=ftmnofak DO_LIB ap_rdjsn(lnamfil,linplabels,linpfields,linpmap,g_strksg,g_strksg,g_strksg,lsavedata);
+
+IMAGE(trans)
+|______________________|
+
+FIELD(trans)
+ppmnobuk		NOCHANGE	INPUTRI		1
+
+SUBFILE(trans)
+SFL_LINES(1)
+SFL_TARGET
+	ppmbukidx	ftmnofak
+
+CALCS()
+cblanks		BLANKS
+curlinv		"https://dlp.nusantara-sakti.com/laporan/"+STRIP(ftmnofak)+"PRINTINV.pdf"
+
+MAP(mmapM)
+ldum		ldum		REPLACE
+
+MAP(mmapmap)
+ldum		ldum		REPLACE
+
+MAP(maddaktcekktpklik)
+lCTKINVKLIK	aktdata		REPLACE
+ppmnobuk	aktkode		REPLACE
+lCTKINVKLIK	akttype		REPLACE
+g_tgltrn	akttgl		REPLACE
+ljamskrng	aktjam		REPLACE
+ftmoto		aktnobuk	REPLACE
+curlinv		aktket		DO_CALC
+
+/*---------------------------------------------------------------*/
+SPCALCS(spmaster)
+	DO_LIB	ap_dbclc(DNAME dmapM,DCOMMAND MAPMAP,DMAP mmapM);
+	DO_LIB	ap_nxpst(l3282,lm3282);
+
+SPCALCS(sptrans)
+	DO_LIB	ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+	DO_LIB	ap_dbclc(DNAME daddaktcekktpklik,DCOMMAND ADD,DFILE akt,DMAP maddaktcekktpklik);
+	DO_LIB	ap_jsnmt(lrequestreply,lmsttitle,lmstlabel,lmstfields);
+
+POSTING(master)
+   PST_COMMAND		spmaster      
+
+POSTING(trans)
+   PST_COMMAND		sptrans
+
+END_SCREEN

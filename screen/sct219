@@ -1,0 +1,135 @@
+SCREEN  219  APPLICATION_TYPE  s.requestJsonPostGetReturnJson
+
+LOCAL
+PGM_FIELDS
+   lurl  			STRING		   	101
+   luserkey			STRING		  	31
+   lpasskey			STRING		  	31
+   lnotelp			STRING		  	21
+   lpesan			STRING			160
+   lreturnlabel                 STRING                  50
+   lexpectedreturnvalue         STRING                  50
+   lreqmstlabels                STRING                  301
+   lreqmstfields                STRING                  301
+   lmsttitle                    STRING                  21
+   lmstlabels                   STRING                 301
+   lmstfields                   STRING                 301
+   lmstnamamap                  STRING                  21
+   ldetlabels                   STRING                 301
+   ldetfields                   STRING                 301
+   ldetnamamap                  STRING                  21
+   lsaveflg                     INT2                    2
+   lpil				INT2			2
+   lketerangan			STRING			21
+   lusername			STRING			21
+   lpassword			STRING			41
+   lmsisdn			STRING			21
+   lmessage			STRING			301
+   lsender			STRING			21
+   lchannel			STRING			2
+   lErrorCode			STRING			2
+
+IMAGE(master) 
+/-------------------------------------------------------------------\ 
+|  /-------------------------------------------------------------\  | 
+|  | i.Pil      : ___   ____________________                     |  |
+|  | t.NoTelp   : __________________________                     |  |
+|  | t.Pesan    : ______________________________________________ |  |
+|  \-------------------------------------------------------------/  |
+\-------------------------------------------------------------------/
+
+FIELD(master)
+   lpil				NOCHANGE		NONE		1
+   lketerangan			PROTECT			NONE		2
+   lnotelp			ALLCAPS SCROLL		  NONE	        3 
+   lpesan			NONE		  NONE		6
+
+DEFAULTS(master)
+   lpil				DFALT_SCAN_BLANKS 1 "ZENZIVA"
+						  2 "SAHRIDAYA"
+   lreturnlabel  		INIT   "ErrorCode"
+   lexpectedreturnvalue  	INIT   "0"
+   lmsttitle    		INIT   ""
+   lmstlabels  	 		INIT   ""
+   lmstfields   		INIT   ""
+   lmstnamamap  		INIT   ""
+   ldetlabels   		INIT   "ErrorCode"
+   ldetfields   		INIT   "lErrorCode" 
+   ldetnamamap  		INIT   "" 
+   lsaveflg			INIT	1
+   lchannel			INIT	1
+
+CALCS()
+ckpil1		"ZENZIVA"
+cpil1		lpil == 1
+curl1           "https://console.zenziva.net/masking/api/sendOTP/"
+cuserkey1	"bb2cb06e62f0"
+cpasskey1	"986176c8991f04310a28cd7e"
+creqmstlabels1  "userkey+passkey+to+message"
+creqmstfields1  "luserkey+lpasskey+lnotelp+lpesan"
+curl2           "https://api.sahridaya.id/api/apisms"
+creqmstlabels2  "username+password+msisdn+message+sender+channel"
+creqmstfields2  "lusername+lpassword+lmsisdn+lmessage+lsender+lchannel"
+
+
+ckpil2		"SAHRIDAYA"
+cpil2		lpil == 2
+csender		"KLIKNSC"
+cusername	"ptnss"
+cpassword	"97c1abba032b8d3ff78ac66830ba6128"
+
+MAP(mpilihan)
+ckpil1		lketerangan 		DO_CALC_IF cpil1
+curl1		lurl			DO_CALC_IF cpil1
+cuserkey1	luserkey		DO_CALC_IF cpil1
+cpasskey1	lpasskey		DO_CALC_IF cpil1
+creqmstlabels1  lreqmstlabels 		DO_CALC_IF cpil1
+creqmstfields1  lreqmstfields   	DO_CALC_IF cpil1
+ckpil2		lketerangan		DO_CALC_IF cpil2
+curl2		lurl			DO_CALC_IF cpil2
+cusername	lusername		DO_CALC_IF cpil2
+cpassword	lpassword		DO_CALC_IF cpil2
+lnotelp		lmsisdn			REPLACE_IF cpil2
+lpesan		lmessage		REPLACE_IF cpil2
+csender		lsender			DO_CALC_IF cpil2
+creqmstlabels2  lreqmstlabels 		DO_CALC_IF cpil2
+creqmstfields2  lreqmstfields   	DO_CALC_IF cpil2
+
+
+HOOKS(master)
+AFTER_INPUT	cur_field=lpesan		DO_MAP	SHOW mpilihan
+
+CALCS()
+cOTP728		"OTP728"
+cSYSTIME	SYSTIME
+cZENZIVA	"ZENZIVA"
+cSAHRIDAYA	"SAHRIDAYA"
+cvendor1	lpil == 1
+cvendor2	lpil == 2
+cY		"Y"
+cT		"T"
+cberhasil	lErrorCode == "0"
+cgagal		lErrorCode != "0"
+
+MAP(maddakt)
+gv_historisdm   aktdata         REPLACE
+cOTP728         akttype         DO_CALC
+lnotelp         aktkode         REPLACE
+g_usrkode       aktkode2        REPLACE
+g_tgltrn        akttgl          REPLACE
+cSYSTIME        aktjam          DO_CALC
+lpesan          aktket          REPLACE
+lnotelp         aktcab          REPLACE
+cZENZIVA        aktbrg          DO_CALC_IF cvendor1
+cSAHRIDAYA      aktbrg          DO_CALC_IF cvendor2
+cY		aktdk		DO_CALC_IF cberhasil
+cT		aktdk		DO_CALC_IF cgagal
+
+SPCALCS(spcal1)
+  DO_LIB ap_rqjsp(lurl,lmsttitle,lreqmstlabels,lreqmstfields,lreturnlabel,lexpectedreturnvalue,lmstlabels,lmstfields,lmstnamamap,ldetlabels,ldetfields,ldetnamamap,lsaveflg);
+DO_LIB ap_dbclc(DNAME daddakt,DCOMMAND ADD,DFILE akt,DMAP maddakt);
+				
+POSTING(master)
+	PST_COMMAND spcal1
+
+END_SCREEN

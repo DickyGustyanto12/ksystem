@@ -1,0 +1,172 @@
+SCREEN 641 QUERY_TYPE t.HistorisCastrol
+SCR_FILE ppm
+SCR_LOGFLD ppmnobuk
+SCR_TGLTRN_PASS_OK
+SCR_AUTO_QRYFLD ppmcabpos
+SCR_AUTO_EQLFLD r_string11
+SCR_AUTO_DET
+/*
+SCR_LOGFLD btdnobuk
+SCR_QRY_INDEX_IF cpencarian     btdbukurtidx
+SCR_UPL_DIRFLD btdtgl1
+SCR_CHECK_GPS
+SCR_TGLTRN_PASS_OK
+SCR_JOIN_FILE1 psmktpidx btdnomesin     NOCHANGE
+SCR_AUTO_EQLFLD r_string6
+SCR_ENTER_COND cadaisi
+SCR_ENTER_MSG t.HarusDariScreen
+
+*/
+
+LOCAL
+PGM_FIELDS
+l21CASTROL		STRING		21
+ltglawlbl		DATE		4
+lPROGRAM		STRING		11
+lPROMO  		STRING		11
+lCASTROL		STRING		11
+lversi        		STRING 		21
+lCASDET			STRING		11
+lthbl21			STRING		21
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/-------------------------------------------------------------------------------\
+  t.GrTk   : ___________ t.Promo ___________________ t.Fak __________________    
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+ppmcabpos       NOCHANGE            INPUTRI     1
+ppmnopjk        NOCHANGE            INPUTRI     2
+ppmnobuk        NOCHANGE            INPUTRI     3
+
+
+CALCS()
+ctglawlbl	ststglprjgl + 1
+cthbl21		THBLS(g_tgltrn)
+
+DEFAULTS(master)
+lversi		INIT		v.08.10.25.1418
+lthbl21		INIT		{cthbl21}
+
+ppmcabpos	INIT      		{r_string1}
+ppmnopjk 	INIT      		{r_string2}
+ppmnobuk 	INIT      		{r_string3}
+
+ppmcabpos	INIT_QUERY		{r_string1}
+ppmnopjk 	INIT_QUERY		{r_string2}
+ppmnobuk 	INIT_QUERY		{r_string3}
+
+lPROGRAM	INIT		PROGRAM
+lPROMO  	INIT		PROMO  
+lCASTROL	INIT		CASTROL
+ltglawlbl 	INIT 		{ctglawlbl}
+l21CASTROL	INIT		CASTROL
+lCASDET		INIT		CASDET
+
+IMAGE(transt)
+/-----------t-----t----------t----t--------t------------t-------t--------t---------t---------t----------t---------t--------\
+|    t.Fak  |t.Sts| t.KdBrg  |Jml |t.Ltr   |t.LtrAkum   |t.xRP  |t.Diske1|t.CekDis |t.SelDis |t.LtrAkum2|t.xRp2   |t.Bidsts|
+\-----------.-----.----------.----.--------.------------.-------.--------.---------.---------.----------.---------.--------/
+
+IMAGE(trans)
+|___________|_____|__________|___ |_____.__|_________.__|_______|________|_________|_________|_______.__|_________|________|
+
+FIELD(trans)
+   tldnobbm      NOCHANGE               INPUTRI     1
+   ppmsts        NOCHANGE               INPUTRI     2
+   tldsat        NOCHANGE SCROLL        INPUTRI     3
+   tldjml        PROTECT SCROLL         INPUTRI     4
+   tldjmlpos        PROTECT SCROLL         INPUTRI     4
+   tldperdis4      PROTECT SCROLL         INPUTRI     5
+   tldperdis5    NOCHANGE SCROLL        INPUTRI     6
+   tldperdis1       NOCHANGE SCROLL        INPUTRI     7
+   tldperdis6 /*bidtotbns*/     NOCHANGE SCROLL        INPUTRI     7
+   tldperdis7 /*bidtotbyr*/         PROTECT            INPUTRI     8
+   tldjml2 /*bidper*/            PROTECT            INPUTRI     8
+   tldjml3 /*bidhrg*/            PROTECT            INPUTRI     8
+   tldsts            PROTECT            INPUTRI     8
+
+
+CALCS()
+cbknJSKatKsg		ppdjasbrg != "JE" && ppdjasbrg != "JI" && (ppdjasbrg != "TB" || (ppdjasbrg == "TB" && ppdhrgnet != 0)) && ppdkat == BLANKS
+cbknJSKatIsi		ppdjasbrg != "JE" && ppdjasbrg != "JI" && (ppdjasbrg != "TB" || (ppdjasbrg == "TB" && ppdhrgnet != 0)) && ppdkat != BLANKS
+cJEkatisi     		ppdkat != BLANKS && ppdjasbrg =="JE" 
+cJIkatisi     		ppdkat != BLANKS && ppdjasbrg =="JI" 
+cJE			ppdjasbrg == "JE" 
+cJI			ppdjasbrg == "JI" 
+
+EDITS(trans)
+nofak tdk ada tldnobbm  VALIDATE ppmbukidx mppm 0
+
+e.ValidateppdBrg tldsat VALIDATE_IF cbknJSKatKsg brgstsdatbrg mbrg sbrg3 {Pgv_INPG} {Pgv_dtbarang}
+e.ValidateppdBrg tldsat VALIDATE_IF cbknJSKatIsi brgstdtkatbr mbrg sbrgKat3 {Pgv_INPG} {Pgv_dtbarang} {Pppdkat}
+
+e.ValidateKatBrg tldsat VALIDATE_IF cJEkatisi brgstdtkatbr mbrg sbrgJsKatIsi {Pgv_INPG} {Pgv_jasaex} {Pppdkat}
+e.ValidateKatBrg tldsat VALIDATE_IF cJIkatisi brgstdtkatbr mbrg sbrgJsKatIsi {Pgv_INPG} {Pgv_jasain} {Pppdkat}
+
+e.ValidateBrg tldsat VALIDATE_IF cJE brgstsdatbrg mbrg sbrgJsKatKsg {Pgv_INPG} {Pgv_jasaex}
+e.ValidateBrg tldsat VALIDATE_IF cJI brgstsdatbrg mbrg sbrgJsKatKsg {Pgv_INPG} {Pgv_jasain}
+
+MAP(mbrg)
+brgkode		brgkode		REPLACE
+
+MAP(mppm)
+ppmnobuk	ppmnobuk	REPLACE
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_LINES(15)   
+SFL_TARGET    
+/*bidbukfakidx   ppmcabpos ppmnopjk     */                               
+tldstskodbrg lCASTROL gv_INPG ppmcabpos ppmnopjk brgmtbeli lthbl21
+
+
+IMAGE(trans2t)
+/-----------t-----t----------t----t--------t------------t-------t--------t---------t---------t----------t---------\
+|    t.Fak  |t.Sts| t.KdBrg  |Jml |t.Ltr   |t.LtrAkum   |t.xRP  |t.Diske1|t.CekDis |t.SelDis |t.LtrAkum2|t.xRp2   |
+\-----------.-----.----------.----.--------.------------.-------.--------.---------.---------.----------.---------/
+
+IMAGE(trans2)
+|___________|_____|__________|___ |_____.__|_________.__|_______|________|_________|_________|_______.__|_________|
+
+FIELD(trans2)
+   akttype       NOCHANGE               INPUTRI     1
+   ppmsts        NOCHANGE               INPUTRI     2
+   aktbrg        NOCHANGE SCROLL        INPUTRI     3
+   aktdf1       PROTECT SCROLL         INPUTRI     4
+   aktdf2        PROTECT SCROLL         INPUTRI     4
+   aktdf3        PROTECT SCROLL         INPUTRI     5
+   aktdf4        NOCHANGE SCROLL        INPUTRI     6
+   aktdf5        NOCHANGE SCROLL        INPUTRI     7
+   aktdf6        NOCHANGE SCROLL        INPUTRI     7
+   akttotal          PROTECT            INPUTRI     8
+   akthrg2           PROTECT            INPUTRI     8
+   akthrg            PROTECT            INPUTRI     8
+
+SUBFILE(trans2)
+SFL_TITLE(trans2t)
+SFL_LINES(15)
+SFL_TARGET
+aktbrgtglidx   tldsat lCASDET tldnobbm  
+
+CALCS()
+c0		0
+cboleh		g_grpnam == "RI" || g_grpnam == "IT"
+
+PERMIT(master)
+PMT_ADD_COND    c0
+PMT_UPDALL_COND c0
+PMT_DEL_COND  c0
+
+PERMIT(trans)
+PMT_ADD_COND    c0
+PMT_UPDALL_COND cboleh
+PMT_DEL_COND  c0
+
+PERMIT(trans2)
+PMT_ADD_COND    c0
+PMT_UPDALL_COND cboleh
+PMT_DEL_COND  c0
+
+END_SCREEN
+

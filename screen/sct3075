@@ -1,0 +1,263 @@
+SCREEN 3075 APPLICATION_TYPE Program untuk xmlrpc
+SCR_VOIDPST /* SCR_BATALPST-->g_batalpst = 1, SCR_VOIDPST-->g_batalpst == 2*/
+SCR_NXT_POSTING 3550
+SCR_NXT_MAP mnext
+SCR_NXT_COND cTgagal
+
+MAP(mnext)
+btlno         r_string10   REPLACE
+
+LOCAL
+PGM_FIELDS
+/* doda symbol name	field type 	field length */
+   	lnamfil               	STRING          31
+   	lfields               	STRING          201
+   	ldatetype             	INT2            2
+   	lnamafield    	 	STRING		21
+   	l14			INT2 		2
+	ljmlgagal		INT2		2
+	lpgmbukidx		STRING		21
+	lnamamap		STRING		100
+	lnamacalc               STRING          100
+	lOK                     STRING          3
+        lisi0                   INT2            2
+        lisi1                   INT2            2
+ 	ltanda                  STRING          2
+	lgagal			STRING		3
+	lketgagal               STRING          40
+	lketreversal            STRING          40
+	lsukses			STRING		40
+	lpiksts			STRING		5
+	ldatagagal              INT2            2
+	lhariini		DATE		4	
+	lsysdate		DATE		4
+	lpgmgate		STRING		21
+	lpgmnobuk		STRING		21
+	lbkmcab			STRING		21
+	lpgmtglreq		DATE		4
+	lgabung			STRING		15
+	lwaktu                  TIME            4
+        lswaktu                 STRING          8
+        lsystime                DATE            4
+        lno                     INT2            2
+        lno1                    INT2            2
+        lno2                    INT2            2
+        ltahun                  STRING          5
+        lbulan                  STRING          3
+        ltanggal                STRING          11
+        ldetik                  STRING          3
+        lmenit                  STRING          3
+        l01                     STRING          3
+        l2a                     INT2            2
+        l3a                     INT2            2
+        l4b                     INT2            2
+ 	l001                    STRING          10
+	lBLANKS                 STRING          11
+  	lpiknobtm               STRING          21
+        lpikcab                 STRING          21
+	ldtva			STRING		11
+ 	lpgmunixkod             STRING          21
+
+MAP(misibkm)
+bkmcab		lbkmcab		REPLACE
+
+DBCALCS(djoinbkm)
+	DBC_COMMAND	JOIN	
+	DBC_TARGET	bkmbukidx	lpgmnobuk
+	DBC_MAP		misibkm
+
+MAP(misipik)
+piksts		lpiksts		REPLACE
+
+DBCALCS(djoinpik)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      pikdatbukidx gv_dtpiu pgmnofak
+	DBC_MAP		misipik
+
+MAP(misipikva)
+piknobtm        lpiknobtm       REPLACE
+pikcab          lpikcab         REPLACE
+
+DBCALCS(djoinpikva)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      pikdatbukidx ldtva pgmnofak
+        DBC_MAP         misipikva
+
+CALCS()
+ckonsumen       djoinpikva == 0 && djoinpik == 1
+
+MAP(misipgm)
+pgmgate         lpgmgate        REPLACE
+pgmnobuk        lpgmnobuk       REPLACE
+pgmtglreq       lpgmtglreq      REPLACE
+pgmunixkod      lpgmunixkod     REPLACE
+
+DBCALCS(djoinpgm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      pgmfakstsgat pgmnofak gv_INPG
+        DBC_COND        ckonsumen
+        DBC_MAP         misipgm
+
+MAP(misipgmva)
+pgmgate         lpgmgate        REPLACE
+pgmnobuk        lpgmnobuk       REPLACE
+pgmtglreq       lpgmtglreq      REPLACE
+pgmunixkod      lpgmunixkod     REPLACE
+
+DBCALCS(djoinpgmva)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      pgmbukidx       lpiknobtm
+        DBC_MAP         misipgmva
+
+CALCS()
+cprefix         "BTALFA" + THBLS(lsysdate)
+clastnum        DO_LIB ap_lsnum(lnamafield,lpgmbukidx,l14);
+cdjoinpik       djoinpik == 1 || djoinpikva == 1
+creversal	"Reversal"
+calfamart1      pgmgatreq == "alfamart" || pgmgatreq == "Alfamart" || pgmgatreq == "ALFAMART"
+calfamidi1      pgmgatreq == "alfamidi" || pgmgatreq == "Alfamidi" || pgmgatreq == "ALFAMIDI"
+cALFAMART       "ALFAMART"
+cALFAMIDI       "ALFAMIDI"
+
+MAP(maddmst)
+        cprefix         pgmnobuk        DO_CALC
+        clastnum        pgmnobuk        DO_CALC
+        gv_CLSD         pgmsts          REPLACE
+	lsysdate        pgmtglreq       REPLACE
+	creversal	pgmkode		DO_CALC
+cALFAMART     pgmgate DO_CALC_IF calfamart1
+cALFAMIDI     pgmgate DO_CALC_IF calfamidi1
+
+
+IMAGE(master) {BASE_ROW=2} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/--------------------------------------------------------------------------------------------------\
+		Baru Nama file yang dibaca: ___________    
+   ___________________________________________________________________
+   Tipe Tanggal: _  1.DDMMYY 2.MMDDYY 3.YYMMDD 4.YYYYMMDD
+
+\--------------------------------------------------------------------------------------------------/
+
+FIELDS(master)
+  lnamfil   NONE         INPUTRI 1
+  lfields   PROTECT      NONE    2
+  ldatetype NOCHANGE     INPUTRI 3
+
+DEFAULTS(master) 
+ lnamfil   		INIT     	{r_string1} 
+  ldatetype     	DFALT_LIST 4 1 2 3 
+  lfields               INIT    pgmkode+pgmgatreq+pgmpin+pgmunixkod+pgmagen+pgmprod+pgmnofak+pgmtgljam+pgmketke+pgmtagih+pgmadm+pgmtotal+pgmfee+pgmsig
+  lnamamap		INIT	maddmst
+  lnamacalc		INIT	cdjoinpik
+  lpgmbukidx      	INIT    "pgmbukidx"
+  lnamafield      	INIT    "pgmnobuk"
+  l14			INIT	14
+  ltanda		INIT	|
+  lisi0			INIT	0
+  lOK			INIT	00
+  ldatagagal    	INIT    0
+  lhariini              INIT    {g_tgltrn}
+  lsysdate		INIT	SYSDATE
+  l001                  INIT    "001"
+  l2a                   INIT    1
+  l3a                   INIT    2
+  l4b                   INIT    4
+  lsukses		INIT	"Sukses"
+  lketreversal		INIT	"Reversal sudah di lakukan"
+  ldtva			INIT	DTVA
+
+EDITS(master)
+  Nama file yang dibaca harus diisi lnamfil MANDATORY
+
+HOOKS(master)
+        BEFORE_INPUT    cur_field=lnamfil    DO_LIB ap_imtab(lnamfil,lfields,ldatetype,lnamamap,lnamacalc,&ljmlgagal);
+
+CALCS()
+c05             "05"
+cgagal05        (djoinpgm == 0 || (djoinpgm == 1 && pgmgate != lpgmgate))
+		 &&
+                ((djoinpikva == 0 && djoinpgmva == 0) || (djoinpikva == 1 && djoinpgmva == 0))
+cketgagal05     "Nomer tidak ditemukan" 
+cisi1           1
+cYgagal         ldatagagal > 0
+cTgagal         ldatagagal == 0 && (djoinpgm == 1 || (djoinpikva == 1 && djoinpgmva == 1)) && lpgmtglreq == lhariini && pgmgate == lpgmgate && pgmunixkod == lpgmunixkod
+c203		"203"
+c3501		"3501"
+cadabkm		djoinpgm == 1 && djoinbkm == 1
+csystime        SYSDATE
+cwaktu          SYSTIME
+cswaktu         FLD_TO_STRING(lwaktu)
+ctahun          DO_LIB  ap_thbln(lsystime,ltahun,lno);
+cbulan          DO_LIB  ap_thbln(lsystime,lbulan,lno1);
+ctanggal        DO_LIB  ap_thbln(lsystime,ltanggal,lno2);
+c12             DO_LIB ap_amstr(lswaktu,l2a,l3a,&lmenit);
+c45             DO_LIB ap_amstr(lswaktu,l4b,l3a,&ldetik);
+cgabung         STRIP(ltahun) + STRIP(lbulan) + STRIP(ltanggal) + STRIP(lmenit) + STRIP(ldetik) + STRIP(l01)
+
+
+MAP(mmapmap)
+   	c05             lgagal          DO_CALC_IF cgagal05
+	cketgagal05     lketgagal       DO_CALC_IF cgagal05
+	cisi1           ldatagagal      DO_CALC_IF cgagal05
+	cwaktu          lwaktu          DO_CALC
+        cswaktu         lswaktu         DO_CALC
+        csystime        lsystime        DO_CALC
+        ctahun          ltahun          DO_CALC
+        cbulan          lbulan          DO_CALC
+        ctanggal        ltanggal        DO_CALC
+        c12             lmenit          DO_CALC
+        c45             ldetik          DO_CALC
+	cgabung		lgabung		DO_CALC
+
+DBCALCS(dmapmap)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmap
+
+
+CALCS()
+cVA		"VA"
+ckolektor	djoinpikva == 1 && djoinpgmva == 1
+cPST30		"PST30"
+
+MAP(maddbtl)
+pgmnobuk	btlno		REPLACE
+lpgmnobuk	btlnobuk	REPLACE
+cVA		btlscrtrn	DO_CALC_IF ckolektor
+c203		btlscrtrn	DO_CALC_IF ckonsumen
+lsysdate	btltgl		REPLACE
+gv_OPEN		btlsts		REPLACE
+c3501		btlscr		DO_CALC
+lbkmcab		btlcab		REPLACE_IF cadabkm
+cPST30		btlcab		DO_CALC_IF ckolektor
+
+/*---------------------------------------------------------------*/
+SPCALCS(spcal1)
+   dmapmap
+   DO_LIB_IF cTgagal ap_dbclc(DNAME daddbtl,DCOMMAND ADD,DFILE btl,DMAP maddbtl);
+   DO_LIB ap_xmlst(pgmgatreq,g_str_empty,lisi1);
+   DO_LIB ap_xmlst(ltanda,g_str_empty,lisi1);
+   DO_LIB ap_xmlst(pgmpin,ltanda,lisi1);
+   DO_LIB ap_xmlst(pgmunixkod,ltanda,lisi1);
+   DO_LIB ap_xmlst(pgmagen,ltanda,lisi1);
+   DO_LIB ap_xmlst(pgmnofak,ltanda,lisi1);
+   DO_LIB ap_xmlst(pgmtgljam,ltanda,lisi1);
+   DO_LIB_IF cYgagal ap_xmlst(lgagal,ltanda,lisi0);
+   DO_LIB_IF cYgagal ap_xmlst(lketgagal,ltanda,lisi0);
+   DO_LIB_IF cTgagal ap_xmlst(lOK,ltanda,lisi0);
+   DO_LIB_IF cTgagal ap_xmlst(lsukses,ltanda,lisi0);
+   DO_LIB_IF cYgagal ap_xmlst(lBLANKS,ltanda,lisi1);
+   DO_LIB_IF cYgagal ap_xmlst(lBLANKS,ltanda,lisi1);
+   DO_LIB_IF cYgagal ap_xmlst(lBLANKS,ltanda,lisi1);
+   DO_LIB_IF cYgagal ap_xmlst(lBLANKS,ltanda,lisi1);
+   DO_LIB_IF cYgagal ap_xmlst(lBLANKS,ltanda,lisi1);
+   DO_LIB_IF cYgagal ap_xmlst(lBLANKS,ltanda,lisi1);
+   DO_LIB_IF cYgagal ap_xmlst(lBLANKS,ltanda,lisi1);
+   DO_LIB_IF cYgagal ap_xmlst(l001,ltanda,lisi1);
+   DO_LIB_IF cYgagal ap_xmlst(lpgmgate,ltanda,lisi1);
+   DO_LIB_IF cTgagal ap_xmlst(pgmnobuk,ltanda,lisi1);
+   DO_LIB_IF cTgagal ap_xmlst(lketreversal,ltanda,lisi1);
+   DO_LIB_IF cTgagal ap_xmlst(l001,ltanda,lisi1);
+
+POSTING(master)
+   PST_COMMAND     spcal1       
+				
+END_SCREEN

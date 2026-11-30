@@ -1,0 +1,168 @@
+SCREEN 4716 APP_TYPE  s.Posting3240
+
+LOCAL
+PGM_FIELDS
+   lnobuk 		  STRING		21 
+   lmapkwi                STRING         	21
+   lfieldthn  	          STRING             	30
+   lfieldawl	   	  STRING		30
+   lfieldakh	   	  STRING		30
+   lfieldbuk	   	  STRING		30
+   lfieldseri   	  STRING		30
+   lDTKWI		  STRING		11
+   llayar		  STRING		21
+   lstatus		  STRING		5
+   ltlmplg1               STRING                2
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/------------------------------------------------------------------------------\
+|              i.NoBuk       : ______________                                  |
+\------------------------------------------------------------------------------/
+
+FIELD(master)
+   lnobuk   ALLCAPS             INPUTRI  	3 
+
+EDITS(master)
+e.Validate  lnobuk VALIDATE	tlmbukidx	mtlm2 0
+
+MAP(mtlm2)
+tlmnobuk   lnobuk   REPLACE
+
+CALCS()
+cKASIR		"KASIR"
+cKOLEKTOR	"KOLEKTOR"
+ctypeA		ltlmplg1 == "A"
+ctypeK		ltlmplg1 == "K"
+cstatusclsd	(tlmsts == "834" || tlmsts == "CLSD")
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+llayar		INIT	{r_string2}
+lstatus		INIT	{r_string3}
+lDTKWI		INIT	{r_string4}
+lmapkwi		INIT	"mbukti"
+
+IMAGE(trans) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=7} 
+| _______________   | _______________ | _________ |_______________.__|_________|
+
+FIELD(trans)
+   tlmnobuk      NOCHANGE		INPUTRI     1 
+   tlmtgl        PROTECT {DD-MM-YY}	INPUTRI     2 
+   tlmsts        PROTECT SCROLL		INPUTRI     3 
+   tlmtotal      PROTECT        	INPUTRI     4 
+   tlmnoasal     PROTECT        	INPUTRI     4 
+
+EDITS(trans)
+No tidak ada tlmnobuk VALIDATE	tlmbukidx	mtlm 0
+
+MAP(mtlm)
+tlmnobuk	tlmnobuk	REPLACE
+tlmplg          ltlmplg1        REPLACE
+
+SUBFILE(trans)
+SFL_LINES(15)    /* Rumusnya : 23 - base_row trans */
+
+SFL_TARGET
+tlmdatstsbuk    lDTKWI tlmsts lnobuk
+
+IMAGE(trans2) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=10} 
+| _______________   | _______________ |
+
+FIELD(trans2)
+   kwino         NOCHANGE		INPUTRI     1 
+   kwists        PROTECT {DD-MM-YY}	INPUTRI     2 
+
+SUBFILE(trans2)
+SFL_COND cstatusclsd
+SFL_LINES(10)    
+
+SFL_TARGET_GTE
+kwinoidx    tlmgrup {tlmgrup2}
+
+MAP(mmapmapg2)
+kwino	kwino	REPLACE
+
+DBCALCS(dmapmapg2)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmapg2
+
+
+CALCS()
+c830			llayar == "830"
+c831			llayar == "831"
+c831tacc		llayar == "831" && tlmtypbrg == "TACC"
+c832			llayar == "832"
+c833			llayar == "833"
+c834			llayar == "834"
+c835			llayar == "835"
+c837			llayar == "837"
+c832837			llayar == "832" || llayar == "837" 
+cmapkwi			"mkwi"
+
+MAP(mkwi)
+tlmtgl			kwitglklr   		REPLACE
+gv_INPG			kwists			REPLACE
+lDTKWI			kwidata			REPLACE
+tlmcab			kwicab			REPLACE
+tlmdvs			kwinip			REPLACE
+cKASIR			kwitype 	DO_CALC_IF ctypeA
+cKOLEKTOR		kwitype		DO_CALC_IF ctypeK
+
+CALCS()
+cfieldthn2		"kwists"
+cfieldawl2		"kwinip"
+cfieldakh2		"kwicab"
+cfieldbuk2		"kwinobuk2"
+cfieldseri2		"kwino"
+
+MAP(mmapkwi)
+   cfieldthn2		lfieldthn	   	DO_CALC
+   cfieldawl2		lfieldawl	   	DO_CALC
+   cfieldakh2		lfieldakh	   	DO_CALC
+   cfieldbuk2		lfieldbuk	   	DO_CALC
+   cfieldseri2		lfieldseri   	   	DO_CALC
+   cmapkwi            	lmapkwi            	DO_CALC
+
+DBCALCS(dmapkwi)
+DBC_COMMAND MAPMAP
+DBC_MAP     mmapkwi
+
+/* ------------------ dupdtlm --------------*/
+CALCS()
+cisi831		"831"
+cisi832		"832"
+cisi833		"833"
+cisi834		"834"
+cisi835		"835"
+ctacc		 "TACC"
+
+MAP(mupdtlm)
+   cisi831		tlmsts	   DO_CALC_IF c830
+   cisi832		tlmsts	   DO_CALC_IF c831
+   cisi833		tlmsts	   DO_CALC_IF c832
+   cisi834		tlmsts	   DO_CALC_IF c833
+   cisi835		tlmsts	   DO_CALC_IF c834
+   gv_CLSD		tlmsts	   REPLACE_IF c835
+   gv_CLSD		tlmsts	   REPLACE_IF c837
+   ctacc		tlmsts	   DO_CALC_IF c831tacc
+
+MAP(mupdkwi)
+g_usrkode		kwinip		REPLACE
+tlmnobuk		kwinobuk2	REPLACE
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmprmidx tlmprm,DMAP mupdtlm);
+IF c832837 dmapkwi
+DO_LIB_IF c832837 ap_noser(tlmplg,lfieldthn,tlmtype1,lfieldawl,tlmtype2,lfieldakh,tlmnobuk,lfieldbuk,lfieldseri,lmapkwi);
+
+SPCALCS(sptrans2)
+dmapmapg2
+DO_LIB ap_dbclc(DNAME dupdkwi,DCOMMAND UPDATE,DTARGET kwinoidx kwino,DMAP mupdkwi);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+
+END_SCREEN

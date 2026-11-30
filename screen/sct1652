@@ -1,0 +1,157 @@
+SCREEN 1652 REPORT_TYPE t.RkpWarehouse   
+
+LOCAL
+PGM_FIELDS
+ltglfak1                DATE            4
+ltglfak2                DATE            4
+lketpil                 STRING          50
+lpil                    INT2            2
+lcab                    STRING          21
+lcabnama        	STRING          21
+ldivisi			STRING		21
+ltipe			STRING		21
+lxls                    STRING          15
+lscreen 		STRING		5
+
+CALCS()
+ctglawlbln      ststglprjgl+1
+
+IMAGE(report) {LSTFLD_ADVANCE}
+  /------------------------------------------------------------------\
+     i.Pil         : ____  ___________________________________
+    spasi
+     i.Cab         : _______   ______________
+     i.Dvs	   : _______
+     t.Tipe	   : ___________
+     i.TglFak      : ___________  i.Sd  ____________
+     t.Xls         : _____
+  \------------------------------------------------------------------/
+
+FIELD(report)
+   lpil          NOCHANGE               INPUTRI           1
+   lketpil       PROTECT                INPUTRI           2
+   lcab          ALLCAPS                INPUTRI           3
+   lcabnama	 PROTECT		INPUTRI		  4
+   ldivisi	 ALLCAPS		INPUTRI		  5
+   ltipe	 ALLCAPS		INPUTRI		  6
+   ltglfak1      NONE {DD-MM-YY}        INPUTRI           7
+   ltglfak2      NONE {DD-MM-YY}        INPUTRI           8
+   lxls          NONE                   INPUTRI           10
+
+DEFAULTS(report)
+lpil            DFALT_SCAN      2  "Serah terima gudang ekspedisi"
+				99 "Packing Sheet Hanya bisa dicetak lewat 603"
+ltipe		DFALT_SCAN_BLANKS	BIASA "REGULER/FREE GOOD"
+					MARKETPLACE "KLIKNSS"
+ltglfak1        INIT            {ctglawlbln}
+ltglfak2        INIT            {g_tgltrn}
+lxls            DFALT_LIST      TIDAK YA
+lscreen		INIT		{g_scrnumstr}
+
+CALCS()
+cketpil1	"Packing Sheet"
+cketpil2	"Serah terima gudang ekspedisi"
+cpil1		lpil==1
+cpil2		lpil==2
+cpil1n2		lpil==1 || lpil==2
+cp1		lpil==1 && ltipe=="BIASA" && lxls=="TIDAK"
+cp1y		lpil==1 && ltipe=="BIASA" && lxls=="YA"
+cp1m            lpil==1 && ltipe=="MARKETPLACE" && lxls=="TIDAK"
+cp1my           lpil==1 && ltipe=="MARKETPLACE" && lxls=="YA"
+cp2		lpil==2 && lxls=="TIDAK"
+cp2y		lpil==2 && lxls=="YA"
+
+EDITS(report)
+e.Validate lcab VALIDATE cabkodidx mcab scab
+e.Validate ldivisi VALIDATE caddatkodidx mcad scad {Pgv_cabbis} {Plcab}
+e.MandatoryCab lcab MANDATORY_IF cpil1n2
+e.MandatoryDivisi ldivisi MANDATORY_IF cpil1n2
+e.MandatoryTipe ltipe MANDATORY_IF cpil1
+e.MandatoryTgl ltglfak1 MANDATORY_IF cpil1n2
+e.MandatoryTgl ltglfak2 MANDATORY_IF cpil1n2
+
+MAP(mcab)
+cabkode         lcab            REPLACE
+cabnama         lcabnama        REPLACE
+
+MAP(mcad)
+cadkode		ldivisi		REPLACE
+
+MAP(mketpil)
+cketpil1                lketpil         DO_CALC_IF cpil1
+cketpil2                lketpil         DO_CALC_IF cpil2
+
+HOOKS(report)
+AFTER_INPUT             cur_field=lpil          DO_MAP SHOW mketpil
+
+MAP(mparam1)
+ltglfak1	ltglfak1	REPLACE
+ltglfak2	ltglfak2	REPLACE
+lcab		lcab		REPLACE
+ldivisi		ldivisi		REPLACE
+
+/*
+MAP(mparam2)
+ltglfak1	ltglfak1	REPLACE
+ltglfak2	ltglfak2	REPLACE
+lcab		lcab		REPLACE
+*/
+
+MAP(mnext)
+lscreen		r_string1	REPLACE
+lpil		r_string2	REPLACE
+lketpil		r_string3	REPLACE
+ltglfak1	r_date1		REPLACE
+ltglfak2	r_date2		REPLACE
+ldivisi		r_string4	REPLACE
+lcab		r_string5	REPLACE
+
+
+RTREE(reportcp1)
+RT_COND cp1
+USES_SCRIPT(scr16522-p1.rptdesign)
+RT_NXT_POSTING 4816
+RT_NXT_MAP mnext
+RT_MAP mparam1
+RT_HTML
+
+RTREE(reportcp1y)
+RT_COND cp1y
+USES_SCRIPT(scr16522-p1.rptdesign)
+RT_NXT_POSTING 4816
+RT_NXT_MAP mnext
+RT_MAP mparam1
+RT_XLS
+
+RTREE(reportcp1m)
+RT_COND cp1m
+USES_SCRIPT(scr16522-p1m.rptdesign)
+RT_NXT_POSTING 4816
+RT_NXT_MAP mnext
+RT_MAP mparam1
+RT_HTML
+
+RTREE(reportcp1my)
+RT_COND cp1my
+USES_SCRIPT(scr16522-p1m.rptdesign)
+RT_NXT_POSTING 4816
+RT_NXT_MAP mnext
+RT_MAP mparam1
+RT_XLS
+
+RTREE(reportcp2)
+RT_COND cp2
+USES_SCRIPT(scr16522-p2.rptdesign)
+RT_MAP mparam1
+RT_HTML
+
+RTREE(reportcp2y)
+RT_COND cp2y
+USES_SCRIPT(scr16522-p2.rptdesign)
+RT_MAP mparam1
+RT_XLS
+
+
+
+
+END_SCREEN

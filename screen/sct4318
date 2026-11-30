@@ -1,0 +1,154 @@
+SCREEN 4318 APP_TYPE t.PostingUbarangbagi
+
+LOCAL
+PGM_FIELDS
+lnobuk		STRING		21
+lBARANGBAGI	STRING		11
+ldum		STRING		3
+lbrcoto1	STRING		21
+lbrcoto2	STRING		21
+lthbl21		STRING		21
+
+lbrcdf1        	DFLOAT		8 
+lbrcsdakhbl     DFLOAT		8
+lbrcdf2         DFLOAT		8
+lbrchrgblakh    DFLOAT		8
+
+l2brcdf1       	DFLOAT		8 
+l2brcsdakhbl     DFLOAT		8
+l2brcdf2         DFLOAT		8
+l2brchrgblakh    DFLOAT		8
+
+MAP(mjoinbrc1)
+brcoto		lbrcoto1	REPLACE
+brcdf1          lbrcdf1         REPLACE
+brcsdakhbl      lbrcsdakhbl     REPLACE
+brcdf2          lbrcdf2         REPLACE
+brchrgblakh     lbrchrgblakh    REPLACE
+
+DBCALCS(djoinbrc1)
+	DBC_COMMAND	JOIN	
+	DBC_TARGET	brcdttypidx   lBARANGBAGI lthbl21 tkmcab tkmdvs tkmlok1 tkmkode
+	DBC_MAP		mjoinbrc1
+	
+MAP(mjoinbrc2)
+brcoto		lbrcoto2	 REPLACE
+brcdf1          l2brcdf1         REPLACE
+brcsdakhbl      l2brcsdakhbl     REPLACE
+brcdf2          l2brcdf2         REPLACE
+brchrgblakh     l2brchrgblakh    REPLACE
+
+DBCALCS(djoinbrc2)
+	DBC_COMMAND	JOIN	
+	DBC_TARGET	brcdttypidx   lBARANGBAGI lthbl21 tkmcab tkmdvs tkmlok2 tkmkode
+	DBC_MAP		mjoinbrc2
+	
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/-------------------------------------------------------------------------------\
+               t.NoBuk      : ______________ 
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS             INPUTRI     1
+
+DEFAULTS(master)
+lnobuk		INIT		{r_string1}
+lthbl21		INIT		{r_string2}
+lBARANGBAGI	INIT		BARANGBAGI
+
+EDITS(master)
+t.Validate	lnobuk VALIDATE tkmbukidx mnobuk
+
+CALCS()
+cCLSD		"CLSD"
+cstsOPEN	tkmsts=="OPEN"                           
+cjoinbrc1	djoinbrc1 == 1
+cjoinbrc2	djoinbrc2 == 1
+
+MAP(mnobuk)
+tkmnobuk	lnobuk		REPLACE
+
+MAP(mupdtkm)
+cCLSD		tkmsts		DO_CALC_IF cstsOPEN
+
+/**** areaasal ****/
+MAP(maddbrt1)
+lBARANGBAGI	brtplg   	REPLACE
+tkmkode		brtbrg		REPLACE		/*kodebarang*/		
+tkmcab		brtlok		REPLACE		/*cabang*/
+tkmdvs		brtukrwrn	REPLACE		/*bisnis*/
+tkmlok1		brtsat		REPLACE		/*areaasal*/
+lbrcoto1	brtbrdoto	REPLACE
+lbrcdf1          brtjml      REPLACE
+lbrcsdakhbl      brthrg      REPLACE
+lbrcdf2          brthrgklr   REPLACE
+lbrchrgblakh     brtratakh   REPLACE
+
+MAP(mmapmap1)
+ldum		ldum		REPLACE
+lbrcoto1	lbrcoto1	REPLACE_IF cjoinbrc1
+lbrcdf1          lbrcdf1	REPLACE_IF cjoinbrc1
+lbrcsdakhbl      lbrcsdakhbl	REPLACE_IF cjoinbrc1
+lbrcdf2          lbrcdf2	REPLACE_IF cjoinbrc1
+lbrchrgblakh     lbrchrgblakh	REPLACE_IF cjoinbrc1
+
+/**** areatujuan ****/
+MAP(maddbrt2)
+lBARANGBAGI	brtplg   	REPLACE
+tkmkode		brtbrg		REPLACE		/*kodebarang*/		
+tkmcab		brtlok		REPLACE		/*cabang*/
+tkmdvs		brtukrwrn	REPLACE		/*bisnis*/
+tkmlok2		brtsat		REPLACE		/*areaasal*/
+lbrcoto2	brtbrdoto	REPLACE
+l2brcdf1          brtjml      REPLACE
+l2brcsdakhbl      brthrg      REPLACE
+l2brcdf2          brthrgklr   REPLACE
+l2brchrgblakh     brtratakh   REPLACE
+
+MAP(mmapmap2)
+ldum		ldum		REPLACE
+lbrcoto2	lbrcoto2	REPLACE_IF cjoinbrc2
+l2brcdf1          l2brcdf1	REPLACE_IF cjoinbrc2
+l2brcsdakhbl      l2brcsdakhbl	REPLACE_IF cjoinbrc2
+l2brcdf2          l2brcdf2	REPLACE_IF cjoinbrc2
+l2brchrgblakh     l2brchrgblakh	REPLACE_IF cjoinbrc2
+
+
+CALCS()
+cminbrcsdakhbl	brcsdakhbl - tkmdf6
+cminbrchrgblakh	brchrgblakh - tkmdf7
+
+
+ctambrcsdakhbl	brcsdakhbl + tkmdf6
+ctambrchrgblakh	brchrgblakh + tkmdf7
+
+
+MAP(mupdbrc1)
+ldum		ldum		REPLACE
+cminbrcsdakhbl	brcsdakhbl	DO_CALC
+cminbrchrgblakh	brchrgblakh	DO_CALC
+
+MAP(mupdbrc2)
+ldum		ldum		REPLACE
+ctambrcsdakhbl	brcsdakhbl	DO_CALC
+ctambrchrgblakh	brchrgblakh	DO_CALC
+
+
+MAP(mmapdebug)
+DEBUG	ldum	ldum	REPLACE
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dmapmap1,DCOMMAND MAPMAP, DMAP mmapmap1);
+DO_LIB ap_dbclc(DNAME dmapmap2,DCOMMAND MAPMAP, DMAP mmapmap2);
+DO_LIB ap_dbclc(DNAME dupdtkm,DCOMMAND UPDATE,DTARGET tkmbukidx tkmnobuk,DMAP mupdtkm);
+DO_LIB ap_dbclc(DNAME daddbrt1,DCOMMAND ADD, DFILE brt, DMAP maddbrt1);
+DO_LIB ap_dbclc(DNAME daddbrt2,DCOMMAND ADD, DFILE brt, DMAP maddbrt2);
+DO_LIB_IF cjoinbrc1 ap_dbclc(DNAME dupdbbc1,DCOMMAND UPDATE,DTARGET brcdttypidx lBARANGBAGI lthbl21 tkmcab tkmdvs tkmlok1 tkmkode,DMAP mupdbrc1);
+DO_LIB_IF cjoinbrc2 ap_dbclc(DNAME dupdbbc2,DCOMMAND UPDATE,DTARGET brcdttypidx lBARANGBAGI lthbl21 tkmcab tkmdvs tkmlok2 tkmkode,DMAP mupdbrc2);
+DO_LIB	ap_dbclc(DNAME dmapmapd,DCOMMAND MAPMAP, DMAP mmapdebug);
+
+POSTING(master)
+	PST_COMMAND spmaster
+
+END_SCREEN

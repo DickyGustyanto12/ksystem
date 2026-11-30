@@ -1,0 +1,90 @@
+SCREEN 4518 APP_TYPE s.PostingJawabPica
+
+LOCAL
+PGM_FIELDS
+lversi		STRING		31
+lnobuk		STRING		21
+lkettgl1	DATE		4
+lblanks		STRING		5
+lkunciabsen	STRING		11
+
+/*-------------JOIN--------------------*/
+
+MAP(mjoinket2)
+kettgl1		lkettgl1	REPLACE
+
+DBCALCS(djoinket2)
+DBC_COMMAND     JOIN
+DBC_TARGET      ketdatbukkod	gv_DTPS lnobuk
+DBC_MAP         mjoinket2
+
+
+IMAGE(master)
+/----------------------------------------------------------\
+| /-------------------------------------------------------\|
+| |             No.Bukti        :_____________            ||
+| \-------------------------------------------------------/|
+\----------------------------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS         INPUTRI 1
+
+DEFAULTS(master)
+lversi		INIT		v.20250812.1530
+lnobuk          INIT            {r_string1}
+lblanks		INIT		BLANKS
+lkunciabsen	INIT		KUNCIABSEN
+
+CALCS()
+cuser		abkkym2 != BLANKS && abkkym == g_usrkode &&
+		abktype != "DFAKTUR" && abktype != "FAKTUR" && abktype != "NOTI" && abktype != "DSTNK" && abktype != "STNK" && abktype != "DBPKB" && abktype != "BPKB" 
+
+cpembuat	abkkym2 == g_usrkode && abktype !="Kas0" && abktype !="Kwi0" &&
+		abktype != "DFAKTUR" && abktype != "FAKTUR" && abktype != "NOTI" && abktype != "DSTNK" && abktype != "STNK" && abktype != "DBPKB" && abktype != "BPKB" 
+
+cposting	((abkkym2 == BLANKS && abkkym == g_usrkode) || abkkym2 == g_usrkode || abktype == "Kas0" || abktype =="Kwi0" || 
+		abktype == "DFAKTUR" || abktype == "FAKTUR" || abktype == "NOTI" || abktype == "DSTNK" || abktype == "STNK" || abktype == "DBPKB" || abktype == "BPKB") || abktype == "3150"
+
+cIN		"IN"
+cOK		"OK"
+cclsd		abksts == "CLSD"
+cjk459		abktype == "459"
+cbkn459		abktype != "459"
+cdjoinket2	djoinket2 == 1
+cjk3150		abktype == "3150"
+
+EDITS(master)
+e.Validate lnobuk VALIDATE abkotoidx mabk 0
+
+MAP(mabk)
+abkoto		lnobuk		REPLACE
+lblanks		lkettgl1	REPLACE
+lkettgl1	lkettgl1	REPLACE_IF cdjoinket2
+
+MAP(mupdabk)
+gv_CLSD		abksts		REPLACE_IF cposting
+cIN		abktype		DO_CALC_IF cuser
+cOK		abktype		DO_CALC_IF cpembuat
+
+MAP(mupdabk459)
+gv_RINP		abksts		REPLACE
+lkettgl1	abktgl		REPLACE
+
+MAP(mupdket)
+g_tgltrn	kettgl2		REPLACE
+g_usrkode	ketkode		REPLACE
+
+MAP(mupdket2)
+abknoll		ketnobuk	REPLACE
+
+SPCALCS(spmaster)
+DO_LIB_IF cjk3150 ap_dbclc(DNAME dupdabk3150,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen abknobuk,DMAP mupdabk);
+DO_LIB_IF cbkn459 ap_dbclc(DNAME dupdabk,DCOMMAND UPDATE,DTARGET abkprmidx abkprm,DMAP mupdabk);
+DO_LIB_IF cjk459 ap_dbclc(DNAME dupdabk2,DCOMMAND UPDATE_RANGE, DTARGET abkdatbukidx lkunciabsen abknobuk, DMAP mupdabk459);
+DO_LIB_IF cjk459 ap_dbclc(DNAME dupdket2,DCOMMAND UPDATE_RANGE,DTARGET ketdatbukkod gv_DTPS abkoto,DMAP mupdket2);
+DO_LIB_IF cclsd	ap_dbclc(DNAME dupdket,DCOMMAND UPDATE_RANGE,DTARGET ketdatbukkod gv_DTPS abkoto,DMAP mupdket);
+
+POSTING(master)
+PST_COMMAND	spmaster
+
+END_SCREEN

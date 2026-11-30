@@ -1,0 +1,145 @@
+SCREEN 1437 APP_TYPE  t.ProsSldjrnbbc
+SCR_TGLTRN_PASS_OK
+SCR_GRPMENU s.Prosesharian
+SCR_NXT_POSTING 1438
+
+LOCAL
+PGM_FIELDS
+lthbl		STRING		11
+ltgl1		DATE		4
+ltotald		DFLOAT		8
+ltotalk		DFLOAT		8
+lbbcbbmno	STRING		21
+l1		INT2		2
+l7		INT2		2
+lbbmgol1	STRING		11
+lbbmgol2	STRING		11
+lbbmdk		STRING		11
+lbbmytbbantu	STRING		11
+lbbmbbantu	STRING		11
+lbbmytgrup	STRING		11
+
+
+MAP(mjoinbbm)
+bbmgol1			lbbmgol1		REPLACE
+bbmgol2			lbbmgol2		REPLACE
+bbmdk			lbbmdk			REPLACE
+bbmytbbantu		lbbmytbbantu		REPLACE
+bbmbbantu		lbbmbbantu		REPLACE
+bbmytgrup		lbbmytgrup		REPLACE
+
+DBCALCS(djoinbbm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	bbmnoidx		lbbcbbmno
+	DBC_MAP		mjoinbbm
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+               i.Thblproses : ______ _________
+| \----------------------------------------------------------------------------------------------/ |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lthbl		PROTECT			INPUTRI 2
+ltgl1		NONE {DD-MM-YYYY}	INPUTRI 3
+
+
+CALCS()
+cthbl		THBLS(ltgl1)
+/* ctgl1		g_tgltrn  */
+
+DEFAULTS(master)
+l1		INIT	1
+l7		INIT	8
+ltgl1		INIT	SYSDATE
+
+MAP(misi)
+/* ctgl1		ltgl1		DO_CALC */
+cthbl		lthbl		DO_CALC
+
+HOOKS(master)
+AFTER_INPUT	cur_field=ltgl1		DO_MAP SHOW misi
+
+IMAGE(trans) 
+| _____________________ | _______ | _____________ |
+
+FIELD(trans)
+bbcno			NOCHANGE	INPUTRI 2
+bbcthbl			PROTECT SCROLL	INPUTRI 4
+bbcbbantu		PROTECT SCROLL	INPUTRI 5
+
+CALCS()
+cbukanLB		bbcgol1 != "LB"
+
+
+SUBFILE(trans)
+SFL_SORT_BY_FIELD bbcno
+SFL_SELECT	cbukanLB
+SFL_LINES(15)    
+
+SFL_TARGET
+bbcdatthcab   gv_dtbln  lthbl
+
+CALCS()
+cjrndkD			jrndk == "D"
+cjrndkK			jrndk == "K"
+cdkK			lbbmdk == "K"
+cdkD			lbbmdk != "K"
+cakhblD			bbcsdawlbl + ltotald - ltotalk
+cakhblK			bbcsdawlbl - ltotald + ltotalk
+
+MAP(msaldojrn)
+jrnjml			ltotald		REPLACE_IF cjrndkD
+jrnjml			ltotalk		REPLACE_IF cjrndkK
+
+
+CALCS()
+cdjoinbbm1		djoinbbm == 1
+
+MAP(mupdbbc)
+lbbcbbmno		bbcbbmno	REPLACE
+lbbmgol1		bbcgol1		REPLACE_IF cdjoinbbm1
+lbbmgol2		bbcgol2		REPLACE_IF cdjoinbbm1
+lbbmdk			bbcdk		REPLACE_IF cdjoinbbm1
+lbbmbbantu		bbcbbantu	REPLACE_IF cdjoinbbm1
+
+ltotald			bbcmtdebbl	REPLACE
+ltotalk			bbcmtkrebl	REPLACE
+cakhblD			bbcsdakhbl 	DO_CALC_IF cdkD
+cakhblK			bbcsdakhbl 	DO_CALC_IF cdkK
+
+
+CALCS()
+cblanks			BLANKS
+
+MAP(mmapmap)
+cblanks			lbbmgol1		DO_CALC
+cblanks			lbbmgol2		DO_CALC
+cblanks				lbbmdk			DO_CALC
+cblanks			lbbmytbbantu		DO_CALC
+cblanks			lbbmbbantu		DO_CALC
+cblanks			lbbmytgrup		DO_CALC
+cblanks			ltotald			DO_CALC
+cblanks			ltotalk			DO_CALC
+
+
+lbbmgol1		lbbmgol1		REPLACE_IF cdjoinbbm1
+lbbmgol2		lbbmgol2		REPLACE_IF cdjoinbbm1
+lbbmdk			lbbmdk			REPLACE_IF cdjoinbbm1
+lbbmytbbantu		lbbmytbbantu		REPLACE_IF cdjoinbbm1
+lbbmbbantu		lbbmbbantu		REPLACE_IF cdjoinbbm1
+lbbmytgrup		lbbmytgrup		REPLACE_IF cdjoinbbm1
+
+SPCALCS(sptrans1)
+DO_LIB ap_amstr(bbcno,l1,l7,&lbbcbbmno);
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+DO_LIB ap_dbclc(DNAME dbscanjrn, DCOMMAND SCANSCAN,DTARGET jrnthcabtgl   bbcthbl bbccab bbcno  bbcdvs,DLTARGET jrnthcabtgl   bbcthbl bbccab bbcno  bbcdvs,DBC_SUM_MAP msaldojrn);
+DO_LIB ap_dbclc(DNAME dupdbbc,DCOMMAND UPDATE,DTARGET bbcprmidx bbcprm,DMAP mupdbbc);
+
+
+POSTING(trans)
+   PST_COMMAND     sptrans1
+
+
+END_SCREEN

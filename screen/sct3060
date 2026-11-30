@@ -1,0 +1,164 @@
+SCREEN 3060 APP_TYPE s.PostingKmPiu
+
+LOCAL
+PGM_FIELDS
+	lpikplg			STRING		21
+	lnobuk		STRING		21
+	lKM		STRING	3
+	l1		INT2	2
+	lurut2		INT2	2
+	lnamamap	STRING	31
+	lbkmket		STRING	101
+	lD		STRING	2
+	lkunciabsen	STRING		11
+	lstatus		STRING		5
+	lkaspiutang	STRING		21
+	lRECO		STRING		5
+        lhariini	DATE		4
+	ljamini		TIME		4
+	ljam21   TIME		4
+	lkolektor	STRING		21
+
+DBCALCS(djoinabk)
+DBC_COMMAND     JOIN
+DBC_TARGET      abkdatbukidx   lkunciabsen bkmnobuk
+
+DBCALCS(djoinpgm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      pgmgatbukidx    lkolektor bkmnobuk
+
+IMAGE(master)
+/-------------------------------------------------------------------------------\
+               i.NoBuk      : ______________ _________________
+|-------------------------------------------------------------------------------|
+ i.NoBuk        i.NoRek    i.Ket                    i.Total        i.Sts
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+   lnobuk   	NOCHANGE SCROLL             INPUTRI  1
+   lpikplg   	NOCHANGE SCROLL             INPUTRI  2
+
+CALCS()
+cnonbatal	g_batalpst == 0
+cbatalpst	g_batalpst == 2
+
+DEFAULTS(master)
+lnobuk          INIT            {r_string1}
+lpikplg		   INIT		   {r_string2}
+lD		INIT	D
+lkunciabsen	INIT		KUNCIABSEN
+IF cnonbatal	lstatus	INIT		INPG
+IF cbatalpst	lstatus	INIT		CLSD
+lkaspiutang	INIT		132.00.2001
+lRECO		INIT		RECO
+lhariini	INIT		{g_tgltrn}
+ljam21          INIT            210000
+lkolektor	INIT		KOLEKTOR
+
+IMAGE(trans)
+ _______________ _______________ _______________
+
+FIELD(trans)
+   bkmnobuk         NOCHANGE SCROLL     INPUTRI         1 
+   bkmkode2         NOCHANGE SCROLL     INPUTRI         2 
+   bkmbkjln         NOCHANGE SCROLL     INPUTRI         2 
+
+CALCS()
+cht1		lhariini + 1
+cjam2100	ljamini > ljam21
+
+MAP(mbukti)
+bkmcab2         jrncabtuj       REPLACE
+bkmgrup         jrncom          REPLACE
+bkmnobuk	jrnnobuk2	REPLACE
+g_tgltrn	jrntgl3		REPLACE
+cht1		jrntgl3		DO_CALC_IF cjam2100
+
+DEFAULTS(trans)
+lKM		INIT		KM
+l1		INIT		1
+lurut2		INIT		2
+lnamamap	INIT		"mbukti"
+
+EDITS(trans)
+e.Validatetlm 	bkmbkjln	VALIDATE	tlmbukidx	mtlm 0
+
+MAP(mtlm)
+tlmnobuk	bkmbkjln	REPLACE
+
+CALCS()
+cbkmok		bkmsts == "CLSD" && bkmscr == "765" && (g_batalpst == 0 || (g_batalpst == 2 && bkmbkjln == lnobuk))
+
+SUBFILE(trans)
+SFL_SELECT	cbkmok
+SFL_LINES(8)
+
+SFL_TARGET
+bkmkd2bktgst    lpikplg lstatus
+
+CALCS()
+cbkmket		"Setoran" + " " + STRIP(bkmnobuk)
+cbkmketbtl	"Batal Setoran" + " " + STRIP(bkmnobuk)
+cBLANKS		BLANKS
+cjamini		SYSTIME
+
+MAP(mmapmap)
+	bkmnobuk	bkmnobuk	REPLACE
+	cbkmket		lbkmket		DO_CALC_IF cnonbatal
+	cbkmketbtl	lbkmket		DO_CALC_IF cbatalpst
+	cjamini		ljamini		DO_CALC
+
+DBCALCS(dmapmap)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmap
+
+MAP(mupdbkmnon)
+bkmcab		bkmkodeapr	REPLACE
+bkmgrup		bkmusrapr	REPLACE
+tlmcab		bkmcab		REPLACE
+tlmgrup		bkmgrup		REPLACE
+lRECO		bkmstsbank	REPLACE
+tlmnobbm	bkmnobbm	REPLACE
+tlmnobuk	bkmbkjln	REPLACE
+
+MAP(mupdbkmbtl)
+bkmkodeapr	bkmcab		REPLACE
+bkmusrapr	bkmgrup		REPLACE
+cBLANKS		bkmkodeapr	DO_CALC
+cBLANKS		bkmusrapr	DO_CALC
+gv_INPG		bkmstsbank	REPLACE
+lkaspiutang	bkmnobbm	REPLACE
+cBLANKS		bkmbkjln	DO_CALC
+
+
+MAP(mupdtcm)
+bkmnobbm	tcmnobbm	REPLACE
+bkmcab		tcmcab		REPLACE
+bkmgrup		tcmgrup		REPLACE
+
+MAP(mupdabk)
+gv_CLSD		abksts		REPLACE_IF cnonbatal
+gv_INPG		abksts		REPLACE_IF cbatalpst
+
+MAP(mupdtlm)
+gv_VOID		tlmsts		REPLACE_IF cbatalpst
+
+CALCS()
+cdjoinabk	djoinabk == 1
+cadapgm         djoinpgm == 1
+
+SPCALCS(spcal1)
+	dmapmap
+	DO_LIB_IF cnonbatal ap_adjrn(l1,lkaspiutang,lnobuk,lbkmket,gv_K,lKM,bkmtotal,bkmtgl,bkmscr,bkmcab,bkmbisnis,bkmdvs,bkmkode,lurut2,lnamamap);
+	DO_LIB_IF cnonbatal ap_dbclc(DNAME dupdbkm1,DCOMMAND UPDATE,DBC_TARGET bkmprmidx bkmprm,DMAP mupdbkmnon);
+	DO_LIB_IF cbatalpst ap_dbclc(DNAME dupdbkm2,DCOMMAND UPDATE,DBC_TARGET bkmprmidx bkmprm,DMAP mupdbkmbtl);
+	DO_LIB_IF cbatalpst ap_adjrn(l1,lkaspiutang,lnobuk,lbkmket,gv_K,lKM,bkmtotal,bkmtgl,bkmscr,bkmcab,bkmbisnis,bkmdvs,bkmkode,lurut2,lnamamap);
+ 	DO_LIB ap_dbclc(DNAME dupdtcm,DCOMMAND UPDATE,DTARGET tcmdknoidx lD bkmnobuk,DMAP mupdtcm); 
+ 	DO_LIB ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmbukidx lnobuk,DMAP mupdtlm); 
+	DO_LIB_IF cdjoinabk ap_dbclc(DNAME dupdabk,DCOMMAND UPDATE_RANGE,DBC_TARGET abkdatbukidx lkunciabsen bkmnobuk,DMAP mupdabk);
+	DO_LIB_IF cadapgm ap_dbclc(DNAME ddelpgm,DCOMMAND DELETE,DTARGET pgmgatbukidx lkolektor bkmnobuk);
+
+POSTING(trans)
+   PST_COMMAND     spcal1       
+				
+END_SCREEN

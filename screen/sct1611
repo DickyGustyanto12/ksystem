@@ -1,0 +1,86 @@
+SCREEN 1611 REPORT_TYPE t.LaporanPenjualan
+SCR_GRPMENU t.LaporanPenjualan
+
+LOCAL
+PGM_FIELDS
+ltglfak1	    	DATE		4
+ltglfak2	    	DATE		4
+ltgljtp1	    	DATE		4
+ltgljtp2	    	DATE		4
+lplg1    	    	STRING  	21
+lplg2    	        STRING  	21
+lketpil			STRING		50
+lpil			INT2  		2
+lxls                    STRING         15
+
+IMAGE(report) {LSTFLD_ADVANCE}
+  /------------------------------------------------------------------\
+     i.Pil         : ___  ___________________________________
+    spasi
+     i.Plg         : _________________  i.Sd  __________________
+     i.TglFak      : ___________  i.Sd  ____________
+     i.Jtp         : ___________  i.Sd  ____________
+     t.Xls         : _____
+  \------------------------------------------------------------------/
+
+FIELD(report)
+   lpil           NOCHANGE        	INPUTRI           1 
+   lketpil        PROTECT         	INPUTRI           2 
+   lplg1          ALLCAPS        	INPUTRI           3 
+   lplg2          ALLCAPS        	INPUTRI           4 
+   ltglfak1       NONE {DD-MM-YY}	INPUTRI           5 
+   ltglfak2       NONE {DD-MM-YY}	INPUTRI           6 
+   ltgljtp1       NONE {DD-MM-YY}	INPUTRI           7 
+   ltgljtp2       NONE {DD-MM-YY}	INPUTRI           8 
+   lxls           NONE                  INPUTRI           9 
+
+DEFAULTS(report)
+lpil	DFALT_SCAN	1 "Perjualan Per Barang Rinci"
+lxls	DFALT_SCAN	TIDAK YA	
+
+CALCS()
+cbknZZZ		lplg2 != "ZZZ"
+cketpil1        "Laporan Penjualan Per Barang Rinci"
+cpilihan1	lpil == 1
+cpil1           lpil == 1 && lxls == "TIDAK"
+cpil1x          lpil == 1 && lxls == "YA"
+
+EDITS(report)
+e.ValidateCmp lplg1 VALIDATE cmpplgkodidx mcmp1 scmp {Pgv_dtplg} 
+e.ValidateCmp2 lplg2 VALIDATE_IF cbknZZZ cmpplgkodidx mcmp2 scmp {Pgv_dtplg} 
+e.Mandatory ltglfak1 MANDATORY_IF cpil1
+e.Mandatory ltglfak2 MANDATORY_IF cpil1
+
+MAP(mcmp1)
+cmpkode		lplg1	REPLACE	
+
+MAP(mcmp2)
+cmpkode		lplg2	REPLACE	
+
+MAP(mketpil)
+cketpil1	lketpil		DO_CALC_IF cpil1
+
+HOOKS(report)
+AFTER_INPUT	cur_field=lpil		DO_MAP SHOW mketpil
+BEFORE_INPUT	cur_field=lplg1		DO_SKIP_IF cpilihan1
+BEFORE_INPUT	cur_field=lplg2		DO_SKIP_IF cpilihan1
+BEFORE_INPUT	cur_field=ltgljtp1	DO_SKIP_IF cpilihan1
+BEFORE_INPUT	cur_field=ltgljtp2	DO_SKIP_IF cpilihan1
+
+MAP(mrts1)
+ltglfak1           ltglfak1        REPLACE
+ltglfak2           ltglfak2        REPLACE
+
+RTREE(report1)
+RT_COND cpil1
+USES_SCRIPT(scr1611-p1.rptdesign)
+RT_MAP mrts1
+RT_HTML
+
+RTREE(report2)
+RT_COND cpil1x
+USES_SCRIPT(scr1611-p1.rptdesign)
+RT_MAP mrts1
+RT_XLSX
+
+END_SCREEN

@@ -1,0 +1,175 @@
+SCREEN 4631 APP_TYPE t.Posting420
+
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		21
+lbarang		STRING		21
+lversi      	STRING		21
+ltype		STRING		21
+labknobuk	STRING		21
+lkunciabsen	STRING		11
+lOP         	STRING		3
+lsts		STRING		5
+lSO		STRING		5
+
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/-----------------------------------------------------------------------------------\
+| /-------------------------------------------------------------------------------\ |
+| |            i.NoBuk        : ______________                                    | |
+| |            i.Kode/Lok Brg : ______________                                    | |
+| |            i.Type 	      : ______________                                    | |
+| |            i.Sts  	      : ______________                                    | |
+| \-------------------------------------------------------------------------------/ |
+\-----------------------------------------------------------------------------------/
+
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	1
+lbarang  	ALLCAPS             INPUTRI  	1
+ltype  		ALLCAPS             INPUTRI  	1
+lsts   		ALLCAPS             INPUTRI  	1
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+lsts		INIT	{r_string2}
+lbarang		INIT	{r_string3}
+ltype		INIT	{r_string4}
+lkunciabsen	INIT	KUNCIABSEN
+lversi		INIT	v.24.06.26.1154
+lOP		INIT	OP
+lSO		INIT	SO
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(trans) 
+ ____________________
+
+FIELD(trans)
+   brdoto         NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+
+CALCS()
+cstsOPEN	((ltype == "1" && brdlok == lbarang) || (ltype == "2" && brdbrg == lbarang)) && ((brdsts == "INPG" && lsts == "OPEN") || (brdsts == "SO" && lsts == "INPG"))
+cbarang		lsts == "OPEN" && ltype == "2"
+clok   		lsts == "OPEN" && ltype == "1"
+csaatINPG	lsts == "INPG"
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_SELECT cstsOPEN
+SFL_TARGET_IF	cbarang
+	brdstbrlkust	gv_INPG		lbarang
+SFL_TARGET_IF	clok
+	brdstslokkat	gv_INPG		lbarang
+SFL_TARGET_IF 	csaatINPG
+	brdstsbrgcab	lSO		lnobuk
+
+/****************************************************************************************/
+
+CALCS()
+cmshOPEN	tlmsts == "OPEN"
+csdhINPG	tlmsts == "INPG"
+csdhCLSD	tlmsts == "CLSD"
+cisiSO		"SO"
+cRINP		"RINP"
+ctglsama	tlmtgl == tlmtgl2
+ctglbeda	tlmtgl != tlmtgl2
+c420		"420"
+cnobukabk420	"420" + STRIP(lnobuk)
+cket420		"CLSD KAN LAYAR 420"
+ckosongin	BLANKS
+
+MAP(mmapmap)
+tlmnobuk	tlmnobuk	REPLACE
+cnobukabk420	labknobuk	DO_CALC
+
+MAP(mupdtlm)
+gv_CLSD		tlmsts		REPLACE_IF csdhINPG
+gv_INPG		tlmsts		REPLACE_IF cmshOPEN
+
+MAP(mupdbrd)
+brdnopol	brdsts		REPLACE_IF csdhCLSD
+ckosongin	brdnopol	DO_CALC_IF csdhCLSD
+ckosongin	brdukrwrn	DO_CALC_IF csdhCLSD
+brdsts		brdnopol	REPLACE_IF csdhINPG
+lnobuk		brdukrwrn	REPLACE_IF csdhINPG
+cisiSO		brdsts		DO_CALC_IF csdhINPG
+
+
+/*MAP(mupdmtd)
+mtdlok2		mtdsts		REPLACE_IF csdhCLSD
+ckosongin	mtdlok2		DO_CALC_IF csdhCLSD
+ckosongin	mtdukrwrn	DO_CALC_IF csdhCLSD
+mtdsts		mtdlok2		REPLACE_IF csdhINPG
+lnobuk		mtdukrwrn	REPLACE_IF csdhINPG
+cisiSO		mtdsts		DO_CALC_IF csdhINPG*/
+
+MAP(maddabkadh)
+lkunciabsen	abkdata		REPLACE
+gv_INPG		abksts		REPLACE_IF  ctglsama
+cRINP		abksts		DO_CALC_IF  ctglbeda
+tlmgrup		abkkym		REPLACE
+c420		abkscr		DO_CALC
+tlmtgl2		abktgl		REPLACE
+labknobuk	abknobuk	REPLACE
+cket420		abkkym2		DO_CALC
+lnobuk		abknoll		REPLACE
+
+MAP(maddabkinput)
+lkunciabsen	abkdata		REPLACE
+gv_INPG		abksts		REPLACE_IF  ctglsama
+cRINP		abksts		DO_CALC_IF  ctglbeda
+tlmgrup2	abkkym		REPLACE
+c420		abkscr		DO_CALC
+tlmtgl2		abktgl		REPLACE
+labknobuk	abknobuk	REPLACE
+cket420		abkkym2		DO_CALC
+lnobuk		abknoll		REPLACE
+
+MAP(mupdabk)
+gv_CLSD		abksts		REPLACE
+
+/*MAP(maddtld)
+lnobuk          tldnobuk        REPLACE
+brdoto          tldnobbm        REPLACE
+brdsisa         tldjml          REPLACE
+brdsisprc       tldjml2         REPLACE
+brdcab          tldcab          REPLACE
+brdlok          tldlok          REPLACE
+brdhrg          tldhrg          REPLACE
+brdbrg			tldbrg			REPLACE*/
+
+MAP(maddmtd)
+lnobuk          mtdnobuk        REPLACE
+brdoto          mtdnobbm        REPLACE
+brdsisa         mtdsisbrg       REPLACE
+brdsisprc       mtdjmlren       REPLACE
+brdcab          mtdcab          REPLACE
+brdlok          mtdlok          REPLACE
+brdhrg          mtdhrg          REPLACE
+brdbrg			mtdbrg			REPLACE
+/*cisiSO			mtdsts			DO_CALC*/
+
+
+SPCALCS(spmaster)
+DO_LIB 	ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP, DMAP mmapmap);
+DO_LIB	ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DBC_TARGET tlmbukidx lnobuk ,DMAP mupdtlm);
+DO_LIB_IF csdhINPG ap_dbclc(DNAME daddabkadh,DCOMMAND ADD,DFILE abk,DMAP maddabkadh);
+DO_LIB_IF csdhINPG ap_dbclc(DNAME daddabkinput,DCOMMAND ADD,DFILE abk,DMAP maddabkinput);
+DO_LIB_IF csdhCLSD ap_dbclc(DNAME dupdabk,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen labknobuk,DMAP mupdabk);
+
+SPCALCS(sptrans)
+DO_LIB	ap_dbclc(DNAME dupdbrd,DCOMMAND UPDATE,DBC_TARGET brdprmidx brdprm ,DMAP mupdbrd);
+/*DO_LIB	ap_dbclc(DNAME dupdmtd,DCOMMAND UPDATE,DBC_TARGET brdprmidx brdprm ,DMAP mupdmtd);*/
+
+DO_LIB_IF csdhINPG ap_dbclc(DNAME daddmtd,DCOMMAND ADD,DFILE mtd,DMAP maddmtd);
+/*DO_LIB_IF csdhINPG ap_dbclc(DNAME daddtld,DCOMMAND ADD,DFILE tld,DMAP maddtld);*/  /*ini di remark karena usermau input sendiri*/
+
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+END_SCREEN

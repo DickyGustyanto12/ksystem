@@ -1,0 +1,197 @@
+SCREEN 4272 APP_TYPE i.PostingKorAbsen      
+
+LOCAL
+PGM_FIELDS
+lnobuk		STRING		21
+ltipetgl	STRING		21
+ldum    	STRING	1 
+lacccab		INT2	2
+lacchrd		INT2	2
+l1		INT2	2
+l4		INT2	2
+lpilihan	STRING		21
+
+DBCALCS(djoinabd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	abdkymtglidx	hrmnip1	tldtglfak
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/-----------------------------------------------------------\
+               t.NoBuk      : ______________
+|---t-------------------t-----------------t--------t--------|
+|   | t.NoBuk       | t.Tanggal |t.AccHrd|t.AccHrd|
+\---.-------------------.-----------------.--------.--------/
+
+FIELD(master)
+lnobuk          ALLCAPS             INPUTRI     1
+
+DEFAULTS(master)
+lnobuk		INIT		{r_string1}
+ltipetgl	INIT		{r_string2}
+l1		INIT		1
+l4		INIT		4
+
+IMAGE(trans)
+|___|___________________|_________________|________|________|
+
+FIELD(trans)
+   tldnourt	     NOCHANGE SCROLL	 INPUTRI	 1
+   tldnobuk	     NOCHANGE SCROLL     INPUTRI         2                  
+   tldtglfak	     PROTECT SCROLL	 INPUTRI	 3
+   lacccab  	     PROTECT       	 INPUTRI	 4
+   lacchrd 	     PROTECT       	 INPUTRI	 5
+
+EDITS(trans)
+e.Validate   tldnobuk VALIDATE hrmbukidx   mhrm  0
+
+MAP(mhrm)
+hrmnobuk   hrmnobuk   REPLACE
+hrmdvs2	   lpilihan   REPLACE
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_TARGET
+        tldbukurtidx lnobuk
+
+CALCS()
+cKORABSEN    	"KORABSEN"    
+cSD		"SD"
+cSI		"SI"
+cALPA        	"ALPA"        
+cketacc  	"ACC" + STRIP(hrmscr)+":"+STRIP(hrmnobuk)
+ckettacc	"TACC" + STRIP(hrmscr)+":"+STRIP(hrmnobuk)
+cdjoinabd1_0	djoinabd==0 && tldnoll=="ACC" && lpilihan=="ALASANMENDESAK" 
+cdjoinabd1_1	djoinabd==1 && tldnoll=="ACC" && lpilihan=="ALASANMENDESAK" 
+cdjoinabd2_0	djoinabd==0 && tldnoll=="ACC" && lpilihan=="SAKIT"            
+cdjoinabd2_1	djoinabd==1 && tldnoll=="ACC" && lpilihan=="SAKIT"            
+cdjoinabd3_0	djoinabd==0 && tldnoll=="ACC" && lpilihan=="IJINSAKIT"             
+cdjoinabd3_1	djoinabd==1 && tldnoll=="ACC" && lpilihan=="IJINSAKIT"             
+cdjoinabd1 	djoinabd==1 && tldnoll == "TACC" 
+cacc		tldnoll=="ACC"
+ctacc		tldnoll=="TACC"
+cTACC		"TACC"
+
+MAP(mupdhrm)
+gv_CLSD		hrmsts		REPLACE 
+cTACC		hrmsts		DO_CALC_IF ctacc
+
+MAP(maddabd1)
+hrmnip1         abdkym          REPLACE
+hrmnip1         abdnobuk        REPLACE
+cKORABSEN	abdtype		DO_CALC
+gv_CLSD         abdsts          REPLACE
+tldcab 		abdcab		REPLACE
+tldtglfak	abdtgl		REPLACE
+tldplg		abdshift	REPLACE
+cketacc		abdket		DO_CALC
+
+MAP(mupdabd1)
+hrmnip1		abdnobuk	REPLACE
+cKORABSEN       abdtype         DO_CALC
+gv_CLSD         abdsts          REPLACE
+tldtglfak       abdtgl          REPLACE
+cketacc		abdket		DO_CALC
+
+MAP(maddabd2)
+hrmnip1         abdkym          REPLACE
+hrmnip1         abdnobuk        REPLACE
+cSD             abdtype         DO_CALC
+gv_CLSD         abdsts          REPLACE
+tldcab          abdcab          REPLACE
+tldtglfak       abdtgl          REPLACE
+tldplg          abdshift        REPLACE
+cketacc		abdket		DO_CALC
+
+MAP(mupdabd2)
+hrmnip1		abdnobuk	REPLACE
+cSD	        abdtype         DO_CALC
+gv_CLSD         abdsts          REPLACE
+tldtglfak       abdtgl          REPLACE
+cketacc         abdket          DO_CALC
+
+MAP(maddabd3)
+hrmnip1         abdkym          REPLACE
+hrmnip1         abdnobuk        REPLACE
+cSI             abdtype         DO_CALC
+gv_CLSD         abdsts          REPLACE
+tldcab          abdcab          REPLACE
+tldtglfak       abdtgl          REPLACE
+tldplg          abdshift        REPLACE
+cketacc		abdket		DO_CALC
+
+MAP(mupdabd3)
+hrmnip1		abdnobuk	REPLACE
+cSI             abdtype         DO_CALC
+gv_CLSD         abdsts          REPLACE
+tldtglfak       abdtgl          REPLACE
+cketacc         abdket          DO_CALC
+
+MAP(mupdabdtacc)
+hrmnip1         abdnobuk        REPLACE
+cALPA    	abdtype		DO_CALC
+gv_CLSD         abdsts          REPLACE
+ckettacc		abdket		DO_CALC
+
+MAP(mupdtld)
+gv_CLSD		tldsts		REPLACE_IF cacc
+cTACC		tldsts		DO_CALC_IF ctacc
+
+MAP(mmap)
+ldum		ldum		REPLACE
+
+CALCS()
+cacccab		lacccab + 1
+cacchrd		lacchrd + 1
+
+ctldtydis1	tldtydis != BLANKS
+ctldnoll1 	tldnoll  != BLANKS
+
+csama		lacccab == lacchrd
+
+MAP(mscantld)
+cacccab		lacccab		DO_CALC_IF ctldtydis1
+cacchrd		lacchrd		DO_CALC_IF ctldnoll1
+
+DBCALCS(dbscantld)
+DBC_COMMAND     SCANSCAN
+DBC_TARGET      tldbukurtidx   lnobuk
+DBC_SUM_MAP     mscantld
+
+
+SPCALCS(spmaster)
+dbscantld
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmap);
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dupdtld2d,DCOMMAND UPDATE,DTARGET tldprmidx tldprm,DMAP mupdtld);
+DO_LIB ap_dbclc(DNAME dupdhrm,DCOMMAND UPDATE,DTARGET hrmbukidx tldnobuk,DMAP mupdhrm);
+
+/*ACC Alasan Mendesak*/
+DO_LIB_IF cdjoinabd1_0  ap_dbclc(DNAME daddabd1,DCOMMAND ADD,DBC_FILE abd ,DMAP maddabd1);
+DO_LIB_IF cdjoinabd1_1  ap_dbclc(DNAME dupdabd1,DCOMMAND UPDATE,DTARGET abdkymtglidx hrmnip1 tldtglfak,DMAP mupdabd1);
+
+/*ACC Sakit Dengan Surat Dokter*/
+DO_LIB_IF cdjoinabd2_0  ap_dbclc(DNAME daddabd2,DCOMMAND ADD,DBC_FILE abd ,DMAP maddabd2);
+DO_LIB_IF cdjoinabd2_1  ap_dbclc(DNAME dupdabd2,DCOMMAND UPDATE,DTARGET abdkymtglidx hrmnip1 tldtglfak,DMAP mupdabd2);
+
+/*ACC Sakit tanpa surat dokter*/
+DO_LIB_IF cdjoinabd3_0  ap_dbclc(DNAME daddabd3,DCOMMAND ADD,DBC_FILE abd ,DMAP maddabd3);
+DO_LIB_IF cdjoinabd3_1  ap_dbclc(DNAME dupdabd3,DCOMMAND UPDATE,DTARGET abdkymtglidx hrmnip1 tldtglfak,DMAP mupdabd3);
+
+/* Update Hanya Yang TACC saja abdtype jadi ALFA, SELAIN ALFA SUDAH DIACC CABANG */
+DO_LIB_IF cdjoinabd1       ap_dbclc(DNAME dupdabd,DCOMMAND UPDATE,DTARGET abdkymtglidx hrmnip1 tldtglfak,DMAP mupdabdtacc);
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+PST_COMMAND sptrans  
+PST_COND    csama
+
+
+MASTER_MP(trans)
+MST_DETCOND   csama
+MST_ERMSG     t.JmlAccTdkSama
+
+
+END_SCREEN                                                                                                                                                                                                                                                                                                                        

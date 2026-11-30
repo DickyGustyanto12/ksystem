@@ -1,0 +1,153 @@
+SCREEN 4516 APP_TYPE  s.PostJualKredit
+SCR_NXT_POSTING 4529
+SCR_NXT_MAP mnext
+
+LOCAL
+PGM_FIELDS
+lnamamap	STRING		  31
+lnobuk 		STRING		 21 
+l0       		INT2  		 2 
+l1       		INT2  		 2 
+lurt1    		INT2		 8 
+lurt2    		INT2		 8 
+lurt3    		INT2		 8 
+lurt4    		INT2		 8 
+   lurt5    		INT2		 8 
+   lurt6    		INT2		 8 
+   lurt7    		INT2		 8 
+   lurt8    		INT2		 8 
+   lurt9    		INT2		 8 
+   lurt10    		INT2		 8 
+   lurt11    		INT2		 8 
+   lurt12    		INT2		 8 
+   lurt13    		INT2		 8 
+   lurt14    		INT2		 8 
+   lurt15    		INT2		 8 
+   lurt16    		INT2		 8 
+   lurt17    		INT2		 8 
+   lurt18    		INT2		 8 
+   lurt19    		INT2		 8 
+   lket   		STRING		 51
+   lscr                 STRING           21 
+
+MAP(mnext)
+lnobuk		r_string1	REPLACE
+lscr            r_string2       REPLACE
+
+IMAGE(master) 
+/--SCR4516----------------s.PostingJual------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |           i.NoBuk     : ____________________ ____                                            | |
+| \----------------------------------------------------------------------------------------------/ |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+   lnobuk    ALLCAPS             INPUTRI  	3 
+   lscr      ALLCAPS             INPUTRI        3
+
+DEFAULTS(master)
+lnobuk		INIT	 {r_string1} /*"0618080-00000001"*/
+lscr            INIT     {r_string2}
+l1		INIT	1
+l0		INIT	0
+lurt1		INIT	1
+lurt2		INIT	2
+lurt3		INIT	3
+lurt4		INIT	4
+lurt5		INIT	5
+lurt6		INIT	6
+lurt7		INIT	7
+lurt8		INIT	8
+lurt9		INIT	9
+lurt10		INIT	10
+lurt11		INIT	11
+lurt12		INIT	12
+lurt13		INIT	13
+lurt14		INIT	14
+lurt15		INIT	15
+lurt16		INIT	16
+lurt17		INIT	17
+lurt18		INIT	18
+lurt19		INIT	19
+
+IMAGE(transt)  
+/---t-----------t-----t--------t--------------t------t------------t-------------\
+|Urt|  i.Kode   |i.Typ|i.Rek   | i.KetRek     |%Dis  | i.TotFak   |   i.Total   |
+\---.-----------.-----.--------.--------------.------.------------.-------------/
+
+IMAGE(trans) 
+|___|___________|_____|________|______________|___.__|____________|_____________|
+                        
+FIELD(trans)
+ppstype       	PROTECT   	INPUTRI     1 
+ppsnobuk2       NOCHANGE       	INPUTRI     2 
+ppsket       	PROTECT SCROLL 	INPUTRI     3 
+ppskdpm     	NOCHANGE       	INPUTRI     4 
+ppsplg    	PROTECT SCROLL 	INPUTRI     5 
+ppsnobbm      	PROTECT SCROLL 	INPUTRI     6 
+ppstotal        PROTECT        	INPUTRI     7 
+ppshrg          PROTECT        	INPUTRI     8 
+
+CALCS()
+cpilihpps	((g_batalpst == 0 && ppssts == "OPEN") || ((g_batalpst == 1 || g_batalpst == 2) && (ppssts == "INPG" && ppsgrup2 != "PEN")))
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_LINES(3)    /* Rumusnya : 23 - base_row trans */
+SFL_SELECT cpilihpps
+SFL_TARGET
+ppsbukbbmidx   lnobuk
+
+CALCS()
+ckondbatalopen	g_batalpst == 1 
+ckondbatalvoid	g_batalpst == 2 
+c0              0
+
+
+MAP(mupdpps)
+gv_INPG		ppssts		   REPLACE
+gv_INPG		ppsstsprc	   REPLACE
+gv_OPEN		ppssts		   REPLACE_IF ckondbatalopen
+gv_OPEN		ppsstsprc   	   REPLACE_IF ckondbatalopen
+gv_VOID		ppssts		   REPLACE_IF ckondbatalvoid
+gv_VOID		ppsstsprc	   REPLACE_IF ckondbatalvoid
+ppmnobuk	ppsnobuk2	   REPLACE
+
+MAP(mupdppsvoid)
+gv_OPEN		ppssts		   REPLACE_IF ckondbatalopen
+gv_OPEN		ppsstsprc   	   REPLACE_IF ckondbatalopen
+gv_VOID		ppssts		   REPLACE_IF ckondbatalvoid
+gv_VOID		ppsstsprc	   REPLACE_IF ckondbatalvoid
+c0		ppstotbyr          DO_CALC
+ppstotal	ppssisa            REPLACE
+DEBUG ppstotal        ppssisprc          REPLACE
+
+SPCALCS(sptrans)
+DO_LIB ap_adjrn(l1,ppsnobbm,lnobuk,lket,gv_K,gv_PJ,ppssisa,ppmtglfak,ppdscr,ppscab,ppmbisnis,ppsdvs,g_strksg,lurt17,lnamamap);
+DO_LIB ap_adjrn(l0,ppsnohpp,lnobuk,lket,gv_D,gv_PJ,ppssisa,ppmtglfak,ppdscr,ppscab,ppmbisnis,ppsdvs,g_strksg,lurt16,lnamamap);
+DO_LIB ap_dbclc(DNAME dupdpps,DCOMMAND UPDATE,DTARGET ppsprmidx ppsprm,DMAP mupdpps);
+DO_LIB ap_dbclc(DNAME dupdppsvoid,DCOMMAND UPDATE,DTARGET ppsprmidx ppsprm,DMAP mupdppsvoid);
+
+POSTING(trans)
+PST_COMMAND sptrans
+PST_CMD_EXE_TIME AFTER_DETAIL
+
+END_SCREEN

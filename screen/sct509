@@ -1,0 +1,122 @@
+SCREEN 509 QUERY_TYPE t.MasterPinjamBrgPtmn
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk 
+SCR_NXT_POSTING 4428
+SCR_NXT_MAP mnext
+SCR_NXT_COND cposting
+
+MAP(mnext)
+tlmnobuk	r_string1	REPLACE
+tlmcab		r_string2	REPLACE
+tlmdvs		r_string3	REPLACE
+tlmtgl   	r_date1		REPLACE
+
+
+LOCAL
+PGM_FIELDS
+lnamacab  	STRING		21
+lnamabarang	STRING		51
+lversi     	STRING		21
+
+CALCS()
+cposting        tlmsts == "OPEN"
+
+IMAGE(master) 
+/--------------------------------------------------------\
+| /----------------------------------------------------\ |
+| | i.NoBuk	_______________________ ________ _____ | |
+| | i.Tanggal   __________                             | |
+| | i.Cab       __________ ___________________________ | |
+| | i.Dvs       __________                             | |
+| \----------------------------------------------------/ |
+\--------------------------------------------------------/
+
+FIELD(master)
+tlmnobuk	NOCHANGE		INPUTRI		1	/* Nomor bukti */
+tlmdata		PROTECT	QPROTECT	INPUTRI		2	/* GIROBK */
+tlmsts          PROTECT                 INPUTRI         3	/* Status */
+tlmtgl		PROTECT {DD-MM-YYYY}    INPUTRI		5       /* Tanggal */
+tlmcab     	PROTECT SCROLL          INPUTRI         6	/* No cek */
+lnamacab     	PROTECT SCROLL          INPUTRI         6	/* No cek */
+tlmdvs     	PROTECT SCROLL          INPUTRI         7	/* No cek */
+
+
+DEFAULTS(master)
+tlmdata         INIT            MDPTMN
+tlmdata         INIT_QUERY      MDPTMN
+tlmsts		INIT_QUERY	OPEN
+tlmtgl		INIT_QUERY	{g_tgltrn}
+lversi		INIT		v.24.05.24.1527
+
+
+EDITS(master)
+e.MandatoryNo tlmcab MANDATORY
+e.ValidateCab tlmcab VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+
+
+MAP(mcab)
+cabkode		tlmcab 		REPLACE
+cabnama		lnamacab	REPLACE
+
+IMAGE(transt) 
+/-----------------t----------------------------t------------t------------t------------t------------\
+|i.Barang 	  |i.Nama Barang               |i.Cab       |i.Divisi    |i.Jumlah    |t.TerimaBrg |
+\-----------------.----------------------------.------------.------------.------------.------------/
+
+IMAGE(trans) 
+|_________________|____________________________|____________|____________|____________|____________|
+
+    
+FIELD(trans)
+tldbrg               NOCHANGE             INPUTRI     1
+lnamabarang          PROTECT SCROLL       INPUTRI     2
+tldcab               PROTECT SCROLL       INPUTRI     3
+tlddvs               PROTECT SCROLL       INPUTRI     4
+tldjml               PROTECT SCROLL       INPUTRI     5
+tldtmp1              NUMERIC              INPUTRI     6
+
+EDITS(trans)
+t.MandatoryBrg tldbrg MANDATORY
+e.ValidateBrg tldbrg VALIDATE brgstsdatbrg mbrg sbrg {Pgv_INPG} {Pgv_dtbarang} 
+
+MAP(mbrg)
+brgkode		tldbrg		REPLACE
+brgnama		lnamabarang	REPLACE
+brgprefik	tlddvs		REPLACE
+
+DEFAULT(trans)
+mtdnourt	INIT		9
+mtdsts		INIT		OPEN
+
+SUBFILE(trans)
+SFL_LINES(5)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(transt)
+SFL_TARGET
+tldbukurtidx   tlmnobuk 
+
+SFL_MAP
+tlmnobuk	tldnobuk
+tlmdata		tlddata
+tlmsts		tldsts
+tlmtgl		tldtglfak
+tlmcab		tldcab
+tlmdvs		tldcab
+
+/*
+MAP(maddbuk)
+mtsnobuk        mtsnobuk        REPLACE
+
+SPCALCS(sadd)
+DO_LIB_IF cotY          ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE mts,DLTARGET mtsbukidx mtsnobuk,DLLEN {stspjbuk},DMAP maddbuk);
+
+POSTING(master)
+PST_SUB_ADDCMD  sadd
+
+CALCS()
+cBolehU		mtssts == "OPEN"
+
+PERMIT(master)
+        PMT_UPDALL_COND cBolehU
+        PMT_DEL_COND c0
+*/
+END_SCREEN

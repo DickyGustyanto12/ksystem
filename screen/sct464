@@ -1,0 +1,392 @@
+SCREEN 464 QUERY_TYPE t.PercepataExpds
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk
+SCR_NXT_POSTING 4566
+SCR_NXT_MAP mnext
+SCR_NXT_COND ctlm4566
+SCR_NXT_MSG  IF caprblmok	t.StgAprBlm
+	     IF cacc1d          t.AccADHHead1d
+
+SCR_APR capprove
+SCR_APRFLD tlmnobuk
+SCR_APR_COND ckonapr
+SCR_APR_MSG  IF cblmuplfoto	Belum Upload Foto Master
+	     IF cblmisiket1d    Isi Detail 1d Alasan
+
+SCR_UPLFLD tlmnobuk            /* Nama Upload Foto  */
+SCR_UPL_DIRFLD tlmtgl          /* Direktori Upload Foto  */
+SCR_UPLFLD_DBCALCS dupdtlmfoto
+SCR_UPL_DELCOND c0
+
+
+LOCAL
+PGM_FIELDS
+
+lnamauser	STRING	21
+lsystime        TIME    4
+llimit          DFLOAT  8
+lyturutapr      STRING  3
+lnamafldsts     STRING  30
+lnamafldfak     STRING  30
+lnamaidxfak     STRING  30
+ldum		STRING	5
+lDTITIPBRG	STRING	11
+ltlmnoasal	STRING	21
+lACCUBHJK    	STRING  21
+lALASANUBHJK    STRING  21
+lblanks		STRING	5
+ltomdet_d	STRING	20
+lket            STRING  60
+lenter		STRING	60
+lppmstskrm603	STRING	21
+lppmtybyr603	STRING	21
+lversi       	STRING	21
+
+MAP(mnext)
+tlmnobuk        r_string1       REPLACE
+
+/*--------------Upload Foto-------------*/
+
+CALCS()
+c1              1
+c0		0		
+
+MAP(mupdtlmfoto)
+c1		tlmperdis	DO_CALC
+lsystime	tlmjam1		REPLACE
+g_tgltrn	tlmtgljtp	REPLACE
+
+DBCALCS(dupdtlmfoto)
+        DCOMMAND UPDATE
+        DTARGET  tlmprmidx   tlmprm
+        DMAP mupdtlmfoto
+
+
+/*---------------JOIN-----------------------*/
+
+DBCALCS(djointlm464open)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tlmdatstsasl lDTITIPBRG gv_OPEN ltlmnoasal
+
+DBCALCS(djointlm464clsd)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tlmdatstsasl lDTITIPBRG gv_CLSD ltlmnoasal
+
+MAP(mjoinppm603)
+ppmstskrm	lppmstskrm603		REPLACE
+ppmtybyr 	lppmtybyr603		REPLACE
+DBCALCS(djoinppm603)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	ppmbukidx tlmuntuk
+	DBC_MAP		mjoinppm603
+
+
+CALCS()
+ctlm4566        tlmsts == "OPEN" && tlmstsapr == "OK" && ((tlmtype1 == "JANJIKIRIM" && tlmgrup == "ACC") || tlmtype1 != "JANJIKIRIM")
+ckonapr         tlmsts == "OPEN" && tlmstsapr == BLANKS && tlmperdis != BLANKS && ((tlmtype1 == "JANJIKIRIM" && tlmket != BLANKS) || tlmtype1 != "JANJIKIRIM")
+
+cblmuplfoto     tlmperdis == BLANKS
+cblmisiket1d    tlmtype1 == "JANJIKIRIM" && tlmket == BLANKS
+caprblmok       tlmstsapr == BLANKS
+cacc1d          tlmsts == "OPEN" && tlmtype1 == "JANJIKIRIM" && tlmgrup != "ACC"
+
+capprove        DO_LIB ap_aprmt(tlmnobuk,gv_aprumum,tlmcab,tlmkodeapr,llimit,lnamafldsts,lnamafldfak,lnamaidxfak,tlmjmltlk,lyturutapr,g_usrstr,g_usrstr);
+
+IMAGE(master)
+/----------------------------------------\
+|/--------------------------------------\|
+||i.NoBuk        : ________________     ||
+||t.usr	         : _______ _____________||
+||i.Sts          : _____                ||
+||t.Tgl          : _________            ||
+||t.Type	 : _______________      ||
+||t.NoBuk        : _______________      ||
+||t.Cabang       : ______ _________     ||
+||t.TanggalUbah  : _________            ||
+||t.Ket          : _____________________||_
+|\--------------------------------------/|
+|/--------------------------------------\|
+||t.Upload       : ___ __________ ______||
+|\--------------------------------------/|
+|/--------------------------------------\|
+||i.KdApr        : ___ _______ _________||
+|\--------------------------------------/|
+| ________________                       |
+|/-----------UPLOAD---------------------\|
+||                                      ||
+||                                      ||
+||                                      ||
+||                                      ||
+||                                      ||
+|\--------------------------------------/|
+\----------------------------------------/
+
+FIELDS(master)
+tlmnobuk	PROTECT 		INPUTRI	1	/* Nomor Bukti */
+tlmkode		PROTECT 		INPUTRI	2	/* User */
+lnamauser	PROTECT 		INPUTRI	2	/* Nama User */
+tlmsts		PROTECT			INPUTRI 3       /* Status      */
+tlmtgl		PROTECT {DD-MM-YY}	INPUTRI	4       /* Tanggal     */
+
+tlmtype1	NOCHANGE		INPUTRI 5	/* Type */
+tlmnoasal	ALLCAPS			INPUTRI 5	/* Nobuk 455   */
+tlmcab		PROTECT			INPUTRI 6	/* Cabang */
+tlmbisnis	PROTECT			INPUTRI 7       /* Bisnis */
+tlmtgl2         ALLCAPS {DD-MM-YY}      INPUTRI 8       /* Tanggal Kirim */
+tlmket		ALLCAPS			INPUTRI 9	/* Keterangan */
+tlmdata		PROTECT UNSEEN          INPUTRI 10	
+
+tlmperdis       PROTECT QPROTECT        INPUTRI 11      /* Upload   */
+tlmtgljtp   PROTECT QPROTECT {DD-MM-YY} INPUTRI 12      /* Tanggal Upload  */
+tlmjam1         PROTECT QPROTECT        INPUTRI 13      /* Jam Upload  */
+
+tlmstsapr       PROTECT QPROTECT        INPUTRI 14      /* Sts APR   */
+tlmusrapr       PROTECT QPROTECT        INPUTRI 15      /* User APR  */
+tlmkodeapr      PROTECT QPROTECT        INPUTRI 16      /* Kode APR  */
+
+ltomdet_d     	TOMBOL           	INPUTRI 17
+
+
+DEFAULTS(master)
+tlmsts		INIT_ADD	OPEN
+tlmsts		INIT_QUERY	OPEN
+tlmtgl		INIT_ADD	{g_tgltrn}
+tlmtgl		INIT_QUERY	{g_tgltrn}
+tlmdata		INIT_ADD	DTITIPBRG
+tlmdata		INIT_QUERY	DTITIPBRG
+
+tlmkode		INIT_ADD	{g_usrkode}
+
+lsystime        INIT            SYSTIME
+
+llimit          INIT            1
+lnamafldsts     INIT           "tlmstsapr"
+lnamafldfak     INIT           "tlmnobuk"
+lnamaidxfak     INIT           "tlmbukidx"
+lyturutapr      INIT            Y
+
+tlmtype1	DFALT_SCAN	BLANKS " "
+				PERPNJNGAN "Perpanjangan Titip Barang"
+				PERCEPATAN "Percepatan Titip Barang "
+				JANJIKIRIM "Perubahan Janji Kirim Exspress"
+
+lDTITIPBRG	INIT		DTITIPBRG
+lACCUBHJK    	INIT            ACCUBHJK
+lALASANUBHJK    INIT            ALASANUBHJK
+lblanks		INIT		BLANKS
+ltomdet_d       INIT            "1d.VOID/KETK"
+lversi          INIT            20231003x
+
+CALCS()
+cotY            stsotobukti == "Y"
+cnomer          "TPB" + STRIP(tlmuntuk)
+ctypadd         g_curcmd == 1
+cyesjanjikrm	tlmtype1 == "JANJIKIRIM"
+cnotjanjikrm	tlmtype1 != "JANJIKIRIM"
+cAPR_TITIPBRG	"APR_TITIPBRG"
+cAPR_UBHJK	"APR_UBHJK"
+
+EDITS(master)
+e.Mandatory tlmtype1  MANDATORY
+e.Mandatory tlmnoasal MANDATORY
+e.Mandatory tlmtgl2   MANDATORY
+e.Mandatory tlmket    MANDATORY
+e.Validate tlmkode VALIDATE usrkodidx musr 0
+e.ValidateNobukPenalian tlmnoasal VALIDATE_BUF3 tlmbukidx mtlm455 0
+t.ValidateNoAwb tlmnoasal VALIDATE_IF cyesjanjikrm ppmbukidx mppmawb 0
+
+MAP(musr)
+g_usrkode	tlmkode         REPLACE
+usrnam          lnamauser       REPLACE
+
+MAP(mtlm455)
+#tlmnobuk	tlmnoasal	REPLACE
+#tlmnoasal	tlmuntuk	REPLACE
+#tlmcab		tlmcab		REPLACE
+#tlmbisnis	tlmbisnis	REPLACE
+lblanks		ltlmnoasal	REPLACE
+tlmnoasal	ltlmnoasal	REPLACE
+
+MAP(mppmawb)
+ppmnobuk        tlmnoasal       REPLACE
+ppmcab          tlmcab          REPLACE
+ppmdvs          tlmbisnis       REPLACE
+ppmnobuk        tlmuntuk        REPLACE
+
+MAP(mnomer)
+cnomer          tlmnobuk        DO_CALC_IF ctypadd
+
+MAP(mdum)
+ldum		ldum		REPLACE
+
+MAP(misiapr)
+cAPR_TITIPBRG   tlmkodeapr      DO_CALC_IF cnotjanjikrm
+cAPR_UBHJK      tlmkodeapr      DO_CALC_IF cyesjanjikrm
+ppmtglkrm	tlmtgljtp2	REPLACE_IF cyesjanjikrm
+
+
+CALCS()
+cbtstglprpj	((tlmtype1 == "PERPNJNGAN" && tlmtgl2 <= tlmtgl + 7) || tlmtype1 != "PERPNJNGAN")
+cbtstglprpj2	((tlmtype1 == "PERPNJNGAN" && tlmtgl2 > tlmtgl) || tlmtype1 != "PERPNJNGAN")
+csdhinput	((g_curcmd == 1 && tlmtype1 == "PERPNJNGAN" && (djointlm464open == 0 || djointlm464clsd == 0)) || tlmtype1 != "PERPNJNGAN" || g_curcmd == 2)
+cubah		g_curcmd == 2
+cbtstglkrm      ((tlmtype1 == "JANJIKIRIM" && tlmtgl2 <= ppmtglfak + 10) || tlmtype1 != "JANJIKIRIM")
+chanya459       (tlmtype1 == "JANJIKIRIM" && ppmstskrm == "459") || tlmtype1 != "JANJIKIRIM"
+chanya456       ((tlmtype1 == "PERPNJNGAN" || tlmtype1 == "PERCEPATAN") && djoinppm603 == 1 && lppmstskrm603 == "456" && lppmtybyr603 == "Y") || tlmtype1 == "JANJIKIRIM"
+
+HOOKS(master)
+BEFORE_INPUT    cur_field=tlmnobuk  DO_SKIP_IF cotY
+AFTER_INPUT     cur_field=tlmtype1  DO_MAP SHOW misiapr
+AFTER_INPUT     cur_field=tlmnoasal DO_MAP SHOW IF cotY mnomer
+BEFORE_INPUT    cur_field=tlmtype1  DO_SKIP_IF cubah
+
+AFTER_INPUT     cur_field=tlmtgl2 DO_MAP SHOW
+                IF cbtstglprpj mdum
+                ELSE HKCURSOR STAY
+                HKMSG Tanggal Perpanjangan Max 7 Hari Dari Tanggal Input Layar 464 
+
+AFTER_INPUT     cur_field=tlmtgl2 DO_MAP SHOW
+                IF cbtstglprpj2 mdum
+                ELSE HKCURSOR STAY
+                HKMSG Tanggal Perpanjangan Tidak Boleh Kurang Dari Tanggal Input Layar 464
+
+AFTER_INPUT     cur_keybd=EN DO_MAP SHOW
+                IF csdhinput mdum
+                ELSE HKCURSOR STAY
+                HKMSG TIdak Bisa Input ,Sudah Pernah Pengajuan Perpanjangan
+
+
+AFTER_INPUT     cur_field=tlmtgl2 DO_MAP SHOW
+                IF cbtstglkrm mdum
+                ELSE HKCURSOR STAY
+                HKMSG Perubahan Tanggal Janji Kirim Max 10 Hari dari Tanggal 660/661
+
+AFTER_INPUT     cur_field=tlmnoasal DO_MAP SHOW
+                IF chanya459 mdum
+                ELSE HKCURSOR STAY
+                HKMSG Hanya Status Kirim 459
+
+AFTER_INPUT     cur_field=tlmnoasal DO_MAP SHOW
+                IF chanya456 mdum
+                ELSE HKCURSOR STAY
+                HKMSG Hanya Status Kirim 456 & Titip Barang Y
+
+MAP(maddsub)
+tlmnobuk   	tlmnobuk 	 REPLACE
+
+
+/*-------------BATA--------------*/
+
+IMAGE(transt)
+/--------------------------------t----\
+|t.Batal                         |    |
+|________________________________|    |
+\--------------------------------.----/
+
+IMAGE(trans)
+
+FIELD(transt)
+lenter          NOCHANGE                INPUTRI         1
+
+DEFAULTS(transt)
+lenter          INIT            "Tekan ENTER Untuk VOID"
+
+CALCS()
+cblhvoid        tlmsts == "OPEN" && tlmtype1 != "JANJIKIRIM"
+
+SUBFILE(trans)
+SFL_LINES(1)
+SFL_TITLE(transt)
+SFL_APP_TYPE
+SFL_COND cblhvoid
+SFL_TARGET tlmbukidx tlmnobuk
+
+MAP(mupdtlmbatal)
+gv_VOID         tlmsts          REPLACE
+
+
+/*-------------Isi Ket Janji Kirim-----*/
+
+IMAGE(transg1t)
+/--------------------------------------------------------------------------------------------------------\
+|t.TekanU                                                                                                |
+|-----------------t--------------------t----------t-------t-----------------------------t-------------t--|
+|t.NoBuk          | t. NoFak           |t.TgKrmLm |t.Type |t.Alasan                     |t.AccAdhHead |  |
+\-----------------.--------------------.----------.-------.-----------------------------.-------------.--/
+
+IMAGE(transg1)
+|_________________|____________________|__________|_______|_____________________________|_____________|__|
+
+FIELD(transg1)
+tlmnobuk        PROTECT                 INPUTRI         1
+tlmnoasal       PROTECT                 INPUTRI         2
+tlmtgljtp2      PROTECT {DD-MM-YY}      INPUTRI		3
+tlmpst          ALLCAPS SCROLL          INPUTRI         4
+lket            PROTECT SCROLL          INPUTRI         5
+tlmgrup         NOCHANGE                INPUTRI         6
+tlmgrup2        PROTECT                 INPUTRI         7
+
+CALCS()
+cadhhead        g_grpnam == "ADHHEAD" || g_grpnam == "IT"
+cadhheadok      tlmgrup != BLANKS
+cnotadhhead     g_grpnam != "ADHHEAD" && g_grpnam != "IT"
+
+EDITS(transg1)
+e.Mandatory     tlmgrup         MANDATORY_IF cadhhead
+e.Validate      tlmgrup         VALIDATE tbddatkodidx mtbd2 stbd {Pgv_dttabel} {Pgv_infoumum} {PlACCUBHJK}
+e.Validate      tlmpst          VALIDATE tbddatkodidx mtbd stbd {Pgv_dttabel} {Pgv_infoumum} {PlALASANUBHJK}
+
+MAP(mtbd)
+tbdkode         tlmpst          REPLACE
+tbdket          lket            REPLACE
+tbdket          tlmket          REPLACE
+
+MAP(mtbd2)
+tbdkode		tlmgrup		REPLACE
+
+MAP(misiniphead)
+g_usrkode       tlmgrup2        REPLACE_IF cadhheadok
+
+HOOKS(transg1)
+BEFORE_INPUT    cur_field=tlmgrup       DO_SKIP_IF cnotadhhead
+AFTER_INPUT     cur_field=tlmgrup       DO_MAP SHOW misiniphead
+
+CALCS()
+chanyajanjikrm  tlmtype1 == "JANJIKIRIM" && tlmsts == "OPEN"
+
+SUBFILE(transg1)
+SFL_LINES(1)
+SFL_TITLE(transg1t)
+SFL_COND chanyajanjikrm
+SFL_TARGET tlmbukidx tlmnobuk
+
+/*------------------------POSTING---------------------------*/
+
+SPCALCS(sadd)
+DO_LIB_IF cotY  ap_dbclc(DNAME daddsub,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN 16,DMAP maddsub);
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dupdtlmbatal,DCOMMAND UPDATE,DTARGET tlmbukidx tlmnobuk,DMAP mupdtlmbatal);
+
+
+POSTING(master)
+   PST_SUB_ADDCMD sadd
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+
+/*--------PERMIT-----------*/
+CALCS()
+cboleh		tlmsts == "OPEN" && tlmstsapr == BLANKS
+
+PERMIT(master)
+        PMT_UPDALL_COND cboleh
+        PMT_DEL_COND    cboleh
+
+PERMIT(transg1)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND chanyajanjikrm
+        PMT_DEL_COND    c0
+
+END_SCREEN

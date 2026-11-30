@@ -1,0 +1,280 @@
+SCREEN  4512  APPLICATION_TYPE  s.sendGetRequestAcceptJson
+
+LOCAL
+PGM_FIELDS
+   lurl  			STRING		   	2000
+   lreqtitle			STRING		   	100
+   lreqmstlabels		STRING		   	100
+   lreqmstfields		STRING		   	100
+   lreqhdrlabels		STRING		   	100
+   lreqhdrfields		STRING		   	100
+   lreturnlabel 		STRING		   	50
+   lexpectedreturnvalue 	STRING		   	50
+   lmstlabels           	STRING                 201
+   lmstfields           	STRING                 201
+   lmstnamamap			STRING			21
+   ldetlabels           	STRING                 201
+   ldetfields           	STRING                 201
+   ldetnamamap			STRING			21
+   lsaveflg			INT2			2
+   lsource			STRING			11
+   lroundtrip			STRING			11
+   lcode			STRING			3
+   lsteps			STRING			21
+   lweight			STRING			21
+   lsummary			STRING			21
+   lduration			STRING			21
+   ldistance			STRING			21
+   lweight_name			STRING			21
+   lgeometry			STRING			21
+   lweight1			STRING			21
+   lduration1			STRING			21
+   ldistance1			STRING			21
+   lmtdkat			STRING			21
+   lwaypoint_index		STRING			21
+   ldistance2			STRING			21
+   lname			STRING			21
+   l0				STRING			21
+   l1				STRING			21
+   lone				INT2			2
+   lhint			STRING			21
+   ltrips_index			STRING			21
+lDTTUGAS			STRING			11
+lnobuk				STRING			21
+lnotld				STRING			21
+lpanjang			INT2			2
+lpanjang_baru			INT2			2
+l1int				INT2			2
+lurl_baru			STRING			3000
+lurl_api			STRING			3000
+ltanggal			DATE			4
+l4513				INT2		2
+lm4513				STRING		15
+lnobuki				STRING			21
+lnobuko				STRING			21
+l4521				INT2		2
+lm4521				STRING		15
+l4522				INT2		2
+lm4522				STRING		15
+l4523				INT2		2
+lm4523				STRING		15
+lnomts				STRING		21
+lPULANG				STRING		21
+
+
+
+IMAGE(master) 
+/-----------------------------------------------------\
+| /--------------------------------------------------\|
+| |            i.Pil      : ______________           ||
+               i.Tgl      : ________
+| \--------------------------------------------------/|
+\-----------------------------------------------------/
+
+FIELD(master)
+lnobuk	   	ALLCAPS SCROLL             INPUTRI  	3 
+ltanggal	NONE {DD-MM-YYYY}	INPUTRI 4
+
+
+DEFAULTS(master)
+lDTTUGAS		INIT		DTTUGAS
+lnobuk			INIT		{r_string1}
+lnomts			INIT		{r_string3}
+ltanggal		INIT		{r_date1}
+lPULANG			INIT		PULANG
+
+IMAGE(trans) 
+|__________________|_____________|
+
+FIELD(trans)
+mtsnobuk		NOCHANGE		INPUTRI     1 
+mtstgl			PROTECT SCROLL		INPUTRI     2 
+
+CALCS()
+csama			mtsnopsn == lnobuk && mtsnobuk == lnomts
+
+
+MAP(m4513)
+lnobuki			r_string2		REPLACE
+
+MAP(m4521)
+lnobuko			r_string2		REPLACE
+
+MAP(m4522)
+mtsnobuk		r_string2		REPLACE
+
+MAP(m4523)
+mtsnobuk		r_string2		REPLACE
+
+DEFAULTS(trans)
+   lone				INIT	1
+   lreqtitle			INIT	""
+   lreqmstlabels		INIT	""
+   lreqmstfields		INIT	""
+   lreqhdrlabels		INIT	""
+   lreqhdrfields		INIT	""
+   lsource			INIT	first
+   lroundtrip			INIT	true
+/*
+   lurl				INIT   "http://router.project-osrm.org/trip/v1/driving/110.413767,-6.985310;110.423582,-6.989320;110.410103,-6.982919?source=first&roundtrip=true"
+*/
+   lreturnlabel  		INIT   ""
+   lexpectedreturnvalue  	INIT   ""
+   lmstlabels   		INIT   "code+trips:[{legs:[{weight+summary+duration+distance}]+weight_name+geometry+weight+duration+distance}]+waypoints:[{waypoint_index+distance+name+location:{0+1}+hint+trips_index}]"
+   lmstfields   		INIT   "mtdnobuk+mtdjml+lsummary+mtdlok+mtdhrg+lmtdkat+mtdplg+mtdnoll+mtdcab+mtddvs+mtdjml+mtdlok+mtdhrg+mtdkat+mtdplg+mtdnoll+mtdcab"
+/*
+   lmstfields   		INIT   "lcode+lsteps+lweight+lsummary+lduration+ldistance+lweight_name+lgeometry+lweight1+lduration1+ldistance1+lwaypoint_index+ldistance2+lname+l0+l1+lhint+ltrips_index" 
+*/
+   ldetlabels   		INIT   ""
+   ldetfields   		INIT   ""
+   lmstnamamap  		INIT   "mmapmtd" 
+   ldetnamamap  		INIT   ""
+   lsaveflg			INIT	1
+l1int				INIT	1
+
+lm4513				INIT		m4513
+l4513				INIT		4513
+lm4521				INIT		m4521
+l4521				INIT		4521
+lm4522				INIT		m4522
+l4522				INIT		4522
+lm4523				INIT		m4523
+l4523				INIT		4523
+
+CALCS()
+ckel1		g_curDETAIL == "legs"
+ckel2		g_curDETAIL == "waypoints"
+cno1		1
+cno2		2	
+cnomerO		STRIP(mtsnobuk) + "O"
+cnomerI		STRIP(mtsnobuk) + "I"
+
+MAP(mmapmtd)
+cno1		mtdnourt	DO_CALC_IF ckel1
+cnomerO		mtdnobuk	DO_CALC_IF ckel1
+cno2		mtdnourt	DO_CALC_IF ckel2
+cnomerI		mtdnobuk	DO_CALC_IF ckel2
+
+SUBFILE(trans)
+SFL_SELECT csama
+SFL_LINES(15)    
+
+SFL_TARGET
+mtsdattglidx   lDTTUGAS 	ltanggal
+
+MAP(mmapmap)
+lcode		lcode		REPLACE
+lmtdkat		lmtdkat		REPLACE
+lsteps 		lsteps		REPLACE
+lweight		lweight		REPLACE
+lsummary	lsummary	REPLACE
+lduration	lduration	REPLACE
+ldistance	ldistance	REPLACE
+lweight_name	lweight_name	REPLACE
+lgeometry	lgeometry	REPLACE
+lweight1	lweight1	REPLACE
+lduration1	lduration1	REPLACE
+ldistance1	ldistance1	REPLACE
+lwaypoint_index	lwaypoint_index	REPLACE
+ldistance2	ldistance2	REPLACE
+lname		lname		REPLACE
+l0		l0		REPLACE
+l1		l1		REPLACE
+lhint		lhint		REPLACE
+ltrips_index	ltrips_index	REPLACE
+
+DBCALCS(dmapmap)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmap
+
+
+MAP(mjointld)
+tldoto			lnotld		REPLACE
+
+DBCALCS(djointld)
+	DBC_COMMAND	JOIN_LAST_SFL
+	DBC_TARGET	tldbukurtidx   mtsnobuk	
+	DBC_MAP		mjointld
+
+CALCS()
+cdjointld1		djointld == 1
+cblanks			BLANKS
+c0			0
+
+MAP(mmapmapmst)
+lnotld		lnotld		REPLACE_IF cdjointld1
+cblanks		lurl		DO_CALC
+c0		lpanjang_baru	DO_CALC
+cnomerI		lnobuki		DO_CALC
+cnomerO		lnobuko		DO_CALC
+
+CALCS()
+curl			STRIP(lurl) + STRIP(tldket2)
+chanyalistload		tlddata == "LISTLOAD" && tldjmlren >= 108.4626 && tldjmlren <= 111.7748 && tldjmlpos >= -8.2953 && tldjmlpos <= -6.3120 && tldlok != "PULANG"
+
+MAP(mscantld)
+curl			lurl		DO_CALC_IF chanyalistload
+
+CALCS()
+cpanjangurl		lpanjang - 1
+
+MAP(mmapurl)
+cpanjangurl		lpanjang_baru	DO_CALC
+
+CALCS()
+curl_baru		"http://router.project-osrm.org/trip/v1/driving/110.45270,-6.956267;" + STRIP(lurl_baru) + "?source=first&roundtrip=true"
+
+MAP(mmapurl2)
+curl_baru		lurl_api	DO_CALC
+
+CALCS()
+cLISTLOAD		"LISTLOAD"
+cPULANG			"PULANG"
+clon			110.45270
+clat			-6.956267
+cOSRM			"OSRM"
+c101			999
+cgabung			"110.45270,-6.956267;"
+cOTOMATIS		"OTOMATIS"
+
+MAP(maddtldpulang)
+mtsnobuk                tldnobuk        REPLACE
+cLISTLOAD		tlddata		DO_CALC
+cPULANG                 tldbrg          DO_CALC
+cPULANG	                tldlok          DO_CALC
+cPULANG                 tldket          DO_CALC
+clon                    tldjmlren       DO_CALC
+clat                    tldjmlpos       DO_CALC
+g_tgltrn                tldtglfak       REPLACE
+cOSRM                   tldkat          DO_CALC
+c101                    tldnourt        DO_CALC
+cgabung                 tldket2         DO_CALC
+cOTOMATIS		tldstr1		DO_CALC
+
+
+CALCS()
+cpulangok		tlddata == "LISTLOAD"
+
+
+SPCALCS(spcal1)
+DO_LIB ap_dbclc(DNAME dmapmapmst,DCOMMAND MAPMAP,DMAP mmapmapmst);
+DO_LIB ap_dbclc(DNAME ddelmtdpulang,DCOMMAND DELETE_RANGE,DTARGET tldbukbrglok mtsnobuk lPULANG,DBC_SELECT cpulangok);
+DO_LIB ap_dbclc(DNAME dscantld,DCOMMAND SCANSCAN,DTARGET tldbukurtidx mtsnobuk,DBC_SUM_MAP mscantld);
+DO_LIB ap_strln(lurl,&lpanjang);
+DO_LIB ap_dbclc(DNAME dmapurl,DCOMMAND MAPMAP,DMAP mmapurl);
+DO_LIB ap_strng(lurl,l1int,lpanjang_baru,&lurl_baru);
+DO_LIB ap_dbclc(DNAME dmapurl2,DCOMMAND MAPMAP,DMAP mmapurl2);
+dmapmap
+DO_LIB ap_rqjsn(lurl_api,lreqtitle,lreqmstlabels,lreqmstfields,lreturnlabel,lexpectedreturnvalue,lmstlabels,lmstfields,lmstnamamap,lsaveflg,lreqhdrlabels,lreqhdrfields,lone);
+DO_LIB ap_nxpst(l4513,lm4513);	/*   urutkan hasil waypoint	*/
+DO_LIB ap_nxpst(l4521,lm4521);	/*   urutkan hasil trips	*/
+DO_LIB ap_dbclc(DNAME daddtldpulang,DCOMMAND ADD,DFILE tld,DMAP maddtldpulang);
+DO_LIB ap_nxpst(l4522,lm4522);	/*   urutkan data tld lama	*/
+DO_LIB ap_nxpst(l4523,lm4523);	/*   Gabung data OSRM ke tld	*/
+DO_LIB ap_dbclc(DNAME ddelmtdi,DCOMMAND DELETE_RANGE,DTARGET mtdbukurtidx lnobuki);
+DO_LIB ap_dbclc(DNAME ddelmtdo,DCOMMAND DELETE_RANGE,DTARGET mtdbukurtidx lnobuko);
+				
+POSTING(trans)
+	PST_COMMAND spcal1
+
+END_SCREEN

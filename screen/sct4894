@@ -1,0 +1,110 @@
+SCREEN 4894 APP_TYPE  t.Nxt469
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		21 
+lblanks		STRING		5
+lkunciabsen	STRING		11
+lnoabk4692d	STRING		21
+lnoabk469det	STRING		21
+
+/*---------------JOIN-------------------------*/
+
+DBCALCS(djoinabk469)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatbukidx   lkunciabsen lnobuk
+
+DBCALCS(djoinabk4692d)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatbukidx   lkunciabsen lnoabk4692d
+
+DBCALCS(djoinabk469det)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatbukidx   lkunciabsen lnoabk469det
+
+IMAGE(master) 
+/------------------------------------------------------------------------\
+|/----------------------------------------------------------------------\|
+||            i.NoBuk    : ______________ 				||
+|\----------------------------------------------------------------------/|
+\------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	1
+
+
+EDITS(master)
+e.Validate lnobuk VALIDATE tlmbukidx mtlm
+
+MAP(mtlm)
+tlmnobuk	tlmnobuk	REPLACE
+
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+lblanks		INIT	BLANKS
+lkunciabsen	INIT	KUNCIABSEN
+
+IMAGE(trans) 
+|_______________|_________|_____|______|___
+
+FIELD(trans)
+tldnobuk		NOCHANGE	INPUTRI 1
+tlddata  		PROTECT 	INPUTRI 2
+tldnourt		NOCHANGE 	INPUTRI 3
+tldsisbrg     		PROTECT 	INPUTRI 4
+tlddk     		PROTECT 	INPUTRI 5
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_TARGET tldbukurtidx lnobuk 
+
+
+/*------------MAP & KONDISI--------*/
+
+CALCS()
+cjkOPEN		tlmsts == "OPEN"
+cjkINPG		tlmsts == "INPG"
+cdjoinabk469	djoinabk469 == 1 && tlmsts == "CLSD"
+cdjoinabk4692d	djoinabk4692d == 1 && tlmsts == "CLSD"
+cdjoinabk469det	djoinabk469det == 1 && tlmsts == "CLSD"
+cnoabk4692d     "ACC-" + STRIP(tlmnobuk)
+cnoabk469det	"469" + STRIP(tldnoll)
+
+MAP(mupdtlm)
+gv_CLSD		tlmsts		REPLACE_IF cjkINPG
+gv_INPG		tlmsts		REPLACE_IF cjkOPEN
+
+MAP(mupdtld)
+tlmsts		tldsts		REPLACE
+
+MAP(mmapabk)
+lblanks		lnoabk4692d	REPLACE
+cnoabk4692d	lnoabk4692d	DO_CALC
+lblanks		lnoabk469det	REPLACE
+cnoabk469det	lnoabk469det	DO_CALC
+
+MAP(mupdabk)
+gv_CLSD		abksts		REPLACE
+
+/*------------POSTING------------*/
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dmapabk,DCOMMAND MAPMAP,DMAP mmapabk);
+DO_LIB ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DBC_TARGET tlmbukidx lnobuk, DMAP mupdtlm);
+DO_LIB_IF cdjoinabk469 ap_dbclc(DNAME dupdabk469,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen lnobuk, DMAP mupdabk);
+DO_LIB_IF cdjoinabk4692d ap_dbclc(DNAME dupdabk4692d,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen lnoabk4692d, DMAP mupdabk);
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapabk2,DCOMMAND MAPMAP,DMAP mmapabk);
+DO_LIB ap_dbclc(DNAME dupdtld,DCOMMAND UPDATE,DTARGET tldprmidx tldprm, DMAP mupdtld);
+DO_LIB_IF cdjoinabk469det ap_dbclc(DNAME dupdabk469det,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen lnoabk469det, DMAP mupdabk);
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+PST_COMMAND sptrans	
+
+
+END_SCREEN

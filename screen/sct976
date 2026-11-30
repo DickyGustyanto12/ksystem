@@ -1,0 +1,474 @@
+SCREEN 976 QUERY_TYPE t.spi
+SCR_FILE tkm
+SCR_LOGFLD tkmnobuk
+SCR_UPLFLD tkmnobuk
+SCR_UPL_DIRFLD tkmdata
+SCR_NXT_POSTING 4892
+SCR_NXT_MAP mnext
+SCR_NXT_COND cBisaPost
+SCR_NXT_MSG  IF cStsTdkOpen t.StatusTidakOPEN
+             IF cUser t.HrsUsrPosting
+	     IF cPernyataan0 t.PernyataanBlmBaca
+	     IF cTtd t.ttd
+	     IF cSdkjari t.SidikJariDahuluDi2d
+SCR_QRY_INDEX_IF cbukisi tkmbukidx ctglisi tkmdattglidx cplgisi tkmdatplgtgl
+SCR_IMAGE_MAP   mimage
+
+CALCS()
+cmobile		"m"
+cgmobile	g_mobile == 1
+cbukisi		tkmnobuk != BLANKS
+ctglisi		tkmdata != BLANKS && tkmtgl != BLANKS
+cplgisi		tkmdata != BLANKS && tkmplg != BLANKS
+
+MAP(mimage)
+cmobile         g_master_type    DO_CALC_IF cgmobile
+
+MAP(mnext)
+tkmnobuk         r_string1       REPLACE
+tkmdata          r_string2       REPLACE
+tkmplg           r_string3       REPLACE
+
+
+LOCAL
+PGM_FIELDS
+lxls                 STRING        11
+ldetail1     	     STRING        21
+ldetail2     	     STRING        21
+ldetail3     	     STRING        21
+lpernyataan   	     STRING        1999
+lpernyataan2         STRING        1999
+lpernyataan3         STRING        1999
+lurl		     STRING	   61
+lend		     STRING 	   2
+lend2		     STRING 	   2
+lpil  		     INT2          2
+ldata		     STRING	   21
+lnobuk		     STRING	   11
+lversi		     STRING	   21
+
+
+IMAGE(master)
+/-----s.SuratPernyataan----------------\
+|/------------------------------------\|
+||t.Tanggal :__________               ||
+||t.Status  :__________      _______  ||
+||t.NoBuk   :______________________   ||
+||t.Nama    :________________________ ||
+||t.Nip     :_________________        ||
+||t.Divisi  :_________________        ||
+||t.Jabatan :________________         ||
+|\------------------------------------/|
+|/------------------------------------\|
+||t.perr  :___________________________||
+||         ___________________________||
+||         ___________________________||
+|| __   t.sayatelah                   ||
+||                                    ||
+|| _______________       ____________ ||
+|\------------------------------------/|
+\--------------------------------------/
+
+
+FIELD(master)
+tkmtgl          PROTECT QNONMANDATORY {DD-MM-YY}       	INPUTRI 1
+tkmsts         	PROTECT	QNONMANDATORY	 	INPUTRI 2
+tkmdata		PROTECT QPROTECT				INPUTRI 3
+tkmnobuk	PROTECT		 		INPUTRI	4
+psinama         PROTECT                         INPUTRI 5
+tkmplg          NOCHANGE QNONMANDATORY 	        INPUTRI 6
+psidep		PROTECT				INPUTRI	7
+psijabatan	PROTECT				INPUTRI	8
+lpernyataan	TEXTAREA 10  PROTECT		INPUTRI	9
+lpernyataan2    TEXTAREA 10  PROTECT            INPUTRI 9
+lpernyataan3    TEXTAREA 10  PROTECT            INPUTRI 9
+tkmlok2		NOCHANGE 			INPUTRI	10
+ldetail1        TOMBOL      		        INPUTRI 11
+ldetail2        TOMBOL                 		INPUTRI 12
+
+IMAGE(masterm) {IMG_HOOKS=master} {IMG_HELP=master}
+/-----s.SuratPernyataan----------------\
+|/------------------------------------\|
+||t.Tanggal :__________               ||
+||t.Status  :__________      _______  ||
+||t.NoBuk   :______________________   ||
+||t.Nama    :________________________ ||
+||t.Nip     :_________________        ||
+||t.Divisi  :_________________        ||
+||t.Jabatan :________________         ||
+|\------------------------------------/|
+|/------------------------------------\|
+|| _______________  ____________      ||
+|| _______________                    ||
+|\------------------------------------/|
+\--------------------------------------/
+
+
+FIELD(masterm)
+tkmtgl          PROTECT QNONMANDATORY {DD-MM-YY}        INPUTRI 1
+tkmsts          PROTECT QNONMANDATORY           INPUTRI 2
+tkmdata         PROTECT QPROTECT                                INPUTRI 3
+tkmnobuk        PROTECT                         INPUTRI 4
+psinama         PROTECT                         INPUTRI 5
+tkmplg          NOCHANGE QNONMANDATORY          INPUTRI 6
+psidep          PROTECT                         INPUTRI 7
+psijabatan      PROTECT                         INPUTRI 8
+ldetail1        TOMBOL                          INPUTRI 11
+ldetail2        TOMBOL                          INPUTRI 12
+ldetail3        TOMBOL                          INPUTRI 12
+
+DEFAULT(master)
+
+tkmsts		INIT_QUERY			OPEN
+tkmlok2	        DFALT_LIST			BLANKS Y
+tkmplg		INIT_QUERY 			{g_usrkode}
+tkmplg          INIT	                        {g_usrkode}
+tkmdata         INIT_QUERY                      SRTINTGR
+tkmdata         INIT                            SRTINTGR
+ldetail1        INIT                            "1d.TTD Digital"
+ldetail2        INIT                            "2d.Fingerprint"
+lversi		INIT				/*"30092022"*/"03102022"
+
+DEFAULT(masterm)
+tkmsts          INIT_QUERY                      OPEN
+tkmplg          INIT_QUERY                      {g_usrkode}
+tkmplg          INIT                            {g_usrkode}
+tkmdata         INIT_QUERY                      SRTINTGR
+tkmdata         INIT                            SRTINTGR
+ldetail1        INIT                            "1d.TTD Digital"
+ldetail2        INIT                            "2d.Fingerprint"
+ldetail3        INIT                            "3d.Pernyataan"
+lversi          INIT                            /*"23092022"*//*"30092022"*/"03102022"
+
+CALCS()
+c0              0
+cusdm           (tkmplg == g_usrkode && tkmsts == "OPEN") 
+cSdkjari	tkmstsapr == BLANKS
+cBisaPost       (tkmplg == g_usrkode && tkmsts == "OPEN" && tkmjml != 0 && tkmstsapr != BLANKS && tkmlok2 != BLANKS) 
+cStsTdkOpen    	tkmsts != "OPEN"
+cUser		tkmplg != g_usrkode
+cTtd	 	tkmjml == 0
+cPernyataan0	tkmlok2 == BLANKS
+
+cisisurat "Dengan ini menyatakan dengan sebenarnya dan mengikatkan diri atas hal-hal sebagai berikut :" +
+
+" 1. Bahwa saya adalah SDM Nusantara Sakti Group (selanjutnya disebut Perusahaan)" +
+
+" 2. Bahwa saya telah membaca, memahami, dan bersedia melaksanakan semua ketentuan yang ditetapkan oleh Perusahaan baik itu di dalam Peraturan Perusahaan, Standard Operating Procedure, Petunjuk Teknis, maupun peraturan-peraturan pelaksanaan lainnya, baik itu yang saat ini berlaku maupun yang akan berlaku di kemudian hari di Perusahaan." +
+
+" 3. Bahwa saya tidak akan melakukan percobaan dan/atau tindakan kecurangan atau pelanggaran dalam bentuk / modus apapun di Perusahaan, termasuk namun tidak terbatas pada :" +
+   " -" + "Mengambil data / informasi baik itu dalam bentuk cetak / elektronik milik Perusahaan tanpa hak, dan menyerahkannya kepada pihak lain untuk kepentingan diri sendiri atau pihak lain selain Perusahaan." +
+   " -" + "Merubah, menambah, mengurangi, merusak data / dokumen dalam bentuk cetak / elektronik secara tanpa hak, dan melanggar ketentuan Perusahaan baik itu untuk kepentingan diri sendiri atau pihak lain selain Perusahaan;" +
+   " -" + "Melakukan perbuatan curang dan/atau menyalahgunakan kewenangan, baik itu dengan atau tanpa melakukan rekayasa informasi dan data, untuk mendapatkan keuntungan bagi diri sendiri atau pihak lain selain Perusahaan." +
+   " -" + "Menerima pemberian dari pihak manapun, baik itu secara langsung maupun tidak langsung, dalam bentuk uang maupun barang, yang terkait dengan jabatannya dan patut diduga dapat mempengaruhi pelaksanaan tugas jabatannya." +
+
+" 4. Bahwa saya dan/atau keluarga saya tidak memiliki / menjalankan bisnis / usaha yang sama / sejenis dengan bisnis yang dijalankan oleh Perusahaan, dan saya tidak akan menggunakan / menyalahgunakan jabatan / kewenangan yang diberikan oleh Perusahaan kepada saya untuk memberikan keuntungan bagi diri sendiri, keluarga, saudara / family, rekan / teman, maupun kerabat lainnya, dengan cara bagaimanapun dan/atau modus apapun juga."
+
+cisisurat2 " 5. Bahwa saya tidak akan membiarkan, dan akan melaporkan kepada pimpinan Perusahaan apabila saya mengetahui adanya kecurangan atau pelanggaran yang terjadi di seluruh ruang lingkup bisnis Nusantara Sakti Group." +
+" 6. Bahwa saya tidak akan terlibat dalam penggunaan, maupun mengedarkan minuman keras atau narkoba, serta tidak akan terlibat dalam kegiatan organisasi terlarang maupun organisasi terorisme." +
+
+" 7. Bahwa saya berjanji akan selalu menjaga nama baik Perusahaan, dan tidak akan melakukan perbuatan apapun kepada pihak manapun yang dapat berpotensi mencemarkan nama baik Perusahaan, menggunakan sarana / fasilitas / institusi / media / cara apapun juga, baik itu di dalam internal Perusahaan maupun kepada pihak luar manapun selain Perusahaan, dimanapun saya berada dan sampai kapanpun, baik itu ketika saya masih menjadi SDM di Perusahaan ini maupun di kemudian hari setelah saya bukan lagi menjadi SDM di Perusahaan ini."
+
+cisisurat3 " 8. Bahwa saya berjanji akan selalu bertanggung jawab menjaga barang-barang inventaris milik Perusahaan dengan sebaik-sebaiknya, termasuk namun tidak terbatas pada melakukan sensus barang inventaris dengan sesungguhnya sesuai dengan keadaan / kondisi barang yang sebenarnya, dan akan bertanggung jawab untuk mengganti kerugian Perusahaan apabila ada kerusakan / kehilangan barang inventaris Perusahaan yang disebabkan oleh kesalahan / kelalaian saya maupun tim yang merupakan tanggung jawab saya, sesuai dengan tata cara dan SOP yang berlaku di Perusahaan." +
+
+" 9. Bahwa apabila di kemudian hari saya diketahui / terbukti melakukan perbuatan sebagaimana tersebut di atas, dan/atau perbuatan lain yang dilarang dalam SOP / Peraturan Perusahaan maupun peraturan hukum yang berlaku, maka saya bersedia secara sukarela mengundurkan diri dari Perusahaan tanpa tuntutan apapun sebagai wujud pernyataan tanggung jawab, komitmen, dan integritas saya dalam menjalankan tugas dan tanggung jawab jabatan saya di Perusahaan." +
+
+" 10. Bahwa saya menyatakan siap bertanggung jawab dan bersedia menerima sanksi apapun dari Perusahaan, baik itu sanksi administratif maupun sanksi hukum (secara pidana dan/atau perdata), termasuk namun tidak terbatas pada memberikan ganti rugi atas segala kerugian Perusahaan akibat pelanggaran dan/atau kecurangan yang saya lakukan, dan/atau bawahan saya lakukan (jika saya memiliki bawahan), sesuai dengan tata cara ganti rugi dan/atau sanksi apapun yang ditentukan oleh Perusahaan." +
+
+" Surat Pernyataan Integritas ini tidak akan saya tarik kembali / sangkal / ingkari di kemudian hari dengan alasan apapun juga." + 
+
+" Demikian Surat Pernyataan Integritas ini saya buat dan nyatakan dengan sebenarnya dalam keadaan sadar sepenuhnya, tanpa ada tekanan maupun paksaan dari pihak manapun juga, agar dapat dipergunakan sebagaimana mestinya oleh semua pihak yang berkepentingan, dan akan saya laksanakan dengan sungguh-sungguh, penuh itikad baik, dan rasa tanggung jawab."
+
+EDITS(master)
+t.ValidatePsi  tkmplg		VALIDATE psikodidx mpsi 0
+e.Mandatory    tkmnobuk  	MANDATORY
+e.Mandatory    tkmlok2		MANDATORY_IF cusdm
+
+EDITS(masterm)
+t.ValidatePsi  tkmplg		VALIDATE psikodidx mpsi 0
+e.Mandatory    tkmnobuk  	MANDATORY
+
+
+
+MAP(mpsi)
+psikode		tkmplg		REPLACE
+cisisurat	lpernyataan	DO_CALC
+cisisurat2	lpernyataan2	DO_CALC
+cisisurat3	lpernyataan3	DO_CALC
+
+MAP(maddtkmno)
+tkmnobuk        tkmnobuk        REPLACE
+
+CALCS()
+cnomer          "SPI" + STRIP(mtscab) + THBLS(mtstgl) 
+cadd            g_curcmd == 1
+
+MAP(mnomer)
+cnomer          tkmnobuk        DO_CALC_IF cadd
+
+HOOKS(master)
+BEFORE_INPUT     cur_field=tkmplg      DO_MAP SHOW mnomer
+
+
+
+IMAGE(transt)
+/----------------------------------\
+|/--------------------------------\|
+||t.NoBuk  : ____________________ ||
+||t.ttd                           ||
+|\--------------------------------/|
+|/--SIGNATURE---------------------\|
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+|\--------------------------------/|
+\----------------------------------/
+
+IMAGE(trans)
+
+FIELD(transt)
+tkmnobuk        PROTECT        INPUTRI 1
+
+CALCS()
+ckondisi1	tkmsts == "OPEN"
+c1		1
+cblanks		BLANKS
+
+MAP(mupdctk)
+c1 tkmjml       DO_CALC
+
+DBCALCS(dupdctk)
+DBC_COMMAND     UPDATE
+DBC_TARGET      tkmbukidx   tkmnobuk
+DBC_MAP         mupdctk
+
+MAP(mupdctk2)
+cblanks tkmjml       DO_CALC
+
+DBCALCS(dupdctk2)
+DBC_COMMAND     UPDATE
+DBC_TARGET      tkmbukidx   tkmnobuk
+DBC_MAP         mupdctk2
+
+
+SUBFILE(trans)
+SFL_LINES(1)
+SFL_TITLE(transt)
+SFL_COND ckondisi1
+SFL_SGNFLD      tkmnobuk
+SFL_SGNFLD_DBCALCS dupdctk
+SFL_SGNFLD_DELDBCALCS dupdctk2
+SFL_TARGET
+	tkmbukidx   tkmnobuk
+
+
+IMAGE(transg1t)
+/----------------------------------\
+|/--------------------------------\|
+||t.NoBuk  : ____________________ ||
+||t.ttd                           ||
+|\--------------------------------/|
+|/--SIGNATURE---------------------\|
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+|\--------------------------------/|
+\----------------------------------/
+
+IMAGE(transg1)
+
+FIELD(transg1t)
+tkmnobuk        PROTECT        INPUTRI 1
+
+CALCS()
+ckondisi2       tkmsts == "CLSD"
+
+
+SUBFILE(transg1)
+SFL_LINES(1)
+SFL_TITLE(transg1t)
+SFL_COND ckondisi2
+SFL_SGNFLD      tkmnobuk
+SFL_SGNFLD_READONLY
+SFL_TARGET
+        tkmbukidx   tkmnobuk  
+
+/* fingerprint */
+
+IMAGE(transat)
+/------------------------------------------------------------------------------\
+|/----------------------------------------------------------------------------\|
+||                         t.SuratPernyataan                                  ||
+|| spasi				                                      ||
+|| t.isispi1    				                              ||
+|| t.isispi2			                                              ||
+|| t.isispi3                                                                  ||
+|| t.isispi4                                                                  ||
+|| spasi                                                                      ||
+||       t.Acc1 : ___ ___  t.Ya                                               ||
+|\----------------------------------------------------------------------------/|
+\------------------------------------------------------------------------------/
+
+IMAGE(transa)
+
+FIELD(transat)
+  tkmstsapr         PROTECT              INPUTRI            2
+  lend              NOCHANGE             INPUTRI            1
+
+EDITS(transat)
+t.MandatoryPny tkmstsapr MANDATORY
+
+DEFAULTS(transat)
+lend            INIT    Y
+
+MAP(misi)
+g_tgltrn        tkmtgl	         REPLACE
+lend            tkmstsapr        REPLACE
+
+
+HOOKS(transat)
+AFTER_INPUT     cur_field=tkmstsapr       DO_MAP SHOW misi
+AFTER_INPUT     cur_keybd=EN              DO_MAP SHOW misi
+AFTER_INPUT     cur_keybd=EN              DO_LIB  ap_ceksj(tkmplg);
+
+SUBFILE(transa)
+SFL_LINES(1)
+SFL_TITLE(transat)
+SFL_TARGET
+	tkmbukidx tkmnobuk
+
+IMAGE(transbt)
+/--------------------------------------\
+|/------------------------------------\|
+||t.perr  :___________________________||
+||         ___________________________||
+||         ___________________________||
+|| __ __  t.sayatelah                 ||
+|\------------------------------------/|
+\--------------------------------------/
+
+IMAGE(transb)
+
+FIELD(transbt)
+lpernyataan	TEXTAREA 10  PROTECT		INPUTRI	9
+lpernyataan2    TEXTAREA 10  PROTECT            INPUTRI 9
+lpernyataan3    TEXTAREA 10  PROTECT            INPUTRI 9
+  tkmlok2           PROTECT              INPUTRI            2
+  lend2             NOCHANGE             INPUTRI            1
+
+EDITS(transbt)
+t.MandatoryPny tkmlok2 MANDATORY
+
+DEFAULTS(transbt)
+lend2            INIT    Y
+
+MAP(misi2)
+lend2           tkmlok2        REPLACE
+
+
+HOOKS(transbt)
+AFTER_INPUT     cur_field=tkmlok2         DO_MAP SHOW misi2
+AFTER_INPUT     cur_keybd=EN              DO_MAP SHOW misi2
+
+SUBFILE(transb)
+SFL_LINES(1)
+SFL_TITLE(transbt)
+SFL_COND cgmobile
+SFL_TARGET
+        tkmbukidx tkmnobuk
+
+SPCALCS(sadd)
+DO_LIB ap_dbclc(DNAME dmaddanobuk,DCOMMAND ADD_SUB,DFILE tkm,DLTARGET tkmbukidx tkmnobuk,DLLEN 20,DMAP maddtkmno);
+
+POSTING(master)
+PST_SUB_ADDCMD sadd	
+
+PERMIT(master)
+  PMT_ADD_COND c0
+  PMT_UPDALL_COND cusdm
+  PMT_DEL_COND c0
+
+PERMIT(masterm)
+  PMT_ADD_COND c0
+  PMT_UPDALL_COND c0
+  PMT_DEL_COND c0
+
+PERMIT(trans)
+  PMT_ADD_COND c0
+  PMT_UPDALL_COND c0
+  PMT_DEL_COND c0
+
+PERMIT(transg1)
+  PMT_ADD_COND c0
+  PMT_UPDALL_COND c0
+  PMT_DEL_COND c0
+
+
+PERMIT(transa)
+  PMT_ADD_COND c0
+  PMT_UPDALL_COND cusdm
+  PMT_DEL_COND c0
+
+PERMIT(transb)
+  PMT_ADD_COND c0
+  PMT_UPDALL_COND cusdm
+  PMT_DEL_COND c0
+
+
+IMAGE(report)
+/--------------Surat Pernyataan--------------------\
+  spasi
+        i.Pil   : _____
+        t.Pdf   : __________
+  spasi
+\--------------------------------------------------/
+
+FIELD(report)
+lpil            NUMERIC         INPUTRI 1
+lxls            NOCHANGE        INPUTRI 2
+
+DEFAULTS(report)
+lpil            DFALT_SCAN     1 "Surat Pernyataan Integritas"
+lxls            DFALT_LIST      TIDAK YA
+lurl		INIT		"dlp.nusantara-sakti.co.id"
+
+CALCS()
+cpil1           lpil == 1 && lxls == "TIDAK"
+cpil1a          lpil == 1 && lxls == "YA"
+
+MAP(mparam)
+tkmnobuk	lnobuk		REPLACE
+lurl		lurl		REPLACE
+tkmdata		ldata		REPLACE
+
+
+RTREE(report2)
+RT_COND cpil1
+USES_SCRIPT(scr976-p1.rptdesign)
+RT_MAP mparam
+RT_HTML
+	
+RTREE(report2a)
+RT_COND cpil1a
+USES_SCRIPT(scr976-p1.rptdesign)
+RT_MAP mparam
+RT_PDF
+
+
+END_SCREEN

@@ -1,0 +1,497 @@
+SCREEN 2980 QUERY_TYPE t.1004315UplData
+SCR_GRPMENU t.ProsesPayroll
+SCR_NXT_POSTING 4317
+SCR_NXT_MAP mnext
+SCR_FILE tlm
+SCR_JRNFLD tlmnobuk tlmtgl     
+SCR_LOGFLD tlmnobuk 
+SCR_UPL_DIRFLD tlmtgl
+SCR_DOCUPLFLD tlmnobuk
+SCR_DOCUPLFLD_DBCALCS dupdtlm
+SCR_NXT_COND cbknopen 
+SCR_NXT_MSG IF cbknopen1 t.StsHrsInpg     
+            IF cbknopen2 t.NamaFileTdkBlhKsg         
+
+LOCAL
+PGM_FIELDS
+lupd			STRING		11
+ltomdet_d		STRING		31
+lMKTGHMC 		STRING		21
+lppsnobbm		STRING		21
+lpsmbank                STRING		21
+lpsmrekbank              STRING		21
+lxls                     STRING		11
+lpsmlokjl    STRING		21
+lpsicabskr      STRING		21
+lpsidep         STRING		21
+lpsists         STRING		21
+lpsidvs         STRING		21
+lppsstsdaf	STRING		11
+lppssts   	STRING		11
+lppsplg   	STRING		21
+lpsinpwp     	STRING		21
+lKBA		STRING		4
+lpil		INT2		2
+lnobuk		STRING		21
+ltlmdvs		STRING		21
+
+
+
+MAP(mnext)
+tlmjmlctk	r_count1	REPLACE
+tlmnobuk  	r_string1    	REPLACE
+tlmket 		r_string2	REPLACE	
+tlmscr    	r_string3    	REPLACE
+tlmdata		r_string4	REPLACE	
+tlmsts    	r_string5    	REPLACE
+tlmtype1  	r_string6    	REPLACE
+tlmtgl    	r_date1      	REPLACE
+tlmtgl2   	r_date2      	REPLACE
+
+CALCS()
+cbknopen       tlmsts   == "INPG" && (tlmket != BLANKS  || tlmtype1=="INSENTIF" || tlmtype1=="KOMFIX")
+cbknopen1      tlmsts   != "INPG"
+cbknopen2      tlmket == BLANKS 
+cnamafile      "docupload/" + THBLS(tlmtgl) + "/" + STRIP(tlmnobuk) + "/" + STRIP(tlmkode) + ".txt"
+cnamafile2     "docupload/" + THBLS(tlmtgl) + "/" + STRIP(tlmnobuk) + "/" + STRIP(tlmkode) + ".txt"
+
+cKOMISI		tlmtype1 == "KOMISI" || tlmtype1 == "THR" || tlmtype1 == "GAJI" || tlmtype1 == "MITRA4W" || tlmtype1 == "AGENNSC" || tlmtype1 == "CMBN" || tlmtype1 == "TRANSISI" || tlmtype1 == "GJD" || tlmtype1 == "GJM" || tlmtype1 == "PSD" || tlmtype1 == "AMT" || tlmtype1 == "PIK" || tlmtype1 == "RMD" || tlmtype1 == "CAD" || tlmtype1 == "FTM" || tlmtype1 == "TBD" || tlmtype1=="ALM"|| tlmtype1=="SGD" || tlmtype1== "KORKOM_M2W" || tlmtype1 =="KORKOM_HMC" || tlmtype1=="REVAGEN" || tlmtype1 == "AKR"
+
+cUMR		tlmtype1 == "UMR"
+cOBAT		tlmtype1 == "OBAT"
+
+MAP(mupdtlm)
+gv_INPG         tlmsts          REPLACE
+cnamafile       tlmket          DO_CALC
+cnamafile2      tlmket          DO_CALC_IF cOBAT
+cnamafile2      tlmket          DO_CALC_IF cUMR
+cnamafile       tlmket          DO_CALC_IF cKOMISI
+
+DBCALCS(dupdtlm)
+DBC_COMMAND  UPDATE
+DBC_TARGET tlmprmidx tlmprm 
+DBC_MAP mupdtlm
+
+
+IMAGE(master) 
+/----------------------------------------\
+ /--------------------------------------\
+  t.NoBuk     _______________ _________
+  t.Tanggal   __________                                
+  t.Status    __________  t.Ok                          
+  t.Tipe      __________ _________                      
+  t.Thbl      __________                                
+  t.TglTrf    __________                               
+  t.NmFileTxt ___________________                      
+  t.Ket       ___________________________
+ \--------------------------------------/ 
+ /-------s.DOCUPLOAD--------------------\
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+  
+                         
+ \--------------------------------------/
+              _________________           
+  t.JmlRec    _________________           
+  t.JmlRp     _________________           
+  t.JmlBank   _________________           
+  t.JmlPT     _________________           
+  t.JmlRek    _________________ t.Ok      
+\----------------------------------------/
+
+FIELD(master)
+   tlmnobuk       PROTECT            	INPUTRI       	1 
+   tlmdata        PROTECT UNSEEN     	INPUTRI       	2 
+   tlmtgl         NOCHANGE {DD-MM-YY}   INPUTRI    	3 
+   tlmsts         PROTECT            	INPUTRI 	4
+   tlmtype1       NOCHANGE           	INPUTRI 	5
+   tlmuntuk       PROTECT            	INPUTRI 	5
+   tlmgrup2       ALLCAPS            	INPUTRI 	5
+   tlmtgl2        NONE     {DD-MM-YY}   INPUTRI    	6 
+   tlmkode        NONE               	INPUTRI   	7 
+   tlmket         PROTECT            	INPUTRI   	8
+   ltomdet_d      TOMBOL             	INPUTRI   	9
+   tlmjml         PROTECT            	INPUTRI   	10
+   tlmtotal       PROTECT            	INPUTRI   	11
+   tlmtotppn      PROTECT            	INPUTRI   	12
+   tlmtotpph      PROTECT            	INPUTRI   	13
+   tlmperppn      PROTECT            	INPUTRI   	14
+
+DEFAULT(master)
+tlmdata		INIT        	KOMISIHRN
+tlmdata		INIT_QUERY  	KOMISIHRN
+lupd		INIT		01072026
+lMKTGHMC	INIT		MKTGHMC
+tlmsts		INIT		OPEN
+tlmplg		INIT		{g_usrkode}
+tlmtgl		INIT		{g_tgltrn}
+tlmtgl2		INIT		{g_tgltrn}
+tlmscr          INIT            {g_scrnumstr}
+tlmdvs		INIT		HMC
+tlmtype1	DFALT_SCAN BLANKS KOMISI UMR GAJI THR OBAT MITRA4W AGENNSC BPJSKS BPJSTK BPJSTUN TRANSISI KMS GJD GJM PSD AMT PIK AKR RMD TBD CAD FTM ALM SGD KOMFIX INSENTIF KORKOM_M2W KORKOM_HMC REVAGEN SISAHAK KTP
+ltomdet_d 	INIT		"1d.Rinci Upload"
+ltlmdvs		INIT		DLPARTS
+
+CALCS()
+cnomer          "KMS" + THBLS(g_tgltrn)
+cnol		0
+ctambah		g_curcmd==1
+cAGENNSC	tlmtype1 == "AGENNSC" || tlmtype1 == "BPJSTUN"
+cTUNAI		"TUNAI"
+cthblsa         THBLS(g_tgltrn)
+
+EDITS(master)
+e.Mandatory	tlmtgl2		MANDATORY_IF cKOMISI
+e.MandatoryNamaFile tlmkode	MANDATORY
+
+MAP(mnobuk)
+cnomer  	tlmnobuk        DO_CALC_IF ctambah
+cthblsa         tlmgrup2        DO_CALC
+
+MAP(mblanks)
+cnol		tlmtgl2		DO_CALC_IF cUMR
+cnol		tlmtgl2		DO_CALC_IF cOBAT
+cTUNAI		tlmuntuk	DO_CALC_IF cAGENNSC
+
+HOOKS(master)
+AFTER_INPUT 	cur_field=tlmtgl2  	DO_MAP SHOW mnobuk 
+AFTER_INPUT 	cur_keybd=EN       	DO_MAP SHOW mnobuk 
+BEFORE_INPUT	cur_field=tlmtgl2	DO_SKIP_IF cUMR
+BEFORE_INPUT	cur_field=tlmtgl2	DO_SKIP_IF cOBAT
+AFTER_INPUT 	cur_field=tlmtype1	DO_MAP	SHOW mblanks
+
+
+IMAGE(transt)
+/--------T--------T-------------T---------T------t--------t----------t--------t-----T---------\
+|t.Nip   |t.Tipe  |t.Rupiah     |t.Bank   |t.Pt  |t.Cabang|t.Rekening|t.Divisi|t.Sts|t.Tanggal|
+\--------.--------.-------------.---------.------.--------.----------.--------.-----.---------/
+
+IMAGE(trans)
+!________|________|_____________|_________|______|________|__________|________|_____|_________|
+
+FIELD(trans)
+   tldlok       PROTECT                    INPUTRI          1
+   tldsat       PROTECT                    INPUTRI          1
+   tldjml       NUMERIC                    INPUTRI          1
+   tldbrg       ALLCAPS                    INPUTRI          1
+   tldukrwrn    ALLCAPS                    INPUTRI          1
+   tldcab       ALLCAPS                    INPUTRI          1
+   tldnobbm     ALLCAPS                    INPUTRI          1
+   tlddvs       ALLCAPS                    INPUTRI          1
+   tldsts       PROTECT                    INPUTRI          1
+   tldtglfak    PROTECT {DD-MM-YYYY}       INPUTRI          1
+
+EDITS(trans)
+e.Validate tldcab VALIDATE cabkodidx mcab 
+e.Validate tldnobbm VALIDATE bbgnoidx  mbbg
+
+MAP(mcab)
+cabkode		cabkode		REPLACE
+
+MAP(mbbg)
+bbgno   	bbgno   	REPLACE
+
+CALCS()
+cnon_insentif		(tlmtype1!="INSENTIF" && tlmtype1!="KOMFIX") || tlmsts!="OPEN"
+
+SUBFILE(trans)
+SFL_LINES(6)
+SFL_COND		cnon_insentif
+SFL_TITLE(transt)
+
+SFL_TARGET
+        tldbukurtidx	tlmnobuk
+
+
+IMAGE(transg1t) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=5}
+/-------------------t-------------------------\
+|  t.Nobuk          | t.Nominal               |
+\-------------------.-------------------------/
+
+IMAGE(transg1) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=8}
+| _______________   | _________________________|
+
+FIELD(transg1)
+   bidpmbsup     PROTECT SCROLL         INPUTRI     1
+   bidtotal      NOCHANGE               INPUTRI     2
+
+
+MAP(mmappps)
+ppsstsdaf			lppsstsdaf		REPLACE
+ppssts   			lppssts   		REPLACE
+ppsnobbm		lppsnobbm		REPLACE
+ppsplg			lppsplg			REPLACE
+
+DBCALCS(djoinpps)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	ppsbukidx		bidpmbsup
+	DBC_MAP		mmappps
+
+MAP(mmappsi1)
+psijabatan		lKBA		REPLACE
+psinpwp			lpsinpwp	REPLACE
+
+DBCALCS(djoinpsi1)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	psikodidx  lppsplg
+	DBC_MAP		mmappsi1
+
+CALCS()
+cINSENTIF		(tlmtype1 =="INSENTIF" || tlmtype1=="KOMFIX")
+cok1a			bidket == tlmtype1 && djoinpps==1 && lppsstsdaf=="KIRM" && lppssts=="INPG" && djoinpsi1==1 && ((tlmtype1=="KOMFIX" && lKBA!="KBA" && lpsinpwp!="FREELANCE") || tlmtype1=="INSENTIF")
+
+SUBFILE(transg1)
+SFL_COND cINSENTIF
+SFL_SELECT cok1a
+SFL_TITLE(transg1t)
+SFL_APP_TYPE
+SFL_LINES(15)
+SFL_TARGET
+bidbukstsidx		tlmgrup2     gv_INPG    lMKTGHMC
+
+
+CALCS()
+c0      0
+c1	g_usrkode == "1004315" || g_usrkode=="HENDRA"
+cOPEN	tlmsts=="OPEN"
+cketbid		"KOMISI " + STRIP(bidket) + " " + STRIP(bidpmbsup)
+
+PERMIT(master)
+    PMT_UPDALL_COND   cOPEN
+
+CALCS()
+cjoinpps		djoinpps==1 && lppssts=="INPG"
+
+PERMIT(trans)
+    PMT_ADD_COND   c0
+    PMT_UPDALL_COND   c1
+    PMT_DEL_COND   c0
+
+MAP(mjoinpsm)
+psmbank         lpsmbank                REPLACE
+psmrekbank      lpsmrekbank             REPLACE
+psmlokjl        lpsmlokjl               REPLACE
+
+DBCALCS(djoinpsm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      psmkodidx tldlok
+        DBC_MAP         mjoinpsm
+
+MAP(mjoinpsi)
+psicabskr       lpsicabskr      REPLACE
+psidep          lpsidep         REPLACE
+psists          lpsists         REPLACE
+psidvs          lpsidvs         REPLACE
+
+DBCALCS(djoinpsi)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      psikodidx tldlok
+        DBC_MAP         mjoinpsi
+
+
+CALCS()
+cjoinpsm		djoinpsm==1
+cjoinpsi		djoinpsi==1
+
+MAP(maddtld)
+bidnobuk2	tldlok		REPLACE		/*Nip*/
+bidtotal	tldjml		REPLACE         /* Rp */
+cketbid		tldket		DO_CALC		/* Keterangan  */
+tlmtype1	tldsat		REPLACE		/* type */ 
+lppsnobbm	tldnobbm	REPLACE		/* Rekening  */ 
+tlmnobuk	tldnobuk	REPLACE
+tlmdata 	tlddata 	REPLACE
+gv_INPG		tldsts		REPLACE
+lpsmbank        tldbrg          REPLACE_IF cjoinpsm
+lpsmlokjl       tldukrwrn       REPLACE_IF cjoinpsm
+lpsicabskr      tldcab          REPLACE_IF cjoinpsi
+lpsidep         tldgrup         REPLACE_IF cjoinpsi
+g_tgltrn        tldtglfak       REPLACE                 /*tanggal upload*/
+g_tgltrn        tldtgl2         REPLACE
+bidpmbsup   	tldlok2		REPLACE
+
+MAP(maddsub)
+tlmnobuk	tlmnobuk	REPLACE
+
+MAP(mupdtlm1)
+gv_INPG		tlmsts		REPLACE
+
+CALCS()
+cRCLS		"RCLS"
+
+MAP(mupdbid1)
+cRCLS			bidsts			DO_CALC
+
+IMAGE(transat)
+/---------------------------------\
+|/-------------------------------\|
+||t.NipInp  :____________________||
+||t.NoBuk   :____________________||
+||t.Sts     :____________________||
+||t.BtlY    :____________________||
+|\-------------------------------/|
+\---------------------------------/
+IMAGE(transa)
+
+FIELDS(transat)
+tkdnoll         PROTECT         INPUTRI 1
+tkdnobuk        PROTECT         INPUTRI 2
+tkdsts          PROTECT         INPUTRI 2
+tkdjwbstr1      NOCHANGE        INPUTRI 3
+
+DEFAULTS(transat)
+tkdnoll         INIT            {g_usrkode}
+tkdsts          INIT            VOID
+tkdjwbstr1      DFALT_LIST      Y T
+
+CALCS()
+cusr2a          tkdjwbstr1=="Y"
+cusr2b          tkdjwbstr1=="T"
+
+MAP(mbuk)
+tlmnobuk        tkdnobuk        REPLACE
+
+MAP(misitransa)
+gv_CLSD         tkdsts          REPLACE_IF cusr2a
+gv_BTL          tkdsts          REPLACE_IF cusr2b
+
+HOOKS(transat)
+BEFORE_INPUT    cur_field=tkdjwbstr1    DO_MAP SHOW mbuk
+AFTER_INPUT     cur_field=tkdjwbstr1    DO_MAP SHOW misitransa
+
+SUBFILE(transa)
+SFL_LINES(1)
+SFL_TITLE(transat)
+SFL_TARGET
+        tkdbukidx tlmnobuk
+SFL_MAP
+tlmnobuk        tkdnobuk        REPLACE
+
+CALCS()
+ctransa3        tkdsts==gv_CLSD
+cblh		g_usrkode == "1800807" || g_usrkode == "1004315" || g_usrkode=="HENDRA"
+
+MAP(mupdtlmtransa)
+gv_VOID         tlmsts          REPLACE
+
+SPCALCS(sptransa)
+DO_LIB_IF ctransa3      ap_dbclc(DNAME dupdtlmtransa,DCOMMAND UPDATE,DTARGET tlmbukidx tkdnobuk,DMAP mupdtlmtransa);
+
+POSTING(transa)
+PST_ADDCMD      sptransa
+
+PERMIT(transa)
+    PMT_ADD_COND   cblh
+    PMT_UPDALL_COND   c0
+    PMT_DEL_COND   c0
+
+
+
+IMAGE(report)
+/-------------------------------------------\
+|i.Pil       _____                          |
+|i.Nobuk     ________________               |
+|t.Xls       _________                      |
+\-------------------------------------------/
+
+FIELD(report)
+   lpil               NOCHANGE                          INPUTRI         1
+   lnobuk             ALLCAPS                           INPUTRI         2
+   lxls               NOCHANGE                          INPUTRI         3
+
+CALCS()
+cpil1x		lpil == 1
+
+DEFAULTS(report)
+lpil			DFALT_SCAN_BLANKS
+					1 "2980"
+					2 "SAKU INPG"
+					3 "SAKU CLSD"
+					4 "CEK KOMISI"
+
+IF cpil1x lnobuk	INIT    {tlmnobuk}
+lxls            	DFALT_LIST TIDAK YA
+
+
+MAP(mparam)
+lnobuk		lnobuk		REPLACE
+
+CALCS()
+cok1		lpil == 1 && lxls =="TIDAK"
+cok1b		lpil == 1 && lxls =="YA"
+
+cok2		lpil == 2 && lxls =="TIDAK"
+cok2b		lpil == 2 && lxls =="YA"
+
+cok3		lpil == 3 && lxls =="TIDAK"
+cok3b		lpil == 3 && lxls =="YA"
+
+cok4		lpil == 4 && lxls =="TIDAK"
+cok4b		lpil == 4 && lxls =="YA"
+
+RTREE(report1a)
+RT_COND cok1
+USES_SCRIPT(scr29581-p1.rptdesign)
+RT_MAP   mparam
+RT_HTML
+
+RTREE(report1b)
+RT_COND cok1b 
+USES_SCRIPT(scr29581-p1.rptdesign)
+RT_MAP   mparam
+RT_XLS
+
+RTREE(report2a)
+RT_COND cok2
+USES_SCRIPT(scr29581-p2.rptdesign)
+RT_MAP   mparam
+RT_HTML
+
+RTREE(report2b)
+RT_COND cok2b 
+USES_SCRIPT(scr29581-p2.rptdesign)
+RT_MAP   mparam
+RT_XLS
+
+RTREE(report3a)
+RT_COND cok3
+USES_SCRIPT(scr29581-p3.rptdesign)
+RT_MAP   mparam
+RT_HTML
+
+RTREE(report3b)
+RT_COND cok3b 
+USES_SCRIPT(scr29581-p3.rptdesign)
+RT_MAP   mparam
+RT_XLS
+
+RTREE(report4a)
+RT_COND cok4
+USES_SCRIPT(scr29581-p4.rptdesign)
+RT_MAP   mparam
+RT_HTML
+
+RTREE(report4b)
+RT_COND cok4b
+USES_SCRIPT(scr29581-p4.rptdesign)
+RT_MAP   mparam
+RT_XLS
+
+SPCALCS(spmaster)
+	DO_LIB ap_dbclc(DNAME daddtlm,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {stspjbuk},DMAP maddsub);
+
+SPCALCS(sptransg1)
+DO_LIB_IF cjoinpps  ap_dbclc(DNAME daddtld, DCOMMAND ADD,DFILE tld, DMAP maddtld);
+DO_LIB ap_dbclc(DNAME dupdtlm1,DCOMMAND UPDATE,DTARGET tlmprmidx tlmprm,DMAP mupdtlm1);
+DO_LIB ap_dbclc(DNAME dupdbid1,DCOMMAND UPDATE,DTARGET bidprmidx bidprm,DMAP mupdbid1);
+
+POSTING(master)
+        PST_SUB_ADDCMD    spmaster
+
+POSTING(transg1)
+        PST_COMMAND sptransg1
+
+END_SCREEN
+

@@ -1,0 +1,191 @@
+SCREEN 4481 APP_TYPE s.Posting  
+
+LOCAL
+PGM_FIELDS
+
+lnobuk          STRING  	       21
+lUPLD           STRING                 5
+lnorangka       STRING                 21
+lnomesin        STRING                 21
+
+lssuoto         STRING                 21
+lssunobuk2      STRING                 21
+
+lareabbnssd     STRING  	       21
+lcabbbn         STRING  	       21
+lppmnollssd     STRING  	       21
+
+/*----JOIN-----*/
+
+MAP(mdjoinssu2)
+ssuoto          lssuoto         REPLACE
+ssunobuk2       lssunobuk2      REPLACE
+
+DBCALCS(djoinssu2)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      ssumridx    lnomesin lnorangka
+        DBC_MAP         mdjoinssu2
+
+
+/*---------------Join PPM-------------*/
+
+MAP(mjoinppmssd)
+ppmnoll		lppmnollssd	REPLACE
+
+DBCALCS(djoinppm)
+DBC_COMMAND     JOIN
+DBC_TARGET      ppmbukidx    ssdisian
+DBC_MAP		mjoinppmssd
+
+
+/*----------Join Mengambil Informasi Atas Nama Stnk Dari Ssd--------------*/
+MAP(mjoinbtpSsd)
+btpnofak        lareabbnssd     REPLACE
+
+DBCALCS(djoinbtpSsd)
+DBC_COMMAND     JOIN
+DBC_TARGET      btpdatbuktgl   gv_historisdm lppmnollssd gv_dtanstnk
+DBC_MAP         mjoinbtpSsd
+
+/*----------Join Mengambil Informasi Area Cab BBN--------------*/
+MAP(mjointbd)
+tbdlv1          lcabbbn         REPLACE
+
+DBCALCS(djointbd)
+DBC_COMMAND     JOIN
+DBC_TARGET      tbddatkodidx gv_dttabel gv_infoumum gv_areabbn lareabbnssd
+DBC_MAP         mjointbd
+
+
+
+CALCS()
+cdjoinssu2	djoinssu2==1 && tkdjenis!=BLANKS
+cadaanstnkssd   djoinbtpSsd==1 
+cCabBbn         djointbd==1
+cdjoinppm	djoinppm==1
+
+IMAGE(master) 
+/-------------------------------------------------------------------------------\
+    i.NoBuk      : ______________   
+|-------------------------------------------------------------------------------|
+ i.TglMsk   i.Nip     i.Nama 
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+   lnobuk    ALLCAPS SCROLL             INPUTRI  1 /* No. Mutasi */
+
+DEFAULTS(master)
+lnobuk		INIT		{r_string1}
+lUPLD           INIT            UPLD
+
+EDITS(master)
+e.Validate lnobuk VALIDATE tlmbukidx mtlm
+
+MAP(mtlm)
+tlmtgl        tlmtgl         REPLACE
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(trans)
+________________ _________
+
+FIELD(trans)
+   tkdnobuk        NOCHANGE SCROLL      INPUTRI     1
+   tkdsts          NOCHANGE SCROLL      INPUTRI     2
+
+CALCS()
+crangka         "MH1" + STRIP(tkdsisstr)
+cnomesin        STRIP(tkdjwbstr1) + STRIP(tkdjwbstr2)
+
+MAP(mgabungan)
+crangka         lnorangka       DO_CALC
+DEBUG cnomesin	lnomesin        DO_CALC
+
+SUBFILE(trans)
+SFL_LINES(6)
+SFL_TARGET 
+tkdbukidx lnobuk lUPLD
+
+MAP(maddssd)
+lssuoto         ssdnossu        REPLACE_IF cdjoinssu2
+lssunobuk2      ssdisian        REPLACE_IF cdjoinssu2
+gv_dtssu        ssddata         REPLACE
+tlmtgl          ssdtgltrn       REPLACE
+tkdjenis	ssdket		REPLACE
+DEBUG lnobuk          ssdnobuk        REPLACE
+
+
+MAP(mupdssu)
+gv_FJ           ssusts          REPLACE
+ssdtgltrn       ssutgltrmfk     REPLACE
+
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(trans2)
+________________ _________
+
+FIELD(trans2)
+ssdisian                 NOCHANGE                INPUTRI         1
+ssdket                   ALLCAPS                 INPUTRI         2
+
+SUBFILE(trans2)
+SFL_LINES(3)
+SFL_TARGET
+ssdbukdatidx    lnobuk
+
+
+MAP(mmapmap)
+lppmnollssd        lppmnollssd          REPLACE_IF cdjoinppm
+lareabbnssd        lareabbnssd          REPLACE_IF cadaanstnkssd
+DEBUG lcabbbn      lcabbbn              REPLACE_IF cCabBbn
+
+CALCS()
+cBeda2          "INPG"
+cSama2          "SAMA"
+cBeda           tlmcab!=lcabbbn
+cSama           tlmcab==lcabbbn
+
+MAP(mupdtlmArea)
+cBeda2           tlmgrup2       DO_CALC_IF cBeda
+DEBUG cSama2     tlmgrup2       DO_CALC_IF cSama
+
+CALCS()
+csamabbn        tlmsts == "OPEN" && tlmgrup2 != "INPG"
+cbedabbn        tlmsts == "OPEN" && tlmgrup2 == "INPG"
+cbedabbn3       tlmsts == "RCLS" && tlmgrup2 == "INPG"
+
+MAP(mupdtlm)
+gv_CLSD         tlmsts          REPLACE
+
+MAP(mupdtlm2)
+gv_INPG         tlmsts          REPLACE
+
+MAP(mupdtlm3)
+gv_CLSD         tlmsts          REPLACE
+
+MAP(mupdpps)
+lcabbbn          ppscab          REPLACE
+
+
+/*----------POSTING------------*/
+
+SPCALCS(sptrans)
+DO_LIB  ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mgabungan);
+DO_LIB_IF cdjoinssu2 ap_dbclc(DNAME daddssd,DCOMMAND ADD,DFILE ssd,DMAP maddssd);
+DO_LIB ap_dbclc(DNAME dmapmap2,DCOMMAND MAPMAP,DMAP mmapmap);
+DO_LIB_IF cdjoinssu2 ap_dbclc(DNAME dupdssu,DCOMMAND UPDATE,DTARGET ssumridx lnomesin lnorangka,DMAP mupdssu);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME dupdtlmArea,DCOMMAND UPDATE,DTARGET tlmbukidx lnobuk ,DMAP mupdtlmArea);
+DO_LIB_IF csamabbn  ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET  tlmbukidx lnobuk,DMAP mupdtlm);
+DO_LIB_IF cbedabbn  ap_dbclc(DNAME dupdtlm2,DCOMMAND UPDATE,DTARGET tlmbukidx lnobuk,DMAP mupdtlm2);
+DO_LIB_IF cbedabbn3 ap_dbclc(DNAME dupdtlm3,DCOMMAND UPDATE,DTARGET tlmbukidx lnobuk,DMAP mupdtlm3);
+DO_LIB_IF cCabBbn   ap_dbclc(DNAME dupdpps,DCOMMAND UPDATE,DTARGET ppsdatbuk2id gv_dthut gv_INPG ssdisian,DMAP mupdpps);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+
+
+END_SCREEN

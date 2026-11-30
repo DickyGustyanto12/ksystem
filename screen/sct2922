@@ -1,0 +1,464 @@
+SCREEN 2922 APP_TYPE t.autoR1
+
+LOCAL
+PGM_FIELDS
+lpil			INT2    	2
+ltglawl			DATE		 4
+ltglakh			DATE		 4
+lthbl			STRING		11
+lbln			STRING		3
+lthn			STRING		5
+ltahun			STRING		5
+lkunciabsen		STRING		11
+lcabusaha		STRING		11
+lkondisi		STRING		11
+lpromo			STRING		11
+ltarget21		STRING		21
+lubrbrg  		STRING		21
+lbrgnip			STRING		21
+lnobuk 			STRING		21
+lsgmpic			STRING		21
+lmanager		STRING		21
+ltlmjml			DFLOAT		8
+ln1			INT2		2
+ln2			INT2		2
+ln3			INT2		2
+ln4			INT2		2
+
+ltlmnoasal     		STRING		21 
+ltlmplg        		STRING		21 
+ltlmcab        		STRING		21 
+ltlmdvs        		STRING		21 
+ltlmdata       		STRING		11 
+ltlmgrup       		STRING		21 
+ltlmtypbrg    		STRING		5  
+ltlmtothrg   		DFLOAT		8
+ltlmtotdis   		DFLOAT		8
+ltlmtotppn   		DFLOAT		8
+ltlmjmll      		DFLOAT		8
+ltlmtotal    		DFLOAT		8
+ltlmperdis   		DFLOAT		8
+
+/*******************************************/
+MAP(mjoincab)
+cabusaha        lcabusaha       REPLACE
+
+DBCALCS(djoincab)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      cabkodidx ppmcab
+        DBC_MAP         mjoincab
+
+MAP(mjubrtgt)
+ubrbrg          lubrbrg         REPLACE
+ubrket          lkondisi        REPLACE
+
+DBCALCS(djoinubrtgt)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      ubrdatbbmidx    lpromo ltarget21 ppmnopjk ppmcabpos
+        DBC_MAP         mjubrtgt
+
+MAP(mjbrg)
+brgnip		lbrgnip		REPLACE
+
+DBCALCS(djoinbrg)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	brgdatkodidx	gv_dtbarang ppdbrg
+	DBC_MAP		mjbrg
+
+MAP(mjtlm)
+tlmjml		ltlmjml		REPLACE
+
+DBCALCS(djointlm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tlmbukidx	lnobuk
+	DBC_MAP		mjtlm
+
+DBCALCS(djoinabk)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatbukidx lkunciabsen tlmnobuk
+
+MAP(mjoinsgm)
+sgmstr5         lsgmpic         REPLACE
+
+DBCALCS(djoinsgm)
+	DBC_COMMAND     JOIN
+	DBC_TARGET      sgmdatplgth    gv_dtpiccab ppmdvs ppmcab lthbl lmanager
+	DBC_MAP         mjoinsgm
+
+DBCALCS(djoinsgm2)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      sgmdatplgth    gv_dtpiccab tlmdvs tlmcab lthbl lmanager
+        DBC_MAP         mjoinsgm
+
+/*
+DBCALCS(djoinpps)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	ppsbukidx	lnobuk
+*/
+IMAGE(master) 
+/----------------------------------------------------------\ 
+|/------------------------------------------------------\  |
+|| i.pil     : ___     _______ _____ ___ ___ v.15052023 |  |
+|| t.TglFak  : __________ t.sd ___________              |  |
+||                                                      |  |
+|\------------------------------------------------------/  |
+\----------------------------------------------------------/
+
+FIELD(master)
+   lpil             NONE 		NONE   	1
+   lthbl  	    PROTECT 		NONE	4
+   ltahun 	    PROTECT 		NONE	5
+   lthn   	    PROTECT 		NONE	6
+   lbln   	    PROTECT 		NONE	7
+   ltglawl	    NONE {DD-MM-YY}	NONE    2
+   ltglakh	    NONE {DD-MM-YY}	NONE   	3
+	
+CALCS()
+cawlbln		ststglprjgl + 1
+cbln		DO_LIB ap_amstr(lthbl,ln3,ln4,&lbln);
+cthn		DO_LIB ap_amstr(lthbl,ln1,ln2,&lbln);
+cthbl		THBLS(g_tgltrn)
+ctahun		"20" + STRIP(lthn)
+
+DEFAULTS(master)
+ln1			INIT	1
+ln2			INIT	2
+ln3			INIT	3
+ln4			INIT	4
+ltglawl			INIT	{cawlbln}
+ltglakh			INIT	{g_tgltrn}
+lthbl  			INIT	{cthbl}
+lpromo			INIT	PROMO
+ltarget21		INIT	TARGET
+lmanager		INIT	MANAGER
+lkunciabsen		INIT	KUNCIABSEN
+
+lpil			DFALT_SCAN	1 "hit program PK monthly"
+					2 "hit program PK Quarter1"
+					3 "hit program PK Quarter2"
+					4 "hit program PK Quarter3"
+					5 "hit program PK Quarter4"
+					6 "hit program PK Yearly"
+
+MAP(misi)
+cbln		lbln		DO_CALC
+cthn 		lthn		DO_CALC
+ctahun		ltahun		DO_CALC
+
+HOOKS(master)
+AFTER_INPUT	cur_field=lpil		DO_MAP SHOW misi
+
+IMAGE(trans)
+|____________|____________|____________________|____________|______|
+
+FIELD(trans)
+ppmnobuk        NOCHANGE        	INPUTRI 1
+ppmtglfak	PROTECT {DD-MM-YY}	INPUTRI	2
+ppmnopjk 	PROTECT           	INPUTRI	3
+ppmplg   	PROTECT           	INPUTRI	4
+ppmcab   	PROTECT           	INPUTRI	4
+
+CALCS()
+cdjoinubrtgt1		djoinubrtgt == 1
+cdjoinsgm1		djoinsgm == 1
+
+EDITS(trans)
+e.ValidateCmpPD ppmplg VALIDATE cmpplgkodidx mcmp 0 {Pgv_dtplg}
+t.ValidateFG ppmnopjk VALIDATE vcrstsdatidx mvcr 0 {Pgv_INPG} {Plpromo}
+
+MAP(mcmp)
+cmpkode         ppmplg          REPLACE
+cmpkode2	ppmcabpos       REPLACE
+lkondisi	lkondisi	REPLACE_IF cdjoinubrtgt1
+lsgmpic		lsgmpic		REPLACE_IF cdjoinsgm1
+
+MAP(mvcr)
+vcrno		ppmnopjk	REPLACE
+
+CALCS()
+ckond1          lpil == 1   
+ckond1Ok     	ppmsup == "PK" && (ppmsts == "INPG" || ppmsts == "CLSD") && ppmdata == "DTPIU" && ppmfr == "F" && djoincab == 1 && lcabusaha != "XPDC"
+
+SUBFILE(trans)
+SFL_LINES(15)
+SFL_COND ckond1  
+SFL_SELECT ckond1Ok
+SFL_TARGET_GTE
+ppmtglstsplg ltglawl {ltglakh}
+
+IMAGE(trans2)
+|____________|_________________________________|____________|______|
+
+FIELD(trans2)
+ppdnobuk	NOCHANGE SCROLL		INPUTRI	1
+ppdbrg		PROTECT			INPUTRI	2
+brgnip		PROTECT			INPUTRI	3
+ppdjml		PROTECT			INPUTRI	4
+
+EDITS(trans2)
+e.ValidateppdBrg ppdbrg VALIDATE brgdatkodidx mbrg 0 {Pgv_dtbarang}
+
+MAP(mbrg)
+brgkode		ppdbrg		REPLACE
+brgnip		brgnip		REPLACE
+brgjmlsat	brgjmlsat	REPLACE
+
+CALCS()
+ckond1_trans2	lpil == 1
+
+SUBFILE(trans2)
+SFL_LINES(15)
+SFL_COND ckond1_trans2
+SFL_TARGET 
+ppdbukurtidx	ppmnobuk
+
+IMAGE(transg1)
+|____________|____________|____________________|____________|______|
+
+FIELD(transg1)
+tlmnobuk        NOCHANGE SCROLL         INPUTRI 1
+tlmtgl          PROTECT {DD-MM-YY}      INPUTRI 2
+tlmnoasal       PROTECT                 INPUTRI 3
+tlmplg          PROTECT                 INPUTRI 4
+tlmcab          PROTECT                 INPUTRI 4
+
+CALCS()
+cdjoinsgm1b              djoinsgm2 == 1
+
+EDITS(transg1)
+e.ValidateCmpPD tlmplg VALIDATE cmpplgkodidx mcmp1 0 {Pgv_dtplg}
+t.ValidateFG tlmnoasal VALIDATE vcrstsdatidx mvcr1 0 {Pgv_INPG} {Plpromo}
+
+MAP(mcmp1)
+cmpkode         tlmplg          REPLACE
+lsgmpic         lsgmpic         REPLACE_IF cdjoinsgm1b
+
+MAP(mvcr1)
+vcrno           tlmnoasal       REPLACE
+
+CALCS()
+ckond2          lpil == 2 || lpil == 3 || lpil == 4 || lpil == 5 || lpil == 6
+ckond2Ok        (tlmth == lthn || tlmth == ltahun) && (
+		(lpil == 2 && tlmgrup2 == "MONTHLY" && (tlmbl == "01" || tlmbl == "02" || tlmbl == "03")) || 
+		(lpil == 3 && tlmgrup2 == "MONTHLY" && (tlmbl == "04" || tlmbl == "05" || tlmbl == "06")) || 
+		(lpil == 4 && tlmgrup2 == "MONTHLY" && (tlmbl == "07" || tlmbl == "08" || tlmbl == "09")) || 
+		(lpil == 5 && tlmgrup2 == "MONTHLY" && (tlmbl == "10" || tlmbl == "11" || tlmbl == "12")) || 
+		(lpil == 6 && (tlmgrup2 == "QUARTER1" || tlmgrup2 == "QUARTER2" || tlmgrup2 == "QUARTER3" || tlmgrup2 == "QUARTER4"))
+		)
+		
+
+SUBFILE(transg1)
+SFL_LINES(15)
+SFL_COND ckond2
+SFL_SELECT ckond2Ok
+SFL_TARGET
+tlmdatstsbuk lpromo  gv_INPG
+
+/**********************************************************/ 
+CALCS()
+cpil1		lpil == 1
+cpil2		lpil == 2
+cpil3		lpil == 3
+cpil4		lpil == 4
+cpil5		lpil == 5
+cpil6		lpil == 6
+
+cnobukPKM	STRIP(ppmsup) + STRIP(lkondisi) + STRIP(ppmcab) + STRIP(ppmdvs) + STRIP(lthbl) + "M" + STRIP(ppmcabpos)
+cnobukPKQ1	STRIP(tlmgrup) + STRIP(tlmtypbrg) + STRIP(tlmcab) + STRIP(tlmdvs) + STRIP(ltahun) + "Q1" + STRIP(tlmplg)
+cnobukPKQ2	STRIP(tlmgrup) + STRIP(tlmtypbrg) + STRIP(tlmcab) + STRIP(tlmdvs) + STRIP(ltahun) + "Q2" + STRIP(tlmplg)
+cnobukPKQ3	STRIP(tlmgrup) + STRIP(tlmtypbrg) + STRIP(tlmcab) + STRIP(tlmdvs) + STRIP(ltahun) + "Q3" + STRIP(tlmplg)
+cnobukPKQ4	STRIP(tlmgrup) + STRIP(tlmtypbrg) + STRIP(tlmcab) + STRIP(tlmdvs) + STRIP(ltahun) + "Q4" + STRIP(tlmplg)
+cnobukPKY	STRIP(tlmgrup) + STRIP(tlmtypbrg) + STRIP(tlmcab) + STRIP(tlmdvs) + STRIP(ltahun) + "Y" + STRIP(tlmplg)
+/*
+ckdket		"PK" + STRIP(lkondisi)
+cDLP		"DLP"
+cRek		"203.111.1.100"
+cjoinpps0	djoinpps == 0
+cjoinpps1	djoinpps == 1
+*/
+ckatOk		djoinbrg == 1 && (lbrgnip == "MATIC" || lbrgnip == "NONMATIC" || lbrgnip == "RACING")
+cmtc		djoinbrg == 1 && lbrgnip == "MATIC"
+cnmtc		djoinbrg == 1 && lbrgnip == "NONMATIC"
+crc		djoinbrg == 1 && lbrgnip == "RACING"
+cjointlm0	djointlm == 0 
+cjointlm1	djointlm == 1 
+cjoinabk0	djoinabk == 0 && djointlm == 1 && ltlmjml >= 1
+/*
+c1karton	tlmjml >= 1
+c1kartono	tlmtotal > 1
+*/
+cjmlmtc		tlmtothrg + (ppdjml/brgjmlsat)
+cjmlnmtc	tlmtotdis + (ppdjml/brgjmlsat)
+cjmlrc		tlmtotppn + (ppdjml/brgjmlsat)
+cjmltot		tlmjml + (ppdjml/brgjmlsat)
+crewardtot	tlmjml * 15000
+crewardpoin	tlmtotal / 2500
+/*
+cjmltotp	ppsjml + (ppdjml/brgjmlsat)
+crewardtotp	ppsjml * 15000
+*/
+
+cmonthly	"MONTHLY"
+cquarter1	"QUARTER1"
+cquarter2	"QUARTER2"
+cquarter3	"QUARTER3"
+cquarter4	"QUARTER4"
+cyearly  	"YEARLY"
+
+c3183		"3183"
+cket		"Penugasan PK 3183"
+c14hr		tlmtgl + 14
+
+ctlmtothrg	tlmtothrg + ltlmtothrg
+ctlmtotdis	tlmtotdis + ltlmtotdis
+ctlmtotppn	tlmtotppn + ltlmtotppn
+ctlmjml		tlmjml + ltlmjmll
+ctlmtotal	tlmtotal + ltlmtotal
+ctlmperdis	tlmperdis + ltlmperdis
+
+/***********************************************POSTING***************************************************/
+MAP(mmap)
+lthbl		lthbl		REPLACE
+cnobukPKM	lnobuk		DO_CALC_IF cpil1
+
+MAP(mmap1)
+ltahun		ltahun		REPLACE
+cnobukPKQ1	lnobuk		DO_CALC_IF cpil2
+cnobukPKQ2	lnobuk		DO_CALC_IF cpil3
+cnobukPKQ3	lnobuk		DO_CALC_IF cpil4
+cnobukPKQ4	lnobuk		DO_CALC_IF cpil5
+cnobukPKY	lnobuk		DO_CALC_IF cpil6
+lnobuk		lnobuk		REPLACE
+tlmnoasal      ltlmnoasal       REPLACE
+tlmplg         ltlmplg          REPLACE
+tlmcab         ltlmcab          REPLACE
+tlmdvs         ltlmdvs          REPLACE
+tlmdata        ltlmdata         REPLACE
+tlmgrup        ltlmgrup         REPLACE
+tlmtypbrg      ltlmtypbrg       REPLACE
+
+tlmtothrg	ltlmtothrg	REPLACE
+tlmtotdis	ltlmtotdis	REPLACE
+tlmtotppn	ltlmtotppn	REPLACE
+tlmjml		ltlmjmll	REPLACE
+tlmtotal	ltlmtotal	REPLACE
+tlmperdis	ltlmperdis	REPLACE
+
+/*
+MAP(maddppsPK)
+lnobuk          ppsnobuk        REPLACE
+ppmnopjk        ppsnomst        REPLACE
+gv_INPG         ppssts          REPLACE
+g_tgltrn        ppstglbuk       REPLACE
+ppmsup          ppstype         REPLACE
+ppmsup          ppsgrup         REPLACE
+ckdket		ppskdpm		DO_CALC
+vcrket          ppsket          REPLACE
+ppmcabpos       ppsplg          REPLACE
+ppmcab          ppscab          REPLACE
+cDLP            ppsbisnis       DO_CALC
+ppmdvs          ppsdvs          REPLACE
+gv_dtpiu        ppsdata         REPLACE
+ppmthbl         ppsthbl         REPLACE
+gv_F            ppsfr           REPLACE
+cRek            ppsnobbm        DO_CALC
+
+MAP(mupdppsPK)
+cjmltotp	ppsjml		DO_CALC_IF ckatOk
+crewardtotp 	ppshrg		DO_CALC_IF ckatOk
+ppshrg          ppstotal        REPLACE
+ppshrg          ppssisa         REPLACE
+ppshrg          ppstotal        REPLACE
+ppshrg          ppssisprc       REPLACE
+ppshrg          ppsawal         REPLACE
+*/
+MAP(maddtlmPK)
+lnobuk  	tlmnobuk	REPLACE
+ppmnopjk	tlmnoasal	REPLACE
+gv_INPG		tlmsts		REPLACE
+g_tgltrn	tlmtgl		REPLACE
+ppmcabpos	tlmplg		REPLACE
+ppmcab		tlmcab		REPLACE
+ppmdvs		tlmdvs		REPLACE
+vcrdata		tlmdata		REPLACE
+ppmsup		tlmgrup		REPLACE
+lthbl  		tlmthbl		REPLACE
+cmonthly	tlmgrup2	DO_CALC
+lbln		tlmbl		REPLACE
+lthn		tlmth		REPLACE
+lkondisi	tlmtypbrg	REPLACE_IF cdjoinubrtgt1
+
+MAP(mupdtlmPK)
+cjmlmtc		tlmtothrg	DO_CALC_IF cmtc
+cjmlnmtc	tlmtotdis	DO_CALC_IF cnmtc
+cjmlrc		tlmtotppn	DO_CALC_IF crc
+cjmltot		tlmjml		DO_CALC_IF ckatOk
+crewardtot	tlmtotal	DO_CALC/*_IF c1karton*/
+crewardpoin	tlmperdis	DO_CALC/*_IF c1kartono*/
+
+MAP(maddabk)
+lkunciabsen     abkdata         REPLACE
+gv_INPG         abksts          REPLACE
+lsgmpic         abkkym          REPLACE
+c3183           abkscr          DO_CALC
+c14hr           abktgl          DO_CALC
+tlmnobuk        abknobuk        REPLACE
+cket		abkkym2		DO_CALC
+
+MAP(maddtlmPKa)
+lnobuk          tlmnobuk        REPLACE
+ltlmnoasal      tlmnoasal       REPLACE
+gv_INPG         tlmsts          REPLACE
+g_tgltrn        tlmtgl          REPLACE
+ltlmplg         tlmplg          REPLACE
+ltlmcab         tlmcab          REPLACE
+ltlmdvs         tlmdvs          REPLACE
+ltlmdata        tlmdata         REPLACE
+ltlmgrup        tlmgrup         REPLACE
+ltlmtypbrg	tlmtypbrg	REPLACE
+ltahun          tlmthbl         REPLACE
+cquarter1       tlmgrup2        DO_CALC_IF cpil2
+cquarter2       tlmgrup2        DO_CALC_IF cpil3
+cquarter3       tlmgrup2        DO_CALC_IF cpil4
+cquarter4       tlmgrup2        DO_CALC_IF cpil5
+cyearly         tlmgrup2        DO_CALC_IF cpil6
+lthn            tlmth           REPLACE
+
+MAP(mupdtlmPKa)
+ctlmtothrg	tlmtothrg	DO_CALC
+ctlmtotppn	tlmtotppn	DO_CALC
+ctlmtotdis	tlmtotdis	DO_CALC
+ctlmtotal	tlmtotal	DO_CALC
+ctlmperdis	tlmperdis	DO_CALC
+ctlmjml		tlmjml		DO_CALC
+
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmap);
+DO_LIB_IF cjointlm0 ap_dbclc(DNAME daddtlmPK,DCOMMAND ADD,DFILE tlm,DMAP maddtlmPK);
+DO_LIB_IF cjoinabk0 ap_dbclc(DNAME daddabk,DCOMMAND ADD,DFILE abk ,DMAP maddabk);
+/*
+DO_LIB_IF cjoinpps0 ap_dbclc(DNAME daddppsPK,DCOMMAND ADD,DFILE pps,DMAP maddppsPK);
+*/
+
+SPCALCS(sptrans2)
+DO_LIB_IF cjointlm1 ap_dbclc(DNAME dupdtlmPK,DCOMMAND UPDATE,DTARGET tlmbukidx lnobuk,DMAP mupdtlmPK);
+/*
+DO_LIB_IF cjoinpps1 ap_dbclc(DNAME dupdppsPK,DCOMMAND UPDATE,DTARGET ppsbukidx lnobuk,DMAP mupdppsPK);
+*/
+
+SPCALCS(sptransg1)
+DO_LIB ap_dbclc(DNAME dmapmap1,DCOMMAND MAPMAP,DMAP mmap1);
+DO_LIB_IF cjointlm0 ap_dbclc(DNAME daddtlmPKa,DCOMMAND ADD,DFILE tlm,DMAP maddtlmPKa);
+DO_LIB_IF cjointlm1 ap_dbclc(DNAME dupdtlmPKa,DCOMMAND UPDATE,DTARGET tlmbukidx lnobuk,DMAP mupdtlmPKa);
+
+POSTING(trans)
+PST_COMMAND	sptrans
+
+POSTING(trans2)
+PST_COMMAND	sptrans2
+
+POSTING(transg1)
+PST_COMMAND	sptransg1
+
+END_SCREEN

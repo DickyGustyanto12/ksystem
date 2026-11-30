@@ -1,0 +1,126 @@
+SCREEN 4826 APP_TYPE t.PostingLapPencapaianPengiriman
+
+LOCAL
+PGM_FIELDS
+lTITIPBRG	STRING		11
+lPSTJL		STRING		11
+lTGL		STRING		11
+lHK		STRING		11
+ltglawl		DATE		8
+ltglakh		DATE		8
+ltglskr		DATE		8
+ltkmtgl1	DATE		8
+ljmlhari1	INT2		2
+ljmlhari2	INT2		2
+ldum		INT2		2
+lINPG		STRING		5
+lCLSD		STRING		5
+l456		STRING		21
+lakttgl 	DATE		8
+
+DBCALCS(djointkm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tkmdtkdstlok    lTITIPBRG	ppmnobuk
+
+DBCALCS(djoinaktpstjl)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      aktkodtypidx    ppmnobuk lPSTJL
+
+CALCS()
+cBLANKS		BLANKS
+c1  		1                   
+cHK1		tgmtype == "HK" && (ppmtglfak >= lakttgl || lakttgl != "")
+cHK2		tgmtype == "HK" && (ppmtglfak >= ltkmtgl1 || ltkmtgl1 != "")
+cakt1		aktdata == "PSTJL" && aktkode == ppmnobuk
+cakt2		aktdata == "TITIPBRG" && aktkode == ppmnobuk
+caktgabung	(aktdata == "PSTJL" || aktdata == "TITIPBRG")
+cmin1		ljmlhari1 - 1
+cmin2		ljmlhari2 - 1
+cdjointkm1	djointkm == 1
+cdjoinaktpstjl1	djoinaktpstjl == 1
+
+/********************Master***************************/
+IMAGE(master)
+/---------------------------------\
+ t.Data  : ______________________
+\---------------------------------/
+
+FIELD(master)
+lPSTJL      ALLCAPS        INPUTRI         1
+
+DEFAULTS(master)
+lPSTJL		INIT		PSTJL
+ltglawl		INIT		{r_date1}
+ltglakh		INIT		{r_date2}
+ltglskr		INIT		{g_tgltrn}
+lTGL		INIT		TGL
+lHK		INIT		HK
+lTITIPBRG	INIT		TITIPBRG
+lINPG		INIT		INPG
+lCLSD		INIT		CLSD
+l456		INIT		456
+
+IMAGE(trans)
+________________________ ______ _________ __________
+
+FIELD(trans)
+ppmnobuk	NOCHANGE		INPUTRI		1
+ppmscr  	NOCHANGE		INPUTRI		2
+ppmtglfak	NOLIMIT {DD-MM-YYYY}	INPUTRI		3
+lakttgl		NOLIMIT {DD-MM-YYYY}	INPUTRI		4
+
+CALCS()
+cDATA 		ppmfr == "F" && ppmdata == "DTPIU" && (ppmsts == "CLSD" || ppmsts == "INPG") 
+
+EDITS(trans)
+nofak pstjl tdk ada ppmnobuk VALIDATE_DUP_IF cdjoinaktpstjl1 aktkodtypidx makt {SlPSTJL}  
+nofak titip barang tdk ada ppmnobuk VALIDATE_DUP_IF cdjointkm1 tkmdtkdstlok mtkm {PlTITIPBRG}
+
+MAP(makt)
+akttgl		lakttgl		REPLACE
+
+MAP(mtkm)
+tkmtgl1		ltkmtgl1  	REPLACE
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_SELECT cDATA 
+SFL_TARGET_GTE
+ppmtglstsplg ltglawl {ltglakh} 
+
+MAP(mmap)
+ldum	ldum	REPLACE
+
+MAP(mmapawal)
+cBLANKS		ljmlhari1  	DO_CALC
+cBLANKS		ljmlhari2  	DO_CALC
+
+MAP(mscan)
+c1        	ljmlhari1	DO_CALC_IF cHK1
+c1		ljmlhari2	DO_CALC_IF cHK2
+
+MAP(mupdakt)
+cBLANKS		aktjml2  	DO_CALC
+ljmlhari1	aktjml2  	REPLACE_IF cakt1
+ljmlhari2	aktjml2  	REPLACE_IF cakt2
+cmin1		aktjml2  	DO_CALC_IF cakt1
+cmin2		aktjml2  	DO_CALC_IF cakt2
+cBLANKS		akttgl2  	DO_CALC
+ltglskr		akttgl2  	REPLACE_IF caktgabung
+DEBUG	ldum	ldum		REPLACE
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dmap,DCOMMAND MAPMAP,DMAP mmap);
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapawal,DCOMMAND MAPMAP,DMAP mmapawal);
+DO_LIB ap_dbclc(DNAME dscanppm,DCOMMAND SCANSCAN,DTARGET tgmdattglidx lTGL ppmtglfak,DLTARGET tgmdattglidx lTGL ltglskr,DBC_SUM_MAP mscan);
+DO_LIB ap_dbclc(DNAME dupdaktpstjl,DCOMMAND UPDATE_RANGE,DTARGET aktkodtypidx ppmnobuk,DMAP mupdakt);
+
+POSTING(master)
+	PST_COMMAND	spmaster
+
+POSTING(trans)
+	PST_COMMAND	sptrans
+
+END_SCREEN

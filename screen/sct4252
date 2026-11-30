@@ -1,0 +1,279 @@
+SCREEN 4252 APP_TYPE s.PostingByrHutDag
+SCR_NXT_POSTING 4545
+
+LOCAL
+PGM_FIELDS
+lindexbuk		STRING		20 
+lindextcm		STRING		20 
+lpmb		STRING		  4
+   lnobuk		STRING		 21 
+   lbkdnobuk		STRING		 21 
+   lreksel  		STRING		 21 
+   lKK      		STRING		 3
+   lD       		STRING		  2
+   lK       		STRING		  2
+   lDK      		STRING		  2
+   lDKsel      		STRING		  2
+   lbkdtotal  		DFLOAT		  8 
+   ljmlsel     		DFLOAT		  8 
+   lselkurs    		DFLOAT		  8 
+   l0     		INT2  		  2 
+   l1     		INT2  		  2 
+   lurut1		INT2		  2
+   lurut3		INT2		  2
+   lnamamap		STRING		  31
+lpmbnosjll              STRING          21
+lpmbscr                 STRING          11
+/* ------------------ djointcm --------------*/
+DBCALCS(djointcm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	tcmbukurtidx   lnobuk 
+
+CALCS()
+cgantinomor       bkdnobuk != lbkdnobuk
+cganti_tcm0       bkdnobuk != lbkdnobuk && djointcm == 0
+
+MAP(mjoinpmb)
+pmbnosjll       lpmbnosjll      REPLACE
+pmbscr          lpmbscr         REPLACE
+DBCALCS(djoinpmb)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      pmbbukidx bkdbukll
+        DBC_MAP         mjoinpmb
+
+IMAGE(master) 
+/-------------------------------------------------------------------------------\
+               i.NoBuk      : ______________  
+|-------------------------------------------------------------------------------|
+ i.NoBuk        i.NoRek    i.Ket                    i.Total        i.Sts 
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+   lnobuk   NOCHANGE SCROLL             INPUTRI  1 /* No. Mutasi */
+
+MAP(mbukti)
+bkdcabat	jrncabtuj	REPLACE
+bkdbukll	jrnnobuk2	REPLACE
+
+DEFAULTS(master)
+lindexbuk	INIT		"bkdbukjtpidx"
+lindextcm	INIT		"tcmbukjtpidx"
+lpmb     	INIT		"pmb"
+lnobuk		INIT		{r_string1}
+lbkdnobuk       INIT            BLANKS
+lKK		INIT		KK
+l1		INIT		1
+l0		INIT		0
+lD     		INIT	        D
+lK     		INIT	        K
+lurut1		INIT		1
+lurut3		INIT		3
+lnamamap	INIT		"mbukti"
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(trans) 
+ ______________ __________ _______________________ ___________.__  ____  ____ _______
+
+FIELD(trans)
+   bkdnobuk         NOCHANGE SCROLL     INPUTRI         1 /* jumlah */
+   bkdnobbm         NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+   bkmcab           PROTECT       	INPUTRI         3 /* diskripsi */
+   bkdtotal         PROTECT       	INPUTRI         4 /* jumlah */
+   bkdsts           PROTECT       	INPUTRI         5 /* Kode Rekening */
+   bkdbukll         PROTECT SCROLL      INPUTRI      	6 /* Kode Rekening */
+   bkdcabat         PROTECT SCROLL      INPUTRI      	6 /* Kode Rekening */
+
+EDITS(trans)
+. bkdnobuk VALIDATE bkmbukidx mbkm 
+
+MAP(mbkm)
+bkmnobuk         bkmnobuk       REPLACE
+
+SUBFILE(trans)
+SFL_LINES(8)
+
+SFL_TARGET
+bkdbukurtidx	lnobuk
+
+IMAGE(trans2)
+ ______________ __________ _______________________ ___________.__  ____  ____ _______
+
+FIELD(trans2)
+   bkdnobuk         NOCHANGE SCROLL     INPUTRI         1 /* jumlah */
+   bkdnobbm         NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+   bkmcab           PROTECT             INPUTRI         3 /* diskripsi */
+   bkdtotal         PROTECT             INPUTRI         4 /* jumlah */
+   bkdsts           PROTECT             INPUTRI         5 /* Kode Rekening */
+   bkdbukll         PROTECT SCROLL      INPUTRI         6 /* Kode Rekening */
+   bkdcabat         PROTECT SCROLL      INPUTRI         6 /* Kode Rekening */
+
+EDITS(trans2)
+. bkdnobuk VALIDATE bkmbukidx mbkm2
+
+MAP(mbkm2)
+bkmnobuk         bkmnobuk       REPLACE
+
+CALCS()
+cakt            djoinpmb==1 && lpmbscr=="4210"
+
+SUBFILE(trans2)
+SFL_LINES(8)
+SFL_COND        cakt
+SFL_TARGET
+bkdbukurtidx    lpmbnosjll
+
+/*------------------- dupdbkm --------------------*/
+CALCS()
+cBT		  bkmjns == "BT"
+cbatalpst 	  g_batalpst == 2
+
+MAP(mupdbkm)
+   gv_CLSD              bkmsts       REPLACE
+   gv_INPG 		bkmsts       REPLACE_IF cBT
+   gv_VOID              bkmsts       REPLACE_IF cbatalpst
+DEBUG		bkmnobuk bkmnobuk REPLACE
+MAP(mupdbkd)
+   gv_CLSD          bkdsts        REPLACE
+   gv_VOID 	    bkdsts	  REPLACE_IF cbatalpst
+   gv_INPG	    bkdsts        REPLACE_IF cBT
+
+/*--------------- dmapfak -----------------*/
+MAP(mfakubh)
+   bkdnobuk      lbkdnobuk	   	REPLACE
+
+DBCALCS(dmapfak)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP 	mfakubh
+
+CALCS()
+cmin       	bkdtotal < 0.0
+cminPD       	bkdtotal < 0.0 || bkdfl == "PD"
+cplus		bkdtotal > 0
+cminsel       	ljmlsel < 0.0
+cplussel	ljmlsel > 0
+cbkdtotal    	bkdtotal * -1
+cHLN		bkmjns == "HLN"
+cjmlsel		bkmtotal - bkdbyrhut
+creksel   	DO_LIB ap_amdvs(gv_dtdivisi21,gv_selkurs,lreksel); 
+cjmlsel2	ljmlsel * -1
+
+
+MAP(mmap)
+bkdtotal	lbkdtotal	REPLACE_IF cplus
+cbkdtotal	lbkdtotal	DO_CALC_IF cmin
+lD		lDK		REPLACE_IF cplus
+lK		lDK		REPLACE_IF cminPD
+
+cjmlsel		ljmlsel		DO_CALC_IF cHLN
+ljmlsel		lselkurs	REPLACE_IF cplussel
+cjmlsel2	lselkurs	DO_CALC_IF cminsel
+lD		lDKsel		REPLACE_IF cplussel
+lK		lDKsel		REPLACE_IF cminsel
+creksel	lreksel		DO_CALC_IF cHLN
+DEBUG           bkmnobuk bkmnobuk REPLACE
+
+DBCALCS(dmapmap)
+DBC_COMMAND MAPMAP
+DBC_MAP     mmap
+
+CALCS()
+cflFR			bkdfl == "F" || bkdfl == "R"
+cflLT			bkdfl == "L" && bkdtype == "T"
+cpmbsisa		pmbsisa - bkdtotal
+cpmbtotbyr 		pmbtotbyr  + bkdtotal
+cpmbsishutas1		pmbsishutas1 - bkdtotas
+cpmbsisa0		pmbsisa <= 0
+crevisi                 pmbsisa > 0
+
+MAP(mupdpmb)
+cpmbsisa		pmbsisa	   	DO_CALC
+cpmbtotbyr		pmbtotbyr	DO_CALC
+cpmbsishutas1		pmbsishutas1   	DO_CALC_IF cHLN
+gv_CLSD			pmbsts		REPLACE_IF cpmbsisa0
+gv_CLSD			pmbstsprc	REPLACE_IF cpmbsisa0
+gv_INPG                 pmbsts          REPLACE_IF cbatalpst
+gv_INPG                 pmbstsprc       REPLACE_IF cbatalpst
+pmbsisa                 pmbsisprc       REPLACE_IF cbatalpst
+gv_INPG                 pmbsts          REPLACE_IF crevisi
+gv_INPG                 pmbstsprc       REPLACE_IF crevisi
+
+MAP(maddpmb)
+bkmcab			pmbcab		REPLACE
+bkmbisnis			pmbbisnis		REPLACE
+bkmdvs   			pmbdvs			REPLACE
+gv_umhutd		pmbdata		REPLACE
+bkdbukll		pmbnobuk	REPLACE
+bkmscr			pmbscr		REPLACE
+stsmua			pmbuas1		REPLACE
+gv_K  			pmbtk		REPLACE
+gv_UM			pmbfr		REPLACE /* Uang Muka */
+bkmtgl			pmbtglfak	REPLACE
+gv_T			pmbytppn	REPLACE
+gv_DN			pmbtype		REPLACE
+gv_INPG			pmbsts		REPLACE
+gv_INPG			pmbstsprc	REPLACE
+bkdtotal		pmbtotfak	REPLACE
+bkdtotal		pmbsisa		REPLACE
+bkdtotal		pmbsisprc	REPLACE
+
+bkdtotas		pmbsisprcas1	REPLACE_IF cHLN
+bkdtotas		pmbsishutas1	REPLACE_IF cHLN
+bkdnobbm		pmbnobbm	REPLACE
+bkdgrup			pmbgrup		REPLACE
+bkmkode			pmbsup		REPLACE
+
+CALCS()
+cjam		SYSTIME
+cBY		"BY"
+cbrgkattype     "AKTIVA 3126"
+
+MAP(maddakt)  /* 14 baris */
+bkmkode		aktkode		REPLACE
+bkmnobuk	aktnobuk	REPLACE
+bkmdata		aktdata		REPLACE
+cBY		akttype		DO_CALC
+bkmtgl   	akttgl		REPLACE
+bkdtotal 	akttotal	REPLACE  /* Total byr Hutang */
+bkdbyrhut	akthrg  	REPLACE  /* Byr Riil sesuai kurs*/
+cjam		aktcrtjam	DO_CALC
+g_tgltrn	aktcrttgl	REPLACE
+g_usrkode	aktcrtusr	REPLACE
+gv_K		aktdk		REPLACE  /* Mengurangi Hutang */
+bkmcab		aktcab		REPLACE
+bkmscr		aktscr		REPLACE
+
+MAP(mupdbrg)
+bkmdvs          brgkat2         REPLACE
+gv_INPG         brgsts          REPLACE
+lD              brgytseri       REPLACE
+cbrgkattype     brgkattype      DO_CALC
+
+SPCALCS(spdetail)
+dmapmap
+DO_LIB ap_adjrn(l1,bkdnobbm,bkdnobuk,bkdket,lDK,lKK,lbkdtotal,bkmtgl,bkmscr,bkmcab,bkmbisnis,bkmdvs,bkmkode,lurut1,lnamamap);
+
+DO_LIB_IF cflFR ap_dbclc(DNAME dupdpmb,DCOMMAND UPDATE,DTARGET pmbbukidx bkdbukll,DMAP mupdpmb);
+DO_LIB ap_dbclc(DNAME daddakt,DCOMMAND ADD,DFILE akt,DMAP maddakt);
+DO_LIB_IF cflLT ap_dbclc(DNAME daddpmb,DCOMMAND ADD,DFILE pmb,DMAP maddpmb);
+DO_LIB ap_dbclc(DNAME dupdbkd,DCOMMAND UPDATE,DTARGET bkdprmidx bkdprm,DMAP mupdbkd);
+DO_LIB_IF cgantinomor ap_dbclc(DNAME dupdbkm,DCOMMAND UPDATE,DTARGET bkmbukidx bkdnobuk,DMAP mupdbkm);
+DO_LIB_IF cganti_tcm0 ap_adfgr(lnobuk,lindexbuk,lindextcm,lpmb); /* Bayar Hutang yg tdk ada tcm*/
+dmapfak
+
+/*
+DO_LIB_IF cHLN ap_adjrn(l1,bkdnobbm,bkdnobuk,bkdket,lDK,lKK,lbkdbyrhut,bkmtgl,bkmscr,bkmcab,bkmbisnis,bkmdvs,bkmkode,lurut1,lnamamap);
+cHLNsel1	bkmjns == "HLN" && lselkurs != 0
+DO_LIB_IF cHLNsel1 ap_adjrn(l0,lreksel,bkdnobuk,bkdket,lDKsel,lKK,lselkurs,bkmtgl,bkmscr,bkmcab,bkmbisnis,bkmdvs,bkmkode,lurut3,lnamamap);
+*/
+
+SPCALCS(sptrans2)
+        DO_LIB ap_dbclc(DNAME dupdbrg,DCOMMAND UPDATE,DTARGET brgdatkodidx gv_dtaktiva bkdbrg,DMAP mupdbrg);
+        DO_LIB ap_dbclc(DNAME dupdbkdx,DCOMMAND UPDATE,DTARGET bkdprmidx bkdprm,DMAP mupdbkd);
+
+POSTING(trans)
+   PST_COMMAND spdetail
+POSTING(trans2)
+   PST_COMMAND sptrans2
+
+
+END_SCREEN

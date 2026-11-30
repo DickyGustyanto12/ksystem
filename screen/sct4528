@@ -1,0 +1,66 @@
+SCREEN 4528 APP_TYPE s.Postingkasus
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		 21 
+
+DBCALCS(djointkm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	tkmbukidx	tldnobuk
+
+DBCALCS(djoinppm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	ppmbukidx	tldlok
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            i.NoBuk    : ______________                                                       | |
+| \----------------------------------------------------------------------------------------------/ |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	3 
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+
+
+IMAGE(trans) 
+| _______________   | 
+
+FIELD(trans)
+tldnobuk		NOCHANGE	INPUTRI 2
+
+EDITS(trans)
+e.Validate		tldnobuk VALIDATE tkmbukidx mtkm 0
+
+MAP(mtkm)
+tkmnobuk		tldnobuk	REPLACE
+
+SUBFILE(trans)
+SFL_LINES(15)    
+
+SFL_TARGET
+tldbukurtidx	lnobuk
+
+
+CALCS()
+ctkm1		djointkm == 1
+cppm1		djoinppm == 1
+cKASUS		"KASUS"
+
+MAP(mupdtkm)
+gv_CLSD		tkmsts		REPLACE
+
+MAP(mupdppm)
+cKASUS		ppmkdpiu	DO_CALC
+
+SPCALCS(sptrans)
+DO_LIB_IF ctkm1 ap_dbclc(DNAME dupdtkm,DCOMMAND UPDATE,DTARGET tkmbukidx tldnobuk,DMAP mupdtkm);
+DO_LIB_IF cppm1 ap_dbclc(DNAME dupdppm,DCOMMAND UPDATE,DTARGET ppmbukidx tldlok,DMAP mupdppm);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+END_SCREEN

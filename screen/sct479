@@ -1,0 +1,170 @@
+SCREEN 479 QUERY_TYPE s.PersiapanArmada
+SCR_FILE tkm
+SCR_LOGFLD tkmnobuk 
+SCR_NXT_POSTING 4731
+SCR_NXT_COND chanyaOPEN
+SCR_NXT_MAP mnext
+SCR_NXT_MSG  IF cond1 t.StsTdkOpen
+             IF cond2 t.TanggalHarusHariIni
+
+
+
+LOCAL
+PGM_FIELDS
+lDTAKTIVA		STRING		11
+ldttabel	STRING		11
+linfoexp	STRING		21
+lrute		STRING		21
+lblanks		STRING		21
+lversi		STRING		21
+
+CALCS()
+chanyaOPEN		tkmsts == "OPEN" && tkmtgl == g_tgltrn
+cond1			tkmsts != "OPEN"
+cond2			tkmtgl != g_tgltrn
+
+MAP(mnext)
+tkmnobuk		r_string1		REPLACE
+
+IMAGE(master) 
+/------------------------------------------------------------------------------\
+ /----------------------------------------------------------------------------\
+  i.NoBuk           : _______________________
+  i.Status          : ________
+  i.Tanggal	    : _________
+  i.Cabang          : _______________
+  t.TanggalKirim    : _________
+  i.Keterangan      : _____________________________________________________
+ \----------------------------------------------------------------------------/
+|                                                                 __________   |
+\------------------------------------------------------------------------------/
+
+FIELD(master)
+tkmnobuk		PROTECT SCROLL		INPUTRI 1
+tkmsts			PROTECT 		INPUTRI 2
+tkmtgl			NONE {DD-MM-YYYY}	INPUTRI 3
+tkmlokjl		ALLCAPS SCROLL		INPUTRI 4
+tkmtgl1			NONE {DD-MM-YYYY}	INPUTRI 5
+tkmket			ALLCAPS SCROLL		INPUTRI 6
+tkmdata			PROTECT QPROTECT 	INPUTRI 9
+
+CALCS()
+cnobuk		"ARM" + THBLS(g_tgltrn) 
+
+DEFAULTS(master)
+tkmdata	      INIT      	ARMADA
+tkmdata	      INIT_QUERY      	ARMADA
+tkmtgl	      INIT		{g_tgltrn}
+tkmtgl	      INIT_QUERY	{g_tgltrn}
+tkmnobuk	INIT		{cnobuk}
+tkmsts		INIT		OPEN
+lDTAKTIVA	INIT		DTAKTIVA
+ldttabel	INIT		DTTABEL
+linfoexp	INIT		INFOEXP
+lrute		INIT		RUTE
+lblanks		INIT		BLANKS
+lversi		INIT		v22072026
+
+EDITS(master)
+e.Validatecabang	tkmlokjl	VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+
+MAP(mcab)
+cabkode			tkmlokjl	REPLACE
+
+IMAGE(transt)
+/-------------t----------t---------------------t-----------t----------t-----------t-----------t---------t----------t-------\
+| t.Kodega    | t.Nopo   |   t.Rute            |t.NipDriver| t.Cabang |t.Volume   | t.Panjang | t.Lebar | t.Tinggi |t.Berat|
+\-------------.----------.---------------------.-----------.----------.-----------.-----------.---------.----------.-------/
+
+IMAGE(trans)
+|_____________|__________|_____________________|___________|__________|___________|___________|_________|__________|_______|
+
+FIELD(trans)
+tkdnoll		 	ALLCAPS SCROLL		INPUTRI 1
+tkdstr1			ALLCAPS SCROLL		INPUTRI 2
+tkdjenis		ALLCAPS SCROLL		INPUTRI 3
+tkdstr2			ALLCAPS SCROLL		INPUTRI 4
+tkdrek			PROTECT SCROLL		INPUTRI 5
+tkdjml			PROTECT			INPUTRI 6
+tkdjml2			PROTECT			INPUTRI 7
+tkdjml3			PROTECT			INPUTRI 8
+tkdjml4			PROTECT			INPUTRI 9
+tkdjml5			PROTECT			INPUTRI 10
+
+DEFAULTS(trans)
+tkdsts			INIT			OPEN
+
+
+
+CALCS()
+cdoublebak		brgkat == "GA2302" /* DOUBLE BAK */
+cvolume			tkdjml2 * tkdjml3 * tkdjml4
+cODOL			"ODOL"
+cupdate			g_curcmd == 2 && tkmtgl != tkmtgl1
+
+MAP(mbrg)
+brgkode			tkdnoll			REPLACE
+brgprefik		tkdstr1			REPLACE
+brgcab			tkdrek			REPLACE
+brghrgjl		tkdjml2			REPLACE
+brghrgjl2		tkdjml3			REPLACE
+brghrgjlakh		tkdjml4			REPLACE
+cvolume			tkdjml			DO_CALC
+brghrgjlakh2		tkdjml5			REPLACE
+cODOL			tkdtmp1			DO_CALC_IF cdoublebak
+
+MAP(mtbd)
+tbdkode			tkdjenis		REPLACE
+
+
+EDITS(trans)
+e.Mandatoryrute		tkdjenis MANDATORY
+e.Validatearmada	tkdnoll VALIDATE brgstsdatbrg mbrg sbrgarmada  {Pgv_INPG} {PlDTAKTIVA} 
+e.Validaterute		tkdjenis VALIDATE tbddatkodidx mtbd stbd {Pldttabel} {Plinfoexp} {Plrute}
+e.ValidateNipDriver 	tkdstr2  VALIDATE psmdtkodidx mpsm spsm {Pgv_dtkaryawan} {Pgv_INPG}
+
+HOOKS(trans)
+BEFORE_INPUT	cur_field=tkdnoll	DO_SKIP_IF cupdate
+BEFORE_INPUT	cur_field=tkdstr1	DO_SKIP_IF cupdate
+
+MAP(mpsm)
+psmkode         tkdstr2         REPLACE
+
+SUBFILE(trans)
+SFL_LINES(8)        
+SFL_TITLE(transt)
+
+SFL_TARGET
+tkdbukidx   	tkmnobuk
+
+SFL_MAP	
+tkmnobuk	tkdnobuk	REPLACE
+tkmtgl1		tkdtgl2		REPLACE
+tkmtgl		tkdtgl		REPLACE
+
+
+
+MAP(maddbuk)
+tkmnobuk	tkmnobuk	REPLACE
+
+SPCALCS(sbukoto)
+DO_LIB ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE tkm,DLTARGET tkmbukidx tkmnobuk,DLLEN {stspjbuk},DMAP maddbuk);
+
+POSTING(master)
+   PST_SUB_ADDCMD sbukoto
+
+CALCS()
+ctkmOPEN	tkmsts == "OPEN" || g_grpnam == "RI"
+ctglkrmsama	tkmtgl == tkmtgl1 || tkmlokjl != "KGW13" || g_grpnam == "IT" || g_grpnam == "RAS"
+cmastertglsama	(tkmsts == "OPEN" && tkmtgl == tkmtgl1) || g_grpnam == "RI" || (g_grpnam == "IT" && tkmsts == "OPEN")
+
+PERMIT(master)
+	PMT_UPDALL_COND ctkmOPEN
+	PMT_DEL_COND cmastertglsama
+
+PERMIT(trans)
+	PMT_UPDALL_COND ctkmOPEN
+	PMT_ADD_COND ctglkrmsama
+	PMT_DEL_COND cmastertglsama
+
+END_SCREEN

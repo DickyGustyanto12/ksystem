@@ -1,0 +1,113 @@
+SCREEN 1417 QUERY_TYPE s.MPPCABDVS
+SCR_FILE tbd
+SCR_LOGFLD tbdkode  
+
+LOCAL
+PGM_FIELDS
+lnama1			STRING			31
+ltomdet_1d		STRING			31
+
+IMAGE(master) 
+/---------------------------------t.mppcabdvs----------------------------\
+|/----------------------------------------------------------------------\|
+||t.Kode         : ________________ _________ __________                ||
+||t.Jabatan      : ________                                             ||
+||t.Thbl4        : ________                                             ||
+||t.Cab          : ________                                             ||
+||t.Div          : ________________                                     ||
+||t.nambisnis1   : ________________                                     ||
+||t.nambisnis2   : ________________                                     ||
+|\----------------------------------------------------------------------/|
+| ________________                                                       |
+\------------------------------------------------------------------------/
+
+FIELD(master)
+tbdkode		PROTECT	QPROTECT	INPUTRI		1
+tbddata		PROTECT QPROTECT	INPUTRI		2 
+tbddtmkode	PROTECT QPROTECT	INPUTRI		3 
+tbdtblkode	ALLCAPS         INPUTRI		4 
+tbdjaba		ALLCAPS		INPUTRI		5
+tbdlv1		ALLCAPS		INPUTRI		6
+tbdlv2		ALLCAPS		INPUTRI		7
+tbdket		ALLCAPS		INPUTRI		8
+tbdkettype	ALLCAPS		INPUTRI		9
+ltomdet_1d      TOMBOL         	INPUTRI 	15
+
+CALCS()
+cthbl		THBLS(g_tgltrn)
+ckode		STRIP(tbdjaba)+STRIP(tbdlv1)+STRIP(tbdlv2)
+
+DEFAULTS(master)
+tbddata		INIT		DTTABEL
+tbdjaba		INIT		{cthbl}
+tbddtmkode	INIT		MASTER
+tbddata		INIT_QUERY	DTTABEL
+tbdjaba		INIT_QUERY	{cthbl}
+tbddtmkode	INIT_QUERY	MASTER
+tbdtblkode	DFALT_SCAN	GM GMDIV ASSMAN PIC KDH SALES ADH ADMIN
+ltomdet_1d      INIT            "1d. Detail "
+
+EDITS(master)
+Harus masukkan kode tbdkode MANDATORY
+Harus masukkan tahun bulan tbdjaba MANDATORY
+Kode cabang tidak ada tbdlv1 VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+Divisi tidak ada tbdlv2 VALIDATE cadcabdtidx mcadDV scadUM {Ptbdlv1} {Pgv_cabbis} {Ptbdlv1}
+
+MAP(mcab)
+cabkode		tbdlv1		REPLACE
+
+MAP(mcadDV)
+cadkode		tbdlv2		REPLACE
+ckode		tbdkode		DO_CALC
+
+MAP(mmaping)
+ckode		tbdkode		DO_CALC
+
+HOOKS(master)
+AFTER_INPUT	cur_keybd=EN    	DO_MAP SHOW mmaping
+
+IMAGE(transt)
+/-------t-----------------t---------t-----------t-------t--------------------t--------------------\
+|t.thbl |t.Area           |t.Cabang |t.Divisi   |t.Nip  | t.nama             | t.Kode             |
+\-------.-----------------.---------.-----------.-------.--------------------.--------------------/
+
+IMAGE(trans)
+|_______|_________________|_________|__________|________|____________________|____________________|
+
+FIELD(trans)
+tbttype		     PROTECT SCROLL	  INPUTRI     1
+tbtkode              ALLCAPS SCROLL       INPUTRI     2
+tbtcab               PROTECT SCROLL       INPUTRI     3
+tbtkat               PROTECT SCROLL       INPUTRI     4
+tbtkolek             ALLCAPS SCROLL       INPUTRI     5
+lnama1		     PROTECT SCROLL	  INPUTRI     6
+tbttbdket	     PROTECT SCROLL	  INPUTRI     6
+
+CALCS()
+ckode2		STRIP(tbdkode)+STRIP(tbtkode)
+
+EDITS(trans)
+Nip tidak ada tbtkolek VALIDATE psikodidx mpsi1 0
+
+MAP(mpsi1)
+psinama		lnama1		REPLACE
+ckode2		tbttbdket	DO_CALC
+
+SUBFILE(trans)
+SFL_LINES(10)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(transt)
+SFL_TARGET
+tbtdatkodtyp	tbddata tbddtmkode tbdtblkode tbdkode 
+
+SFL_MAP
+tbddata		tbtdata	
+tbddtmkode	tbtdtmkode
+tbdtblkode	tbttblkode
+tbdkode		tbttbdkode
+tbdjaba		tbttype
+tbdlv1		tbtcab
+tbdlv2		tbtkat
+tbdket		tbtket
+tbdkettype	tbtkettype
+
+END_SCREEN

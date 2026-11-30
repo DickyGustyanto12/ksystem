@@ -1,0 +1,447 @@
+SCREEN 860 QUERY_TYPE t.SPKMekanikEfo
+SCR_FILE mts
+SCR_LOGFLD mtsnobuk 
+SCR_NXT_POSTING 4647
+SCR_NXT_MAP mnext
+SCR_NXT_COND cSPKok
+
+
+MAP(mnext)
+mtsnobuk	r_string1	REPLACE
+mtscab		r_string2	REPLACE
+mtsdvs		r_string3	REPLACE
+mtstgl   	r_date1		REPLACE
+
+LOCAL
+PGM_FIELDS
+lversi     	STRING		21
+lnama      	STRING		51
+ltomdet1	STRING 		31
+ltomdet2	STRING 		31
+ltomdet3	STRING 		31
+ltomdet4	STRING 		31
+ltomdet5	STRING 		31
+ltomdet6	STRING 		31
+lDTTABEL21  	STRING		21
+lHISMEKANIK  	STRING		11
+lSPKMEKANIK  	STRING		11
+lMEKANIK  	STRING		21
+lKOND     	STRING		21
+lRENC     	STRING		21
+lPIC      	STRING		21
+lnamasls      	STRING		51
+lupload_ok1	STRING		21
+laktcab		STRING		21
+laktlok		STRING		21
+laktcrtusr	STRING		21
+laktdk 		STRING		2 
+lsvists		STRING		5 
+lpanjang        INT2            2
+ldumstr         INT2         	2
+
+MAP(mjoinsvi)
+svists		lsvists   	REPLACE
+
+DBCALCS(djoinsvi)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	svidatbuktyp	mtsdata mtsnobuk lSPKMEKANIK
+	DBC_MAP		mjoinsvi
+
+MAP(mjoinaktd1)
+aktcab		laktcab		REPLACE
+aktlok		laktlok		REPLACE
+aktdk 		laktdk 		REPLACE
+aktcrtusr	laktcrtusr	REPLACE
+
+DBCALCS(djoinaktd1)
+   	DBC_COMMAND     JOIN
+   	DBC_TARGET      aktkod2typid   mtsnobuk mtsdata      
+	DBC_MAP		mjoinaktd1
+
+CALCS()
+cSPKok        	mtssts == "OPEN" || 
+		(mtssts == "INP1" && mtshcex == "MEKANIKMULAI" && djoinaktd1 == 1 && laktcab != BLANKS && laktlok != BLANKS) || 
+		(mtssts == "INP2" && mtshcex == "MEKANIKSELESAI" && djoinaktd1 == 1 && laktdk != BLANKS) || 
+		(mtssts == "INP3" && mtshcex == "CEKPIC" && djoinaktd1 == 1 && laktcrtusr != BLANKS && djoinsvi == 1 && lsvists == "OK")
+
+IMAGE(master) 
+/-------------------------------------\
+|/-----------------------------------\|
+|| i.Tgl     __________  __________  ||
+|| t.NoBuk   _______________________ ||
+|| i.Status  __________              ||	
+|| i.Cabang  __________              ||	
+|| i.Divisi  __________              ||	
+|| i.NipMek  __________              ||	
+|| i.Plgn    __________              ||	
+||           _______________________ ||	
+|\-----------------------------------/|
+|/-----------------------------------\|
+|| _________________________________ ||	
+|| _________________________________ ||	
+|| _________________________________ ||	
+|| _________________________________ ||	
+|| _________________________________ ||	
+|| _________________________________ ||	
+|| spasi                             ||	
+|\-----------------------------------/|
+\-------------------------------------/
+
+FIELD(master)
+mtstgl		NONE {DD-MM-YYYY}    	INPUTRI		1
+mtsdata		PROTECT	QPROTECT	INPUTRI		2
+mtsnobuk	PROTECT			INPUTRI		3
+mtssts          PROTECT                 INPUTRI         4
+mtscab  	ALLCAPS SCROLL  	INPUTRI		5
+mtsdvs  	ALLCAPS SCROLL  	INPUTRI		6
+mtshcin 	ALLCAPS SCROLL  	INPUTRI		7
+mtsplg  	ALLCAPS SCROLL  	INPUTRI		8
+mtshcex         PROTECT                 INPUTRI         9
+ltomdet1	TOMBOL 			INPUTRI 	30
+ltomdet2	TOMBOL 			INPUTRI 	31
+ltomdet3	TOMBOL 			INPUTRI 	32
+ltomdet4	TOMBOL 			INPUTRI 	32
+ltomdet5	TOMBOL 			INPUTRI 	32
+ltomdet6	TOMBOL 			INPUTRI 	32
+
+
+DEFAULTS(master)
+lversi		INIT		v.18.10.24.1611    
+mtsdata         INIT            SPKMEKANIK
+mtsdata         INIT_QUERY      SPKMEKANIK
+mtssts		INIT		OPEN
+mtstgl		INIT_ADD	{g_tgltrn}
+mtstgl		INIT_QUERY	{g_tgltrn}
+ltomdet1	INIT 		"1d.Inputan Mekanik"
+ltomdet2	INIT 		"2d.Inputan PIC"
+ltomdet3	INIT 		"3d.Review PIC"
+ltomdet4	INIT 		"4d.Ganti Mekanik"
+ltomdet5	INIT 		"5d.Detil Pesanan"
+ltomdet6	INIT 		"6d.Historis"
+lDTTABEL21	INIT		DTTABEL
+lHISMEKANIK	INIT		HISMEKANIK
+lSPKMEKANIK	INIT		SPKMEKANIK
+lMEKANIK	INIT		MEKANIK
+lKOND   	INIT		KOND   
+lRENC   	INIT		RENC   
+lPIC    	INIT		PIC    
+lupload_ok1	INIT		UPLOAD_OK
+
+EDITS(master)
+t.ValidateNip   mtshcin VALIDATE psikodidx mpsi 0
+
+MAP(mpsi)
+psikode		mtshcin		REPLACE
+psinama		lnama		REPLACE
+
+
+CALCS()
+cotY		g_curcmd==1
+ckode		"MEK" + THBLS(mtstgl)
+csdhINP2	mtssts == "INP2"
+
+MAP(mnomer)
+ckode		mtsnobuk	DO_CALC_IF cotY
+
+HOOKS(master)
+AFTER_INPUT    	cur_field=mtstgl  	DO_MAP SHOW IF cotY mnomer
+
+IMAGE(transt) 
+/--------------------t------------------t------------------t---------------\
+|i.Kode              |t.Kond            |t.Renc            |t.CekMek       |
+\--------------------.------------------.------------------.---------------/
+
+IMAGE(trans) 
+|____________________|__________________|_________________|________________|
+    
+FIELD(trans)
+aktkode        PROTECT SCROLL        INPUTRI     1
+aktcab         ALLCAPS SCROLL        INPUTRI     2
+aktlok         ALLCAPS SCROLL        INPUTRI     3
+aktdk          NOCHANGE SCROLL        INPUTRI     4
+
+EDITS(trans)
+e.Mandatory1	aktcab	MANDATORY
+e.Mandatory2	aktlok	MANDATORY
+e.Mandatory3	aktdk 	MANDATORY_IF csdhINP2
+/*t.Validate  aktcab   VALIDATE tbddatkodidx  mtbd stbd {Pgv_dttabel} {PlMEKANIK} {Paktkode}*/
+t.Validate1 aktcab   VALIDATE tbtdattypkod  mtbt stbt {Pgv_dttabel} {PlDTTABEL21} {PlMEKANIK} {Paktkode} {PlKOND}
+t.Validate2 aktlok   VALIDATE tbtdattypkod  mtbt2 stbt {Pgv_dttabel} {PlDTTABEL21} {PlMEKANIK} {Paktkode} {PlRENC}
+
+MAP(mtbt)
+tbtkode		aktcab		REPLACE
+
+MAP(mtbt2)
+tbtkode		aktlok		REPLACE
+
+DEFAULTS(trans)
+aktdk		DFALT_LIST	BLANKS Y T
+
+CALCS()
+cstsINP1	mtssts == "INP1"
+cstsINP2	mtssts == "INP2"
+cbknmek		aktdata == "SPKMEKANIK"
+
+HOOKS(trans)
+BEFORE_INPUT   	cur_field=aktdk 	DO_SKIP_IF cstsINP1
+
+BEFORE_INPUT   	cur_field=aktcab	DO_SKIP_IF cstsINP2
+BEFORE_INPUT   	cur_field=aktlok	DO_SKIP_IF cstsINP2
+
+SUBFILE(trans)
+SFL_LINES(5)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(transt)
+SFL_SELECT cbknmek
+SFL_TARGET
+aktbukotoidx   mtsnobuk
+
+IMAGE(transat) 
+/--------------------t------------------t------------------t---------------\
+|i.Kode              |t.Kond            |t.Renc            |t.CekPic       |
+\--------------------.------------------.------------------.---------------/
+
+IMAGE(transa) 
+|____________________|__________________|__________________|_______________|
+    
+FIELD(transa)
+aktkode        PROTECT SCROLL        INPUTRI     1
+aktcab         PROTECT SCROLL        INPUTRI     2
+aktlok         PROTECT SCROLL        INPUTRI     3
+aktcrtusr      ALLCAPS SCROLL        INPUTRI     4
+
+CALCS()
+cbknmek2	aktdata == "SPKMEKANIK"
+
+EDITS(transa)
+t.Validate3 aktcrtusr VALIDATE tbtdattypkod  mtbt3 stbt {Pgv_dttabel} {PlDTTABEL21} {PlMEKANIK} {Paktkode} {PlPIC}
+
+MAP(mtbt3)
+tbtkode		aktcrtusr	REPLACE
+
+SUBFILE(transa)
+SFL_LINES(5)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(transat)
+SFL_SELECT cbknmek2
+SFL_TARGET
+aktbukotoidx   mtsnobuk
+
+IMAGE(transbt)
+/-----------------------------------------------------------------------------------------------\
+| /----------UPLOAD----------\/---------------------------------------------------------------\ |
+| |                          || t.NoBuk     _______________                                   | |
+| |                          || t.UsrUpl    ___________  _____________________                | |
+| |                          || t.KetPIC                                                      | |
+| |                          || ____________________________________________________________  | |
+| |                          ||                                                               | |
+| |                          || t.StsUpl    ________                                          | |
+| |                          || spasi                                                         | |
+| |                          ||               t.PastikanFtoJlsSdhKrm                          | |
+| |                          ||                    _______________                            | |
+| \--------------------------/\---------------------------------------------------------------/ |
+\-----------------------------------------------------------------------------------------------/
+IMAGE(transb)
+
+FIELD(transbt)
+svinobuk        PROTECT                         INPUTRI         1
+svistr1         PROTECT                         INPUTRI         2
+lnamasls        PROTECT SCROLL                  INPUTRI         3
+sviket          ALLCAPS SCROLL                  INPUTRI         3
+svists		PROTECT				INPUTRI		8	
+lupload_ok1     TOMBOL                          INPUTRI         9
+
+DEFAULT(transbt)
+svistr1         INIT_ADD        {g_usrkode}
+svistr1         INIT_UPDATE     {g_usrkode}
+
+EDITS(transbt)
+e.Mandatory     svistr1         MANDATORY
+e.Mandatory2    sviket          MANDATORY
+e.Validate      svistr1         VALIDATE psikodidx mpsib 0
+
+MAP(mpsib)
+psikode         svistr1         REPLACE
+psinama         lnamasls        REPLACE
+
+CALCS()
+cOK		"OK"
+cpanjang        DO_LIB ap_strln(sviket,&lpanjang);
+cpjgket         lpanjang >= 25
+
+MAP(mpanjang)
+cpanjang        lpanjang        DO_CALC
+
+MAP(mdumstr)
+ldumstr         ldumstr      	REPLACE
+
+
+MAP(mupdsvisls)
+cOK             svists          DO_CALC
+g_usrkode       svistr1         REPLACE
+
+SPCALCS(spuplsls)
+DO_LIB          ap_dbclc(DNAME dupdsvisls, DCOMMAND UPDATE_RANGE, DTARGET svidatbuktyp mtsdata mtsnobuk lSPKMEKANIK, DMAP mupdsvisls);
+
+HOOKS(transbt)
+CLICKED         cur_field=lupload_ok1	DO_SPCALCS spuplsls
+AFTER_INPUT	cur_field=sviket     	DO_MAP SHOW mpanjang
+AFTER_INPUT   	cur_keybd=EN          	DO_MAP SHOW
+                  IF cpjgket mdumstr
+                  ELSE HKCURSOR STAY
+                  HKMSG Keterangan minimal 25 karakter
+
+
+SUBFILE(transb)
+SFL_LINES(1)
+SFL_TITLE(transbt)
+SFL_UPLFLD svinobuk svitype
+SFL_TARGET
+svidatbuktyp    mtsdata mtsnobuk lSPKMEKANIK
+
+SFL_MAP
+mtsdata         svidata         REPLACE
+mtsnobuk        svinobuk        REPLACE
+lSPKMEKANIK     svitype         REPLACE
+
+
+IMAGE(transct) 
+/----------t----------t----------------------------------------------------\
+|i.MekAwal |t.MekGanti|i.Ket                                               |
+\----------.----------.----------------------------------------------------/
+
+IMAGE(transc) 
+|__________|__________|____________________________________________________|
+    
+FIELD(transc)
+aktkode        PROTECT SCROLL        INPUTRI     1
+aktcab         ALLCAPS SCROLL        INPUTRI     2
+aktket         ALLCAPS SCROLL        INPUTRI     4
+
+EDITS(transc)
+e.MANDATORY1	aktcab	MANDATORY
+e.MANDATORY2	aktket	MANDATORY
+
+DEFAULTS(transc)
+aktdata		INIT	MEKANIK860
+akttgl		INIT	{g_tgltrn}
+aktcrtusr	INIT	{g_usrkode}
+
+CALCS()
+cmekanik860	aktdata == "MEKANIK860"
+
+SUBFILE(transc)
+SFL_LINES(5)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(transct)
+SFL_SELECT cmekanik860
+SFL_TARGET
+aktbukotoidx   mtsnobuk
+
+SFL_MAP
+mtsnobuk	aktnobuk	
+mtshcin		aktkode
+
+IMAGE(transdt) 
+/--t----t---t-----------------t--t---t--t---t-----t---------t------------t----t---------t-----------\
+|No|Tipe|Kat|i.Brg            |Kb|Lok|t.|Sat|i.Jml| i.Hrg   | i.Sub      |%Dis|t.Diskon |t.TotStlDis| 
+\--.----.---.-----------------.--.---.--.---.-----.---------.------------.----.---------.-----------/
+
+IMAGE(transd) 
+|__|____|___|_________________|__|___|__|___|_____|_________|____________|____|_________|___________|
+												   
+    
+FIELD(transd)
+   ppdnourt2     NOCHANGE	        INPUTRI     1 
+   ppdjasbrg     NOCHANGE 	        INPUTRI     4 /* Jasa / barang */
+
+   ppdkat        ALLCAPS SCROLL 	INPUTRI     5  
+   ppdbrg        ALLCAPS SCROLL 	INPUTRI     6  /* kode barang */
+   ppdkb         NOCHANGE 	  	INPUTRI     8  /* Kirim/Belum */
+   ppdlok        ALLCAPS SCROLL 	INPUTRI     9  /* Lokasi */
+
+   ppdukrwrn     ALLCAPS SCROLL         INPUTRI    11  /* Satuan */
+   ppdsat        ALLCAPS SCROLL         INPUTRI    12  /* Satuan */
+
+   ppdjml     	 NUMERIC                INPUTRI    13  /* Jumlah */
+   ppdhrg        PROTECT                INPUTRI    14 /* harga satuan */
+   ppdsubtot     PROTECT                INPUTRI    14 /* harga satuan */
+   ppdperdis  	 NUMERIC                INPUTRI    15  /* Jumlah */
+   ppdtotdis 	 PROTECT       	        INPUTRI    17 /* total bruto */
+   ppdtotfak 	 NUMERIC       	        INPUTRI    17 /* total bruto */
+
+SUBFILE(transd)
+SFL_LINES(5)   
+SFL_TITLE(transdt)
+
+SFL_TARGET
+    ppdbukurtidx             mtsnobuk 
+
+IMAGE(transet) 
+/---------------t-----------t------------t--------t------------------------\
+|t.Tahapan      |t.Sdm      |t.Tanggalnya|t.Jamnya|t.Ketnya                |
+\---------------.-----------.------------.--------.------------------------/
+
+IMAGE(transe) 
+|_______________|___________|____________|________|________________________|
+    
+FIELD(transe)
+aktkode        PROTECT SCROLL        INPUTRI     1
+aktcrtusr      NOCHANGE SCROLL       INPUTRI     2
+akttgl         PROTECT SCROLL        INPUTRI     4
+aktjam         PROTECT SCROLL        INPUTRI     4
+aktket         PROTECT SCROLL        INPUTRI     4
+
+SUBFILE(transe)
+SFL_LINES(5)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(transet)
+SFL_TARGET
+aktkodtypidx   mtsnobuk lHISMEKANIK
+
+SFL_MAP
+mtsnobuk	aktnobuk	
+mtshcin		aktkode
+
+MAP(maddbuk)
+mtsnobuk        mtsnobuk        REPLACE
+
+MAP(mupdmtsc)
+aktcab		mtshcin		REPLACE
+
+SPCALCS(sadd)
+DO_LIB_IF cotY          ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE mts,DLTARGET mtsbukidx mtsnobuk,DLLEN {stspjbuk},DMAP maddbuk);
+
+SPCALCS(sptransc)
+DO_LIB 			ap_dbclc(DNAME dupdmtsc,DCOMMAND UPDATE,DTARGET mtsbukidx aktnobuk,DMAP mupdmtsc);
+
+POSTING(master)
+PST_SUB_ADDCMD  sadd
+
+POSTING(transc)
+PST_ADDCMD sptransc
+
+CALCS()
+cBolehU		mtssts == "OPEN"
+cupd_trans 	(mtssts == "INP1" && mtshcex == "MEKANIKMULAI") || (mtssts == "INP2" && mtshcex == "MEKANIKSELESAI")
+cupd_transa 	mtssts == "INP3" && mtshcex == "CEKPIC"
+cupd_transb 	mtssts == "INP3" && mtshcex == "CEKPIC"
+c0		0
+
+PERMIT(master)
+        PMT_UPDALL_COND cBolehU
+        PMT_DEL_COND c0
+
+PERMIT(trans)
+        PMT_ADD_COND            c0        
+        PMT_UPDALL_COND         cupd_trans
+        PMT_DEL_COND            c0
+
+PERMIT(transa)
+        PMT_ADD_COND            c0        
+        PMT_UPDALL_COND         cupd_transa
+        PMT_DEL_COND            c0
+
+PERMIT(transb)
+        PMT_ADD_COND            cupd_transb
+        PMT_UPDALL_COND         cupd_transb
+        PMT_DEL_COND            c0
+
+
+END_SCREEN

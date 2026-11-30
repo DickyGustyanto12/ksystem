@@ -1,0 +1,72 @@
+SCREEN 4579 APP_TYPE  t.Nxt875 
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING 		21
+lnourt 		INT2 		2
+ltanggal 	DATE 		4
+lKUNCIABSEN	STRING 		11
+
+
+/* ------------------ djoinak875-------------*/
+DBCALCS(djoinabk875)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	abkdatbukidx 	lKUNCIABSEN tlmnobuk  
+
+IMAGE(master)
+/--------------------------------------------------------------------------------------------------\
+ /------------------------------------------------------------------------------------------------\
+  i.Nobuk : _______________________________  i.No : _____          i.Tanggal : ________     
+ \------------------------------------------------------------------------------------------------/
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk               ALLCAPS SCROLL                  INPUTRI 1
+lnourt               ALLCAPS SCROLL                  INPUTRI 1
+ltanggal             PROTECT {DD-MM-YYYY}            INPUTRI 2
+
+
+
+DEFAULTS(master)
+lnobuk      	INIT		{r_string1}
+lnourt 		INIT 		{r_count1}
+ltanggal	INIT		{r_date1}	
+lKUNCIABSEN 	INIT 		KUNCIABSEN 
+
+IMAGE(trans)
+|____________________ ____________________ |
+
+FIELD(trans)
+tlmnobuk  		NOCHANGE SCROLL		INPUTRI	1
+tlmplg   		NOCHANGE SCROLL 	INPUTRI 2
+
+
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_TARGET
+	tlmbukidx	lnobuk   	
+
+
+CALCS()
+cCLSD 		"CLSD"
+cabkok 		djoinabk875 == 1 
+csystime 	SYSTIME 
+
+MAP(mupdtlm)
+cCLSD 		tlmsts 		DO_CALC
+g_tgltrn 	tlmtgljtp	REPLACE 
+
+MAP(mupdabk875)
+cCLSD 		abksts 		DO_CALC
+csystime 	abkjam 		DO_CALC
+
+SPCALCS(sptrans)
+DO_LIB 		 ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmprmidx   tlmprm,DMAP mupdtlm);
+DO_LIB_IF cabkok ap_dbclc(DNAME dupdabk875,DCOMMAND UPDATE,DTARGET abkdatbukidx lKUNCIABSEN tlmnobuk,DMAP mupdabk875);
+
+POSTING(trans)
+	PST_COMMAND sptrans
+
+
+END_SCREEN

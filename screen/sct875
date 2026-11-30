@@ -1,0 +1,327 @@
+SCREEN 875 QUERY_TYPE t.Review
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk
+SCR_NXT_POSTING 4579
+SCR_NXT_COND cspkok
+SCR_NXT_MAP mnext
+SCR_NXT_MSG IF condket1     t.IsiDetail2D
+	    IF condket2	    t.NipRevBlhpost
+	       
+
+
+LOCAL
+PGM_FIELDS
+ltomdet_1d      STRING          30
+ltomdet_2d      STRING          30
+ltombol_699     STRING          30
+lpsinama1	STRING 		30
+lpsinama2	STRING 		30
+lDTTABEL 	STRING 		11
+lMONITORING 	STRING 		21
+lMONITOR 	STRING 		11
+l18 		INT2 		2
+lkurangnya      DFLOAT  	8
+lpersenKrg      DFLOAT  	8
+lKurangnya      DFLOAT  	8
+lPersenKrg      DFLOAT  	8
+l2021		STRING 		11
+lREVIEW 	STRING 		21
+lJAMREVIEW	STRING 		21
+lDTREVIEW 	STRING 		11
+lnourt		INT2		2
+lversi 		STRING 		11
+
+
+
+
+/* ------------------ djoinsvi --------------*/
+MAP(mjoinsvi)
+svinourt 	lnourt 		REPLACE
+
+DBCALCS(djoinsvi)
+	DBC_COMMAND	JOIN_LAST_SFL
+	DBC_TARGET 	svidatbuktyp	lDTREVIEW tlmnobuk lDTREVIEW 
+        DBC_MAP         mjoinsvi
+
+CALCS()
+cspkok          tlmsts == "OPEN" && djoinsvi == 1 && g_usrkode == tlmdari  
+condket1	tlmsts == "OPEN" && djoinsvi == 0
+condket2	tlmsts == "OPEN" && g_usrkode != tlmdari 
+
+MAP(mnext)
+tlmnobuk        r_string1       REPLACE
+tlmtgl          r_date1         REPLACE
+
+IMAGE(master)
+/--------------------------------------\
+|/------------------------------------\|
+||i.Tgl      _________ i.Sts ______ _ ||
+||t.NoBuk    ________________________ ||
+||t.Jam      ________________________ ||
+||i.Bis      ________________________ ||
+||t.Type     ________________________ ||
+||t.Type2    ________________________ ||
+||i.ThBl     ________________________ ||
+|\------------------------------------/|
+|/------------------------------------\|
+||t.YgReview ________ ______________  ||
+|\------------------------------------/|
+|/------------------------------------\|
+||           __________________       ||
+||           __________________       ||
+||           __________________       ||
+|\------------------------------------/|
+|                              _______ |
+\--------------------------------------/
+
+FIELD(master)
+tlmtgl                  PROTECT {DD-MM-YY}      INPUTRI  1
+tlmsts                  PROTECT                 INPUTRI  2
+tlmdata 		PROTECT SCROLL UNSEEN 	INPUTRI  3
+tlmnobuk                PROTECT                 INPUTRI  4
+tlmkode 		NONE 			INPUTRI  5
+tlmcab 			ALLCAPS 		INPUTRI  6
+tlmgrup 		NOCHANGE 		INPUTRI  7
+tlmgrup2 		ALLCAPS  		INPUTRI  8
+tlmthbl 		NONE 			INPUTRI  9 
+tlmdari 		ALLCAPS 		INPUTRI  10
+lpsinama1		PROTECT SCROLL 		INPUTRI  11
+ltomdet_1d		TOMBOL 			INPUTRI  12
+ltomdet_2d		TOMBOL 			INPUTRI  12
+ltombol_699		TOMBOL 			INPUTRI  12
+lversi 			PROTECT 		INPUTRI  13
+
+DEFAULTS(master)
+tlmdata 		INIT_ADD		DTREVIEW
+tlmdata 		INIT_QUERY		DTREVIEW
+tlmtgl 			INIT_ADD		{g_tgltrn}
+tlmtgl 			INIT_QUERY		{g_tgltrn}
+tlmdari 		INIT_QUERY 		{g_usrkode}
+tlmsts 			INIT_ADD		OPEN 
+tlmsts 			INIT_QUERY		OPEN 
+lversi 			INIT 			v12.10.21
+tlmgrup 		DFALT_SCAN_BLANKS 	NASIONAL 
+						BISNIS 
+						PIC 			
+						KDH 
+						SALES 
+
+lREVIEW 		INIT 			REVIEW 
+lDTREVIEW		INIT 			DTREVIEW
+lJAMREVIEW 		INIT 			JAMREVIEW
+lDTTABEL 		INIT 			DTTABEL
+lMONITORING 		INIT 			MONITORING
+lMONITOR		INIT 			MONITORING
+l18 			INIT 			18 
+ltomdet_1d 		INIT 			"1d.Pencapaian"
+ltomdet_2d 		INIT 			"2d.PiCa"        
+ltombol_699		INIT 			"699 Pencapaian"
+l2021 			INIT 			2021
+
+
+CALCS()
+chold 		"HOLD"
+
+EDITS(master)
+t.MandatoryJam 		tlmkode MANDATORY
+t.MandatoryBis		tlmcab MANDATORY
+t.MandatoryType		tlmgrup MANDATORY
+t.MandatoryThBl		tlmthbl MANDATORY 
+e.ValidateCab   	tlmcab  VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+t.ValidateNip   	tlmdari VALIDATE psikodidx mpsi1
+t.ValidateJamRev  	tlmkode VALIDATE_IF chold tbddatkodidx  mtbd1 stbd {Pgv_dttabel} {PlREVIEW} {PlJAMREVIEW}
+
+MAP(mcab)
+cabkode         tlmcab          REPLACE
+
+MAP(mpsi1)
+psinama 	lpsinama1	REPLACE
+
+MAP(mtbd1)
+tbdkode         tlmkode         REPLACE
+
+
+CALCS()
+ctypadd         g_curcmd == 1
+cnobuk          "REV" + THBLS(tlmtgl)
+cotY            stsotobukti == "Y"
+
+MAP(mnobuk)
+cnobuk          tlmnobuk        DO_CALC_IF ctypadd
+
+
+HOOKS(master)
+BEFORE_INPUT     cur_field=tlmcab       DO_MAP SHOW mnobuk
+CLICKED          cur_field=ltombol_699  DO_FLY   699
+
+
+IMAGE(transt)
+/-----t-----------t--------------t--------------t--------------t------t--------------t--------------t--------------t------\
+|t.tgl|t.Toko     |t.TgtJual     |t.ActJual     |t.KrgJual     |t.pJL |t.TgtPiut     |t.ActPiut     |t.KrgPiut     |t.pPiu|
+\-----.-----------.--------------.--------------.--------------.------.--------------.--------------.--------------.------/
+
+IMAGE(trans)
+|_____|___________|______________|______________|______________|___.__|______________|______________|______________|___.__|
+
+
+FIELD(trans)
+rpttgl               NOCHANGE SCROLL       INPUTRI     2
+rptkode2             PROTECT SCROLL       INPUTRI     2
+rptbl2               PROTECT SCROLL       INPUTRI     2
+rptbl1               PROTECT SCROLL       INPUTRI     2
+lkurangnya           PROTECT SCROLL       INPUTRI     2
+lpersenKrg           PROTECT SCROLL       INPUTRI     2
+
+rptjml2              PROTECT SCROLL       INPUTRI     2
+rptjml1              PROTECT SCROLL       INPUTRI     2
+lKurangnya           PROTECT SCROLL       INPUTRI     2
+lPersenKrg           PROTECT SCROLL       INPUTRI     2
+
+CALCS()
+ckurangkan      rptbl1 - rptbl2
+cpersenKrg      ((rptbl1 - rptbl2) / rptbl2) * 100
+cKurangkan      rptjml1 - rptjml2
+cPersenKrg      ((rptjml1 - rptjml2) / rptjml2) * 100
+ckluar          rptkode1 == tlmgrup
+
+EDITS(trans)
+e.Validate rptkode2 VALIDATE cmpkodidx mcmp 0
+
+MAP(mcmp)
+ckurangkan      lkurangnya      DO_CALC
+cpersenKrg      lpersenKrg      DO_CALC
+cKurangkan      lKurangnya      DO_CALC
+cPersenKrg      lPersenKrg      DO_CALC
+
+
+SUBFILE(trans)
+SFL_LINES(5)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(transt)
+SFL_SELECT ckluar
+SFL_TARGET
+rptdttypkod lMONITOR l2021
+SFL_SORT_BY_FIELD rptkode2
+
+
+
+
+IMAGE(transat) 
+/--------------------------------------\
+|/------------------------------------\|
+||t.HslReview  ____ ______ _____      ||
+||t.No         ___                    ||
+||t.YgDRev     ________ _____________ ||
+||t.PI                                ||
+||t.TgtKunjH   ______________________ ||
+||t.KunjSesuai ______________________ ||
+||t.TkOrder    ______________________ ||
+||t.TkBayar    ______________________ ||
+||t.TkBlmByr   ______________________ ||
+||t.Ca         ______________________ ||
+||                                    ||
+|\------------------------------------/|
+|/--s.UPLOAD--------------------------\|
+||                                    ||
+||                                    ||
+||                                    ||
+||                                    ||
+||                                    ||
+||                                    ||
+||                                    ||
+||                                    ||
+|\------------------------------------/|
+\--------------------------------------/
+
+IMAGE(transa) 
+    
+FIELD(transat)
+svidata  	PROTECT SCROLL UNSEEN	INPUTRI     1 
+svinobuk 	PROTECT SCROLL UNSEEN	INPUTRI     2
+svitype 	PROTECT SCROLL UNSEEN	INPUTRI     3
+svinourt 	PROTECT 		INPUTRI     4
+svikode 	ALLCAPS 		INPUTRI     5
+lpsinama2 	PROTECT SCROLL 		INPUTRI     6
+svidf1 		NUMERIC 		INPUTRI     7
+svidf2 		NUMERIC 		INPUTRI     7
+svidf3 		NUMERIC 		INPUTRI     7
+svidf4 		NUMERIC 		INPUTRI     7
+svidf5 		NUMERIC 		INPUTRI     7
+sviket2 	TEXTAREA ALLCAPS	INPUTRI	    8
+
+
+EDIT(transat)
+t.MandatoryNip	svikode MANDATORY 
+t.MandatoryCA 	sviket2 MANDATORY 
+t.ValidateNip 	svikode	VALIDATE psikodidx mpsi2
+
+
+MAP(mpsi2)
+psinama 	lpsinama2	REPLACE
+
+CALCS()
+c1		1
+curut		lnourt + 1
+cjoinsvi0 	djoinsvi == 0 
+cjoinsvi1 	djoinsvi == 1
+
+MAP(murut)
+c1              svinourt        DO_CALC_IF cjoinsvi0
+curut           svinourt        DO_CALC_IF cjoinsvi1
+
+HOOKS(transat)
+AFTER_INPUT     cur_field=svikode       DO_MAP  SHOW  murut
+
+
+SUBFILE(transa)
+SFL_LINES(1)   
+SFL_TITLE(transat)
+SFL_UPLFLD tlmnobuk 
+SFL_TARGET
+	svidatbuktgl tlmdata tlmnobuk
+
+SFL_MAP
+    	tlmnobuk     	svinobuk	REPLACE
+	tlmdata 	svidata 	REPLACE
+	tlmdata 	svitype 	REPLACE
+
+
+MAP(maddsub)
+tlmnobuk        tlmnobuk        REPLACE
+
+SPCALCS(sadd)
+        DO_LIB_IF cotY  ap_dbclc(DNAME daddsub,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk, DLLEN {l18}, DMAP maddsub);
+
+POSTING(master)
+   PST_SUB_ADDCMD  sadd
+
+
+CALCS()
+copen	tlmsts == "OPEN"
+c0 	0
+
+PERMIT(master)
+        PMT_ADD_COND            c0
+        PMT_UPDALL_COND         copen
+        PMT_DEL_COND            c0
+
+PERMIT(trans)
+        PMT_ADD_COND            c0
+        PMT_UPDALL_COND         c0
+        PMT_DEL_COND            c0
+
+PERMIT(transa)
+        PMT_ADD_COND            copen
+        PMT_UPDALL_COND         copen
+        PMT_DEL_COND            copen
+
+
+
+
+END_SCREEN
+
+	
+
+
+
+
+

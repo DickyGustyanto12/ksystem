@@ -1,0 +1,273 @@
+SCREEN  3282  APPLICATION_TYPE  i.KirimNotifPayment
+SCR_TGLTRN_PASS_OK
+
+LOCAL
+PGM_FIELDS
+   lpil			INT2		2
+   ldum			STRING		5
+   lurl  		STRING		100 
+   lheaderlabel		STRING		50 
+   lheadercontent	STRING		80
+   lheaderfield 	STRING		80
+   ltglkemarin		DATE		4
+   lBCA			STRING		21
+   lNOTIFPAY		STRING		11
+   lrequestreply	STRING		51
+   lmsttitle		STRING		101
+   lmstlabels		STRING		301
+   lmstfields		STRING		301
+   ldettitle		STRING		101
+   ldetlabels		STRING		501
+   ldetfields		STRING		501
+   lmstlabels2		STRING		301
+   lmstfields2		STRING		301
+   ldetlabels2		STRING		501
+   ldetfields2		STRING		501
+   lTipeRequest		STRING		21
+   lTipeRequest2	STRING		21
+   lBAYARCLSD		STRING		11
+   lBAYARCLSD31		STRING		31
+   lreturnlabel		STRING		50
+   lexpectedreturnvalue	STRING		50
+   lnofak665		STRING		21
+   lstatus665		STRING		5
+   ljmlkirim		INT2		2
+   llinkcetak		STRING		201
+   l4845		INT2		2
+   lm4845		STRING		21
+   lftmsts1		STRING		5
+   l3284		INT2		2
+   lm3284		STRING		21
+   lpgmkdtrans		STRING		21
+   lsvistr3		STRING		21
+
+/*----------------------JOIN----------------------------------*/
+MAP(mpgm)
+pgmkdtrans	lpgmkdtrans	REPLACE
+
+DBCALCS(djoinpgm)
+DBC_COMMAND	JOIN
+DBC_TARGET	pgmgatbukidx	lBCA bkmnobuk
+DBC_MAP		mpgm
+
+MAP(mftm)
+ftmsts1		lftmsts1	REPLACE
+
+DBCALCS(djoinftm)
+DBC_COMMAND	JOIN
+DBC_TARGET	ftmdatbukidx	lBAYARCLSD bkmnobuk
+DBC_MAP		mftm
+
+MAP(msvi)
+svistr3		lsvistr3	REPLACE
+
+DBCALCS(djoinsvi)
+DBC_COMMAND	JOIN
+DBC_TARGET	sviotoidx	lpgmkdtrans
+DBC_MAP		msvi
+
+IMAGE(master) 
+/-----------------------------------------------------------------\ 
+| /-------------------------------------------------------------\ |
+| | t.Pil      __  _________                             v110726| |
+| \-------------------------------------------------------------/ |
+\-----------------------------------------------------------------/
+
+FIELD(master)
+   lpil			NOCHANGE			NONE		1
+   lnofak665		ALLCAPS				NONE		2
+
+CALCS()
+ctglkemarin		g_tgltrn - 1
+cdarinxt		r_double1 != BLANKS
+cbukannxt		r_double1 == BLANKS
+
+MAP(mnomer)
+ctglkemarin		ltglkemarin		DO_CALC
+
+MAP(m4845)
+lnofak665	r_string1	REPLACE
+
+MAP(m3284)
+bkmnobuk	r_string1	REPLACE
+
+HOOKS(master)
+AFTER_INPUT		cur_field=lpil		DO_MAP SHOW mnomer
+
+DEFAULTS(master)
+   lurl			INIT	"https://api.kliknss.co.id/hooks/sparepart"
+/*   lurl			INIT	"https://api-dev2.kliknss.co.id:8443/hooks/sparepart"*/
+   lBCA			INIT	BCA
+   lNOTIFPAY		INIT	NOTIFPAY
+   lTipeRequest		INIT	BAYARCLSD
+   lTipeRequest2	INIT	CETAKINVOICE
+   lBAYARCLSD		INIT	BAYARCLSD
+   lBAYARCLSD31		INIT	BAYARCLSD
+   l4845		INIT	4845
+   lm4845		INIT	m4845
+   l3284		INIT	3284
+   lm3284		INIT	m3284
+   lreturnlabel		INIT	"error"
+   lexpectedreturnvalue	INIT	"false"
+   lrequestreply	INIT	"request"
+   lmsttitle		INIT	"master"
+   ldettitle		INIT	"detail"
+   lmstlabels           INIT    "TipeRequest+NoPembayaran+Status"
+   lmstfields           INIT    "lTipeRequest+lnofak665+lstatus665"
+   ldetlabels		INIT	"Faktur+Toko+RpBayar+Status"
+   ldetfields		INIT	"ppmnama+bkmnama+bkmtotal+ppmsts"
+   lmstlabels2		INIT	"TipeRequest+NoPembayaran+Status"
+   lmstfields2          INIT    "lTipeRequest2+lnofak665+lstatus665"
+   ldetlabels2		INIT	"NoInvoice+Toko+RpBayar+Status+LinkHtml"
+   ldetfields2		INIT	"ppmnama+bkmnama+bkmtotal+ppmsts+llinkcetak"
+IF cbukannxt lpil	DFALT_SCAN_BLANKS  	1 "Notif Payment Ke Klik"
+						2 "Cetak Invoice"
+						3 "Notif Cetak"
+						4 "Cetak Next"
+IF cdarinxt lpil	INIT	{r_double1}
+IF cdarinxt lnofak665	INIT	{r_string1}
+
+CALCS()
+cpil1		lpil == 1
+cbknpil1	lpil != 1
+cpil2		lpil == 2
+cpil3		lpil == 3
+cpil4		lpil == 4
+cpil123		lpil == 1 || lpil == 2 || lpil == 3
+cpil23		lpil == 2 || lpil == 3
+
+/*-----------------------DETAIL---------------------------------*/
+
+IMAGE(trans)
+__________________  __________  _______________.____
+
+FIELD(trans)
+bkmnobuk                NOCHANGE        INPUTRI 1
+bkmsts                  PROTECT SCROLL  INPUTRI 2
+bkmtotal                PROTECT SCROLL  INPUTRI 3
+
+MAP(mbkdppm)
+bkdbukll        lnofak665       REPLACE
+
+DBCALCS(djoinbkdppm)
+DBC_COMMAND     JOIN
+DBC_TARGET      bkdbukurtidx    bkmnobuk
+DBC_MAP         mbkdppm
+
+MAP(mppmbkd)
+ppmsts          lstatus665      REPLACE
+
+DBCALCS(djoinppmbkd)                                                                                  
+DBC_COMMAND     JOIN
+DBC_TARGET      ppmbukidx       lnofak665
+DBC_MAP         mppmbkd
+
+CALCS()
+ckond1		bkmjns == "PD" && bkmscr == "202" && bkmtcm == "PO" && djoinpgm == 1 && djoinsvi == 1 && lsvistr3 == "KLIK" &&
+		((lpil == 1 && djoinftm == 0) || (lpil == 2 && djoinftm == 1 && lftmsts1 == BLANKS) || (lpil == 3 && djoinftm == 1 && lftmsts1 == "INPG"))
+cdjoinbkdppm	djoinbkdppm == 1
+cdjoinppmbkd	djoinbkdppm == 1 && djoinppmbkd == 1
+
+SUBFILE(trans)
+SFL_LINES(2)
+SFL_COND cpil123
+SFL_SELECT ckond1
+SFL_TARGET_GTE
+bkmdattglidx	gv_dtkmpiu gv_CLSD ltglkemarin {gv_dtkmpiu} {gv_CLSD} {g_tgltrn}
+
+IMAGE(trans2)
+__________________ ________________.___
+
+FIELD(trans2)
+bkdbukll                NOCHANGE        INPUTRI 1
+bkdtotal                PROTECT SCROLL  INPUTRI 5
+
+EDITS(trans2)
+e.Validate bkdbukll VALIDATE ppmbukidx mppm665 0
+
+MAP(mppm665)
+ppmnobuk	bkdbukll	REPLACE
+
+SUBFILE(trans2)
+SFL_LINES(2)
+SFL_COND cpil3
+SFL_TARGET bkdbukurtidx bkmnobuk
+
+IMAGE(transg1)
+|______________________|
+
+FIELD(transg1)
+ppmnobuk                NOCHANGE        INPUTRI         1
+
+SUBFILE(transg1)
+SFL_LINES(1)
+SFL_COND cpil4
+SFL_TARGET
+        ppmbukidx       lnofak665
+
+/*--------------MAP & KONDISI-------------*/
+
+CALCS()
+cstopkirim	ljmlkirim >= 1
+cjumlah		ljmlkirim + 1
+clinkcetak	"https://dlp.nusantara-sakti.co.id/laporan/"+STRIP(lnofak665)+"PRINTINV.pdf"
+/*clinkcetak	"https://dlp.nusantara-sakti.co.id/rpt/preview?__format=pdf&__report=rpt0501/sct6651-p2a.rptdesign&database=ks_nusadlp&param1="+STRIP(lnofak665)*/
+
+MAP(mmapdet)
+ldum		ldum		REPLACE
+lnofak665	lnofak665	REPLACE_IF cdjoinbkdppm
+lstatus665	lstatus665	REPLACE_IF cdjoinppmbkd
+clinkcetak	llinkcetak	DO_CALC
+
+MAP(maddftm)
+lBAYARCLSD	ftmdata		REPLACE
+gv_INPG		ftmsts		REPLACE 
+lTipeRequest	ftmkode4	REPLACE
+bkmnobuk	ftmnofak	REPLACE
+
+MAP(mupdftm)
+gv_INPG		ftmsts1		REPLACE_IF cpil2
+gv_CLSD		ftmsts1		REPLACE_IF cpil3
+
+MAP(mmapdet2)
+ldum		ldum		REPLACE
+cjumlah		ljmlkirim	DO_CALC
+
+MAP(maddahm)
+bkdnobuk	ahmnofak	REPLACE
+bkdbukll	ahmnofak2	REPLACE
+ftmcab		ahmcab		REPLACE
+lBAYARCLSD31	ahmno1		REPLACE
+lBAYARCLSD	ahmdata		REPLACE
+gv_INPG		ahmsts		REPLACE
+ftmoto		ahmnobuk3	REPLACE
+
+/*-----------------POSTING--------------------*/
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapdet,DCOMMAND MAPMAP,DMAP mmapdet);
+DO_LIB_IF cpil2 ap_nxpst(l4845,lm4845);
+DO_LIB_IF cbknpil1 ap_snjsp(lurl,lreturnlabel,lexpectedreturnvalue);
+DO_LIB_IF cpil1 ap_nxpst(l3284,lm3284);
+DO_LIB_IF cpil1 ap_dbclc(DNAME daddftm,DCOMMAND ADD,DFILE ftm,DMAP maddftm);
+DO_LIB_IF cpil3 ap_jsnmt(lrequestreply,lmsttitle,lmstlabels2,lmstfields2);
+DO_LIB_IF cpil23 ap_dbclc(DNAME dupdftm,DCOMMAND UPDATE_RANGE,DTARGET ftmdatbukidx lBAYARCLSD bkmnobuk,DMAP mupdftm);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME dmapdet2,DCOMMAND MAPMAP,DMAP mmapdet2);
+DO_LIB_IF cpil3 ap_jsndt(ldettitle,ldetlabels2,ldetfields2);
+
+SPCALCS(sptransg1)
+DO_LIB_IF cpil4 ap_nxpst(l4845,lm4845);
+
+POSTING(trans)
+PST_COMMAND sptrans
+PST_END_COND	cstopkirim
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+
+POSTING(transg1)
+PST_COMMAND sptransg1
+
+END_SCREEN

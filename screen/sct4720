@@ -1,0 +1,263 @@
+SCREEN 4720 APP_TYPE  s.Nxt1410
+
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		 21 
+larea  		STRING		 21 
+ltype  		STRING		 11 
+lkode  		STRING		 21 
+lareabr		STRING		 21 
+lDTKOTA		STRING		 11 
+lDTAREA		STRING		 11 
+lDTTABEL	STRING		 11 
+lAREAKEL	STRING		 21 
+lsales   	STRING		 21 
+
+
+/*---------------djointlm--------*/
+/*
+DBCALCS(djointlm)
+DBC_COMMAND	JOIN
+DBC_TARGET      tlmbukidx lkode
+*/
+
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            i.NoBuk    : ______________                                                       | |
+| |                       : ______________                                                       | |
+| |                       : ______________                                                       | |
+| \----------------------------------------------------------------------------------------------/ |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	3 
+larea    	ALLCAPS             INPUTRI  	3 
+ltype    	ALLCAPS             INPUTRI  	3 
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+larea 		INIT	{r_string2}
+ltype  		INIT	{r_string3}
+lkode  		INIT	{r_string4}
+lareabr		INIT	{r_string5}
+lDTKOTA		INIT	DTKOTA
+lDTAREA		INIT	DTAREA
+lDTTABEL	INIT	DTTABEL
+lAREAKEL	INIT	AREAKEL
+
+
+IMAGE(transt)
+/----------------------t----------t----------\
+| t.KdToko             | t.AreaLm |          |
+\----------------------.----------.----------/
+
+IMAGE(trans)
+|______________________|__________|__________|
+
+FIELD(trans)
+	cmdcmpkode	NOCHANGE	INPUTRI		1
+	cmdarea		PROTECT 	INPUTRI		2
+	lareabr		PROTECT 	INPUTRI		2
+
+CALCS()
+careasama	cmdarea == larea
+cmshOPEN0	ltype == "UPDAREAKEL"
+ 
+EDITS(trans)
+e.Validatetbd lareabr VALIDATE tbddtmstidx  mtbd {PlDTTABEL} {PlAREAKEL} {Plkode} {Pcmdcab} {Pcmddvs}
+
+MAP(mtbd)
+tbdket		lsales		REPLACE
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_TITLE(transt)
+SFL_COND cmshOPEN0
+SFL_SELECT careasama
+SFL_TARGET
+cmddatkodidx lDTAREA lkode   
+
+IMAGE(transg1t)
+/----------t-----------t----------t----------\
+| i.Cab    | i.Div     | t.Sales  |          |
+\----------.-----------.----------.----------/
+
+IMAGE(transg1)
+|__________|___________|__________|__________|
+
+FIELD(transg1)
+	tbdlv1    	NOCHANGE	INPUTRI		1
+	tbdlv2 		PROTECT 	INPUTRI		2
+	tbdket 		PROTECT 	INPUTRI		2
+	lareabr		PROTECT 	INPUTRI		2
+
+CALCS()
+cmshOPEN1	ltype == "UPDSALES"
+ 
+SUBFILE(transg1)
+SFL_LINES(10)
+SFL_TITLE(transg1t)
+SFL_COND cmshOPEN1
+SFL_TARGET
+tbddatkodidx  lDTTABEL lAREAKEL lkode larea 
+
+IMAGE(transg2t)
+/----------------------t----------t----------\
+| t.KdToko             | t.AreaLm |          |
+\----------------------.----------.----------/
+
+IMAGE(transg2)
+|______________________|__________|__________|
+
+FIELD(transg2)
+	cmdcmpkode	NOCHANGE	INPUTRI		1
+	cmdarea		PROTECT 	INPUTRI		2
+	cmdstr1		PROTECT 	INPUTRI		2
+
+CALCS()
+careasama2	cmdarea == larea
+cmshOPEN2	ltype == "PISAHAREA"
+/* 
+EDITS(transg2)
+e.Validatetbd cmdstr1 VALIDATE tbddtmstidx  mtbdg2 {PlDTTABEL} {PlAREAKEL} {Plkode} {Pcmdcab} {Pcmddvs}
+
+MAP(mtbdg2)
+tbdket		lsales		REPLACE*/
+
+SUBFILE(transg2)
+SFL_LINES(10)
+SFL_TITLE(transg2t)
+SFL_COND cmshOPEN2
+SFL_SELECT careasama2
+SFL_TARGET
+cmddatkodidx lDTAREA lkode   
+
+IMAGE(transg3t)
+/----------t-----------t----------t----------\
+| i.Cab    | i.Div     | t.Sales  |          |
+\----------.-----------.----------.----------/
+
+IMAGE(transg3)
+|__________|___________|__________|__________|
+
+FIELD(transg3)
+	tbdlv1    	NOCHANGE	INPUTRI		1
+	tbdlv2 		PROTECT 	INPUTRI		2
+	tbdkettype	PROTECT 	INPUTRI		2
+	lareabr		PROTECT 	INPUTRI		2
+
+CALCS()
+cmshOPEN3	ltype == "UPDKDH"
+ 
+SUBFILE(transg3)
+SFL_LINES(10)
+SFL_TITLE(transg3t)
+SFL_COND cmshOPEN3
+SFL_TARGET
+tbddatkodidx  lDTTABEL lAREAKEL lkode larea 
+
+IMAGE(transg4t)
+/----------------------t----------t----------\
+| t.KdToko             | t.AreaLm |          |
+\----------------------.----------.----------/
+
+IMAGE(transg4)
+|______________________|__________|__________|
+
+FIELD(transg4)
+	cmdcmpkode	NOCHANGE	INPUTRI		1
+	cmdarea		PROTECT 	INPUTRI		2
+	lareabr		PROTECT 	INPUTRI		2
+
+CALCS()
+careasama4	cmdarea == larea
+cmshOPEN4	ltype == "KSGAREA"
+ 
+SUBFILE(transg4)
+SFL_LINES(10)
+SFL_TITLE(transg4t)
+SFL_COND cmshOPEN4
+SFL_SELECT careasama4
+SFL_TARGET
+cmddatkodidx lDTAREA lkode   
+
+CALCS()
+cCLSD		"CLSD"
+ckosongkan	BLANKS
+
+MAP(mupdtbe1)
+tkmplg          tbetbdket 	REPLACE
+tkmusrapr       tbeket    	REPLACE
+
+MAP(mupdtkm1)
+cCLSD           tkmsts    	DO_CALC
+
+MAP(mupdcmd1)
+tkmusrapr       cmdarea   	REPLACE
+lsales		cmdsales	REPLACE
+
+MAP(mupdtbd1)
+lareabr         tbdket    	REPLACE
+
+MAP(mupdcmd2)
+cmdstr1         cmdarea   	REPLACE
+lsales		cmdsales	REPLACE
+ckosongkan	cmdstr1		DO_CALC
+
+MAP(mupdtkm2)
+cCLSD           tkmsts    	DO_CALC
+
+MAP(mupdtbd3)
+lareabr         tbdkettype    	REPLACE
+
+MAP(mupdtbe4)
+tkmplg          tbetbdket 	REPLACE
+ckosongkan      tbeket    	DO_CALC
+
+MAP(mupdtkm4)
+cCLSD           tkmsts    	DO_CALC
+
+MAP(mupdcmd4)
+ckosongkan      cmdarea   	DO_CALC
+ckosongkan	cmdsales	DO_CALC
+
+CALCS()
+cmshOPEN	tkmsts == "OPEN"
+
+SPCALCS(sptrans)
+DO_LIB             ap_dbclc(DNAME dupdcmd1,DCOMMAND UPDATE,DTARGET cmdprmidx cmdprm ,DMAP mupdcmd1);
+DO_LIB_IF cmshOPEN ap_dbclc(DNAME dupdtbe1,DCOMMAND UPDATE,DTARGET tbedattypkod lDTKOTA tkmlok2 tkmbuk1 tkmbuk2 tkmlok1 tkmkode ,DMAP mupdtbe1);
+DO_LIB_IF cmshOPEN ap_dbclc(DNAME dupdtkm1,DCOMMAND UPDATE,DTARGET tkmbukidx lnobuk ,DMAP mupdtkm1);
+
+SPCALCS(sptransg1)
+DO_LIB             ap_dbclc(DNAME dupdtbd1,DCOMMAND UPDATE,DTARGET tbdprmidx tbdprm ,DMAP mupdtbd1);
+
+SPCALCS(sptransg2)
+DO_LIB             ap_dbclc(DNAME dupdcmd2,DCOMMAND UPDATE,DTARGET cmdprmidx cmdprm ,DMAP mupdcmd2);
+DO_LIB_IF cmshOPEN ap_dbclc(DNAME dupdtkm2,DCOMMAND UPDATE,DTARGET tkmbukidx lnobuk ,DMAP mupdtkm2);
+
+SPCALCS(sptransg3)
+DO_LIB             ap_dbclc(DNAME dupdtbd3,DCOMMAND UPDATE,DTARGET tbdprmidx tbdprm ,DMAP mupdtbd3);
+
+SPCALCS(sptransg4)
+DO_LIB             ap_dbclc(DNAME dupdcmd4,DCOMMAND UPDATE,DTARGET cmdprmidx cmdprm ,DMAP mupdcmd4);
+DO_LIB_IF cmshOPEN ap_dbclc(DNAME dupdtbe4,DCOMMAND UPDATE,DTARGET tbedattypkod lDTKOTA tkmlok2 tkmbuk1 tkmbuk2 tkmlok1 tkmkode ,DMAP mupdtbe4);
+DO_LIB_IF cmshOPEN ap_dbclc(DNAME dupdtkm4,DCOMMAND UPDATE,DTARGET tkmbukidx lnobuk ,DMAP mupdtkm4);
+
+
+POSTING(trans)
+   PST_COMMAND sptrans
+POSTING(transg1)
+   PST_COMMAND sptransg1
+POSTING(transg2)
+   PST_COMMAND sptransg2
+POSTING(transg3)
+   PST_COMMAND sptransg3
+POSTING(transg4)
+   PST_COMMAND sptransg4
+
+
+END_SCREEN

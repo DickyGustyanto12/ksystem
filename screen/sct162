@@ -1,0 +1,227 @@
+SCREEN 162 QUERY_TYPE t.AccKorAbsenHrd          
+SCR_FILE hrm
+SCR_LOGFLD hrmnobuk
+SCR_UPLFLD gv_ks3 hrmnobuk
+SCR_UPL_DELCOND cnotOK
+SCR_UPL_DIRFLD hrmtgl  /* Nama Upload Foto */
+SCR_TGLTRN_PASS_OK
+SCR_NXT_POSTING 4272
+SCR_NXT_MAP mnext
+SCR_NXT_COND cstsOPEN
+SCR_NXT_MSG IF csts1 t.SatusHarusInpg
+	    IF csts2 t.HubungiHrdEr
+
+LOCAL
+PGM_FIELDS
+lnamafldsts             STRING          30
+lnamafldfak             STRING          30
+lnamaidxfak             STRING          30
+lyturutapr              STRING          3
+l_count1        	INT2 		2
+lKORABSEN11		STRING		11
+lKORABSEN21		STRING		21
+ljabatan                STRING          21
+ltotal			DFLOAT		8
+lblanks  		STRING		21
+ltomdet_d		STRING		31
+ltomdet_2d		STRING		31
+lnamacbg  		STRING		31
+lnamasdm		STRING		31
+
+MAP(mjoinpsi)
+psijabatan		ljabatan	REPLACE
+
+DBCALCS(djoinpsi)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	psikodidx	g_usrkode
+	DBC_MAP		mjoinpsi
+
+CALCS()
+cnotOK          hrmcab2== BLANKS
+cstsOPEN	hrmsts=="INPG" && djoinpsi==1 && (ljabatan=="HRDSPVPART" || ljabatan=="HRDIR&ERSPV" || ljabatan=="ADMOTHERBISNIS" || ljabatan=="HRDEROFF" || ljabatan=="HRDCMBNOFF" || g_usrkode=="1706695")
+csts1		hrmsts!="INPG"
+csts2		hrmsts=="INPG" && djoinpsi==1 && ljabatan!="HRDIR" && ljabatan!="ADMOTHERBISNIS" && ljabatan!="HRDEROFF" && ljabatan!="HRDCMBNOFF" 
+
+IMAGE(master) 
+/----------------------------------\
+|/--------------------------------\|
+||i.NoBuk  : _____________________||
+||i.Tgl    : _________ ___________||
+||i.Nip    : _________ ___________||
+||i.Cab    : _________ ___________||
+||t.Dvs    : _________ _________ _||
+||i.Type   : _____________________||
+||i.Ket    : _____________________||
+||t.Tipetgl: __________           ||
+||i.Tgl    : ________ t.sd________||
+||i.Ket    : _____________________||
+|\--------------------------------/|
+|/--------------------------------\|
+||i.Sts    : _________            || 
+||i.KdApr  : __________________ __||
+||t.StsApr : ____ ________________||
+|\--------------------------------/|
+| t.OkUp   : _________             |
+|/--UPLOAD------------------------\|
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+|\--------------------------------/|
+|  _______________ _______________ |
+|t.Ket162a                         |
+\----------------------------------/
+
+
+FIELD(master)
+hrmnobuk        PROTECT                 	INPUTRI     	1 
+hrmtgl          PROTECT  {DD-MM-YY}             INPUTRI         2 
+hrmdata         PROTECT                 	INPUTRI     	3 
+hrmnip1         ALLCAPS SCROLL                 INPUTRI     	4 
+lnamasdm		PROTECT				INPUTRI		5 
+hrmcab		PROTECT 			INPUTRI		6 
+cabnama		PROTECT				INPUTRI		7 
+hrmdvs          PROTECT                         INPUTRI         8 
+dtmket          PROTECT                         INPUTRI         9 
+ljabatan        PROTECT UNSEEN                  INPUTRI         10
+hrmdvs2         ALLCAPS                 	INPUTRI     	11
+hrmket2		PROTECT				INPUTRI     	12
+hrmkep 		NOCHANGE			INPUTRI     	13
+hrmtgl1		ALLCAPS        {DD-MM-YY}	INPUTRI		14
+hrmtgl2		ALLCAPS        {DD-MM-YY}	INPUTRI		15
+hrmket1        	ALLCAPS       		       	INPUTRI     	16
+
+hrmsts          PROTECT                 	INPUTRI     	17
+hrmkodeapr      PROTECT                 	INPUTRI     	18
+hrmstspst       PROTECT QPROTECT        	INPUTRI     	19
+hrmstsapr       PROTECT                 	INPUTRI    	20
+hrmusrapr       PROTECT                 	INPUTRI     	21
+hrmcab2  	PROTECT				INPUTRI		22
+ltomdet_d	TOMBOL				INPUTRI		23
+ltomdet_2d	TOMBOL				INPUTRI 	24
+
+DEFAULTS(master)
+hrmnip1		INIT_ADD		{g_usrkode}
+hrmdata         INIT_ADD        	KORABSEN  
+hrmdata         INIT_QUERY      	KORABSEN   
+hrmsts          INIT_QUERY      	INPG       
+ltotal		INIT			1
+hrmsts          INIT_ADD        	OPEN
+hrmtgl          INIT_ADD        	{g_tgltrn}
+hrmnip2         INIT_ADD        	{g_usrkode}
+hrmscr          INIT                    {g_scrnumstr}
+lnamafldsts     INIT            	"hrmstsapr"
+lnamafldfak     INIT            	"hrmnobuk"
+lnamaidxfak     INIT            	"hrmbukidx"
+lyturutapr      INIT            	Y
+l_count1        INIT                    1
+lKORABSEN11     INIT            	KORABSEN   
+lKORABSEN21     INIT            	KORABSEN   
+lblanks		INIT			BLANKS
+hrmkep		DFALT_LIST		BLANKS HARIINI LEWATHARI
+ltomdet_d	INIT		"1d.Detail Absen"
+ltomdet_2d	INIT		"2d.Koreksi Absen Hrd"
+
+MAP(mnext)
+hrmnobuk        r_string1       REPLACE
+hrmkep          r_string2       REPLACE
+
+EDITS(master)
+t.ValidateNip hrmnip1	VALIDATE psikodidx mpsi
+
+MAP(mpsi)
+psikode		hrmnip1		REPLACE
+psinama	        lnamasdm	REPLACE
+	
+IMAGE(transt)
+/-----t--------t-----t-------------t--------t-------------------\                                
+|t.No |t.TglAbs|t.Lbr|t.Shift      |t.CbgAbs|  t.NmCab          |                               
+\-----.--------.-----.-------------.--------.-------------------/                                     
+
+IMAGE(trans)
+! ___ |________|_____|_____________|________|___________________|                                                        
+
+FIELD(trans)
+   abdnourt     PROTECT                    INPUTRI          1
+   abdtgl 	PROTECT NOLIMIT {DD-MM-YY} INPUTRI	    2
+   tgmtype      PROTECT SCROLL             INPUTRI          3
+   abdshift     PROTECT SCROLL             INPUTRI          4
+   abdcab       ALLCAPS SCROLL             INPUTRI          5
+   lnamacbg	PROTECT SCROLL		   INPUTRI	    6
+
+EDITS(trans)
+e.Validate abdtgl VALIDATE tgmdattglidx mtgm {Pgv_TGL}
+
+MAP(mtgm)
+tgmtype	tgmtype	REPLACE
+
+SUBFILE(trans)
+SFL_SORT_BY_FIELD abdtgl
+SFL_LINES(6)
+SFL_TITLE(transt)
+
+SFL_TARGET_GTE
+        abdkymtglidx   hrmnip1 hrmtgl1 {hrmnip1} {hrmtgl2}
+
+
+IMAGE(transat)
+/-----------------t----------t--------t--------t--------t--------------------------------\
+|  t.NoBuk        | t.TglAbs |t.Type  |t.AccCab|t.AccHrd|      t.Ket                     |
+\-----------------.----------.--------.--------.--------.--------------------------------/
+
+IMAGE(transa)
+|_________________!__________|________|________|________|________________________________|
+
+FIELD(transa)
+tldnobuk     PROTECT                    INPUTRI          1
+tldtglfak    PROTECT NOLIMIT {DD-MM-YY} INPUTRI          2
+tldlok       PROTECT SCROLL             INPUTRI          3
+tldtydis     PROTECT                    INPUTRI          5
+tldnoll      NOCHANGE                   INPUTRI          6
+tldket       ALLCAPS SCROLL             INPUTRI          7
+
+DEFAULTS(transa)
+tldsts		INIT_ADD	OPEN
+tldnoll		DFALT_LIST	BLANKS ACC TACC
+
+CALCS()
+ctacc		tldnoll == "TACC"
+
+EDITS(transa)
+e.MandatoryAccHrd	tldnoll		MANDATORY
+e.MandatoryKet		tldket		MANDATORY_IF ctacc
+
+SUBFILE(transa)
+SFL_SORT_BY_FIELD tldnourt
+SFL_LINES(6)
+SFL_TITLE(transat)
+
+SFL_TARGET
+        tldbukurtidx   hrmnobuk
+
+
+CALCS()
+cINPG       hrmsts == "INPG" && hrmstsapr == "OK" 
+c0		0
+
+PERMIT(master)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(trans)
+	PMT_ADD_COND    c0
+	PMT_UPDALL_COND c0
+	PMT_DEL_COND	c0
+
+
+PERMIT(transa)
+	PMT_ADD_COND    c0
+	PMT_UPDALL_COND cINPG  
+	PMT_DEL_COND	c0
+
+END_SCREEN

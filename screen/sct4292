@@ -1,0 +1,144 @@
+SCREEN 4292 APP_TYPE t.PostingResi
+
+LOCAL
+PGM_FIELDS
+lversi  	STRING          21
+lnobuk  	STRING          21
+lnobukbtl       STRING          21
+ltldket         STRING          21
+ljmlkoli	DFLOAT		8
+ltldjml		DFLOAT		8
+ljmlkoli1	DFLOAT		8
+ltotfak		DFLOAT		8
+
+DBCALCS(djoinbtl)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      btlnoidx   lnobukbtl
+
+/*MAP(mtldkoli)
+tldjml		ljmlkoli	REPLACE
+
+DBCALCS(dscantld)
+                DBC_COMMAND     SCANSCAN
+                DBC_TARGET      tldbukurtidx   lnobuk
+                DBC_SUM_MAP     mtldkoli*/
+
+MAP(mtldjml)
+tldjml		ltldjml		REPLACE
+tldket		ltldket		REPLACE
+DBCALCS(djointld)
+                DBC_COMMAND     JOIN
+                DBC_TARGET      tldbukbrglok   lnobuk tldbrg
+		DBC_MAP		mtldjml
+
+DBCALCS(djoinppm)
+                DBC_COMMAND     JOIN
+                DBC_TARGET      ppmbukidx  tldbrg
+		
+MAP(mppm661)
+ppmtotfak	ltotfak		REPLACE
+
+DBCALCS(djoinppm661)
+                DBC_COMMAND     JOIN
+                DBC_TARGET      ppmbukidx  ltldket
+		DBC_MAP		mppm661
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/-------------------------------------------------------------------------------\
+               t.NoBuk      : ___________________ 
+               t.NoBukbtl   : ___________________ 
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk             ALLCAPS             INPUTRI     1 
+lnobukbtl          ALLCAPS             INPUTRI     1 
+
+DEFAULTS(master)
+lversi		INIT		24.01.25.1145
+lnobuk          INIT            {r_string1}
+lnobukbtl       INIT            {r_string2}
+
+EDITS(master)
+t.Validate      lnobuk VALIDATE mtsbukidx mnobuk
+t.Validate      lnobukbtl VALIDATE btlnoidx mnobukbtl
+
+CALCS()
+cdjoinbtl	djoinbtl == 1
+cbatal		g_batalpst == 1 && djoinbtl == 1
+/*cscantld	dscantld == 1*/
+cjmlkoli	mtstothrg / ljmlkoli
+cdjointld	djointld == 1
+ctothrg		ljmlkoli1 * ltldjml
+cdjoinppm	djoinppm == 1
+cdjoinppm661	djoinppm661 == 1 && tldlok == "INTERNAL"
+cdjointld1	djointld == 1 && tldlok == "INTERNAL"
+
+MAP(mnobuk)
+mtsnobuk        lnobuk          REPLACE
+
+MAP(mnobukbtl)
+btlnobuk       lnobuk          REPLACE
+
+IMAGE(trans)
+|_______________|_________________|___________________|____________|
+
+FIELD(trans)
+tldnobuk                NOCHANGE        INPUTRI 1
+tldbrg                  NOCHANGE        INPUTRI 2
+tldket                  NOCHANGE        INPUTRI 3
+tldjml                  PROTECT         INPUTRI 4
+
+EDITS(trans)
+e.Validate tldnobuk	VALIDATE	mtsbukidx mmts 0
+
+MAP(mmts)
+mtsnobuk	tldnobuk	REPLACE
+
+SUBFILE(trans)
+SFL_LINES(2)
+SFL_TARGET
+tldbukurtidx   lnobuk
+
+MAP(mupdmts)
+gv_CLSD          mtssts     	REPLACE
+gv_OPEN		 mtssts     	REPLACE_IF cbatal
+
+MAP(mupdmts1)
+ltotfak		 mtstothrg	REPLACE_IF cdjoinppm661
+
+MAP(mupdbtl)
+gv_CLSD          btlsts     REPLACE
+
+MAP(mupdtld)
+cjmlkoli	ljmlkoli1	DO_CALC
+ctothrg		tldsubtot	DO_CALC
+
+MAP(mupdtld1)
+ltotfak		tldsubtot	REPLACE_IF cdjoinppm661
+
+MAP(mscantld)
+tldjml		ljmlkoli	REPLACE
+
+MAP(mupdppm)
+tldket		ppmnobrgsjl	REPLACE
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dupdmts,DCOMMAND UPDATE,DTARGET mtsbukidx lnobuk,DMAP mupdmts);
+DO_LIB_IF cdjoinbtl ap_dbclc(DNAME dupdbtl,DCOMMAND UPDATE,DTARGET btlnoidx lnobukbtl,DMAP mupdbtl);
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dscantld,DCOMMAND SCANSCAN,DTARGET tldbukurtidx lnobuk, DBC_SUM_MAP mscantld);
+DO_LIB_IF cdjointld	ap_dbclc(DNAME dupdtld,DCOMMAND UPDATE_RANGE,DTARGET tldbukbrglok   lnobuk tldbrg,DMAP mupdtld);
+DO_LIB_IF cdjointld1	ap_dbclc(DNAME dupdtld1,DCOMMAND UPDATE_RANGE,DTARGET tldbukbrglok   lnobuk,DMAP mupdtld1);
+DO_LIB_IF cdjointld  ap_dbclc(DNAME dupdmts1,DCOMMAND UPDATE,DTARGET mtsbukidx lnobuk,DMAP mupdmts1);
+DO_LIB_IF cdjoinppm	ap_dbclc(DNAME dupdppm,DCOMMAND UPDATE,DTARGET ppmbukidx tldbrg,DMAP mupdppm);
+
+POSTING(master)
+        PST_COMMAND spmaster
+
+POSTING(trans)
+        PST_COMMAND sptrans
+
+
+END_SCREEN
+

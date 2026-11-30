@@ -1,0 +1,75 @@
+SCREEN 3512 APP_TYPE s.ProsesRute1
+
+LOCAL
+PGM_FIELDS
+lpil		INT2		2
+lARMADA		STRING		11
+l3513		INT2		2
+lm3513		STRING		15
+l3516		INT2		2
+lm3516		STRING		15
+lnobuk		STRING		21
+
+IMAGE(master) 
+/-----------------------------------------------------\
+| /--------------------------------------------------\|
+| |            i.Pil      : ______________           ||
+| \--------------------------------------------------/|
+\-----------------------------------------------------/
+
+FIELD(master)
+lpil	   	ALLCAPS             INPUTRI  	3 
+
+
+
+DEFAULTS(master)
+lpil		INIT		1
+lpil		DFALT_SCAN	1 "Proses Rute Express"
+lnobuk		INIT		1
+lARMADA		INIT		ARMADA
+
+IMAGE(trans) 
+|_________________________|_________|
+
+FIELD(trans)
+tkmnobuk	NOCHANGE		INPUTRI     1 
+tkmsts		PROTECT SCROLL		INPUTRI     2 
+
+
+MAP(m3513)
+tkmnobuk	r_string1		REPLACE
+
+MAP(m3516)
+lnobuk		r_string1		REPLACE
+
+DEFAULTS(trans)
+l3513		INIT		3513
+lm3513		INIT		m3513
+l3516		INIT		3516
+lm3516		INIT		m3516
+
+
+
+SUBFILE(trans)
+SFL_LINES(15)    
+
+SFL_TARGET
+tkmdattglidx   lARMADA g_tgltrn gv_INPG 
+
+
+CALCS()
+cpilihan1	lpil == 1
+
+SPCALCS(spmaster)
+DO_LIB_IF cpilihan1 ap_nxpst(l3516,lm3516);
+
+SPCALCS(sptrans)
+DO_LIB_IF cpilihan1 ap_nxpst(l3513,lm3513);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(master)
+PST_COMMAND spmaster
+
+END_SCREEN

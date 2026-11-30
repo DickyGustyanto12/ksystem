@@ -1,0 +1,145 @@
+SCREEN 4273 APP_TYPE      i.PostingKorAbsen      
+
+LOCAL
+PGM_FIELDS
+lnobuk		STRING		21
+lcabtwr 	STRING		21
+lhrmkep 	STRING		21
+ldata   	STRING		11
+ltanggal	DATE		4
+ldum    	STRING	1 
+
+l1		INT2	2
+l4		INT2	2
+
+lstatus		STRING		5
+
+DBCALCS(djoinabd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	abdkymtglidx	tldsat 		tldtglfak
+
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/-------------------------------------------------------------------------------\
+               t.NoBuk      : ______________ _____________ ________
+|-------------------------------------------------------------------------------|
+ t.NoBuk        t.Data     t.Sts                                           
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS             INPUTRI     1
+lhrmkep         ALLCAPS             INPUTRI     2
+lstatus         ALLCAPS             INPUTRI     3 
+
+DEFAULTS(master)
+lnobuk		INIT		{r_string1}
+lcabtwr 	INIT		{r_string2}
+ldata   	INIT		{r_string3}
+lhrmkep 	INIT		{r_string4}
+ltanggal	INIT		{r_date1}
+l1		INIT		1
+l4		INIT		4
+
+CALCS()
+cpagi		lhrmkep == "PAGI"
+clewathari	lhrmkep == "LEWATHARI"
+
+EDITS(master)
+e.Validate	lnobuk	VALIDATE hrmbukidx mhrm
+
+MAP(mhrm)
+hrmkep		lhrmkep		REPLACE
+gv_OPEN		lstatus		REPLACE_IF cpagi
+gv_CLSD		lstatus		REPLACE_IF clewathari
+
+IMAGE(trans)
+___________________ ___________________
+
+FIELD(trans)
+   cabkode 	     NOCHANGE SCROLL	 INPUTRI	 1
+   cabtwr  	     NOCHANGE SCROLL	 INPUTRI	 2
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_TARGET
+        cabtwridx    lcabtwr
+
+
+IMAGE(trans2)
+___________________ ___________________ _______________
+
+FIELD(trans2)
+   abdkym  	     NOCHANGE SCROLL	 INPUTRI	 1
+   abdtgl  	     NOCHANGE SCROLL	 INPUTRI	 2
+   abdcab  	     NOCHANGE SCROLL	 INPUTRI	 3 
+
+EDITS(trans2)
+e.Validate	abdkym VALIDATE psikodidx mpsi
+
+MAP(mpsi)
+psishift	psishift	REPLACE
+
+CALCS()
+cabdok		((abdsts == "CLSD" && abdjam2==BLANKS) || abdsts=="OPEN") && abdkym != BLANKS
+cACC		"ACC"
+cshiftkos	abdshift == BLANKS
+ccabkos		abdcab == BLANKS
+cjoinabd	djoinabd == 1 
+cadaabd		abdkym != BLANKS
+
+SUBFILE(trans2)
+SFL_LINES(8)
+SFL_SELECT	cabdok
+SFL_TARGET
+        abdcabstsjab   cabkode lstatus ltanggal  
+
+
+MAP(mmap)
+ldum	ldum	REPLACE
+
+
+
+
+MAP(maddtld)
+abdkym 		     tldsat			REPLACE
+abdcab 		     tldcab   			REPLACE                
+abdtgl  	     tldtglfak			REPLACE
+abdshift  	     tldplg   			REPLACE
+
+psishift		tldplg			REPLACE_IF cshiftkos
+psicab  		tldcab			REPLACE_IF ccabkos  
+
+ldata                tlddata                 	REPLACE
+lnobuk               tldnobuk              	REPLACE
+lnobuk               tldbrg               	REPLACE
+lnobuk               tldukrwrn            	REPLACE
+
+cACC		     tldtydis			DO_CALC
+
+
+MAP(mupdabd)
+psishift		abdshift		REPLACE_IF cshiftkos
+psicab  		abdcab			REPLACE_IF ccabkos  
+
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmap);
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmap2,DCOMMAND MAPMAP,DMAP mmap);
+
+SPCALCS(sptrans2)
+DO_LIB_IF cadaabd  ap_dbclc(DNAME daddtld,DCOMMAND ADD,DBC_FILE tld ,DMAP maddtld);
+DO_LIB_IF cjoinabd ap_dbclc(DNAME dupdabd,DCOMMAND UPDATE,DTARGET abdkymtglidx  tldsat tldtglfak ,DMAP mupdabd);
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+PST_COMMAND sptrans  
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+
+  
+END_SCREEN                                                                                                                                                                                                                                                                                                                        

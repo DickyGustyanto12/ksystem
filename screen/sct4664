@@ -1,0 +1,117 @@
+SCREEN 4664 APP_TYPE t.Nxt1433
+
+LOCAL
+PGM_FIELDS
+lnobuktgt	STRING		21
+ltlmnobuk	STRING		21
+ltldthbl 	STRING		21
+lcaddata11	STRING		11
+ldum		STRING		21
+
+/********************Master***************************/
+IMAGE(master)
+/---------------------------------\
+ t.NoBuk  : ______________________
+ t.t
+\---------------------------------/
+
+FIELD(master)
+ltlmnobuk	NOCHANGE	INPUTRI		1
+
+
+EDITS(master)
+e.VALIDATE ltlmnobuk	VALIDATE tlmbukidx mtlm 0
+
+MAP(mtlm)
+tlmnobuk	ltlmnobuk	REPLACE
+
+DEFAULTS(master)
+ltlmnobuk		INIT		{r_string1}
+
+/********************trans****************************/
+IMAGE(trans)
+|_____|_________|____________|________|
+
+FIELD(trans)
+   tldnourt          NOCHANGE           INPUTRI     1
+   tldcab            PROTECT SCROLL     INPUTRI     2
+   tldsat            PROTECT SCROLL     INPUTRI     2
+   tldplg            PROTECT SCROLL     INPUTRI     3
+
+
+DEFAULTS(trans)
+ltldthbl	INIT		{tldthbl}
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_TARGET	tldbukurtidx	tlmnobuk
+/******************************************************/
+
+CALCS()
+cnobuktgt	"TGTBLN" + STRIP(g_usrkode)
+
+MAP(mupdtlm)
+gv_CLSD	tlmsts		REPLACE
+cnobuktgt	lnobuktgt	DO_CALC
+DEBUG ldum ldum REPLACE
+
+MAP(mupdcadNEWKPIKLIK)
+tldbrg		cadtype		REPLACE
+tldlok		cadthbl		REPLACE
+tldsat		cadgrpush	REPLACE
+tldkat		cadkode		REPLACE
+tldjml		cadtot1		REPLACE
+tldhrg		cadtot2		REPLACE
+tldsubtot	cadtot3		REPLACE	
+tldperdis	cadtot4		REPLACE
+tldtotdis	cadtot5		REPLACE
+tldsts		cadsts		REPLACE
+tldplg		cadarea		REPLACE
+g_tgltrn	cadtglawl	REPLACE
+
+MAP(maddcadNEWKPIKLIK)
+tldcab		cadkdcab	REPLACE
+lcaddata11	caddata		REPLACE
+tldbrg		cadtype		REPLACE
+tldlok		cadthbl		REPLACE
+tldsat		cadgrpush	REPLACE
+tldkat		cadkode		REPLACE
+tldjml		cadtot1		REPLACE
+tldhrg		cadtot2		REPLACE
+tldsubtot	cadtot3		REPLACE	
+tldperdis	cadtot4		REPLACE
+tldtotdis	cadtot5		REPLACE
+tldsts		cadsts		REPLACE
+tldplg		cadarea		REPLACE
+g_tgltrn	cadtglawl	REPLACE
+
+MAP(mapmapdump)
+DEBUG ldum ldum REPLACE
+
+MAP(mapmap1)
+tldstr1		lcaddata11	REPLACE
+
+DBCALCS(djoincadNEWKPIKLIK)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	cadcabdtidx tldcab lcaddata11 tldbrg tldkat
+
+CALCS()
+cpilNEWKPIKLIKupd	lcaddata11 == "NEWKPIKLIK" && djoincadNEWKPIKLIK == 1
+cpilNEWKPIKLIKadd	lcaddata11 == "NEWKPIKLIK" && djoincadNEWKPIKLIK == 0
+
+SPCALCS(spmaster)
+	DO_LIB			ap_dbclc(DNAME dupdtlm, DCOMMAND UPDATE, DTARGET tlmbukidx ltlmnobuk, DMAP mupdtlm);
+
+SPCALCS(sptrans)
+	DO_LIB ap_dbclc(DNAME dmapmapblast,DCOMMAND MAPMAP, DMAP mapmapdump);	
+	DO_LIB ap_dbclc(DNAME dmapmap1,DCOMMAND MAPMAP, DMAP mapmap1);	
+	DO_LIB_IF cpilNEWKPIKLIKupd    	ap_dbclc(DNAME dupdNEWKPIKLIK, DCOMMAND UPDATE,DTARGET cadcabdtidx tldcab lcaddata11 tldbrg tldkat, DMAP mupdcadNEWKPIKLIK);
+	DO_LIB_IF cpilNEWKPIKLIKadd    	ap_dbclc(DNAME daddNEWKPIKLIK, DCOMMAND ADD, DFILE cad, DMAP maddcadNEWKPIKLIK);
+
+POSTING(master)
+	PST_COMMAND spmaster
+POSTING(trans)
+	PST_COMMAND sptrans
+
+
+END_SCREEN

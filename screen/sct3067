@@ -1,0 +1,207 @@
+SCREEN 3067 APPLICATION_TYPE Program untuk xmlrpc
+SCR_NXT_POSTING 3059
+SCR_NXT_MAP mnext
+SCR_NXT_COND cTgagal
+
+MAP(mnext)
+pgmnobuk        r_string1       REPLACE
+
+LOCAL
+PGM_FIELDS
+/* doda symbol name	field type 	field length */
+   	lnamfil               	STRING          31
+   	lfields               	STRING          201
+   	ldatetype             	INT2            2
+   	lnamafield    	 	STRING		21
+   	l14			INT2 		2
+	ljmlgagal               INT2            2
+	ldatagagal		INT2		2
+	lpgmbukidx    		STRING  	21
+	lnamamap      		STRING  	100
+	lnamacalc               STRING          100
+	lpiksts			STRING		5
+	langtgljtp1		DATE		4
+	langsispok1		DFLOAT		8
+	langsisbg1		DFLOAT		8
+ 	lhariini                DATE            4
+	lrescode         	STRING      	15
+   	lresdesc         	STRING      	15
+	lgagal       		INT4            4
+	lketgagal     		STRING          25
+	lpikktp                 STRING          21
+	lpsmnama                STRING          61
+	ljawab       		STRING       	20
+   	ltimestamp   		STRING       	30
+   	lcontractno  		STRING       	30
+  	lmessid       		STRING  	10
+  	lcustomer     		STRING   	9
+  	lpolicenum    		STRING   	10
+	lnopol			STRING		11
+	lkosong              	STRING  	11
+	ltrackref    		STRING          15
+   	lstoreid     		STRING          15
+	ltelat1                 DFLOAT          8
+	lsysdate                DATE            4
+	lDTVA			STRING		11
+
+DBCALCS(djoinpgm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      pgmfakstsgat pgmnofak gv_INPG
+
+MAP(misiang1)
+        angtgljtp       langtgljtp1     REPLACE
+        angsisbg        langsisbg1      REPLACE
+        angsispok       langsispok1     REPLACE
+
+DBCALCS(djoinang1)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      angbukstsidx pgmnofak gv_ANG gv_INPG
+        DBC_MAP         misiang1
+
+
+MAP(misipik)
+piksts		lpiksts		REPLACE
+pikktp		lpikktp		REPLACE
+
+DBCALCS(djoinpik)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      pikdatbukidx gv_dtpiu pgmnofak
+	DBC_MAP		misipik
+
+DBCALCS(djoinpikva)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      pikdatbukidx lDTVA pgmnofak
+
+MAP(misipsm)
+psmnama            lpsmnama        REPLACE
+
+DBCALCS(djoinpsm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      psmktpidx       lpikktp
+        DBC_MAP         misipsm
+
+
+
+CALCS()
+cprefix         "INDO" + THBLS(g_tgltrn)
+clastnum        DO_LIB ap_lsnum(lnamafield,lpgmbukidx,l14);
+cjoinpik        djoinpik == 1 || djoinpikva == 1
+cINDOMARET	"INDOMARET"
+cReqPayment	"Payment"
+
+MAP(maddmst)
+        cprefix         pgmnobuk        DO_CALC
+        clastnum        pgmnobuk        DO_CALC
+        g_tgltrn        pgmtglreq       REPLACE
+        gv_CLSD         pgmsts          REPLACE
+	cINDOMARET	pgmgate		DO_CALC
+	cReqPayment	pgmkode		DO_CALC
+
+IMAGE(master) {BASE_ROW=2} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/--------------------------------------------------------------------------------------------------\
+		Baru Nama file yang dibaca: ___________    
+   ___________________________________________________________________
+   Tipe Tanggal: _  1.DDMMYY 2.MMDDYY 3.YYMMDD 4.YYYYMMDD
+
+\--------------------------------------------------------------------------------------------------/
+
+FIELDS(master)
+  lnamfil   NONE         INPUTRI 1
+  lfields   PROTECT      NONE    2
+  ldatetype NOCHANGE     INPUTRI 3
+
+DEFAULTS(master) 
+lnamfil   	INIT    {r_string1} 
+ldatetype     	DFALT_LIST 4 1 2 3 
+lfields      	INIT    pgmtglreq+pgmjamreq+pgmnscunix+pgmnofak+pgmtotal+pgmunixkod+pgmpin 
+lnamamap      	INIT    maddmst
+lnamacalc     	INIT    cjoinpik
+lpgmbukidx      INIT    "pgmbukidx"
+lnamafield      INIT    "pgmnobuk"
+l14		INIT	14
+lrescode        INIT    ResponseCode
+lresdesc        INIT    ResponseDesc
+ljawab          INIT    ResPayment
+ltimestamp      INIT    TimeStamp
+lcontractno     INIT    ContractNo
+lmessid         INIT    MessageID
+lcustomer       INIT    Customer
+lpolicenum      INIT    PoliceNum
+lnopol		INIT	"NOPOL"
+lkosong         INIT    BLANKS
+ltrackref       INIT    TrackingRef
+lstoreid        INIT    StoreID
+ldatagagal	INIT	0
+lhariini        INIT    {g_tgltrn}
+lsysdate	INIT	SYSDATE
+lDTVA		INIT	DTVA
+
+EDITS(master)
+  Nama file yang dibaca harus diisi lnamfil MANDATORY
+
+HOOKS(master)
+        BEFORE_INPUT    cur_field=lnamfil    DO_LIB ap_imtab(lnamfil,lfields,ldatetype,lnamamap,lnamacalc,&ljmlgagal);
+
+CALCS()
+cadaang		djoinang1== 1
+c1gagal         djoinpik == 1 && djoinpgm == 1
+c2gagal         (djoinpik == 1 && djoinang1 == 0) || (djoinpik == 0 && djoinpikva == 0) || (djoinpik == 1 && ltelat1 > 120)
+c3gagal         lsysdate != g_tgltrn
+
+ctadapik	djoinpik == 0 && djoinpikva == 0 && ldatagagal > 0
+cyadapik	djoinpik == 1 && djoinpsm == 1 && ldatagagal > 0
+
+cgagal1         88
+cketgagal1      "Terbayar"
+cgagal2         14
+cketgagal2      "Tagihan Tidak Ditemukan"
+cgagal3         99
+cketgagal3      "Off"
+
+clama1          lhariini - langtgljtp1
+
+cisi1		1
+cTgagal		ldatagagal == 0
+cYgagal		ldatagagal > 0
+
+MAP(mmapmap)
+   pgmnobuk	pgmnobuk	REPLACE
+   clama1	ltelat1		DO_CALC_IF cadaang
+   cgagal1	lgagal		DO_CALC_IF c1gagal
+   cketgagal1	lketgagal	DO_CALC_IF c1gagal
+   cisi1	ldatagagal	DO_CALC_IF c1gagal
+   cgagal2	lgagal		DO_CALC_IF c2gagal
+   cketgagal2	lketgagal	DO_CALC_IF c2gagal
+   cisi1	ldatagagal	DO_CALC_IF c2gagal
+   cgagal3	lgagal		DO_CALC_IF c3gagal
+   cketgagal3	lketgagal	DO_CALC_IF c3gagal
+   cisi1	ldatagagal	DO_CALC_IF c3gagal
+
+DBCALCS(dmapmap)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmap
+
+SPCALCS(spmaster)
+	dmapmap
+
+	DO_LIB_IF cYgagal ap_soaaw(ljawab);
+        DO_LIB_IF cYgagal ap_soatg(ltimestamp,pgmtglreq,pgmjamreq);
+        DO_LIB_IF cYgagal ap_soast(lmessid,pgmunixkod);
+        DO_LIB_IF cYgagal ap_soast(lcontractno,pgmnofak);
+        DO_LIB_IF cyadapik ap_soast(lcustomer,lpsmnama);
+        DO_LIB_IF cyadapik ap_soast(lpolicenum,lnopol);
+        DO_LIB_IF ctadapik ap_soast(lcustomer,lkosong);
+        DO_LIB_IF ctadapik ap_soast(lpolicenum,lkosong);
+
+	DO_LIB_IF cYgagal ap_soai4(lrescode,lgagal);
+        DO_LIB_IF cYgagal ap_soast(lresdesc,lketgagal);
+
+	DO_LIB_IF cYgagal ap_soast(ltrackref,pgmunixkod);
+        DO_LIB_IF cYgagal ap_soast(lstoreid,pgmpin);
+
+        DO_LIB_IF cYgagal ap_soaak(ljawab);
+
+POSTING(master)
+	PST_COMMAND spmaster
+
+END_SCREEN

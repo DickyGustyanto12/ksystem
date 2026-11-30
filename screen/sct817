@@ -1,0 +1,269 @@
+SCREEN 817 QUERY_TYPE t.UbahQuotaBrbagi
+SCR_FILE tkm
+SCR_LOGFLD tkmnobuk
+SCR_NXT_POSTING 4318
+SCR_NXT_MAP mnext
+SCR_APR capprove
+SCR_APR_COND cstsOPEN
+SCR_APRFLD tkmnobuk
+SCR_NXT_COND cOPEN_OK
+SCR_NXT_MSG IF csts2 t.TekanVyDuluUtkMintaApr
+            IF csts3 t.AtasanBlmApr
+            IF csts4 t.TglHrsHariIni
+
+LOCAL
+PGM_FIELDS
+lversi          STRING          21
+lUBRBAGI  	STRING		11
+lblanks		STRING		3
+lbrgnama	STRING		61
+lAREAKEL	STRING		21
+ltbdtblkode	STRING		21
+ldum		STRING		3
+lthbl21		STRING		21
+lBRCDATA	STRING		11
+lbrcdf1		DFLOAT		8
+lbrcsdakhbl	DFLOAT		8
+lbrcdf2		DFLOAT		8
+lbrchrgblakh	DFLOAT		8
+
+l2brcdf1	DFLOAT		8
+l2brcsdakhbl	DFLOAT		8
+l2brcdf2	DFLOAT		8
+l2brchrgblakh	DFLOAT		8
+
+lnamafldsts             STRING          30
+lnamafldfak             STRING          30
+lnamaidxfak             STRING          30
+lyturutapr              STRING          3
+l5		DFLOAT		8
+
+MAP(mnext)
+tkmnobuk	r_string1	REPLACE
+tkmthbl 	r_string2	REPLACE
+
+
+IMAGE(master)
+/-----------------------------------------------------\
+|/---------------------------------------------------\|
+||t.NoBuk    _______________                ________ ||
+||t.Tgl      _______________   t.Sts        ________ ||
+||t.KodeBrg  _______________ _______________________ ||
+||t.Bisnis   _______________                         ||
+||t.Cabang   _______________ _______________________ ||
+|\---------------------------------------------------/|
+|/--------t.Pergros-------\/----t.Perretail----------\|
+||t.AreaAsl  _____________||            _____________||
+||t.QAwl     _____________||t.QAwl      _____________||
+||t.QAkh     _____________||t.QAkh      _____________||
+|\------------------------/\-------------------------/|
+|/--------t.Pergros-------\/----t.Perretail----------\|
+||t.AreaTuj  _____________||            _____________||
+||t.QAwl     _____________||t.QAwl      _____________||
+||t.QAkh     _____________||t.QAkh      _____________||
+||t.TbhQuota _____________||t.TbhQuota  _____________||
+|\------------------------/\-------------------------/|
+|/---------------------------------------------------\|
+||t.Kodeapr  _______________ ____                    ||
+||t.UserApr  _______________                         ||
+|\---------------------------------------------------/|
+\-----------------------------------------------------/
+
+FIELD(master)
+tkmnobuk        PROTECT 			INPUTRI	1
+tkmdata          PROTECT QPROTECT UNSEEN        INPUTRI 2
+tkmtgl          PROTECT {DD-MM-YYYY}		INPUTRI	3
+tkmsts          PROTECT 			INPUTRI	4
+tkmkode		ALLCAPS SCROLL			INPUTRI	5
+lbrgnama	PROTECT SCROLL			INPUTRI	6
+tkmdvs 		PROTECT SCROLL			INPUTRI	7
+tkmcab 		ALLCAPS SCROLL			INPUTRI	8
+cabnama		PROTECT SCROLL			INPUTRI	9
+tkmlok1		ALLCAPS SCROLL			INPUTRI	10
+lblanks		PROTECT UNSEEN			INPUTRI	11
+tkmtotal	PROTECT	NUMERIC			INPUTRI	12
+tkmjml  	PROTECT	NUMERIC			INPUTRI	13
+tkmjml2  	PROTECT	NUMERIC			INPUTRI	14
+tkmdf1   	PROTECT	NUMERIC			INPUTRI	15
+tkmlok2		ALLCAPS SCROLL			INPUTRI	16
+lblanks		PROTECT UNSEEN			INPUTRI	17
+tkmdf2   	PROTECT            		INPUTRI	18
+tkmdf3   	PROTECT            		INPUTRI	19
+tkmdf4   	PROTECT            		INPUTRI	20
+tkmdf5   	PROTECT            		INPUTRI	21
+tkmdf6   	NUMERIC            		INPUTRI	22
+tkmdf7   	NUMERIC            		INPUTRI	23
+tkmbuk1   	PROTECT SCROLL			INPUTRI	24
+tkmstsapr 	PROTECT SCROLL			INPUTRI	25
+tkmusrapr 	PROTECT SCROLL			INPUTRI	26
+
+CALCS()
+cthbl		THBLS(g_tgltrn)
+
+DEFAULT(master)
+lversi          INIT            v22062026
+tkmdata         INIT_ADD        UBRBAGI
+tkmdata         INIT_QUERY      UBRBAGI
+tkmtgl          INIT            {g_tgltrn}
+tkmtgl          INIT_QUERY      {g_tgltrn}
+tkmthbl		INIT		{cthbl}
+tkmsts          INIT      	OPEN
+tkmsts          INIT_QUERY	OPEN
+lUBRBAGI        INIT            UBRBAGI   
+/*tkmkode		INIT		03512HDL000*/
+lAREAKEL	INIT		AREAKEL
+lBRCDATA	INIT		BARANGBAGI
+tkmbuk1		INIT		APRBARANGBAGI
+lnamafldsts     INIT                    "tkmstsapr"
+lnamafldfak     INIT                    "tkmnobuk"
+lnamaidxfak     INIT                    "tkmbukidx"
+lyturutapr      INIT                    Y
+l5		INIT			5
+
+
+EDITS(master)
+e.VALIDATE      tkmcab    VALIDATE    cabkodidx mcab
+e.VALIDATE	tkmkode	   VALIDATE  brgdatkodidx mbrg {Pgv_dtbarang} 
+e.VALIDATE	tkmlok1  VALIDATE tbddatkodidx mtbd stbd  {Pgv_dttabel} {PlAREAKEL} {Pltbdtblkode}
+e.VALIDATE	tkmlok2  VALIDATE tbddatkodidx mtbd2 stbd  {Pgv_dttabel} {PlAREAKEL} {Pltbdtblkode}
+e.MANDATORY	tkmdf6	MANDATORY
+e.MANDATORY	tkmdf7	MANDATORY
+
+
+MAP(mtbd)
+tbdkode		tkmlok1	REPLACE
+
+MAP(mtbd2)
+tbdkode		tkmlok2	REPLACE
+
+CALCS()
+ctbdtblkode	STRIP(tkmcab) + STRIP(tkmdvs)
+ckode		"UBG" + STRIP(tkmcab) + THBLS(g_tgltrn)
+cotY		g_curcmd == 1
+cloksama	tkmlok1 != tkmlok2
+cthbl21		THBLS(tkmtgl)
+
+capprove        DO_LIB ap_aprmt(tkmnobuk,gv_aprumum,tkmcab,tkmbuk1,l5,lnamafldsts,lnamafldfak,lnamaidxfak,tkmjmltlk,lyturutapr,g_usrstr,g_usrstr);
+cstsOPEN        tkmsts == "OPEN" && tkmstsapr == ""
+cOPEN_OK	tkmsts == "OPEN" && tkmstsapr == "OK" && CHKTG(tkmtgl) == 1 
+csts2   	tkmsts=="OPEN" && tkmstsapr==BLANKS 
+csts3   	tkmsts=="OPEN" && tkmstsapr=="IN"
+csts4   	tkmsts=="OPEN" && CHKTG(tkmtgl)==0
+
+/*
+cstsOPEN        hrmsts == "OPEN" && hrmstsapr == ""
+cOPEN_OK	hrmsts == "OPEN" && hrmstsapr == "OK" && CHKTG(hrmtgl) == 1 
+csts2   	hrmsts=="OPEN" && hrmstsapr==BLANKS 
+csts3   	hrmsts=="OPEN" && hrmstsapr=="IN"
+csts4   	hrmsts=="OPEN" && CHKTG(hrmtgl)==0
+*/
+
+MAP(mbrg)
+brgkode		tkmkode		REPLACE
+brgnama		lbrgnama	REPLACE
+brgprefik	tkmdvs		REPLACE
+
+MAP(mcab)
+cabnama		cabnama		REPLACE
+ctbdtblkode	ltbdtblkode	DO_CALC
+cthbl21		lthbl21		DO_CALC
+
+MAP(mkode)
+ckode           tkmnobuk        DO_CALC_IF cotY    
+
+MAP(mdbscanbrc)
+brcdf1		lbrcdf1		REPLACE
+brcsdakhbl	lbrcsdakhbl     REPLACE
+brcdf2		lbrcdf2		REPLACE
+brchrgblakh	lbrchrgblakh	REPLACE
+
+DBCALCS(dbscanbrc)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      brcdttypidx   lBRCDATA lthbl21 tkmcab tkmdvs tkmlok1 tkmkode
+        DBC_SUM_MAP     mdbscanbrc
+
+MAP(mdbscanbrc2)
+brcdf1		l2brcdf1	REPLACE
+brcsdakhbl	l2brcsdakhbl    REPLACE
+brcdf2		l2brcdf2	REPLACE
+brchrgblakh	l2brchrgblakh	REPLACE
+
+DBCALCS(dbscanbrc2)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      brcdttypidx   lBRCDATA lthbl21 tkmcab tkmdvs tkmlok2 tkmkode
+        DBC_SUM_MAP     mdbscanbrc2
+
+
+
+MAP(mbrc)
+lbrcdf1		tkmtotal	REPLACE
+lbrcsdakhbl	tkmjml2         REPLACE
+lbrcdf2		tkmjml  	REPLACE
+lbrchrgblakh	tkmdf1      	REPLACE
+
+MAP(mbrc2)
+l2brcdf1	tkmdf2  	REPLACE
+l2brcsdakhbl	tkmdf3          REPLACE
+l2brcdf2	tkmdf4  	REPLACE
+l2brchrgblakh	tkmdf5     	REPLACE
+
+
+CALCS()
+clebih1		tkmdf6 <= tkmjml2
+clebih2		tkmdf7 <= tkmdf1 
+
+
+HOOKS(master)
+AFTER_INPUT	cur_field=tkmcab 	DO_MAP SHOW mkode
+AFTER_INPUT     cur_field=tkmlok1       DO_SCAN dbscanbrc
+AFTER_INPUT     cur_field=tkmlok1       DO_MAP SHOW mbrc
+AFTER_INPUT     cur_field=tkmlok2       DO_MAP SHOW 
+                IF cloksama     mdumstr
+                ELSE HKCURSOR STAY
+                HKMSG Lokasi Asal dan Tujuan harus beda
+AFTER_INPUT     cur_field=tkmlok2       DO_SCAN dbscanbrc2
+AFTER_INPUT     cur_field=tkmlok2       DO_MAP SHOW mbrc2
+
+AFTER_INPUT     cur_field=tkmdf6       DO_MAP SHOW 
+                IF clebih1     mdumstr
+                ELSE HKCURSOR STAY
+                HKMSG Quota Tambah Grosir <= QuotaAkhir Grosir
+
+AFTER_INPUT     cur_keybd=EN       DO_MAP SHOW 
+                IF clebih1     mdumstr
+                ELSE HKCURSOR STAY
+                HKMSG Quota Tambah Grosir <= QuotaAkhir Grosir
+
+AFTER_INPUT     cur_field=tkmdf7       DO_MAP SHOW 
+                IF clebih2     mdumstr
+                ELSE HKCURSOR STAY
+                HKMSG Quota Tambah Retail <= QuotaAkhir Retail
+
+AFTER_INPUT     cur_keybd=EN       DO_MAP SHOW 
+                IF clebih2     mdumstr
+                ELSE HKCURSOR STAY
+                HKMSG Quota Tambah Retail <= QuotaAkhir Retail
+
+
+
+MAP(mdumstr)
+ldum	ldum	REPLACE
+
+MAP(maddbuk)
+tkmnobuk        tkmnobuk        REPLACE
+
+SPCALCS(sadd)
+DO_LIB_IF cotY          ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE tkm,DLTARGET tkmbukidx tkmnobuk,DLLEN {stspjbuk},DMAP maddbuk);
+
+POSTING(master)
+        PST_SUB_ADDCMD  sadd
+
+CALCS()
+charusOPEN	tkmsts == "OPEN"
+
+PERMIT(master)
+PMT_UPDALL_COND charusOPEN
+PMT_DEL_COND 	charusOPEN
+
+
+END_SCREEN

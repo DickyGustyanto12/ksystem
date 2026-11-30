@@ -1,0 +1,375 @@
+SCREEN 3902 APP_TYPE api_byrhutpodlp
+SCR_NXT_POSTING 4719
+SCR_NXT_MAP mnext
+SCR_NXT_COND cbayarok
+
+LOCAL
+PGM_FIELDS
+lnamfil			STRING		31
+lnobuk			STRING		21
+lversi			STRING		11
+lmstlabels		STRING		301
+lmstfields		STRING		301
+lmstmap			STRING		31
+ldetlabels		STRING		1001
+ldetfields		STRING		1001
+ldetmap			STRING		101
+lsavedata		INT2		2
+
+ldlp			STRING		21
+lkgw21			STRING		21
+lahmpart		STRING		21
+lahasmg21		STRING		21
+lcadkol			STRING		21
+lcadkolF		STRING		21
+lcabgrup		STRING		21
+lcmpnama		STRING		61
+lrmdgabtrans		STRING		61
+lrmdgabtransF		STRING		61
+ltrans2021		STRING		21
+lrektransahm		STRING		21
+
+lhasil1a		DFLOAT		8
+lhasil2a		DFLOAT		8
+lhasil3a		DFLOAT		8
+lhasil1b		DFLOAT		8
+lhasil2b		DFLOAT		8
+lhasil3b		DFLOAT		8
+lhasilstr1a		STRING		21
+lhasilstr2a		STRING		21
+lhasilstr1b		STRING		21
+lhasilstr2b		STRING		21
+lNol			DFLOAT		8
+lisi1			INT2		2
+
+lppmplg			STRING		21
+lppmdvs			STRING		21
+lppmcab			STRING		21
+lppmnobbm		STRING		21
+lppmsales		STRING		21
+lppmkdpiu		STRING		11
+lppmsisprc		DFLOAT		8
+ltotftmjmlD		DFLOAT		8
+ltotftmjmlM		DFLOAT		8
+lbkmscr			STRING		11
+
+MAP(madabkm)
+bkmscr		lbkmscr		REPLACE
+
+DBCALCS(djoinbkm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	bkmbukidx	lnobuk
+	DBC_MAP		madabkm
+
+MAP(madacad)
+cadkolek	lcadkol		REPLACE
+
+DBCALCS(djoincad)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	cadcabdtidx	lkgw21 gv_cabbis lkgw21 lahmpart
+	DBC_MAP		madacad
+
+MAP(misicadF)
+cadkolek        lcadkolF        REPLACE
+
+DBCALCS(djoincadF)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	cadcabdtidx	lppmcab gv_cabbis lppmcab lppmdvs
+	DBC_MAP		misicadF
+
+MAP(madacab)
+cabgrup         lcabgrup	REPLACE
+
+DBCALCS(djoincab)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      cabkodidx	tcmcab
+        DBC_MAP         madacab
+
+MAP(madacmp)
+cmpnama		lcmpnama	REPLACE
+
+DBCALCS(djoincmp)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	cmpplgkodidx	gv_dtplg bkmkode
+	DBC_MAP		madacmp
+
+DBCALCS(djoinrmdtrans)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	rmdstsgabidx	gv_INPG lrmdgabtrans
+
+DBCALCS(djoinrmdtransF)
+	DBC_COMMAND     JOIN
+	DBC_TARGET      rmdstsgabidx    gv_INPG lrmdgabtransF
+
+MAP(misippm)
+ppmplg		lppmplg		REPLACE
+ppmdvs          lppmdvs         REPLACE
+ppmcab          lppmcab         REPLACE
+ppmnobbm        lppmnobbm       REPLACE
+ppmsales        lppmsales       REPLACE
+ppmkdpiu        lppmkdpiu       REPLACE
+ppmsisprc	lppmsisprc	REPLACE
+
+DBCALCS(djoinppm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      ppmbukidx	ftmno1
+        DBC_MAP         misippm
+
+CALCS()
+cftmDet		ftmnobuk1 == "DET302UNIT"
+cftmMst		ftmnobuk1 == "MST302UNIT"
+
+MAP(mscanftm)
+ftmjml1		ltotftmjmlD		REPLACE_IF cftmDet
+ftmjml1		ltotftmjmlM		REPLACE_IF cftmMst
+
+DBCALCS(dscanftm)
+	DBC_COMMAND	SCANSCAN
+	DBC_TARGET	ftmnofakidx	lnobuk
+	DBC_SUM_MAP	mscanftm
+
+CALCS()
+cbayarok	bkmnobuk != BLANKS && bkmsts == "OPEN" && bkmscr == "202" && bkmkode2 == "302UNIT" && bkmtotal > 0
+
+MAP(mnext)
+bkmnobuk	r_string1	REPLACE
+
+IMAGE(master)
+/----------------------------------------------------\
+|i.NoBuk   :  _______________ ______________________ |
+\----------------------------------------------------/
+
+FIELDS(master)
+   lnamfil	ALLCAPS		INPUTRI		1
+   lnobuk	ALLCAPS		INPUTRI		2
+
+DEFAULTS(master)
+lversi		INIT		250408
+lnamfil		INIT		{r_string1}
+lsavedata       INIT            1
+lmstlabels	INIT		"NoBukti+NoRekening+NominalBayar+Tanggal+Keterangan"
+lmstfields	INIT		"ftmnofak+ftmno2+ftmjml1+ftmtgl1+ftmalamat1"
+lmstmap		INIT		"mmapm"
+ldetlabels	INIT		"NoBukti+NoFaktur+Jumlah+Urt+Keterangan"
+ldetfields	INIT		"ftmnofak+ftmno1+ftmjml1+ftmnourt+ftmalamat1"
+ldetmap		INIT		"mmapd"
+
+ldlp		INIT		DLP
+lkgw21		INIT		KGW21
+lahmpart	INIT		AHMPART
+lahasmg21	INIT		AHASMG21
+ltrans2021	INIT		TRANS2021
+lrektransahm	INIT		"123.001.201"
+lisi1		INIT		1
+
+CALCS()
+cbyrhutpo	"BYRHUTPO"
+cmst3902	"MST302UNIT"
+cdet3902	"DET302UNIT"
+cBlmbyrHut	djoinbkm == 0
+cSdhbyrHut	djoinbkm == 1
+cadajual	djoinppm == 1
+cftmnofak1	STRIP(ftmnofak)+"1"
+
+MAP(mmapm)
+ftmnofak	lnobuk		REPLACE
+cbyrhutpo	ftmdata		DO_CALC
+gv_OPEN		ftmsts		REPLACE_IF cBlmbyrHut
+g_scrnumstr	ftmscr		REPLACE
+cmst3902	ftmnobuk1	DO_CALC
+ftmnofak	ftmnobuk2	REPLACE
+cftmnofak1	ftmnobuk2	DO_CALC_IF cSdhbyrHut
+
+MAP(mmapd)
+ftmnofak	lnobuk		REPLACE
+cbyrhutpo	ftmdata		DO_CALC
+gv_OPEN		ftmsts		REPLACE_IF cadajual
+g_scrnumstr	ftmscr		REPLACE
+cdet3902	ftmnobuk1	DO_CALC
+ftmnofak	ftmnobuk2	REPLACE
+cftmnofak1	ftmnobuk2	DO_CALC_IF cSdhbyrHut
+
+MAP(mupdftm)
+gv_CLSD		ftmsts		REPLACE
+
+HOOKS(master)
+BEFORE_INPUT	cur_field=lnamfil	DO_LIB ap_rdjsn(lnamfil,lmstlabels,lmstfields,lmstmap,ldetlabels,ldetfields,ldetmap,lsavedata);
+
+IMAGE(trans)
+ _______________ _______________
+
+FIELD(trans)
+   ftmnofak         NOCHANGE SCROLL     INPUTRI         1
+   ftmjml1          NOCHANGE SCROLL     INPUTRI         2
+
+CALCS()
+cbukmst		ftmdata == "BYRHUTPO" && ftmnobuk1 == "MST302UNIT" && ftmsts == "OPEN" && 
+		(djoinbkm == 0 || (djoinbkm == 1 && lbkmscr != "202"))
+c202		"202"
+cIN		"IN"
+cPD		"PD"
+cDTKMPIU	"DTKMPIU"
+cTR		"TR"
+c302UNIT	"302UNIT"
+cF		"F"
+cadacad		djoincad == 1
+cadacmp		djoincmp == 1
+cadacab		djoincab == 1
+crmdgabtrans	STRIP(ltrans2021) + STRIP(lcadkol)
+crmdtrans	djoincad == 1 && djoinrmdtrans == 1
+
+MAP(mmapM)
+	lcadkol		lcadkol		REPLACE_IF cadacad
+	crmdgabtrans	lrmdgabtrans	DO_CALC
+
+MAP(maddbkm)
+	ftmnobuk2	bkmnobuk	REPLACE
+	gv_OPEN		bkmsts		REPLACE
+        c202            bkmscr          DO_CALC
+        cIN             bkmtype         DO_CALC
+        cPD             bkmjns          DO_CALC
+        lkgw21          bkmcab          REPLACE
+        lahmpart        bkmdvs          REPLACE
+        cDTKMPIU        bkmdata         DO_CALC
+        lcadkol         bkmgrup         REPLACE_IF cadacad
+        lcadkol         bkmbkjln        REPLACE_IF cadacad
+        lahasmg21	bkmkode         REPLACE
+        lcmpnama        bkmnama         REPLACE_IF cadacmp
+        ldlp            bkmbisnis       REPLACE
+        lhasil1a        bkmtotppn       REPLACE
+        lhasilstr2a     bkmnomlpo       REPLACE
+        cTR             bkmkb           DO_CALC
+	lrektransahm	bkmnobbm	REPLACE
+        c302UNIT	bkmkode2        DO_CALC
+        ftmtgl1         bkmtgl          REPLACE
+        ftmtgl1	        bkmtgl1         REPLACE
+        ftmjml1		bkmjmld         REPLACE
+        ftmjml1		bkmtotal        REPLACE
+	ftmjml1		bkmpend		REPLACE		/* Perhitungan Selisih */
+        ftmalamat1	bkmket          REPLACE
+
+MAP(maddtcm)
+	cTR		tcmtype         DO_CALC
+        bkmnobuk        tcmnocek        REPLACE
+        lrektransahm	tcmnobbm        REPLACE
+        bkmtotal	tcmtotbuk       REPLACE
+        bkmtotal	tcmtotal        REPLACE
+        bkmket		tcmket          REPLACE
+        bkmnobuk	tcmnobuk        REPLACE
+        bkmtgl1		tcmtgl          REPLACE
+        bkmkode		tcmkode         REPLACE
+        bkmsts		tcmsts          REPLACE
+        gv_D		tcmdk           REPLACE
+        bkmgrup		tcmtype2        REPLACE
+        bkmtgl1		tcmtgljtp       REPLACE
+        bkmscr		tcmscr          REPLACE
+        bkmcab		tcmcab          REPLACE
+        bkmdvs		tcmdvs          REPLACE
+        bkmbisnis	tcmbisnis       REPLACE
+        bkmsts		tcmsts          REPLACE
+        lcabgrup	tcmgrup         REPLACE_IF cadacab
+        lisi1		tcmnourt        REPLACE
+        bkmnama		tcmnamcard      REPLACE
+
+SUBFILE(trans)
+SFL_LINES(3)
+SFL_SELECT	cbukmst
+SFL_TARGET
+ftmnofakidx	lnobuk
+
+IMAGE(trans2)
+ ___ _______________ _______________ ___________.____
+
+FIELD(trans2)
+   ftmnourt		NOCHANGE	INPUTRI		1
+   ftmnofak		NOCHANGE	INPUTRI		2
+   ftmno1		NOCHANGE	INPUTRI		3
+   ftmjml1		NOCHANGE	INPUTRI		4
+
+CALCS()
+cbukdet         ftmdata == "BYRHUTPO" && ftmnobuk1 == "DET302UNIT" && ftmsts == "OPEN"
+cadappm		djoinppm == 1
+cadacadF	djoinppm == 1 && djoincadF == 1
+crmdgabtransF	STRIP(ltrans2021) + STRIP(lcadkolF)
+cambilsisprc	ppmsisprc - bkdtotal
+csisa		bkmpend - bkdtotal
+crmdtransF	djoincad == 1 && djoinrmdtransF == 1
+cselisihplus	djoinppm == 1 && dscanftm >= 0 && ltotftmjmlD <= ltotftmjmlM && lppmsisprc >= ftmjml1 && 
+		(lppmsisprc - ftmjml1) <= (ltotftmjmlM - ltotftmjmlD) 	/*Kondisi Selisih*/
+
+MAP(mmapD)
+lppmcab			lppmcab		REPLACE_IF cadappm
+lppmdvs			lppmdvs		REPLACE_IF cadappm
+lcadkolF		lcadkolF	REPLACE_IF cadacadF
+crmdgabtransF		lrmdgabtransF	DO_CALC
+
+MAP(maddbkd)
+	ftmnobuk2	bkdnobuk        REPLACE
+        ftmno1		bkdbukll        REPLACE
+	gv_OPEN		bkdsts          REPLACE
+	c202		bkdscr          DO_CALC
+	bkmcab		bkdcab		REPLACE
+	cF		bkdfl		DO_CALC
+	cF		bkdtype		DO_CALC
+	bkmtgl		bkdtgl		REPLACE
+	bkmtgl		bkdtglbuk	REPLACE
+	lppmnobbm	bkdnobbm        REPLACE_IF cadappm
+	lppmsales	bkdbrg		REPLACE_IF cadappm
+	lppmkdpiu       bkdgrup2        REPLACE_IF cadappm
+	lppmcab         bkdcabat        REPLACE_IF cadappm
+	lppmdvs         bkddvs          REPLACE_IF cadappm
+	ftmjml1		bkdtotal	REPLACE
+	lppmsisprc	bkdtotal	REPLACE_IF cselisihplus	/*jika nilai sisa > dari total bayar unit*/
+	lcadkolF	bkddep		REPLACE_IF cadacadF
+	lhasilstr1b	bkdmua		REPLACE
+	lhasilstr2b	bkdkode		REPLACE
+	lhasil1b	bkdtotas	REPLACE
+	ftmnourt	bkdurt		REPLACE
+	ftmalamat1	bkdket		REPLACE
+
+MAP(mupdppm)
+	cambilsisprc	ppmsisprc	DO_CALC
+
+MAP(mupdbkm)
+	lppmplg		bkmkode		REPLACE_IF cadappm
+	lcmpnama        bkmnama         REPLACE_IF cadacmp
+	csisa		bkmpend		DO_CALC
+
+MAP(mupdtcm)
+	bkmkode         tcmkode         REPLACE
+
+SUBFILE(trans2)
+SFL_LINES(10)
+SFL_SELECT      cbukdet
+SFL_TARGET
+ftmnofakidx     lnobuk
+
+SPCALCS(spmaster)
+   DO_LIB ap_jspok();
+
+SPCALCS(spdetail)
+   DO_LIB ap_dbclc(DNAME dmapM,DCOMMAND MAPMAP,DMAP mmapM);
+   DO_LIB_IF crmdtrans ap_ambts(gv_INPG,lrmdgabtrans,lNol,lNol,lNol,&lhasil1a,&lhasil2a,&lhasil3a,&lhasilstr1a,&lhasilstr2a);
+   DO_LIB ap_dbclc(DNAME daddbkm,DCOMMAND ADD,DFILE bkm,DMAP maddbkm);
+   DO_LIB ap_dbclc(DNAME daddtcm,DCOMMAND ADD,DFILE tcm,DMAP maddtcm);
+   DO_LIB ap_dbclc(DNAME dupdftmM,DCOMMAND UPDATE,DTARGET ftmprmidx ftmprm,DMAP mupdftm);
+
+SPCALCS(spdetail2)
+   DO_LIB ap_dbclc(DNAME dmapD,DCOMMAND MAPMAP,DMAP mmapD);
+   DO_LIB_IF crmdtransF ap_ambts(gv_INPG,lrmdgabtransF,lNol,lNol,lNol,&lhasil1b,&lhasil2b,&lhasil3b,&lhasilstr1b,&lhasilstr2b);
+   DO_LIB ap_dbclc(DNAME daddbkd,DCOMMAND ADD,DFILE bkd,DMAP maddbkd);
+   DO_LIB ap_dbclc(DNAME dupdppm,DCOMMAND UPDATE,DTARGET ppmbukidx bkdbukll,DMAP mupdppm);
+   DO_LIB ap_dbclc(DNAME dupdbkm,DCOMMAND UPDATE,DTARGET bkmbukidx bkmnobuk,DMAP mupdbkm);
+   DO_LIB ap_dbclc(DNAME dupdtcm,DCOMMAND UPDATE_RANGE,DTARGET tcmbukurtidx bkdnobuk,DMAP mupdtcm);
+   DO_LIB ap_dbclc(DNAME dupdftmD,DCOMMAND UPDATE,DTARGET ftmprmidx ftmprm,DMAP mupdftm);
+
+POSTING(master)
+   PST_COMMAND     spmaster
+
+POSTING(trans)
+   PST_COMMAND     spdetail
+
+POSTING(trans2)
+   PST_COMMAND     spdetail2
+
+END_SCREEN

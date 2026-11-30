@@ -1,0 +1,298 @@
+SCREEN 4206 APP_TYPE  i.PostingCekCairTrm
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		 21 
+lbkdnobuk	STRING		 21 
+lbkdnobbm	STRING		 21 
+lbkdcab  	STRING		 21 
+lKM    		STRING		 5 
+lnol       	INT2  		 2 
+lsatu       	INT2  		 2 
+lurt1       	INT2  		 2 
+lurt2       	INT2  		 2 
+lurt3       	INT2  		 2 
+lurt4       	INT2  		 2 
+lpend       	DFLOAT		 8 
+lrektitipan	STRING		21
+lppmdata	STRING		11
+lfgrtck		STRING		5
+lnamamap	STRING		31
+lkunciabsen     STRING          11
+ltcmnobuk	STRING		21
+lppmnobbm	STRING		21
+lrekwo		STRING		21
+
+/*----------------djoinpmb2---------------*/
+DBCALCS(djoinpmb2)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	pmbbukidx           fgrnofak 
+
+/*----------------djoinppm2---------------*/
+MAP(misippm)
+ppmdata			lppmdata		REPLACE
+ppmnobbm		lppmnobbm		REPLACE
+
+DBCALCS(djoinppm2)
+	DBC_COMMAND	JOIN
+	DBC_TARGET      ppmbukidx              fgrnofak
+	DBC_MAP		misippm
+
+/*----------------djoinpps2---------------*/
+DBCALCS(djoinpps2)
+	DBC_COMMAND	JOIN
+	DBC_TARGET      ppsbukidx              fgrnofak
+
+CALCS()
+cjoinppm21 	djoinppm2 == 1 && lppmdata != "DTPIU"
+cjoinpmb21 	djoinpmb2 == 1
+cjoinpps21 	djoinpps2 == 1
+cadappm		djoinppm2 == 1 && bkddep == "202"
+cbatalpst	g_batalpst == 2
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            No.Bukti   : ______________                                                       | |
+| \----------------------------------------------------------------------------------------------/ |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+   lnobuk   ALLCAPS             INPUTRI  	3 
+
+MAP(mbukti)
+fgrnofak		jrnnobuk2	REPLACE
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string12}
+lsatu		INIT	1
+lKM   		INIT	5
+lnol		INIT	0
+lurt1		INIT	1
+lurt2		INIT	2
+lurt3		INIT	3
+lurt4		INIT	4
+lrektitipan	INIT	253.000.214
+lfgrtck		INIT	CS
+lnamamap	INIT	"mbukti"
+lkunciabsen	INIT	KUNCIABSEN
+
+IMAGE(transt) 
+/--------------t--------t---------t----------------------t----------t-----------\
+|  NO.CEK      |  BANK  |  KOTA   |     KETERANGAN       | PELANGGAN|  JUMLAH   |
+\--------------.--------.---------.----------------------.----------.-----------/
+
+IMAGE(trans) 
+|______________|________|_________|______________________|__________|___________|
+
+FIELD(trans)
+   bkdbukll      NOCHANGE SCROLL        INPUTRI    1   /*No.Cek */
+   bkdbrg        PROTECT  SCROLL     	NONE       2 
+   bkdnobuk      PROTECT  SCROLL     	NONE       2 
+   bkdket        PROTECT  SCROLL     	NONE       2 
+   bkdkode       PROTECT  SCROLL     	NONE       2 
+   bkdjml        PROTECT             	NONE       7
+
+DEFAULTS(trans)
+lkunciabsen	INIT	KUNCIABSEN
+
+EDITS(trans)
+.ValidateBkm  bkdnobuk VALIDATE bkmbukidx mbkm 0
+
+MAP(mbkm)
+bkmtotal	bkmtotal	REPLACE
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_LINES(15)    /* Rumusnya : 23 - base_row trans */
+
+SFL_TARGET
+bkdbukurtidx   lnobuk
+
+IMAGE(trans2t) 
+/---------------t-----------------t------------------\
+| No.Bukti      |  No.Cek         |   Total          |
+\---------------.-----------------.------------------/
+
+IMAGE(trans2) 
+|______________ |________________ |_______________.__|
+                                    
+FIELD(trans2)
+   fgrnofak      NOCHANGE            INPUTRI          1 
+   fgrnocek      NOCHANGE            INPUTRI          2 
+   fgrhrg        NOCHANGE            INPUTRI          3 
+
+CALCS()
+cfgrstsO		(fgrsts == "OPEN" && g_batalpst == 0) || (fgrsts == "CLSD" && g_batalpst == 2)
+cbkn3322		bkddep != "3322"
+c3322			bkddep == "3322"
+
+SUBFILE(trans2)
+SFL_LINES(3)  
+SFL_TITLE(trans2t)
+SFL_COND cbkn3322
+SFL_SELECT cfgrstsO
+
+SFL_TARGET
+fgrtypceksts   bkdtype bkdbukll 
+
+CALCS()
+cCLSD			"CLSD"
+cINPG			"INPG"
+cppmcair_u		ppmcair + fgrhrg
+cpmbcair_u		pmbcair + fgrhrg
+cppscair_u		ppscair + fgrhrg
+csisacek0       	ppmcek - ppmcair <= 0.0 && ppmsisa == 0.0 
+cpmbsisacek0       	pmbcek - pmbcair <= 0.0 && pmbsisa == 0.0 
+cppssisacek0       	ppscek - ppscair <= 0.0 && ppssisa == 0.0 
+cppmtotbyr		ppmtotbyr + fgrhrg
+cppmsisa		ppmsisa - fgrhrg
+csisa00			ppmsisa == 0.0 && bkddep == "202"
+ccekbaru		bkddep =="202"
+
+MAP(mupdfgr)
+cCLSD     	fgrsts     DO_CALC
+gv_OPEN		fgrsts		REPLACE_IF cbatalpst
+bkmtgl    	fgrtgl	   REPLACE
+fgrhrg      	fgrtunai   REPLACE
+bkdnobuk	fgrket		REPLACE
+ppmnobbm	fgrnobbm	REPLACE
+
+CALCS()
+cfgrhrg			ppmcair + fgrhrg
+/* cceklama		bkddep != "202" */
+cceklama0		bkddep != "202" && ppmcair == ppmcek && ppmcair > 0 && ppmsisa == 0.0
+
+MAP(mupdppm)
+   cppmtotbyr		ppmtotbyr	DO_CALC_IF ccekbaru
+   cppmsisa		ppmsisa		DO_CALC_IF ccekbaru
+   gv_CLSD		ppmsts		REPLACE_IF csisa00
+   gv_CLSD		ppmstsprc	REPLACE_IF csisa00
+   cfgrhrg		ppmcair		DO_CALC
+   gv_CLSD		ppmsts		REPLACE_IF cceklama0
+   gv_CLSD		ppmstsprc	REPLACE_IF cceklama0
+  
+
+MAP(mupdbkm)
+cCLSD		bkmsts		DO_CALC
+gv_VOID		bkmsts		REPLACE_IF cbatalpst
+
+MAP(mupdbkd)
+cCLSD		bkdsts		DO_CALC
+gv_VOID		bkdsts		REPLACE_IF cbatalpst
+
+MAP(mupdtcm)
+cCLSD		tcmsts		DO_CALC
+gv_INPG		tcmsts		REPLACE_IF cbatalpst
+tcmnobuk	ltcmnobuk	REPLACE
+bkmtgl		tcmtglcair	REPLACE
+
+MAP(mupdabk)
+gv_CLSD         abksts          REPLACE
+
+MAP(mupdppm_u)
+   cppmcair_u		ppmcair	   	DO_CALC
+   cCLSD		ppmsts	   	DO_CALC_IF csisacek0
+
+MAP(mupdpmb_u)
+   cpmbcair_u		pmbcair	   	DO_CALC
+   cCLSD		pmbsts	   	DO_CALC_IF cpmbsisacek0
+
+CALCS()
+cHLTTP		ppstype == "HLTTP"
+
+MAP(mupdpps_u)
+   cppscair_u		ppscair	   	DO_CALC
+   cCLSD		ppssts	   	DO_CALC_IF cppssisacek0
+   cINPG		ppssts	   	DO_CALC_IF cHLTTP
+
+CALCS()
+crekwo		DO_LIB ap_amdvs(gv_dtdivisi21,gv_angwobr,lrekwo);
+
+MAP(mmapmap)
+bkdnobuk	lbkdnobuk	REPLACE
+bkdnobbm	lbkdnobbm	REPLACE
+bkdcab  	lbkdcab  	REPLACE
+crekwo		lrekwo		DO_CALC
+
+DBCALCS(dmapmap)
+DBC_COMMAND MAPMAP
+DBC_MAP     mmapmap
+
+CALCS()
+chitpend	bkdbyrhut - bkdhrg
+c0		0
+
+MAP(mmapawal)
+c0		lpend		DO_CALC
+chitpend	lpend		DO_CALC
+
+DBCALCS(dmapawal)
+DBC_COMMAND MAPMAP
+DBC_MAP     mmapawal
+
+CALCS()
+cganti		bkdnobuk != lbkdnobuk
+
+/*
+ap_adjrn(jrntrn,jrnnobbm,jrnnobuk,jrnket,jrndk,jrnjns,jrnjml,jrncrttgl,jrnscrtrn,jrncab,jrngrup,jrngrup2,jrnkodecmp,jrnnourt,lnamamap);
+*/
+
+CALCS()
+cCC		bkdtype == "CC"
+cCS		bkdtype == "CS" && bkddep == "202"
+cCCpend1	bkdtype == "CC" && lpend != 0
+cWO		ppmfinexin == "WO"
+
+MAP(mupdbid)
+gv_INPG		bidsts		REPLACE
+
+SPCALCS(sptrans)
+dmapawal
+DO_LIB_IF cganti ap_adjrn(lsatu,bkmnobbm,bkmnobuk,bkmket,gv_D,lKM,bkmtotal,bkmtgl,bkmscr,bkmcab,bkmbisnis,bkmdvs,bkdbukll,lurt1,g_str_empty);  /* Bank Terima */
+DO_LIB_IF cCC ap_adjrn(lnol,bkdgrup2,bkmnobuk,bkdket,gv_D,lKM,bkdbyrhut,bkmtgl,bkmscr,bkdcab,bkdbisnis,bkddvs,bkdbukll,lurt2,g_str_empty);     /* Hutang Biaya Card */
+DO_LIB ap_adjrn(lnol,bkdnobbm,bkmnobuk,bkdket,gv_K,lKM,bkdtotal,bkmtgl,bkmscr,bkdcab,bkdbisnis,bkddvs,bkdbukll,lurt3,g_str_empty);             /* Piutang Giro /Card */
+DO_LIB_IF cCS ap_adjrn(lnol,lrektitipan,bkmnobuk,bkdket,gv_D,lKM,bkdtotal,bkmtgl,bkmscr,bkdcab,bkdbisnis,bkddvs,bkdbukll,lurt3,g_str_empty);             /* Piutang Giro /Card */
+DO_LIB_IF cCCpend1 ap_adjrn(lnol,bkdgrup,bkmnobuk,bkdket,gv_K,lKM,lpend,bkmtgl,bkmscr,bkdcab,bkdbisnis,bkddvs,bkdbukll,lurt4,g_str_empty);     /* Piutang Giro /Card */
+
+DO_LIB_IF cganti ap_dbclc(DNAME dupdbkm,DCOMMAND UPDATE,DTARGET bkmbukidx bkdnobuk ,DMAP mupdbkm);
+DO_LIB ap_dbclc(DNAME dupdbkd,DCOMMAND UPDATE,DTARGET bkdprmidx bkdprm ,DMAP mupdbkd);
+DO_LIB ap_dbclc(DNAME dupdtcm,DCOMMAND UPDATE,DTARGET tcmdknoidx gv_D bkdbukll ,DMAP mupdtcm);
+DO_LIB_IF c3322 ap_dbclc(DNAME dupdbid,DCOMMAND UPDATE_RANGE,DTARGET bidbukstsidx bkdmua,DMAP mupdbid);
+dmapmap
+DO_LIB ap_dbclc(DNAME dupdabk,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen ltcmnobuk,DBC_MAP mupdabk);
+
+SPCALCS(spdetail2)
+DO_LIB_IF cjoinppm21 ap_dbclc(DNAME dupdppm_u,DCOMMAND UPDATE,DTARGET ppmbukidx fgrnofak ,DMAP mupdppm_u);
+DO_LIB_IF cjoinpmb21 ap_dbclc(DNAME dupdpmb_u,DCOMMAND UPDATE,DTARGET pmbbukidx fgrnofak ,DMAP mupdpmb_u);
+DO_LIB_IF cjoinpps21 ap_dbclc(DNAME dupdpps_u,DCOMMAND UPDATE,DTARGET ppsbukidx fgrnofak ,DMAP mupdpps_u);
+DO_LIB_IF cadappm ap_adjrn(lsatu,lppmnobbm,bkmnobuk,bkmket,gv_K,lKM,fgrhrg,bkmtgl,bkmscr,fgrcab,fgrbisnis,fgrdvs,fgrnofak,lurt1,lnamamap);  /* Bank Terima */
+DO_LIB ap_dbclc(DNAME dupdppm,DCOMMAND UPDATE,DTARGET ppmbukidx fgrnofak ,DMAP mupdppm);
+DO_LIB ap_dbclc(DNAME dupdfgr,DCOMMAND UPDATE,DTARGET fgrprmidx fgrprm ,DMAP mupdfgr);
+DO_LIB_IF cWO ap_adjrn(lsatu,lrekwo,bkmnobuk,bkmket,gv_K,lKM,fgrhrg,bkmtgl,bkmscr,fgrcab,fgrbisnis,fgrdvs,fgrnofak,lurt1,lnamamap);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(trans2)
+PST_COMMAND spdetail2
+
+END_SCREEN

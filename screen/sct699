@@ -1,0 +1,468 @@
+SCREEN 699 QUERY_TYPE t.MonOperasional
+SCR_TGLTRN_PASS_OK 
+SCR_FILE tbl
+SCR_LOGFLD tblkode  
+
+
+
+LOCAL
+PGM_FIELDS
+ltombol		STRING	21
+ltombol2	STRING	21
+ltombol3	STRING	21
+ltombol4	STRING	21
+ltombol5	STRING	21
+lfly1	STRING	21
+ltomdet_2d      STRING  30
+ltmp699	      	STRING 	21
+lpilihan	STRING	21
+lDTTABEL	STRING	11
+lDTSPK  	STRING	11
+lMONITORING	STRING	21
+lMONITOR   	STRING	11
+ltmpviewsdm21	STRING	21
+lkunciabsen	STRING	11
+lthbl      	STRING	21
+lthbl11      	STRING	11
+ltglhariini	DATE	4
+lkurangnya 	DFLOAT	8
+lpersenKrg 	DFLOAT	8
+lKurangnya 	DFLOAT	8
+lPersenKrg 	DFLOAT	8
+lkurangpiu 	DFLOAT	8
+lkurang1521 	DFLOAT	8
+lkurang22 	DFLOAT	8
+lINFOUMUM 	STRING	21
+lTHBL     	STRING	21
+l2021     	STRING	11
+lTGL      	STRING	11
+luser     	STRING	21
+lINPG     	STRING	5 
+ltgtkunj	DFLOAT	8
+ljlkunj		DFLOAT	8
+ldkurangnya	DFLOAT	8
+ldpersenKrg	DFLOAT	8
+lpiukunj	DFLOAT	8
+lbyrkunj	DFLOAT	8
+ldKurangnya	DFLOAT	8
+ldPersenKrg	DFLOAT	8
+lpancing	INT2	2
+
+
+CALCS()
+ctokosama	bkmkode == svistr1 && bkmsts == "CLSD"
+
+MAP(mdbscanppmJL)
+ppmhpp		ljlkunj		REPLACE
+
+DBCALCS(dbscanppmJL)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET     	ppmtglstsplg  svitgl1 lINPG svistr1
+        DBC_SUM_MAP     mdbscanppmJL
+
+MAP(mdbscanbkmBYR)
+bkmjmld 	lbyrkunj	REPLACE_IF ctokosama
+
+DBCALCS(dbscanbkmBYR)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET     	bkmtgldtjnst  svitgl1
+        DBC_SUM_MAP     mdbscanbkmBYR
+
+IMAGE(master)
+/----------------------------------\
+ /--------------------------------\
+             : ___________________
+             : ___________________
+  t.TglSkr   : ___________________
+  t.Type     : ___________________
+  t.Type2    : ___________________
+  t.Thbl     : ___________________
+  t.User     : ___________________
+  t.Pilihan  : ___________________
+ \--------------------------------/
+  _______________ _______________ 
+  _______________ _______________ 
+  _______________ _______________ 
+\----------------------------------/
+
+FIELD(master)
+tbldata 	PROTECT QPROTECT SCROLL  INPUTRI 1
+tbldtmkode	PROTECT QPROTECT SCROLL  INPUTRI 2
+ltglhariini	PROTECT {DD-MM-YYYY} SCROLL  INPUTRI 3
+tblkode 	NOCHANGE SCROLL  INPUTRI 4
+tbllv1  	ALLCAPS  SCROLL  INPUTRI 5
+lthbl    	NOCHANGE	INPUTRI	6
+luser    	PROTECT 	INPUTRI	7
+lpilihan	NOCHANGE	INPUTRI	8
+ltombol		TOMBOL		INPUTRI	9
+ltombol2	TOMBOL		INPUTRI	10
+ltombol3	TOMBOL		INPUTRI	11
+ltombol4	TOMBOL		INPUTRI	12
+ltombol5	TOMBOL		INPUTRI	13
+lfly1		TOMBOL		INPUTRI	14
+
+EDITS(master)
+e.Validatethbl	lthbl  VALIDATE tbddatkodidx mtbd stbd {Pgv_dttabel} {PlINFOUMUM} {PlTHBL}
+e.Validate2 lpilihan VALIDATE tbddatkodidx mtbd2 stbd {PlDTTABEL} {PlMONITORING} {Ptblkode}
+
+MAP(mtbd)
+tbdkode		lthbl	 	REPLACE
+tbdkode		lthbl11	 	REPLACE
+
+MAP(mtbd2)
+tbdkode		lpilihan	REPLACE
+
+ 
+DEFAULTS(master)
+lINPG		INIT		INPG
+ltmp699		INIT		TMP699
+tbldata		INIT_QUERY	DTTABEL
+tbldtmkode	INIT_QUERY	MONITORING
+ltombol         INIT            1d.PencapaianJL
+ltombol2        INIT            2d.PencapaianPIU
+ltombol3        INIT            3d.Achievment
+ltombol4        INIT            4d.DetilToko
+ltombol5        INIT            5d.SPKsales 
+lfly1       	INIT            Review      
+ltmpviewsdm21	INIT		TMPVIEWSDM
+lkunciabsen	INIT		KUNCIABSEN
+ltglhariini	INIT		{g_tgltrn}
+lDTTABEL	INIT		DTTABEL
+lDTSPK  	INIT		DTSPK  
+lMONITORING	INIT		MONITORING
+lMONITOR   	INIT		MONITORING
+lINFOUMUM  	INIT		INFOUMUM
+lTHBL      	INIT		THBL
+l2021		INIT		2021
+lTGL		INIT		TGL
+luser		INIT		{g_usrkode}
+
+
+HOOKS(master)
+CLICKED         cur_field=lfly1         DO_FLY          875
+
+IMAGE(transt) 
+/--------t----------t-------------t-------------t----------t-------t--------------t--------------t--------------t---------\
+|t.TglSkr|t.Toko    |t.TgtJual    |t.ActualJual |t.Krgjual |t.PerJl|t.TgtAkumJual |t.ActAkumJual |t.KrgAkumJual |t.PerAkum|
+\--------.----------.-------------.-------------.----------.-------.--------------.--------------.--------------.---------/
+
+IMAGE(trans) 
+|________|__________|_____________|_____________|__________|____.__|______________|______________|______________|______.__|
+
+    
+FIELD(trans)
+rpttgl               PROTECT {DD-MM-YYYY}  INPUTRI     2
+rptkode2             NOCHANGE SCROLL       INPUTRI     2
+rptbl2               PROTECT SCROLL       INPUTRI     2
+rptbl1		     PROTECT SCROLL       INPUTRI     2
+lkurangnya           PROTECT SCROLL       INPUTRI     2
+lpersenKrg           PROTECT SCROLL       INPUTRI     2
+
+rptbl12              PROTECT SCROLL       INPUTRI     2
+rptbl11		     PROTECT SCROLL       INPUTRI     2
+lKurangnya           PROTECT SCROLL       INPUTRI     2
+lPersenKrg           PROTECT SCROLL       INPUTRI     2
+
+CALCS()
+ckurangkan	rptbl1 - rptbl2   
+cpersenKrg	(rptbl1 / rptbl2) * 100
+cKurangkan	rptbl11 - rptbl12   
+cPersenKrg	(rptbl11 / rptbl12) * 100
+ckluar		rptkode1 == tblkode
+ctdk0		rptbl2 != 0
+cptdk0		rptbl12 != 0
+
+EDITS(trans)
+e.Validate rpttgl VALIDATE_DUP tgmdattglidx mtgm 0 {PlTGL} 
+
+MAP(mtgm)
+ckurangkan	lkurangnya	DO_CALC
+cpersenKrg	lpersenKrg	DO_CALC_IF ctdk0
+cKurangkan	lKurangnya	DO_CALC
+cPersenKrg	lPersenKrg	DO_CALC_IF cptdk0
+
+
+SUBFILE(trans)
+SFL_LINES(5)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(transt)
+SFL_SELECT ckluar 
+SFL_TARGET
+rptdttypkod lMONITOR l2021 
+SFL_SORT_BY_FIELD rptkode2
+
+
+IMAGE(trans2t) 
+/--------t-----------t------------t------------t------------t-------t-------------t-------------t-------------t---------\
+|t.TglSkr|t.Toko     |t.TgtJual   |t.ActualJual|t.Krgjual   |t.PerJl|t.TgtAkumJual|t.ActAkumJual|t.KrgAkumJual|t.PerAkum|
+\--------.-----------.------------.------------.------------.-------.-------------.-------------.-------------.---------/
+
+IMAGE(trans2) 
+|________|___________|____________|____________|____________|____.__|_____________|_____________|_____________|______.__|
+
+    
+FIELD(trans2)
+rpttgl               PROTECT {DD-MM-YYYY}     INPUTRI     2
+rptkode2             NOCHANGE SCROLL       INPUTRI     2
+rptbl2               PROTECT SCROLL       INPUTRI     2
+rptbl1		     PROTECT SCROLL       INPUTRI     2
+lkurangnya           PROTECT SCROLL       INPUTRI     2
+lpersenKrg           PROTECT SCROLL       INPUTRI     2
+
+rptbl12              PROTECT SCROLL       INPUTRI     2
+rptbl11		     PROTECT SCROLL       INPUTRI     2
+lKurangnya           PROTECT SCROLL       INPUTRI     2
+lPersenKrg           PROTECT SCROLL       INPUTRI     2
+
+DEFAULT(trans2)
+lTGL		INIT		TGL
+
+CALCS()
+c2kurangkan	rptbl1 - rptbl2   
+c2persenKrg	(rptbl1 / rptbl2) * 100
+c2Kurangkan	rptbl11 - rptbl12   
+c2PersenKrg	(rptbl11 / rptbl12) * 100
+c2kluar		rptkode1 == tbllv1 
+c2tdk0		rptbl2 != 0
+c2ptdk0		rptbl12 != 0
+
+EDITS(trans2)
+e.Validate rpttgl VALIDATE_DUP tgmdattglidx mtgm2 0 {PlTGL} 
+
+MAP(mtgm2)
+c2kurangkan	lkurangnya	DO_CALC
+c2persenKrg	lpersenKrg	DO_CALC_IF c2tdk0
+c2Kurangkan	lKurangnya	DO_CALC
+c2PersenKrg	lPersenKrg	DO_CALC_IF c2ptdk0
+
+
+SUBFILE(trans2)
+SFL_LINES(5)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(trans2t)
+SFL_SELECT c2kluar 
+SFL_TARGET
+rptdttypkod lMONITOR l2021 
+SFL_SORT_BY_FIELD rptkode2
+
+IMAGE(transat) 
+/--------t----------t--------------t--------------t--------------t--------------t-------------t--------------t-------------\
+|t.TglSkr|t.Toko    |t.Piu1521     |t.Krg1521     |t.PiuLbh21    |t.KrgLbh21    |t.RcnWO      |t.ActPiut     |t.KrgPiut    |
+\--------.----------.--------------.--------------.--------------.--------------.-------------.--------------.-------------/
+
+IMAGE(transa) 
+|________|__________|______________|______________|______________|______________|_____________|______________|_____________|
+
+    
+FIELD(transa)
+rpttgl               PROTECT {DD-MM-YYYY}  INPUTRI     2
+rptkode2             NOCHANGE SCROLL       INPUTRI     2
+rptjml4               PROTECT SCROLL       INPUTRI     2
+lkurang1521          PROTECT SCROLL       INPUTRI     2
+rptjml6		     PROTECT SCROLL       INPUTRI     2
+lkurang22            PROTECT SCROLL       INPUTRI     2
+rptjml7		     PROTECT SCROLL       INPUTRI     2
+
+rptjml1		     PROTECT SCROLL       INPUTRI     2
+lkurangpiu           PROTECT SCROLL       INPUTRI     2
+
+CALCS()
+ckurangpiu	rptjml1 - rptjml2   
+ckurang1521	rptjml3 - rptjml4   
+ckurang22	rptjml5 - rptjml6   
+cakluar		rptkode1 == tblkode
+
+EDITS(transa)
+e.Validate rpttgl VALIDATE_DUP tgmdattglidx mtgma 0 {PlTGL} 
+
+MAP(mtgma)
+ckurangpiu 	lkurangpiu	DO_CALC
+ckurang1521 	lkurang1521	DO_CALC
+ckurang22 	lkurang22	DO_CALC
+
+
+SUBFILE(transa)
+SFL_LINES(5)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(transat)
+SFL_SELECT cakluar 
+SFL_TARGET
+rptdttypkod lMONITOR l2021 
+SFL_SORT_BY_FIELD rptkode2
+
+IMAGE(transbt)
+/----------------------------------\
+|____________________              |
+|--------------------------------t-|
+| i.Keterangan                   | |
+\--------------------------------.-/
+FIELD(transbt)
+ltomdet_2d               TOMBOL                          INPUTRI 1
+
+DEFAULTS(transbt)
+ltomdet_2d              INIT            "d.UntukMelihatDetil"
+
+
+IMAGE(transb)
+|__________________________________|
+
+FIELD(transb)
+tmpket                  PROTECT SCROLL                  INPUTRI 4
+
+SUBFILE(transb)
+SFL_LINES(12)
+SFL_TITLE(transbt)
+SFL_TRANS2_FIELD tmpisistr1
+SFL_TRANS2_FIELD2 tmpisistr2
+
+SFL_TARGET
+tmpdatkodurt   gv_dttemplate ltmp699
+
+SUBFILE(transbg1)
+SFL_TEMPLATE(tmp_achievJLbsr)
+
+SUBFILE(transbg2)
+SFL_TEMPLATE(tmp_achievJLkcl)
+
+SUBFILE(transbg3)
+SFL_TEMPLATE(tmp_achievPIUbsr)
+
+SUBFILE(transbg4)
+SFL_TEMPLATE(tmp_achievPIUkcl)
+
+IMAGE(transct) 
+/--------t-----------t-----t------------t------------t------------t-------t------------t-------------t------------t---------\
+|t.TglSkr|t.Toko     |t.Kls|t.TgtJual   |t.ActJual   |t.KrgJual   |t.PerJl|t.TgtPiu    |t.ActPiu     |t.KrgPiut   |t.PerPiut|
+\--------.-----------.-----.------------.------------.------------.-------.------------.-------------.------------.---------/
+
+IMAGE(transc) 
+|________|___________|_____|____________|____________|____________|____.__|____________|_____________|____________|______.__|
+
+    
+FIELD(transc)
+rpttgl               PROTECT {DD-MM-YYYY}  INPUTRI     2
+rptkode2             NOCHANGE SCROLL       INPUTRI     2
+rptstr2              PROTECT SCROLL       INPUTRI     2
+rptbl2               PROTECT SCROLL       INPUTRI     2
+rptbl1		     PROTECT SCROLL       INPUTRI     2
+lkurangnya           PROTECT SCROLL       INPUTRI     2
+lpersenKrg           PROTECT SCROLL       INPUTRI     2
+
+rptjml2              PROTECT SCROLL       INPUTRI     2
+rptjml1		     PROTECT SCROLL       INPUTRI     2
+lKurangnya           PROTECT SCROLL       INPUTRI     2
+lPersenKrg           PROTECT SCROLL       INPUTRI     2
+
+CALCS()
+cckurangkan	rptbl1 - rptbl2   
+ccpersenKrg	(rptbl1 / rptbl2) * 100
+ccKurangkan	rptjml1 - rptjml2   
+ccPersenKrg	(rptjml1 / rptjml2) * 100
+cckluar		rptkode1 == "TOKO"
+cctdk0		rptbl2 != 0
+ccptdk0		rptjml2 != 0
+
+EDITS(transc)
+e.Validate rpttgl VALIDATE_DUP tgmdattglidx mtgmc 0 {PlTGL} 
+
+MAP(mtgmc)
+cckurangkan	lkurangnya	DO_CALC
+ccpersenKrg	lpersenKrg	DO_CALC_IF cctdk0
+ccKurangkan	lKurangnya	DO_CALC
+ccPersenKrg	lPersenKrg	DO_CALC_IF ccptdk0
+
+
+SUBFILE(transc)
+SFL_LINES(5)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(transct)
+SFL_SELECT cckluar 
+SFL_TARGET
+rptdttypkod lMONITOR l2021 
+SFL_SORT_BY_FIELD rptdf1  
+
+IMAGE(transdt) 
+/---------t-----------t------------t-----------t------\
+|t.NipSDM |t.TglKunj  |t.JamKunj   |t.Toko     |t.Sts |
+\---------.-----------.------------.-----------.------/
+
+IMAGE(transd) 
+|_________|___________|____________|___________|______|
+
+    
+FIELD(transd)
+gptnip               NOCHANGE SCROLL       INPUTRI     1
+gpttgl               PROTECT SCROLL {DD-MM-YYYY}               INPUTRI     2
+gptjam               PROTECT               INPUTRI     3
+gptkode              PROTECT               INPUTRI     4
+gptsts               PROTECT               INPUTRI     5
+
+SUBFILE(transd)
+SFL_LINES(5)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(transdt)
+SFL_TARGET
+gptniptglidx luser ltglhariini
+
+IMAGE(transd2t) 
+/---t--------t----t----------t------------t------------t------------t-----t--------------t-------------t--------------t-----\
+|t.1|t.TglKun|t.st|t.Toko    |t.TgtJual   |t.ActJual   |t.KrgJual   |t.pJL|t.TgtPiut     |t.ActByr     |t.KrgPiut     |t.pPi|
+\---.--------.----.----------.------------.------------.------------.-----.--------------.-------------.--------------.-----/
+
+IMAGE(transd2) 
+|__|_________|____|__________|____________|____________|____________|__.__|______________|_____________|______________|__.__|
+
+    
+FIELD(transd2)
+lpancing             PROTECT               INPUTRI     1
+svitgl1              PROTECT SCROLL {DD-MM-YYYY}               INPUTRI     2
+svists               PROTECT               INPUTRI     3
+svistr1              NOCHANGE SCROLL       INPUTRI     4
+ltgtkunj 	     PROTECT SCROLL       INPUTRI     5
+ljlkunj		     PROTECT SCROLL       INPUTRI     6
+ldkurangnya           PROTECT SCROLL       INPUTRI     7
+ldpersenKrg           PROTECT SCROLL       INPUTRI     8
+
+lpiukunj             PROTECT SCROLL       INPUTRI     9
+lbyrkunj	     PROTECT SCROLL       INPUTRI     10
+ldKurangnya           PROTECT SCROLL       INPUTRI     11
+ldPersenKrg           PROTECT SCROLL       INPUTRI     12
+
+CALCS()
+cdkurangkan	ljlkunj - ltgtkunj
+cdpersenKrg	(ljlkunj / ltgtkunj) * 100
+cdKurangkan	lbyrkunj - lpiukunj  
+cdPersenKrg	(lbyrkunj / lpiukunj) * 100
+cdtdk0		ltgtkunj != 0
+cdptdk0		lpiukunj != 0
+cpancing	dbscanppmJL == 1 || dbscanbkmBYR == 1
+cpiuttotal	svidf1 + svidf2
+
+EDITS(transd2)
+e.Validate svitgl1 VALIDATE_DUP tgmdattglidx mtgmd 0 {PlTGL} 
+
+
+MAP(mtgmd)
+cdkurangkan	ldkurangnya	DO_CALC
+cdpersenKrg	ldpersenKrg	DO_CALC_IF cdtdk0
+cdKurangkan	ldKurangnya	DO_CALC
+cdPersenKrg	ldPersenKrg	DO_CALC_IF cdptdk0
+
+
+DEFAULT(transd)
+IF cpancing lpancing	INIT	1
+lpiukunj  	INIT	{cpiuttotal}
+
+
+SUBFILE(transd2)
+SFL_LINES(5)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(transd2t)
+SFL_TARGET
+svidatbuktyp gptdata gptnobuk gptdata gptnourt
+
+CALCS()
+c0           0
+
+PERMIT(master)
+PMT_ADD_COND	c0  
+PMT_DEL_COND  c0
+
+
+
+END_SCREEN
+

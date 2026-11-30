@@ -1,0 +1,210 @@
+SCREEN 2929 APP_TYPE s.ProsTokpedStok
+
+LOCAL
+PGM_FIELDS
+   lpil    	  	INT2  		 2 
+   lnobuk 		STRING		 21 
+   ldata  		STRING		 11 
+   lSTOK  		STRING		 21 
+   l0     	  	DFLOAT		 8    
+   l20      		DFLOAT		 4
+   l1       		INT2  		 2 
+   lKDONLINE		STRING		11
+   lTOKOPEDIA		STRING		21
+   lurl                 STRING          1001
+   lgudang1             STRING          31  
+   lmasterurl            STRING          1001
+   lurl2                 STRING          1001
+   lreturnlabel         STRING          50
+   lexpectedreturnvalue STRING          50
+   ldettitle         	STRING          31
+   ldetlabel            STRING          201
+   ldetlabel2            STRING          201
+   ldetfields           STRING          201
+   ldetfields2           STRING          201
+   lurlaccesstoken      STRING          101
+   lappid               STRING  	100
+   lclientid            STRING  	100
+   lclientsecret        STRING  	100
+   ljam			TIME		4
+   lthbls		STRING		5
+   lgudang		STRING		11
+
+lnol            INT2  		2
+lsku            STRING		21
+
+
+DBCALCS(djoinakt)
+        DBC_COMMAND     JOIN
+	DBC_TARGET      aktkodtypidx    lnobuk ldata   lSTOK 
+
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            i.NoBuk    : _________________  _____________    ____   ________                  | |
+| \----------------------------------------------------------------------------------------------/ |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lgudang		ALLCAPS		    INPUTRI	1
+lnobuk   	PROTECT             INPUTRI  	1 
+lpil		ALLCAPS		    INPUTRI	2
+lthbls		PROTECT		    INPUTRI	2
+
+CALCS()
+cthbl           THBLS(g_tgltrn) 
+
+DEFAULTS(master)
+lgudang		DFALT_SCAN_BLANKS	11257394 ""
+					11891902 ""
+					11899372 ""
+
+lnobuk		INIT	KDONLINE   
+ldata 		INIT	KDONLINE   
+lSTOK		INIT	STOCK
+l1		INIT	1
+l0		INIT	0
+l20		INIT	1 
+lKDONLINE	INIT	KDONLINE
+lTOKOPEDIA	INIT	LOKTOKOPEDIA
+lnol            INIT    0
+lsku            INIT    BLANKS
+ljam		INIT	SYSTIME
+lthbls		INIT	{cthbl}
+lmasterurl              INIT    "https://fs.tokopedia.net/inventory/v1/fs/15881/stock/update?shop_id=11263630&warehouse_id="
+lreturnlabel  	INIT   ""
+lexpectedreturnvalue  INIT   ""
+ldettitle    	INIT        ""
+ldetlabel  	INIT     "sku+new_stock"
+ldetfields      INIT    "rptkode1+rptbl1"
+ldetlabel2       INIT     "sku+new_price"
+ldetfields2      INIT    "rptkode1+rptjml1"
+
+
+
+lurlaccesstoken	INIT    "https://accounts.tokopedia.com/token"
+lclientid       INIT    "f89b4c088d0b4784ae0576a53098179a"
+lclientsecret   INIT    "c0f1fff3e19648e2b6def4aa3b3aeba5"
+
+lpil            DFALT_SCAN     	1 "UPDATE_STOK"
+				2 "UPDATE_HARGA"
+
+
+IMAGE(transt) 
+/----------t-----------------t-------t-----------t--------\
+| i.Data   | i.KodeBrg       | i.Sts |  t.Sku    | t.Stok |
+\----------.-----------------.-------.-----------.--------/
+
+IMAGE(trans) 
+| _________|_________________| ______|__________ | ______ | 
+
+FIELD(trans)
+   rptdata       NOCHANGE		INPUTRI     1 
+   rptkode1      PROTECT SCROLL		INPUTRI     2 
+   rptkode2      PROTECT SCROLL		INPUTRI     3 
+   rptkode1      PROTECT SCROLL		INPUTRI     3 
+   rptbl1        PROTECT SCROLL		INPUTRI     3 
+
+CALCS()
+cpil1		lpil == 1
+cjikaw		rptkode3== "TOKOPEDIA" && rptth == lthbls && rpttype3 == lgudang && rpttype3 != BLANKS &&  
+		(rptkode2 == "KGW51" || rptkode2 == "KGW61" || rptkode2 == "KGW71" || rptkode2 == "SMG21" || 
+		 rptkode2 == "SLP11" || rptkode2 == "SLP21" || rptkode2 == "SLP51" || rptkode2 == "SLP61")
+
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_COND  	cpil1  
+SFL_SELECT	cjikaw 
+SFL_REKAP 	rptkode1
+SFL_REKAP2	rpttype3
+SFL_REKAP3	rptkode3
+SFL_LINES(15)    
+SFL_TARGET
+    rptdttypkod  lKDONLINE 
+
+/**********************************************************/
+IMAGE(transg1t)
+/----------t-----------------t-------t-----------t--------\
+| i.Data   | i.KodeBrg       | i.Sts |  t.Sku    | t.Harga|
+\----------.-----------------.-------.-----------.--------/
+
+IMAGE(transg1)
+| _________|_________________| ______|__________ | ______ |
+
+FIELD(transg1)
+   rptdata       NOCHANGE               INPUTRI     1
+   rptkode1      PROTECT SCROLL         INPUTRI     2
+   rptkode2      PROTECT SCROLL         INPUTRI     3
+   rptkode1      PROTECT SCROLL         INPUTRI     3
+   rptjml1       PROTECT SCROLL         INPUTRI     3
+
+CALCS()
+cpil2           lpil == 2 
+
+SUBFILE(transg1)
+SFL_TITLE(transg1t)
+SFL_COND        cpil2
+SFL_SELECT      cjikaw
+SFL_LINES(15)
+SFL_TARGET
+    rptdttypkod  lKDONLINE
+
+
+/**********************************************************/
+
+CALCS()
+cdjoinakt0		djoinakt == 0
+cdjoinakt1		djoinakt == 1
+curl_stok1              STRIP(lmasterurl) + STRIP(lgudang1)
+
+MAP(mmapmap)
+lmasterurl              lmasterurl      REPLACE
+rpttype3                lgudang1        REPLACE
+lgudang1                lgudang1        REPLACE
+curl_stok1              lurl            DO_CALC
+
+MAP(maddaktjr)
+lnobuk          aktdata         REPLACE
+lSTOK           akttype         REPLACE
+lnobuk          aktkode         REPLACE
+g_tgltrn        akttgl          REPLACE
+ljam            aktjam          REPLACE
+g_scrnumstr     aktscr          REPLACE
+
+MAP(mupdaktjr)
+lnobuk          aktdata         REPLACE
+lSTOK           akttype         REPLACE
+lnobuk          aktkode         REPLACE
+g_tgltrn        akttgl          REPLACE
+ljam            aktjam          REPLACE
+g_scrnumstr     aktscr          REPLACE
+
+
+SPCALCS(spmaster)
+   DO_LIB ap_toped(lclientid,lclientsecret,lurlaccesstoken);
+   DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+   DO_LIB ap_snjsp(lurl,lreturnlabel,lexpectedreturnvalue);
+   DO_LIB_IF cdjoinakt0    ap_dbclc(DNAME daddabk,DCOMMAND ADD,DFILE abk,DMAP maddaktjr);
+   DO_LIB_IF cdjoinakt1    ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET aktprmidx aktprm,DMAP mupdaktjr);
+
+
+SPCALCS(spdet1)
+   DO_LIB ap_jsndt(ldettitle,ldetlabel,ldetfields);
+
+SPCALCS(spdet2)
+   DO_LIB ap_jsndt(ldettitle,ldetlabel2,ldetfields2);
+
+POSTING(master)
+   PST_COMMAND     spmaster
+
+POSTING(trans)
+   PST_COMMAND     spdet1
+
+POSTING(transg1)
+   PST_COMMAND     spdet2
+
+
+
+END_SCREEN

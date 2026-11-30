@@ -1,0 +1,94 @@
+SCREEN 4829 APP_TYPE  t.Nxt478
+
+LOCAL
+PGM_FIELDS
+
+lnobuk	        STRING          21
+lkunciabsen	STRING		11
+lnofakdlp	STRING		21
+lblanks		STRING		5
+ltlmkode	STRING		21
+ltlmbisnis	STRING		21
+
+/*----------------------JOIN------------------------*/
+
+MAP(mdjointlmdlp)
+tlmnoasal	lnofakdlp	REPLACE
+
+DBCALCS(djointlmdlp)
+DBC_COMMAND     JOIN
+DBC_TARGET      tlmbukidx ltlmkode
+DBC_MAP		mdjointlmdlp
+
+DBCALCS(djoinppmexp)
+DBC_COMMAND     JOIN
+DBC_TARGET      ppmbukidx tlmkode
+
+DBCALCS(djoinppmdlp)
+DBC_COMMAND     JOIN
+DBC_TARGET      ppmbukidx lnofakdlp
+
+
+
+IMAGE(master)
+/----------------------------------------------------------------------------\
+|/--------------------------------------------------------------------------\|
+|| i.NoBuk    : _______________ __________________ ___________________      ||
+|\--------------------------------------------------------------------------/|
+\----------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS             INPUTRI     1
+ltlmkode        ALLCAPS             INPUTRI     2
+ltlmbisnis      ALLCAPS             INPUTRI     3
+
+DEFAULTS(master)
+lnobuk          INIT    {r_string1}
+lkunciabsen	INIT	KUNCIABSEN
+lblanks		INIT	BLANKS
+
+EDITS(master)
+e.Validate lnobuk VALIDATE tlmbukidx mtlm
+
+MAP(mtlm)
+tlmnobuk        tlmnobuk        REPLACE
+lblanks		ltlmkode	REPLACE
+tlmkode		ltlmkode	REPLACE
+lblanks		ltlmbisnis	REPLACE
+tlmbisnis	ltlmbisnis	REPLACE
+
+/*--------------------MAP & KONDISI-------------------------*/
+
+CALCS()
+cdjointlmdlp	djointlmdlp == 1 && ltlmbisnis == "POD_BARANG_BALIK"
+cdjoinppmexp    djoinppmexp == 1 &&  ltlmbisnis == "POD_BARANG_BALIK"
+cdjoinppmdlp    djoinppmdlp == 1 &&  ltlmbisnis == "POD_BARANG_BALIK"
+c471		"471"
+
+MAP(mmapmapfak)
+lblanks		lnofakdlp	REPLACE
+lnofakdlp	lnofakdlp	REPLACE_IF cdjointlmdlp
+
+MAP(mupdtlm)
+gv_CLSD		tlmsts		REPLACE
+
+MAP(mupdabk)
+gv_CLSD		abksts		REPLACE
+
+MAP(mupdppm)
+c471		ppmstskrm	DO_CALC
+
+/*------------------POSTING-----------------------*/
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dmapmapfak, DCOMMAND MAPMAP, DMAP mmapmapfak);
+DO_LIB ap_dbclc(DNAME dupdtlm ,DCOMMAND UPDATE,DTARGET tlmprmidx tlmprm,DMAP mupdtlm);
+DO_LIB_IF cdjoinppmexp ap_dbclc(DNAME dupdppmexp,DCOMMAND UPDATE,DTARGET ppmbukidx ltlmkode, DMAP mupdppm);
+DO_LIB_IF cdjoinppmdlp ap_dbclc(DNAME dupdppmdlp,DCOMMAND UPDATE,DTARGET ppmbukidx lnofakdlp, DMAP mupdppm);
+DO_LIB ap_dbclc(DNAME dupdabk,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen lnobuk, DMAP mupdabk);
+
+POSTING(master)
+PST_COMMAND spmaster
+
+END_SCREEN
+

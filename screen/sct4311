@@ -1,0 +1,301 @@
+SCREEN 4311 APP_TYPE  t.PostingKomisi
+SCR_TGLTRN_PASS_OK
+
+LOCAL
+PGM_FIELDS
+lnobuk		STRING		21
+ljrnket1   	STRING		100
+ljrnket2   	STRING		100
+
+l1		INT2		2
+l0		INT2		2
+l4		INT2		2
+lD              STRING          2
+lK              STRING          2
+lKK             STRING         	2
+lurut1          INT2           	2
+lurut2          INT2           	2
+lnamamap        STRING         	31
+lnamamap2       STRING         	31
+lbkdtotal	DFLOAT		8
+lrekblanks	DFLOAT		8
+lcabblanks	DFLOAT		8
+lbislain   	DFLOAT		8
+lupd		STRING		11
+
+DBCALCS(djoinpmb)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	pmbbukidx bkdbukll
+
+DBCALCS(djoinkwi)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	kwinoidx	tcmkode
+
+DBCALCS(djoinpps)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	ppsbukidx	bkmnobuk
+
+DBCALCS(djoinpps314)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	ppsbukidx	bkdbukll
+DBCALCS(djoinppsPG)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	ppsbukidx	tcmnocair
+
+
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/-------------------------------------------------------------------------------\
+   t.NoBuk      : ______________ ______ 
+   t.TtlRpMst   : _______________ 
+   t.TtlRpDet   : _______________ 
+   t.RekBlanks  : _______ t.CabBlanks ________ t.BisLain _______     
+|-------------------------------------------------------------------------------|
+ t.NoBuk        t.Data     t.Sts                    t.Nip                  
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS             INPUTRI     1
+bkmcab          ALLCAPS             INPUTRI     2
+bkmtotal        NUMERIC             INPUTRI     3
+lbkdtotal       NUMERIC             INPUTRI     4
+lrekblanks      NUMERIC             INPUTRI     5
+lcabblanks      NUMERIC             INPUTRI     6
+lbislain        NUMERIC             INPUTRI     6
+
+
+MAP(mbukti)
+cabgrup		jrncom		REPLACE
+
+
+DEFAULTS(master)
+lnobuk		INIT		{r_string1}
+l1		INIT		1
+l0		INIT		0
+l4		INIT		4
+lD              INIT		D     
+lK              INIT		K     
+lKK             INIT		KK
+lurut1          INIT            1
+lurut2          INIT            2
+lnamamap        INIT            "mbukti"
+lupd		INIT		28032022
+
+EDITS(master)
+e.Validate	lnobuk	VALIDATE bkmbukidx mbkm
+e.Validate	bkmcab	VALIDATE cabkodidx mcabm
+
+MAP(mcabm)
+cabgrup	cabgrup	REPLACE
+
+MAP(mbkm)
+bkmnobuk	bkmnobuk		REPLACE
+bkmcab		bkmcab			REPLACE
+
+IMAGE(trans)
+___________________ ________________ ___________ _____________ ______________     
+
+FIELD(trans)
+   tcmnobuk	     NOCHANGE SCROLL	 INPUTRI	 1
+   tcmnocair	     NOCHANGE SCROLL	 INPUTRI	 1
+   tcmnobbm	     NOCHANGE SCROLL     INPUTRI         2              
+   bkmcab  	     NOCHANGE SCROLL     INPUTRI         3              
+   tcmtotal	     NOCHANGE SCROLL     INPUTRI         4               
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_TARGET
+	tcmbukurtidx   lnobuk
+
+MAP(mbukti2)
+cabgrup		jrncom		REPLACE
+
+IMAGE(trans2)
+___________________ ______________  _________ ______________
+
+FIELD(trans2)
+   bkdnobuk	     NOCHANGE SCROLL	 INPUTRI	 1
+   bkdnobbm	     NOCHANGE SCROLL     INPUTRI         2 
+   bkdcab  	     NOCHANGE SCROLL     INPUTRI         3 
+   bkdtotal	     NOCHANGE SCROLL     INPUTRI         4 
+
+EDITS(trans2)
+e.ValidateCab 	bkdcab VALIDATE cabkodidx mcab2
+
+MAP(mcab2)
+cabgrup		cabgrup		REPLACE
+
+DEFAULTS(trans2)
+lnamamap2        INIT            "mbukti2"
+
+SUBFILE(trans2)
+SFL_LINES(8)
+SFL_TARGET
+        bkdbukurtidx   lnobuk    
+
+CALCS()
+cjrnket1	STRIP(bkmket) 
+cjrnket2	STRIP(bkdket)
+cjrnket3	STRIP(tcmnocair)
+cjoinkwi	tcmkode!=BLANKS && djoinkwi == 1
+cjoinpps0	djoinpps ==0 && (tcmtype == "HK" || tcmtype == "HG")
+cjoinpps314	djoinpps314 == 1 && (bkdfl   == "HL" || bkdfl == "HG")
+cjoinppsPG 	djoinppsPG  == 1 && tcmtype == "PG"
+cHL		"HL"
+cLEASING	"LEASING"
+cthbl		THBLS(ppstglbuk)
+cPG		tcmtype == "PG"
+
+
+MAP(mupdbkm)
+gv_CLSD		bkmsts		REPLACE
+
+MAP(mupdtcm)
+gv_CLSD		tcmsts		REPLACE
+
+MAP(mupdbkd)
+gv_CLSD		bkdsts		REPLACE
+
+MAP(mmap)
+cjrnket1		ljrnket1		DO_CALC
+
+MAP(mmap2)
+cjrnket2		ljrnket2		DO_CALC
+cjrnket3		ljrnket2		DO_CALC_IF cPG
+
+MAP(mupdkwi)
+tcmnobuk	kwinobuk2	REPLACE
+tcmtgljtp	kwitglbyr	REPLACE
+gv_CLSD		kwists		REPLACE
+
+MAP(maddpps)
+bkmnobuk	ppsnobuk	REPLACE
+bkmtotal	ppssisa		REPLACE
+bkmtotal	ppssisprc	REPLACE
+bkmtotal	ppsawal  	REPLACE
+bkmtotal	ppstotal 	REPLACE
+tcmnobbm	ppsnobbm	REPLACE
+gv_INPG		ppssts		REPLACE
+gv_INPG		ppsstsprc	REPLACE
+bkmcab		ppscab		REPLACE
+g_tgltrn	ppstglbuk	REPLACE
+bkmscr		ppsscr		REPLACE
+gv_dthut	ppsdata		REPLACE
+bkmtype		ppstype		REPLACE
+bkmket		ppsket		REPLACE
+cHL		ppskdpm		DO_CALC
+cLEASING	ppsbisnis	DO_CALC
+bkmdvs		ppsdvs		REPLACE
+cthbl		ppsthbl		DO_CALC
+bkmcab		ppsplg		REPLACE
+
+CALCS()
+csamat		lbkdtotal == bkmtotal && lrekblanks == 0 && lcabblanks == 0 && lbislain == 0
+c1		1
+crekblanks	bkdnobbm == BLANKS
+ccabblanks	bkdcab   == BLANKS
+cbislain   	bkddvs   == "BISNISLAIN"
+cke		ppscek + 1
+
+MAP(mscanbkd)
+bkdtotal	lbkdtotal	REPLACE
+c1		lrekblanks	DO_CALC_IF crekblanks
+c1		lcabblanks	DO_CALC_IF ccabblanks
+c1		lbislain  	DO_CALC_IF cbislain  
+
+CALCS()
+cjikahbs		ppssisa==0 
+cjikaada		ppssisa!=0 
+csisapps		ppssisa - bkdtotal
+csisaprc		ppssisprc - bkdtotal
+cbayar			ppstotbyr + bkdtotal
+cjikahbspmb		pmbsisa==0 
+cjikaadapmb		pmbsisa!=0 
+csisapmb		pmbsisa - bkdtotal
+cbayarpmb		pmbtotbyr + bkdtotal
+
+DBCALCS(djoinpps1)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	ppsbukidx		bkddep
+
+MAP(mupdpps)
+csisapps		ppssisa			DO_CALC
+csisaprc		ppssisprc		DO_CALC
+cbayar			ppstotbyr		DO_CALC
+gv_CLSD			ppssts			REPLACE_IF cjikahbs 
+gv_CLSD			ppsstsprc		REPLACE_IF cjikahbs 
+gv_INPG			ppsstsprc		REPLACE_IF cjikaada 
+bkmnobuk		ppslokdoc		REPLACE
+
+MAP(mupdpps314)
+csisapps		ppssisa			DO_CALC
+csisaprc		ppssisprc		DO_CALC
+cbayar			ppstotbyr		DO_CALC
+gv_CLSD			ppssts			REPLACE_IF cjikahbs 
+gv_CLSD			ppsstsprc		REPLACE_IF cjikahbs 
+gv_INPG			ppsstsprc		REPLACE_IF cjikaada 
+bkmnobuk		ppslokdoc		REPLACE
+
+MAP(mupdpmb314)
+csisapmb		pmbsisa			DO_CALC
+cbayarpmb		pmbtotbyr		DO_CALC
+gv_CLSD			pmbsts			REPLACE_IF cjikahbspmb
+gv_CLSD			pmbstsprc		REPLACE_IF cjikahbspmb
+gv_INPG			pmbstsprc		REPLACE_IF cjikaadapmb
+g_tgltrn		pmbtglbyr		REPLACE
+
+
+MAP(mupdppsPG)
+csisapps		ppssisa			DO_CALC
+csisaprc		ppssisprc		DO_CALC
+cbayar			ppstotbyr		DO_CALC
+gv_CLSD			ppssts			REPLACE_IF cjikahbs 
+gv_CLSD			ppsstsprc		REPLACE_IF cjikahbs 
+gv_INPG			ppsstsprc		REPLACE_IF cjikaada 
+bkmnobuk		ppslokdoc		REPLACE
+cke			ppscek			DO_CALC
+
+
+CALCS()
+cjoinpps		djoinpps1==1
+cjoinpmb314		djoinpmb== 1
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dbscanbkd,DCOMMAND SCANSCAN,DTARGET bkdbukurtidx lnobuk,DBC_SUM_MAP mscanbkd);
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmap);
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dupdtcm,DCOMMAND UPDATE,DTARGET tcmprmidx tcmprm,DMAP mupdtcm);
+DO_LIB ap_dbclc(DNAME dupdbkm,DCOMMAND UPDATE,DTARGET bkmbukidx lnobuk,DMAP mupdbkm);
+DO_LIB_IF cjoinkwi ap_dbclc(DNAME dupdkwi,DCOMMAND UPDATE,DTARGET kwinoidx tcmkode,DMAP mupdkwi);
+DO_LIB_IF cjoinpps0 ap_dbclc(DNAME daddpps,DCOMMAND ADD,DFILE pps, DMAP maddpps);
+
+DO_LIB ap_adjrn(l1,tcmnobbm,bkmnobuk,ljrnket1,lK,lKK,tcmtotal,bkmtgl,bkmscr,bkmcab,bkmbisnis,bkmdvs,bkmkode,lurut1,lnamamap);
+DO_LIB_IF cjoinppsPG ap_dbclc(DNAME dupdppsPG,DCOMMAND UPDATE,DTARGET ppsbukidx tcmnocair,DMAP mupdppsPG);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME dmapmap2,DCOMMAND MAPMAP,DMAP mmap2);
+DO_LIB ap_adjrn(l1,bkdnobbm,bkdnobuk,ljrnket2,lD,lKK,bkdtotal,bkmtgl,bkmscr,bkdcab,bkdbisnis,bkddvs,bkdkode,lurut1,lnamamap2);
+
+DO_LIB ap_dbclc(DNAME dupdbkd,DCOMMAND UPDATE,DTARGET bkdprmidx bkdprm,DMAP mupdbkd);
+DO_LIB_IF cjoinpps ap_dbclc(DNAME dupdpps,DCOMMAND UPDATE,DTARGET ppsbukidx bkddep,DMAP mupdpps);
+DO_LIB_IF cjoinpps314 ap_dbclc(DNAME dupdpps314,DCOMMAND UPDATE,DTARGET ppsbukidx bkdbukll,DMAP mupdpps314);
+DO_LIB_IF cjoinpmb314 ap_dbclc(DNAME dupdpmb314,DCOMMAND UPDATE,DTARGET pmbbukidx bkdbukll,DMAP mupdpmb314);
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+PST_COMMAND sptrans  
+PST_COND      csamat
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+PST_COND      csamat
+
+MASTER_MP(trans)
+MST_DETCOND   csamat
+MST_ERMSG     t.DetilKeDuaRekBlmDiisiAtauJml
+
+
+END_SCREEN                                                                                                                                                                                                                                                                                                                        

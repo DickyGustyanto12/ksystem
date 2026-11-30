@@ -1,0 +1,136 @@
+SCREEN 4566 APP_TYPE  t.Nxt464
+
+LOCAL
+PGM_FIELDS
+lnobuk          STRING          21
+ltlmtgl2	DATE		4
+lnoabk456	STRING		21
+lnoabk456tb	STRING		21
+lkunciabsen	STRING		11
+
+IMAGE(master)
+/--------------------------------------------------------------------------\
+| /----------------------------------------------------------------------\ |
+| |            i.NoBuk    : ______________                               | |
+| \----------------------------------------------------------------------/ |
+\--------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS             INPUTRI     1
+
+EDITS(master)
+e.Validate lnobuk VALIDATE tlmbukidx mtlm
+
+MAP(mtlm)
+tlmnobuk        lnobuk          REPLACE
+tlmtgl2		ltlmtgl2	REPLACE
+
+DEFAULTS(master)
+lnobuk          INIT    {r_string1}
+lkunciabsen	INIT	KUNCIABSEN
+
+IMAGE(trans)
+|_______________|______|_____________|_____|
+
+FIELD(trans)
+tlmnobuk	NOCHANGE        INPUTRI 1
+tlmcab		NOCHANGE	INPUTRI	2
+tlmuntuk	NOCHANGE	INPUTRI 3
+tlmscr		NOCHANGE	INPUTRI 4		
+
+CALCS()
+cDTITIPBRG	tlmdata == "DTITIPBRG"
+cnotjk		tlmtype1 != "JANJIKIRIM"
+cyesjk		tlmtype1 == "JANJIKIRIM"
+
+EDITS(trans)
+e.Validate tlmuntuk  VALIDATE ppmbukidx mppm 0
+
+MAP(mppm)
+ppmnobuk   tlmuntuk  REPLACE
+
+SUBFILE(trans)
+SFL_LINES(2)
+SFL_SELECT cDTITIPBRG
+SFL_COND cnotjk
+SFL_TARGET tlmbukidx lnobuk
+
+IMAGE(transg1)
+|_______________|______|_____________|_____|
+
+FIELD(transg1)
+tlmnobuk        NOCHANGE        INPUTRI 1
+tlmcab          NOCHANGE        INPUTRI 2
+tlmuntuk        NOCHANGE        INPUTRI 3
+tlmscr          NOCHANGE        INPUTRI 4
+
+SUBFILE(transg1)
+SFL_LINES(2)
+SFL_COND cyesjk
+SFL_TARGET tlmbukidx lnobuk
+
+/*-------------MAP-----------------*/
+
+CALCS()
+cSYSTIME	SYSTIME
+c464		"464"
+cnoabk456tb     "S-" + STRIP(tlmuntuk)
+cnoabk456       "456" + STRIP(tlmuntuk)
+cbknhrini	ltlmtgl2 != g_tgltrn
+chariini	ltlmtgl2 == g_tgltrn
+
+MAP(mupdtlm464)
+gv_CLSD		tlmsts		REPLACE
+
+MAP(mupdtlm456)
+lnobuk		tlmgrup		REPLACE
+ltlmtgl2	tlmtgl		REPLACE
+
+MAP(maddakt)
+tlmuntuk	aktkode		REPLACE
+c464		akttype		DO_CALC
+tlmtype1	aktdata		REPLACE
+tlmtype1	aktket		REPLACE
+g_tgltrn	aktcrttgl	REPLACE
+g_usrkode	aktcrtusr	REPLACE
+cSYSTIME	aktjam		DO_CALC
+tlmnoasal	aktnobuk	REPLACE
+ppmplg		aktkode2	REPLACE
+
+
+MAP(mmapabk456)
+cnoabk456tb     lnoabk456tb     DO_CALC
+cnoabk456       lnoabk456       DO_CALC
+
+MAP(mupdabk456)
+ltlmtgl2	abktgl		REPLACE
+gv_RINP		abksts		REPLACE_IF cbknhrini
+gv_INPG		abksts		REPLACE_IF chariini
+
+MAP(mupdppmjk)
+DEBUG tlmtgl2  	ppmtglkrm	REPLACE
+
+/*-------------POSTING-------------------*/
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmap464,DCOMMAND MAPMAP,DMAP mmapabk456);
+DO_LIB ap_dbclc(DNAME dupdtlm464,DCOMMAND UPDATE,DTARGET tlmbukidx lnobuk,DMAP mupdtlm464);
+DO_LIB ap_dbclc(DNAME daddakt464,DCOMMAND ADD,DFILE akt,DMAP maddakt);
+DO_LIB ap_dbclc(DNAME dupdtlm456,DCOMMAND UPDATE,DTARGET tlmbukidx tlmnoasal,DMAP mupdtlm456);
+DO_LIB ap_dbclc(DNAME dupdabk456tb,DCOMMAND UPDATE_RANGE,DBC_TARGET abkdatbukidx lkunciabsen lnoabk456tb,DMAP mupdabk456);
+DO_LIB ap_dbclc(DNAME dupdabk456,DCOMMAND UPDATE_RANGE,DBC_TARGET abkdatbukidx lkunciabsen lnoabk456,DMAP mupdabk456);
+
+
+SPCALCS(sptransg1)
+DO_LIB ap_dbclc(DNAME dupdtlm464g1,DCOMMAND UPDATE,DTARGET tlmbukidx lnobuk,DMAP mupdtlm464);
+DO_LIB ap_dbclc(DNAME daddakt464g1,DCOMMAND ADD,DFILE akt,DMAP maddakt);
+DO_LIB ap_dbclc(DNAME dupdppmjk, DCOMMAND UPDATE, DTARGET ppmbukidx tlmnoasal, DMAP mupdppmjk); 
+
+POSTING(trans)
+  PST_COMMAND      sptrans
+
+POSTING(transg1)
+  PST_COMMAND      sptransg1
+
+
+END_SCREEN

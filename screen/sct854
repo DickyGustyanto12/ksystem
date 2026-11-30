@@ -1,0 +1,251 @@
+SCREEN 854 QUERY_TYPE t.GantiKodeHl
+SCR_LOGFLD tlmnobuk 
+SCR_GRPMENU t.GantiKodeHl
+SCR_FILE tlm
+SCR_NXT_POSTING 4769 
+SCR_NXT_MAP mnext
+SCR_NXT_COND cstsOPEN
+SCR_NXT_MSG  IF cstsOPEN1 t.StsOPENTekanD
+SCR_ENTER_COND chead
+
+CALCS()
+chead                   g_grpnam=="ROOT" || g_grpnam=="RI" || g_grpnam=="ADHHEAD" || g_grpnam=="FINBANKCO" || g_grpnam=="FINBANK" || g_grpnam=="ADHSPV"
+
+MAP(mnext)
+tlmnobuk		r_string1	REPLACE
+tlmsts			r_string2	REPLACE
+
+LOCAL
+PGM_FIELDS
+lcabnama1	STRING		61
+lcabnama2	STRING		61
+ldumm		STRING		2
+lcabgrup1	STRING		21
+lcabgrup2	STRING		21
+lcabusaha	STRING		11
+lcabgrup3	STRING		21
+lpsmcab		STRING		21
+
+MAP(misicab3)
+cabgrup		lcabgrup3	REPLACE
+
+DBCALCS(djoincab)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	cabkodidx	lpsmcab
+	DBC_MAP		misicab3
+
+MAP(misipsm)
+psmcab		lpsmcab		REPLACE
+
+DBCALCS(djoinpsm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	psmkodidx	usrkode
+	DBC_MAP		misipsm
+
+CALCS()
+cstsOPEN	tlmsts == "OPEN" 
+cstsOPEN1	tlmsts == "OPEN" 
+
+IMAGE(master) 
+/----------------------------------\
+|/--------------------------------\|
+||i.Tgl     : ________            ||
+||i.NoBuk   : ___________________ ||
+||i.Sts     : ______              ||
+||i.Type    : ______              ||
+||t.KdHlLm  : ___________________ ||
+||t.Cab     : _____________       ||            
+||          : ___________________ ||            
+||i.Dvs     : _____________       ||            
+||t.NoHL    : ___________________ ||
+||t.Nominal : _____________.____  ||
+||t.KdHlBr  : ___________________ ||
+||t.Cab     : ___________         ||
+||          : ___________________ ||            
+||i.Dvs     : _____________       ||            
+||spasi                           ||
+||i.NoFak   : ___________________ ||
+||i.Nama    : ___________________ ||
+||i.Ket     :                     ||
+|| _____________________________  ||
+||i.User    : ___________ _______ ||
+||i.StsApr  : ___________         ||
+|\--------------------------------/|
+|                  ________ ____   |
+\----------------------------------/
+
+FIELD(master)
+tlmtgl                  PROTECT NOLIMIT {DD-MM-YY}  INPUTRI  1
+tlmnobuk                PROTECT              INPUTRI      2
+tlmsts                  PROTECT              INPUTRI      3  /* Sts*/
+tlmtype1                NOCHANGE             INPUTRI      4
+tlmgrup                 ALLCAPS SCROLL       INPUTRI      4
+tlmcab                  ALLCAPS  SCROLL       INPUTRI      5      /* Cabang */
+lcabnama1               PROTECT SCROLL       INPUTRI      6      /* Cabang */
+tlmdvs                  ALLCAPS SCROLL       INPUTRI      7      /* Cabang */
+tlmnoasal               ALLCAPS              INPUTRI      8
+tlmtotal                PROTECT              INPUTRI      9
+tlmgrup2		ALLCAPS SCROLL	     INPUTRI      10
+tlmuntuk                ALLCAPS               INPUTRI      11     /* Cabang */
+lcabnama2               PROTECT SCROLL       INPUTRI      12      /* Cabang */
+tlmplg			ALLCAPS SCROLL	     INPUTRI      13
+tlmbrdoto		ALLCAPS SCROLL	     INPUTRI      14
+pikktp			PROTECT SCROLL	     INPUTRI      15
+tlmket			ALLCAPS		     INPUTRI      16
+tlmkode			NOCHANGE	     INPUTRI      17
+psmnama			PROTECT		     INPUTRI      18
+tlmstsapr               PROTECT QPROTECT     INPUTRI      19  
+tlmdata                 PROTECT QPROTECT     INPUTRI      20  
+tlmscr			UNSEEN		     INPUTRI      21
+
+DEFAULTS(master)
+tlmscr          INIT           	{g_scrnumstr}
+tlmscr          INIT_UPDATE    	{g_scrnumstr}
+tlmdata		INIT		UHL
+tlmdata		INIT_QUERY	UHL 
+tlmtgl   	INIT  		{g_tgltrn}
+tlmtgl   	INIT_UPDATE     {g_tgltrn}
+tlmsts   	INIT 	      	OPEN
+tlmsts   	INIT_QUERY     	OPEN
+tlmkode		INIT		{g_usrkode}
+tlmkode		INIT_UPDATE	{g_usrkode}
+tlmtype1        DFALT_SCAN      HL "HL"
+                                MK "Hutang Makelar"
+
+CALCS()
+cnsc		lcabusaha != "DEALER" && g_grpnam != "FINBANK" && g_grpnam != "FINBANKCO" && g_grpnam != "RI" 
+cnss		lcabusaha == "DEALER" && g_grpnam != "FINBANK" && g_grpnam != "FINBANKCO" && g_grpnam != "RI" && g_grpnam != "ADH"
+cbanknss	lcabusaha == "DEALER" && (g_grpnam == "FINBANK" || g_grpnam == "RI" || g_grpnam == "ADH" || g_grpnam == "FINBANKCO")
+cHL             tlmtype1=="HL"
+cMK             tlmtype1=="MK"
+
+EDITS(master)
+Tanggal Transaksi Harus diisi tlmtgl MANDATORY
+No. Bukti Harus diisi tlmnobuk MANDATORY
+No. Bukti sudah ada tlmnobuk DUPKEY tlmbukidx
+No. faktur harus di isi tlmnoasal MANDATORY
+Keterangan harus di isi tlmket MANDATORY
+e.Mandatory tlmplg  MANDATORY
+e.Mandatory tlmuntuk  MANDATORY
+e.Mandatory tlmgrup2  MANDATORY
+e.Mandatory tlmdvs  MANDATORY
+e.Mandatory tlmgrup  MANDATORY
+e.MandatoryCab tlmcab  MANDATORY
+e.ValidateCmpHl tlmgrup VALIDATE_IF cHL cmphltykod mcmp scmp {Pgv_DTHL} {Pgv_HL11}
+e.Validate tlmgrup VALIDATE_IF cMK psmplgstsktp mpsmktp spsmCAB  {Pgv_dtkonsumen} {Pgv_INPG}
+e.ValidateHutD tlmnoasal VALIDATE ppsplgstsbuk mpps spps4 {Ptlmgrup} {Pgv_INPG} {Pgv_dthut} {Ptlmcab}
+e.ValidateCmpHl tlmgrup2 VALIDATE_IF cHL cmphltykod mcmp2 scmp {Pgv_DTHL} {Pgv_HL11}
+e.Validate tlmgrup2 VALIDATE_IF cMK psmplgstsktp mpsmktp2 spsmCAB  {Pgv_dtkonsumen} {Pgv_INPG}
+
+e.ValidatePik tlmbrdoto VALIDATE_IF cnsc pikdatbukidx   mpik 0 {Pgv_dtpiu}              
+e.ValidateDea tlmbrdoto VALIDATE_IF cnss ppmfrstscab   mppm sppmdealer {Pgv_dtpiu} {Pgv_F} {Pgv_INPG} {Ptlmuntuk}
+e.ValidateDeb tlmbrdoto VALIDATE_IF cbanknss ppmdatstsbuk   mppm 0 {Pgv_dtpiu} {Pgv_F} {Pgv_INPG} 
+e.ValidateCab tlmcab  VALIDATE cabkodidx mcab 0 
+e.ValidateCab tlmuntuk  VALIDATE cabkodidx mcab1 0
+e.ValidatePsm tlmkode VALIDATE psmdtkodidx   mpsm     spsm {Pgv_dtkaryawan} {Pgv_INPG} 
+
+e.ValidateDvs1 tlmdvs VALIDATE cadcabdtidx mcadDV scad {Ptlmcab} {Pgv_cabbis} {Ptlmcab}
+e.ValidateDvs2 tlmdvs VALIDATE dtmkodidx mdtmDV 0
+e.ValidateDvs1 tlmplg VALIDATE cadcabdtidx mcadDV1 scad {Ptlmuntuk} {Pgv_cabbis} {Ptlmuntuk}
+e.ValidateDvs2 tlmdvs VALIDATE dtmkodidx mdtmDV1 0
+
+MAP(mppm)
+ppmnobuk	tlmbrdoto	REPLACE
+
+MAP(mcadDV)
+cadkode         tlmdvs          REPLACE
+
+MAP(mdtmDV)
+dtmcab          tlmbisnis       REPLACE
+
+MAP(mcadDV1)
+cadkode         tlmplg          REPLACE
+
+MAP(mdtmDV1)
+dtmcab          tlmnobbm        REPLACE
+
+MAP(mcmp)
+cmpkode		tlmgrup		REPLACE
+/*cmpcab		tlmcab 		REPLACE*/
+
+MAP(mcmp2)
+cmpkode		tlmgrup2	REPLACE
+cmpcab		tlmuntuk	REPLACE
+
+MAP(mpps)
+ppsnobuk	tlmnoasal	REPLACE
+ppssisa		tlmtotal	REPLACE
+
+MAP(mpik)
+piknobuk        tlmbrdoto     	REPLACE
+pikktp		pikktp		REPLACE
+pikcab		pikcab		REPLACE
+
+MAP(mpsm)
+psmnama		psmnama		REPLACE
+
+MAP(mpsmktp)
+psmktp 		tlmgrup		REPLACE
+psmktp 		tlmgrup2		REPLACE
+
+MAP(mpsmktp2)
+psmktp 		tlmgrup2		REPLACE
+
+MAP(mcab)
+cabkode		tlmcab 		REPLACE
+cabnama		lcabnama1 	REPLACE
+cabgrup		lcabgrup1	REPLACE
+
+MAP(mcab1)
+cabkode		tlmuntuk	REPLACE
+cabnama		lcabnama2	REPLACE
+cabgrup		lcabgrup2	REPLACE
+cabusaha	lcabusaha	REPLACE
+
+CALCS()
+cnobukti	"MHL" + STRIP(cabkdfak) + THBLS(tlmtgl) 
+ctypadd         g_curcmd == 1 && stsotobukti == "Y"
+cadh		(g_grpnam!="ADHSPV" && g_grpnam!="B.M4WADHSPV" && g_grpnam!="ADHHEAD" && g_grpnam != "RI " && g_grpnam != "FINBANK" && g_grpnam != "FINBANKCO" && g_grpnam != "FINANCE" && lcabgrup1 == lcabgrup2) || g_grpnam == "ADHSPV" || g_grpnam == "B.M4WADHSPV" || g_grpnam=="ADHHEAD" || g_grpnam == "RI " || g_grpnam == "FINBANK"  || g_grpnam == "FINBANKCO" || g_grpnam == "FINANCE" 
+cbeda		(g_grpnam != "ADHSPV" && g_grpnam!="B.M4WADHSPV" && g_grpnam!="ADHHEAD" && g_grpnam != "RI " && g_grpnam != "FINBANK"  && g_grpnam != "FINBANKCO" && g_grpnam != "FINANCE" && (tlmuntuk == pikcab || tlmuntuk == ppmcabpos)) || g_grpnam == "ADHSPV" || g_grpnam == "B.M4WADHSPV" || g_grpnam=="ADHHEAD" || g_grpnam == "RI " || tlmbrdoto == BLANKS || g_grpnam == "FINBANK" || g_grpnam == "FINBANKCO" || g_grpnam == "FINANCE" 
+ccabbeda	(g_grpnam != "ADHSPV" && g_grpnam != "B.M4WADHSPV" && g_grpnam!="ADHHEAD" && g_grpnam != "RI " && g_grpnam != "FINBANK" && g_grpnam != "FINBANKCO" && g_grpnam != "FINANCE" && (djoinpsm == 1 && djoincab == 1 && lcabgrup3 == lcabgrup1)) || g_grpnam == "ADHSPV" || g_grpnam == "B.M4WADHSPV" || g_grpnam == "RI " || g_grpnam == "FINBANK" || g_grpnam == "FINBANKCO" || g_grpnam == "FINANCE" || g_grpnam=="ADHHEAD" 
+
+MAP(mnobuk)
+cnobukti	tlmnobuk	DO_CALC_IF ctypadd
+
+MAP(mdum)
+ldumm	ldumm	REPLACE
+
+
+HOOKS(master)
+AFTER_INPUT     cur_field=tlmcab           DO_MAP SHOW mnobuk
+AFTER_INPUT     cur_field=tlmuntuk       DO_MAP SHOW
+                IF cadh mdum
+                ELSE HKCURSOR STAY
+                     HKMSG Kode cabang beda.. harap hub ADHSPV1
+AFTER_INPUT     cur_field=tlmbrdoto       DO_MAP SHOW
+                IF cbeda mdum
+                ELSE HKCURSOR STAY
+                     HKMSG faktur cabang beda.. harap hub ADHSPV2
+AFTER_INPUT     cur_field=tlmcab       DO_MAP SHOW
+                IF ccabbeda  mdum
+                ELSE HKCURSOR STAY
+                     HKMSG Kode cab beda.... harap hub ADHSPV3
+
+/********************PENAMBAHAN NOMOR OTOMATIS ****************/
+CALCS()
+cmasihOPEN	tlmsts == "OPEN" 
+
+MAP(maddbuk)
+tlmnobuk   tlmnobuk  REPLACE
+
+SPCALCS(sadd)
+DO_LIB ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {stspjbuk},DMAP maddbuk);
+
+POSTING(master)
+   PST_SUB_ADDCMD sadd
+
+PERMIT(master)
+	PMT_UPDALL_COND cmasihOPEN
+	PMT_DEL_COND cmasihOPEN 
+
+END_SCREEN

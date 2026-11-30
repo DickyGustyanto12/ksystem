@@ -1,0 +1,399 @@
+SCREEN 2926 APP_TYPE t.ProsesPlavon
+SCR_TGLTRN_PASS_OK
+SCR_ENTER_COND chanyarootri
+
+LOCAL
+PGM_FIELDS
+lpil		INT2		2
+ltgl_awl  	DATE		8
+ltgl_akh	DATE		8
+lthbl		STRING		11
+lthbl11		STRING		11
+lPLAFONTOKO	STRING 		21
+lDTPLAFON 	STRING 		11
+lDTJLGRUP	STRING 		11
+lDTJLTOKO 	STRING 		11
+lcmpkode2	STRING 		21
+l1 		INT2 		2
+l3 		INT2		2
+lpengali 	DFLOAT 		8
+lsgmhrg1 	DFLOAT 		8
+lsgmhrg2 	DFLOAT 		8
+lversi 		STRING 		21
+lalmprop	STRING 		21
+lALAMAT		STRING 		11
+lcabusaha	STRING 		21
+
+CALCS()
+cdtjlgrup	tlddata == "DTPLAFON"
+
+MAP(mjointbd3106)
+tbddf1          lpengali	REPLACE
+
+DBCALCS(djointbd3106)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tbddatkodidx gv_dttabel lPLAFONTOKO ppmcab ppmdvs
+        DBC_MAP         mjointbd3106
+
+/*------------------djoincab--------------------*/
+MAP(mjoincab)
+cabusaha	lcabusaha	REPLACE
+
+DBCALCS(djoincab)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	cabkodidx ppmcab
+	DBC_MAP    	mjoincab
+
+/* ------------------ djoincmp --------------*/
+MAP(mjoincmp)
+cmpkode2 	lcmpkode2 	REPLACE
+
+DBCALCS(djoincmp)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	cmpkodidx ppmplg 	
+        DBC_MAP         mjoincmp
+
+/* ------------------ djoinsgm --------------*/
+DBCALCS(djoinsgm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	sgmdatplgurt lDTJLGRUP lcmpkode2 ppmdvs l1    
+
+/* ------------------ djoinsgm2--------------*/
+DBCALCS(djoinsgm2)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	sgmdatplgth lDTPLAFON lcmpkode2 ppmdvs lthbl11 ppmcab
+
+/* ------------------ djointld2--------------*/
+DBCALCS(djointld2)
+	DBC_COMMAND	JOIN_LAST_SFL
+	DBC_SELECT 	cdtjlgrup
+	DBC_TARGET 	tldbukbbmidx ppmcabpos ppmcabpos ppmcab ppmdvs
+
+
+/* ------------------ djoinsgmcmd------------*/
+MAP(mjoinsgmcmd)
+sgmhrg1		lsgmhrg1	REPLACE
+sgmhrg2		lsgmhrg2	REPLACE
+
+
+DBCALCS(djoinsgmcmd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	sgmdatplgurt lDTJLGRUP cmdcmpkode cmdkode  l1 
+        DBC_MAP         mjoinsgmcmd
+
+
+CALCS()
+chanyarootri            g_grpnam == "RI" || g_grpnam == "IT" /*|| g_usrkode == "1072695" || g_usrkode == "1220890" || g_usrkode == "2570875"*/
+
+IMAGE(master) 
+/-------------------------------------------------------------------------------\
+|              t.Pilihan     ___                                                |  
+|              i.Tgl         _________  s/d  _________                          |
+|              i.Tahun       _________       _________           ______________ |
+|-------------------------------------------------------------------------------|
+|i.NoBuk                   i.Ket                    i.Sts                       |
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+   lpil    	NONE                        INPUTRI  1 
+   ltgl_awl 	NOCHANGE {DD-MM-YY}         INPUTRI  2 
+   ltgl_akh 	NOCHANGE {DD-MM-YY}         INPUTRI  3 
+   lthbl  	NOCHANGE                    INPUTRI  4 
+   lthbl11  	NOCHANGE                    INPUTRI  4 
+   lversi       PROTECT                     INPUTRI  5
+
+CALCS()
+cthbl		THBLN(ltgl_akh)
+cthbl11		THBLS(g_tgltrn)
+
+DEFAULTS(master)
+lthbl		INIT		{cthbl}
+lthbl11		INIT		{cthbl11}
+ltgl_awl        INIT            {g_tgltrn}
+ltgl_akh        INIT            {g_tgltrn}
+lDTPLAFON 	INIT 		DTPLAFON
+lDTJLGRUP 	INIT 		DTJLGRUP
+lDTJLTOKO 	INIT 		DTJLTOKO
+lPLAFONTOKO	INIT		PLAFONTOKO
+lALAMAT		INIT		ALAMAT 
+l1		INIT 		1
+l3		INIT 		3
+lversi 		INIT 		v.01.02.24.0453b
+
+lpil		DFALT_SCAN   	1 "proses add bir jual grup toko 3 bulan"
+                                2 "proses nol plavon cabang"
+                                3 "proses isi plavon cabang"
+				4 "proses del sgm "
+                                8 "new proses nol plavon cabang"
+				9 "new proses duplik plafon skrg"
+                                10 "new proses nol plavon cabang"
+				11 "new proses avg jual toko 3 bulan"
+                                12 "new proses isi plavon cabang"
+				
+/* proses jual bir DTJLTOKO ------------------------------------- */
+IMAGE(trans) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=12}
+     __________ ________________ ___________ __________ _________ ________ _______________
+
+FIELD(trans)
+ppmdata         PROTECT                 INPUTRI 1
+ppmnobuk        PROTECT                 INPUTRI 1
+ppmplg	        NOCHANGE                INPUTRI 2
+ppmcabpos       NOCHANGE                INPUTRI 2
+ppmcab 		NOCHANGE                INPUTRI 2
+ppmdvs          NOCHANGE                INPUTRI 2
+ppmtglfak       NOCHANGE                INPUTRI 2
+
+CALCS()
+cond_trans    	lpil == 1 || lpil == 11
+csel_trans  	ppmdata == "DTPIU" && ppmfr == "F" && (ppmsts == "INPG" || ppmsts == "CLSD") && ppmkdpiu!="KASUS" && ppmkdpiu!="MSLH" && djoincab == 1 && lcabusaha != "XPDC" 
+             
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_COND cond_trans
+SFL_SELECT csel_trans
+SFL_TARGET_GTE
+       ppmtglstsplg ltgl_awl {ltgl_akh} 
+
+/* proses nol plavon TOKO    -------------------------------------- */
+IMAGE(transg1) 
+ ___________ ____________________  __________________________ ____ _____________________
+
+FIELD(transg1)
+   cmddata  	PROTECT  SCROLL    	INPUTRI         3 
+   cmdkode  	PROTECT  SCROLL    	INPUTRI         1 
+   cmdcmpkode   NOCHANGE SCROLL     	INPUTRI         2 
+   lalmprop 	PROTECT  SCROLL    	INPUTRI         1 
+   cmddf1       NOCHANGE SCROLL     	INPUTRI         2 
+
+CALCS()
+cond_transg1	lpil == 2 || lpil == 3 || lpil == 9 
+
+EDITS(transg1)
+t.ValidateAlm cmdcmpkode VALIDATE_DUP almdatotourt malm 0 {PlALAMAT} {Sl1} 
+
+MAP(malm)
+almprop		lalmprop  	REPLACE
+
+SUBFILE(transg1)
+SFL_LINES(8)
+SFL_COND	cond_transg1
+SFL_TARGET
+	cmddatkodidx lDTPLAFON
+
+
+/* proses del sgm            -------------------------------------- */
+IMAGE(transg2)
+ ___________ ____________________  ______________________________                          
+
+FIELD(transg2)
+   sgmdata      PROTECT  SCROLL         INPUTRI         3
+   sgmplg       PROTECT  SCROLL         INPUTRI         1
+   sgmbrg       NOCHANGE SCROLL         INPUTRI         2
+
+CALCS()
+cond_transg2    lpil == 4 || lpil == 12                                     
+
+SUBFILE(transg2)
+SFL_LINES(8)
+SFL_COND        cond_transg2
+SFL_TARGET
+        sgmdatstr215 lDTJLGRUP
+
+/* proses nol plavon TOKO    -------------------------------------- */
+IMAGE(transg3) 
+ ___________ ____________________  ______________________________ _____________________
+
+FIELD(transg3)
+   tlddata  	PROTECT  SCROLL    	INPUTRI         3 
+   tlddvs   	PROTECT  SCROLL    	INPUTRI         1 
+   tldnobuk     NOCHANGE SCROLL     	INPUTRI         2 
+   tldjml       NOCHANGE SCROLL     	INPUTRI         2 
+
+CALCS()
+cond_transg3	lpil == 10 
+
+SUBFILE(transg3)
+SFL_LINES(8)
+SFL_COND	cond_transg3
+SFL_TARGET
+	tldstsbrgukr lDTPLAFON
+
+/* proses del sgm            -------------------------------------- */
+IMAGE(transg4)
+ ___________ ____________________  ______________________________                          
+
+FIELD(transg4)
+   sgmdata      PROTECT  SCROLL         INPUTRI         3
+   sgmplg       PROTECT  SCROLL         INPUTRI         1
+   sgmbrg       NOCHANGE SCROLL         INPUTRI         2
+
+CALCS()
+cond_transg4    lpil == 8
+
+SUBFILE(transg4)
+SFL_LINES(8)
+SFL_COND        cond_transg4
+SFL_TARGET
+        sgmdatstr215 lDTPLAFON
+
+
+CALCS()
+cjoincmp1	djoincmp == 1
+cjoinsgm0 	lpil == 1 && lcmpkode2 != BLANKS && djoinsgm == 0 
+cjoinsgm1	lpil == 1 && lcmpkode2 != BLANKS && djoinsgm == 1
+cjoinsgmcmd1 	djoinsgmcmd == 1
+cjoinsgmnew0 	lpil == 11 && ppmcabpos != BLANKS && djoinsgm2 == 0 
+cjoinsgmnew1	lpil == 11 && ppmcabpos != BLANKS && djoinsgm2 == 1
+cjointldnew0 	lpil == 11 && ppmcabpos != BLANKS && djointld2 == 0 
+cjointldnew1	lpil == 11 && ppmcabpos != BLANKS && djointld2 == 1
+
+cjual 		sgmhrg2 + ppmhpp
+cjualperbln 	sgmhrg2 / l3
+crpjual		sgmhrg11 + ppmhpp
+cavg3jual 	sgmhrg11 / l3
+cblanks		BLANKS
+cnol 		0 
+cpil2 		lpil == 2 
+cpil3 		lpil == 3
+cpil4 		lpil == 4
+cpil8  		lpil == 8
+cpil9  		lpil == 9
+cpil10 		lpil == 10
+cpil12 		lpil == 12
+csgmhrg10	tldjmlpos + ppmhpp
+csgmhrg11	tldjmlpos / l3
+csgmhrg12	tldjmlren * lpengali
+cjointbd31061	djointbd3106 == 1
+
+MAP(mmap1)
+cblanks 	lcmpkode2 	DO_CALC 
+lcmpkode2 	lcmpkode2 	REPLACE_IF cjoincmp1
+
+
+MAP(maddsgm1)
+lDTJLGRUP 	sgmdata 	REPLACE
+lcmpkode2	sgmplg 		REPLACE
+ppmdvs 		sgmbrg 		REPLACE
+l1 		sgmurt		REPLACE
+
+MAP(mupdsgm1)
+cjual		sgmhrg2		DO_CALC
+cjualperbln 	sgmhrg1 	DO_CALC
+
+MAP(mupdcmd1)
+cnol 		cmddf1		DO_CALC
+cnol 		cmddf2		DO_CALC 
+
+MAP(mupdcmd2)
+lsgmhrg1 	cmddf1 		REPLACE_IF cjoinsgmcmd1
+lsgmhrg2 	cmddf2 		REPLACE_IF cjoinsgmcmd1
+
+MAP(maddsgm2)
+lDTPLAFON 	sgmdata 	REPLACE
+lcmpkode2	sgmplg 		REPLACE
+ppmdvs 		sgmbrg 		REPLACE
+l1 		sgmurt		REPLACE
+lcmpkode2	sgmstr2		REPLACE
+ppmdvs 		sgmstr1		REPLACE
+ppmcab 		sgmstr5		REPLACE
+ppmcab 		sgmtype		REPLACE
+lthbl11		sgmthbl		REPLACE
+ppmplg		sgmstr4		REPLACE
+
+MAP(mupdsgm2)
+crpjual		sgmhrg11	DO_CALC
+cavg3jual 	sgmhrg10	DO_CALC
+
+MAP(mupdsgm0)
+cnol 		sgmhrg11   	DO_CALC
+cnol 		sgmhrg10	DO_CALC
+
+/*
+CALCS()
+cKGW21		"KGW21"
+cSLP11		"SLP11"
+cSLP51		"SLP51"
+cCPH11		"CPH11"
+cKGI51		"KGI51"
+cMKS11		"MKS11"
+cKDI11		"KDI11"
+cSBL11		"SBL11"
+cKGW51		"KGW51"
+cKGW61		"KGW61"
+cahm		cmdkode == "AHMPART" || cmdkode == "AHMBAN" || cmdkode == "AHMAKI" || cmdkode == "AHMOLI" || cmdkode == "FDR"
+cklslp11	lalmprop == "DKIJAKARTA" && cmdkode != "PTMN"
+cklcph11	lalmprop == "BANTEN"
+cklslp51	lalmprop == "DKIJAKARTA" && cmdkode == "PTMN"
+cklkgi51	lalmprop == "JAWABARAT"
+cklmks11	lalmprop == "SULAWESISELATAN"
+cklkdi11	lalmprop == "SULAWESITENGGARA"
+cklsbl11	lalmprop == "JAWATIMUR"
+cklkgw51	lalmprop == "JAWATENGAH" && cmdkode == "IDP"
+cklkgw61	lalmprop == "JAWATENGAH" && cmdkode == "FO"
+*/
+
+MAP(maddtld1)
+lDTPLAFON 	tlddata 	REPLACE
+ppmcabpos  	tldnobuk	REPLACE
+ppmcabpos  	tldnobbm	REPLACE
+ppmdvs 		tldbrg 		REPLACE
+ppmdvs 		tlddvs 		REPLACE
+ppmcab 		tldlok		REPLACE
+ppmcab 		tldcab		REPLACE
+lthbl11		tldsts		REPLACE
+/*ppmthbl		tldsts		REPLACE*/
+
+MAP(mupdtld1)
+csgmhrg10	tldjmlpos	DO_CALC
+csgmhrg11	tldjmlren	DO_CALC
+csgmhrg12	tldjml		DO_CALC_IF cjointbd31061
+csgmhrg12	tldhrg		DO_CALC_IF cjointbd31061
+lpengali	tldsatbsr	REPLACE
+
+MAP(mupdtld0)
+cnol 		tldjmlpos  	DO_CALC
+cnol 		tldjmlren  	DO_CALC
+cnol 		tldjml  	DO_CALC
+cnol 		tldhrg  	DO_CALC
+
+SPCALCS(sptrans)
+DO_LIB 			ap_dbclc(DNAME dmap1,DCOMMAND MAPMAP,DMAP mmap1);
+DO_LIB_IF cjoinsgm0	ap_dbclc(DNAME daddsgm1,DCOMMAND ADD,DFILE sgm,DMAP maddsgm1);
+DO_LIB_IF cjoinsgm1	ap_dbclc(DNAME dupdsgm1,DCOMMAND UPDATE,DTARGET sgmdatplgurt lDTJLGRUP lcmpkode2 ppmdvs l1,DMAP mupdsgm1);
+DO_LIB_IF cjoinsgmnew0	ap_dbclc(DNAME daddsgm2,DCOMMAND ADD,DFILE sgm,DMAP maddsgm2);
+DO_LIB_IF cjoinsgmnew1	ap_dbclc(DNAME dupdsgm2,DCOMMAND UPDATE,DTARGET sgmdatplgth lDTPLAFON lcmpkode2 ppmdvs lthbl11 ppmcab ,DMAP mupdsgm2);
+DO_LIB_IF cjointldnew0	ap_dbclc(DNAME daddtld2,DCOMMAND ADD,DFILE tld,DMAP maddtld1);
+DO_LIB_IF cjointldnew1 	ap_dbclc(DNAME dupdtld2,DCOMMAND UPDATE,DTARGET tldbukbbmidx ppmcabpos ppmcabpos ppmcab ppmdvs ,DMAP mupdtld1);
+
+SPCALCS(sptransg1)
+DO_LIB_IF cpil2 	ap_dbclc(DNAME dupdcmd1,DCOMMAND UPDATE,DTARGET cmdprmidx cmdprm,DMAP mupdcmd1);
+DO_LIB_IF cpil3 	ap_dbclc(DNAME dupdcmd2,DCOMMAND UPDATE,DTARGET cmdprmidx cmdprm,DMAP mupdcmd2);
+DO_LIB_IF cpil9     	ap_dbclc(DNAME daddtld1,DCOMMAND ADD,DFILE tld,DMAP maddtld1);
+
+SPCALCS(sptransg2)
+DO_LIB_IF cpil4		ap_dbclc(DNAME ddelsgm1,DCOMMAND DELETE_RANGE,DTARGET sgmprmidx sgmprm);
+DO_LIB_IF cpil12 	ap_dbclc(DNAME dupdtld1,DCOMMAND UPDATE,DTARGET tldbukbrglok sgmstr2 sgmstr1 sgmstr5 ,DMAP mupdtld1);
+
+SPCALCS(sptransg3)
+DO_LIB_IF cpil10	ap_dbclc(DNAME dupdtld0,DCOMMAND UPDATE,DTARGET tldprmidx tldprm,DMAP mupdtld0);
+
+SPCALCS(sptransg4)
+DO_LIB_IF cpil8		ap_dbclc(DNAME dupdsgm0,DCOMMAND UPDATE,DTARGET sgmprmidx sgmprm,DMAP mupdsgm0);
+
+POSTING(trans)
+    PST_COMMAND sptrans
+
+POSTING(transg1)
+    PST_COMMAND sptransg1
+
+POSTING(transg2)
+    PST_COMMAND sptransg2
+
+POSTING(transg3)
+    PST_COMMAND sptransg3
+
+POSTING(transg4)
+    PST_COMMAND sptransg4
+
+END_SCREEN

@@ -1,0 +1,191 @@
+SCREEN  4293  APP_TYPE  t.PengecekanStokMp
+
+LOCAL
+PGM_FIELDS 
+ldum		STRING	1
+lnobuk		STRING	21
+lKDONLINE	STRING	11
+lstok		DFLOAT	8
+lbrchrgjl	DFLOAT	8
+lpil		STRING	21
+lsubpil		STRING	21
+lONLINE		STRING	21
+lLOKTOKOPEDIA	STRING	21
+
+MAP(mcaribrc)
+brchrgjl	lbrchrgjl	REPLACE
+
+DBCALCS(djoinbrc)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	brcdtbrgidx   gv_dtbarang ubrbrg
+	DBC_MAP		mcaribrc
+
+DBCALCS(djoinrpt)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	rptdttypkod   lKDONLINE lKDONLINE tbdtblkode ubrbrg tbdkode tbdkode
+
+DBCALCS(djoinrptdel)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	rptdttypkod   lKDONLINE lKDONLINE lLOKTOKOPEDIA
+
+
+IMAGE(master) 
+/-----------------------------------------------------------------------------\
+ /--------------------------------------------------------------------------\
+   t.Nobuk  ___________________ _____ _____
+ \--------------------------------------------------------------------------/
+\-----------------------------------------------------------------------------/
+  
+
+FIELD(master)
+lnobuk       	ALLCAPS SCROLL  	INPUTRI    	2 
+lpil         	ALLCAPS SCROLL  	INPUTRI    	2 
+lsubpil        	ALLCAPS SCROLL  	INPUTRI    	2 
+
+DEFAULTS(master)
+ldum		INIT	B
+lKDONLINE	INIT	KDONLINE
+lONLINE		INIT	ONLINE
+lLOKTOKOPEDIA	INIT	LOKTOKOPEDIA
+lpil		INIT	{r_string1}
+lsubpil		INIT	{r_string2}
+
+
+/*****************************************************************************************************/
+IMAGE(transt) 
+/--------------------t-----------------------\
+|       i.Kode       |  i.Sts                |
+\--------------------..----------------------/
+
+IMAGE(trans) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=8}
+| _________________  | _____________________ |
+
+FIELD(trans)
+   ubrdata      PROTECT SCROLL               NONE        1
+   ubrbrg       NOCHANGE SCROLL              NONE        2
+
+CALCS()
+cpil01		lpil == "01" && lsubpil == "18"
+
+SUBFILE(trans)
+SFL_LINES(10)   
+SFL_TITLE(transt)
+SFL_COND	cpil01
+SFL_TARGET
+ubrdatbbmidx   lKDONLINE
+
+
+IMAGE(transg1t) 
+/--------------------t-----------------------\
+|       i.Kode       |  i.Sts                |
+\--------------------..----------------------/
+
+IMAGE(transg1) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=8}
+| _________________  | _____________________ |
+
+FIELD(transg1)
+   ubrdata      PROTECT SCROLL               NONE        1
+   ubrbrg       NOCHANGE SCROLL              NONE        2
+
+CALCS()
+cpil02		lpil == "01" && lsubpil == "19"
+
+SUBFILE(transg1)
+SFL_LINES(10)   
+SFL_TITLE(transg1t)
+SFL_COND	cpil02
+SFL_TARGET
+ubrdatbbmidx   lKDONLINE
+
+IMAGE(trans2t) 
+/--------------------t-----------------------\
+|       i.Kode       |  i.Sts                |
+\--------------------..----------------------/
+
+IMAGE(trans2) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=8}
+| _________________  | _____________________ |
+
+FIELD(trans2)
+   tbdkode      PROTECT SCROLL               NONE        1
+   tbdlv2       NOCHANGE SCROLL              NONE        2
+
+
+SUBFILE(trans2)
+SFL_LINES(10)   
+SFL_TITLE(trans2t)
+SFL_COND	cpil02
+SFL_TARGET
+tbddatkodidx  gv_dttabel lONLINE lLOKTOKOPEDIA 
+
+
+/*****************************************************************************************************/
+MAP(mscanbrd)
+brdsisprc		lstok		REPLACE
+
+MAP(mscanbrd2)
+brdsisprc		lstok		REPLACE
+
+MAP(mupdrpt)
+lstok		rptbl1		REPLACE
+
+MAP(mmapmap)
+ldum		ldum		REPLACE
+
+MAP(mmapmapg1)
+ldum		ldum		REPLACE
+
+CALCS()
+cjoinbrc	djoinbrc == 1
+cjoinrpt0	djoinrpt == 0
+cjoinrpt1	djoinrpt == 1
+
+MAP(mupdubr)
+lstok		ubrnilai		REPLACE	
+lbrchrgjl	ubrhrg			REPLACE_IF cjoinbrc
+
+MAP(maddrpt)
+lKDONLINE     rptdata	REPLACE
+lKDONLINE     rptth	REPLACE
+tbdtblkode    rpttype1  REPLACE /*LOKTOKOPEDIA*/
+ubrbrg        rptkode1  REPLACE /*brgkode */ 
+tbdkode       rptkode2  REPLACE	/*brdcab = tbdkode */
+tbdkode       rptkode3  REPLACE
+tbdlv2	      rptstr1	REPLACE	/*kode lokasi mp*/
+tbdket	      rptstr2	REPLACE	
+
+
+CALCS()
+cjoinrpt	djoinrptdel==1 && (lpil == "01" && lsubpil == "19") 
+
+SPCALCS(spmaster)
+DO_LIB_IF cjoinrpt   ap_dbclc(DNAME ddelrpt,DCOMMAND DELETE_RANGE,DTARGET rptdttypkod lKDONLINE lKDONLINE lLOKTOKOPEDIA); 
+
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+DO_LIB ap_dbclc(DNAME dbscanbrd,DCOMMAND SCANSCAN,DTARGET brdstbrlkust gv_INPG ubrbrg,DLTARGET brdstbrlkust gv_INPG ubrbrg,DBC_SUM_MAP mscanbrd);
+DO_LIB ap_dbclc(DNAME dubdubr,DCOMMAND UPDATE,DTARGET ubrprmidx ubrprm,DMAP mupdubr);
+
+SPCALCS(sptransg1)
+DO_LIB ap_dbclc(DNAME dmapmapg1,DCOMMAND MAPMAP,DMAP mmapmapg1);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME dmapmap2,DCOMMAND MAPMAP,DMAP mmapmapg1);
+DO_LIB_IF cjoinrpt0 ap_dbclc(DNAME daddrpt, DCOMMAND ADD,DFILE rpt,DBC_MAP maddrpt);
+DO_LIB ap_dbclc(DNAME dbscanbrd2,DCOMMAND SCANSCAN,DTARGET brdbrglokoto gv_INPG ubrbrg tbdkode,DLTARGET brdbrglokoto gv_INPG ubrbrg tbdkode,DBC_SUM_MAP mscanbrd2);
+DO_LIB_IF cjoinrpt1 ap_dbclc(DNAME dupdrpt, DCOMMAND UPDATE_RANGE,DTARGET rptdttypkod lKDONLINE lKDONLINE tbdtblkode ubrbrg tbdkode tbdkode,DMAP mupdrpt);
+
+
+POSTING(master)
+PST_COMMAND  spmaster
+
+POSTING(trans)
+PST_COMMAND  sptrans
+
+POSTING(transg1)
+PST_COMMAND  sptransg1
+
+POSTING(trans2)
+PST_COMMAND  sptrans2 
+
+END_SCREEN

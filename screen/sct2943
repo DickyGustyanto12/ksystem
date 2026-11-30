@@ -1,0 +1,371 @@
+SCREEN 2943 APP_TYPE t.ProsReport
+
+LOCAL
+PGM_FIELDS
+lpil            STRING          21
+ldtjadwal	STRING		11
+ldbspk 		STRING		11
+ldbspk1		STRING		11
+ldbspk2		STRING		11
+ldbspk3		STRING		11
+ldbspk4		STRING		11
+ldbspk5		STRING		11
+ldtpiccab	STRING		11
+lthbl		STRING		11
+lhk  		STRING		11
+lthbl5		STRING		5
+ltglk           DATE            4
+ltgl1           DATE            4
+ltgl2           DATE            4
+lhr1		DFLOAT		8
+lmg1		DFLOAT		8
+lhr2		DFLOAT		8
+lmg2		DFLOAT		8
+lgruptk    	STRING		21
+lgrupcabdiv	STRING		21
+lcabdivspk	STRING		21
+lareakel  	STRING		21
+ltarget   	STRING		21
+ltargetarea	STRING		21
+lnippic		STRING		21
+lnipkdh		STRING		21
+lnipgm 		STRING		21
+lgm 		STRING		21
+lketbisnis	STRING		60
+lcmdkode 	STRING		21
+lcmdsales	STRING		21
+lcmdcmpkode	STRING		21
+lnipsales	STRING		21
+lrptket21	STRING		21
+ltotkun		DFLOAT		8
+
+CALCS()
+cblanks		BLANKS
+ctgmOk		tgmminggu == cmdint2 && tgmke == cmdint1
+
+MAP(mjtgmOk)
+tgmtgl          ltglk   REPLACE
+
+DBCALCS(djointgm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tgmdattypidx    gv_TGL lhk lthbl5
+        DBC_SELECT      ctgmOk
+        DBC_MAP         mjtgmOk
+
+DBCALCS(djoinrptspk)
+DBC_COMMAND	JOIN
+DBC_TARGET	rptdttypkod	ldbspk lthbl cmdcmpkode tbdlv3 tbdkode cmdoto  
+
+MAP(mjsgm)
+sgmstr5		lnipgm		REPLACE
+
+DBCALCS(djoinsgm)
+DBC_COMMAND	JOIN 
+DBC_TARGET	sgmdatplgth	ldtpiccab tbdlv3 tbdkode lthbl lgm
+DBC_MAP		mjsgm
+
+MAP(mjtbd1413)
+tbdkode2	lnippic		REPLACE
+tbdkettype	lnipkdh		REPLACE
+
+DBCALCS(djointbd1413)
+DBC_COMMAND	JOIN
+DBC_TARGET	tbddatkodidx	gv_dttabel lareakel tbdlv2 cmdarea
+DBC_MAP		mjtbd1413
+
+DBCALCS(djointbd1413b)
+DBC_COMMAND     JOIN
+DBC_TARGET      tbddatkodidx    gv_dttabel lareakel lcabdivspk lrptket21
+DBC_MAP         mjtbd1413
+
+MAP(mjtbdbisnis)
+tbdket		lketbisnis	REPLACE
+
+DBCALCS(djointbdbisnis)
+DBC_COMMAND	JOIN
+DBC_TARGET	tbddatkodidx	gv_dttabel ltarget ltargetarea tbdlv2
+DBC_MAP		mjtbdbisnis
+
+MAP(mjcmp)
+cmpkode2	lgruptk		REPLACE
+
+DBCALCS(djcmp)
+DBC_COMMAND	JOIN 
+DBC_TARGET	cmpkodidx	cmdcmpkode
+DBC_MAP		mjcmp
+
+CALCS()
+c1		1
+csyarat		cmdcmpkode == lcmdcmpkode
+
+MAP(msumcmd)
+c1		ltotkun		DO_CALC
+
+DBCALCS(dbscancmd)
+DBC_COMMAND	SCANSCAN
+DBC_TARGET	cmddatthslm 	ldtjadwal lthbl lcmdsales
+DBC_SCAN_COND	csyarat
+DBC_SUM_MAP	msumcmd
+
+MAP(mjtgm1)
+tgmke		lhr1	REPLACE
+tgmminggu	lmg1	REPLACE
+
+DBCALCS(djointgm1)
+DBC_COMMAND	JOIN 
+DBC_TARGET	tgmdattglidx	gv_TGL ltgl1 lhk
+DBC_MAP		mjtgm1
+
+MAP(mjtgm2)
+tgmke		lhr2	REPLACE
+tgmminggu	lmg2	REPLACE
+
+DBCALCS(djointgm2)
+DBC_COMMAND	JOIN 
+DBC_TARGET	tgmdattglidx	gv_TGL ltgl2 lhk
+DBC_MAP		mjtgm2
+
+IMAGE(master)
+/-----------------------------------------------------\
+| /--------------------------------------------------\|
+| |i.Ket1     : ______________                       ||
+   t.Tanggal  : ________ t.sd      : ________
+   t.Thbl     : ____     
+   t.Hr/t.MgKe: ___ ___  t.Hr/t.MgKe ___ ___
+| \--------------------------------------------------/|
+\-----------------------------------------------------/
+
+FIELD(master)
+lpil            ALLCAPS                 INPUTRI 1
+ltgl1           NONE {DD-MM-YYYY}       INPUTRI 2
+ltgl2           NONE {DD-MM-YYYY}       INPUTRI 3
+lthbl           PROTECT                 INPUTRI 4
+lhr1		PROTECT			INPUTRI	5
+lmg1		PROTECT			INPUTRI	6
+lhr2		PROTECT			INPUTRI	7
+lmg2		PROTECT			INPUTRI	8
+
+CALCS()
+cthbl           THBLS(ltgl1)
+cjointgm1	djointgm1 == 1
+cjointgm2	djointgm2 == 1
+cweek1		lmg1 == lmg2 && lmg1 == 1
+cweek2		lmg1 == lmg2 && lmg1 == 2
+cweek3		lmg1 == lmg2 && lmg1 == 3
+cweek4		lmg1 == lmg2 && lmg1 == 4
+cweek5		lmg1 == lmg2 && lmg1 == 5
+
+DEFAULTS(master)
+lpil            DFALT_SCAN      JWSPK DELSPK UPDSPK
+ldbspk1		INIT		DBSPK1
+ldbspk2		INIT		DBSPK2
+ldbspk3		INIT		DBSPK3
+ldbspk4		INIT		DBSPK4
+ldbspk5		INIT		DBSPK5
+lgrupcabdiv	INIT		GRUPCABDIV
+ldtjadwal	INIT		DTJADWAL
+ldtpiccab	INIT		DTPICCAB
+lareakel 	INIT		AREAKEL 
+lgm      	INIT		GM 
+lhk      	INIT		HK 
+ltarget		INIT		TARGET
+ltargetarea	INIT		TARGETAREA
+lnipsales	INIT		1630456
+
+MAP(misi)
+r_date1         ltgl1           REPLACE
+r_date2         ltgl2           REPLACE
+cthbl           lthbl           DO_CALC
+cthbl           lthbl5          DO_CALC
+
+MAP(misi2a)
+cthbl		lthbl		DO_CALC
+cthbl		lthbl5		DO_CALC
+lhr1		lhr1		REPLACE_IF cjointgm1
+lmg1		lmg1		REPLACE_IF cjointgm1
+
+MAP(misi2b)
+lhr2		lhr2		REPLACE_IF cjointgm2
+lmg2		lmg2		REPLACE_IF cjointgm2
+cblanks		ldbspk		DO_CALC
+ldbspk1		ldbspk		REPLACE_IF cweek1
+ldbspk2		ldbspk		REPLACE_IF cweek2
+ldbspk3		ldbspk		REPLACE_IF cweek3
+ldbspk4		ldbspk		REPLACE_IF cweek4
+ldbspk5		ldbspk		REPLACE_IF cweek5
+
+HOOKS(master)
+BEFORE_INPUT	cur_field=lpil	DO_MAP SHOW misi
+AFTER_INPUT	cur_field=ltgl1	DO_MAP SHOW misi2a
+AFTER_INPUT	cur_field=ltgl2	DO_MAP SHOW misi2b
+
+IMAGE(transt)
+/---------------------t----------------------------------\
+| t.Kode              | t.Ket                            |
+\---------------------.----------------------------------/
+
+IMAGE(trans)
+|_____________________|_____________________ ____________|
+
+FIELD(trans)
+cmdkode         ALLCAPS                 INPUTRI     1
+cmdcmpkode      ALLCAPS SCROLL          INPUTRI     2
+ltglk           NONE {DD-MM-YY}         INPUTRI     3
+
+CALCS()
+cjointgmini	djointgm == 1
+cjcmpOk		djcmp == 1
+cgrupcabdiv	STRIP(cmdcab)+STRIP(cmddvs)
+cjikaspk	lpil == "JWSPK"
+cadasales	cmdsales != BLANKS && cmdkat == "RUTE" && (lmg1 == lmg2 && cmdint1 >= lhr1 && cmdint1 <= lhr2 && cmdint2 >= lmg1 && cmdint2 <= lmg2) 
+
+EDITS(trans)
+e.ValidateCmpPD cmdcmpkode VALIDATE cmpplgkodidx mcmp scmpDTPLG {Pgv_dtplg}
+
+MAP(mcmp)
+cblanks		lcabdivspk	DO_CALC
+cgrupcabdiv	lcabdivspk	DO_CALC
+ltglk		ltglk		REPLACE_IF cjointgmini
+
+SUBFILE(trans)
+SFL_COND        cjikaspk
+SFL_LINES(8)  
+SFL_TITLE(transt)
+SFL_SORT_BY_FIELD cmdsales cmdint1
+SFL_SELECT cadasales
+
+SFL_TARGET
+cmddatthslm    ldtjadwal lthbl 
+
+IMAGE(trans2)           
+|_____________________________|
+
+FIELD(trans2)
+tbdkode         NOCHANGE SCROLL         INPUTRI         1
+
+
+SUBFILE(trans2)
+SFL_COND        cjikaspk
+SFL_LINES(15)
+
+SFL_TARGET
+tbddatkodidx	gv_dttabel lgrupcabdiv lcabdivspk
+
+IMAGE(transg1)
+|_____________________________|
+
+FIELD(transg1)
+rptoto          NOCHANGE SCROLL         INPUTRI         1
+
+CALCS()
+cdelspk		lpil == "DELSPK" || lpil == "UPDSPK"
+cdspk		lpil == "DELSPK"
+cuspk		lpil == "UPDSPK"
+cdelspkOk	(lmg1 == lmg2 && rpttbh11 >= lhr1 && rpttbh11 <= lhr2 && rpttbh12 >= lmg1 && rpttbh12 <= lmg2) 
+
+SUBFILE(transg1)
+SFL_LINES(15)
+SFL_COND        cdelspk
+SFL_SELECT	cdelspkOk
+SFL_TARGET
+rptdttypkod	ldbspk lthbl
+/******************************************************************/
+CALCS()
+cjrptspk0	djoinrptspk == 0 && tbdlv3 != BLANKS
+cjrptspk1	djoinrptspk == 1
+cdjsgm1		djoinsgm == 1
+cdjtbd1413	djointbd1413 == 1
+cdjtbd1413b	djointbd1413b == 1
+cdjtbdbisnis	djointbdbisnis == 1
+cdbscancmd	dbscancmd != 0.0
+cadajadwal	cmdjam!=BLANKS && cmdcab == rptkode1 && cmddvs == rptkode2 
+ctandabisnis	cmdjam!=BLANKS && ((cmdcab == rptkode1 && cmddvs == rptkode2) || rptkode2 == "AHMPART" || rptkode2 == "AHMAKI" || rptkode2 == "AHMBAN" || rptkode2 == "AHMOLI") 
+
+MAP(mmapmap)
+ltglk	ltglk	REPLACE
+lpil	lpil	REPLACE
+
+MAP(mmapmap2)
+cmdarea		cmdarea		REPLACE
+cblanks		lcmdkode   	DO_CALC
+cblanks		lcmdcmpkode	DO_CALC
+cblanks		lcmdsales	DO_CALC
+cblanks		lnippic		DO_CALC
+cblanks		lnipkdh		DO_CALC
+cblanks		lnipgm 		DO_CALC
+cblanks		lketbisnis	DO_CALC
+cblanks		lgruptk		DO_CALC
+cblanks		ltotkun		DO_CALC
+cmdcmpkode	lcmdcmpkode	REPLACE
+cmdsales	lcmdsales	REPLACE
+cmdkode 	lcmdkode 	REPLACE
+lnipkdh		lnipkdh		REPLACE_IF cdjtbd1413
+lnippic		lnippic		REPLACE_IF cdjtbd1413
+lketbisnis	lketbisnis	REPLACE_IF cdjtbdbisnis
+lnipgm 		lnipgm 		REPLACE_IF cdjsgm1
+lgruptk		lgruptk		REPLACE_IF cjcmpOk
+ltotkun		ltotkun		REPLACE_IF cdbscancmd
+DEBUG lpil	lpil		REPLACE
+
+MAP(maddrptspk)
+ldbspk		rptdata		REPLACE
+cmdthbl		rptth		REPLACE
+cmdcmpkode	rpttype1	REPLACE
+tbdlv3		rptkode1	REPLACE
+tbdkode		rptkode2	REPLACE
+cmdoto		rptkode3	REPLACE
+cmdthbl		rptnopic	REPLACE
+ltglk		rpttgl		REPLACE
+
+MAP(mupdrptspk)
+cmddf1		rpttbh10	REPLACE
+cmdint1		rpttbh11	REPLACE
+cmdint2		rpttbh12	REPLACE
+cmdsales	rpttype3	REPLACE
+lgruptk 	rpttype2	REPLACE
+lnippic		rptstr2 	REPLACE
+lnipkdh		rptstr1		REPLACE
+cmdarea		rptket		REPLACE
+lketbisnis	rptket2		REPLACE
+ltotkun		rptjml1		REPLACE
+c1		rptjml2		DO_CALC_IF cadajadwal
+c1		rptjml3		DO_CALC_IF ctandabisnis
+
+CALCS()
+ccabdiv		STRIP(rptkode1)+STRIP(rptkode2)
+
+MAP(mmapmapg1)
+cblanks		lcabdivspk	DO_CALC
+ccabdiv		lcabdivspk	DO_CALC
+rptket		lrptket21	REPLACE
+lnippic		lnippic		REPLACE_IF cdjtbd1413b
+lnipkdh		lnipkdh		REPLACE_IF cdjtbd1413b
+
+MAP(mupdrptspk2)
+lnippic         rptstr2         REPLACE
+lnipkdh         rptstr1         REPLACE
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmaptrans,DCOMMAND MAPMAP, DMAP mmapmap);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME dmapmaptrans2,DCOMMAND MAPMAP, DMAP mmapmap2);
+DO_LIB_IF cjrptspk0 ap_dbclc(DNAME daddrptspk,DCOMMAND ADD,DFILE rpt,DMAP maddrptspk);
+DO_LIB_IF cjrptspk1 ap_dbclc(DNAME dupdrptspk,DCOMMAND UPDATE_RANGE,DTARGET rptdttypkod ldbspk lthbl cmdcmpkode tbdlv3 tbdkode cmdoto ,DMAP mupdrptspk);
+
+SPCALCS(sptransg1)
+DO_LIB ap_dbclc(DNAME dmapmaptransg1,DCOMMAND MAPMAP, DMAP mmapmapg1);
+DO_LIB_IF cdspk ap_dbclc(DNAME ddelrptdbspk,DCOMMAND DELETE, DTARGET rptotoidx rptoto);
+DO_LIB_IF cuspk ap_dbclc(DNAME dupdrptdbspk,DCOMMAND UPDATE_RANGE, DTARGET rptotoidx rptoto,DMAP mupdrptspk2);
+
+
+POSTING(trans)
+PST_COMMAND     sptrans
+
+POSTING(transg1)
+PST_COMMAND     sptransg1
+
+POSTING(trans2)
+PST_COMMAND     sptrans2
+
+END_SCREEN

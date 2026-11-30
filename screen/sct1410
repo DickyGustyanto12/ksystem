@@ -1,0 +1,351 @@
+SCREEN 1410 QUERY_TYPE t.UbahArea
+SCR_NXT_POSTING 4720
+SCR_NXT_MAP mnext
+SCR_FILE tkm
+SCR_LOGFLD tkmnobuk 
+SCR_UPL_DIRFLD tkmtgl
+SCR_DOCUPLFLD tkmnobuk
+SCR_DOCUPLFLD_DBCALCS dupdtkm
+
+SCR_NXT_COND cbknopen 
+SCR_NXT_MSG IF cbknopen1 Status Harus OPEN
+
+
+MAP(mnext)
+tkmnobuk  	r_string1    	REPLACE
+tkmplg    	r_string2    	REPLACE
+tkmtype   	r_string3    	REPLACE
+tkmkode   	r_string4    	REPLACE
+tkmusrapr 	r_string5    	REPLACE
+
+CALCS()
+cbknopen       tkmsts == "OPEN"
+cbknopen1      tkmsts != "OPEN"
+
+
+MAP(mupdtkm)
+gv_INPG         tkmsts          REPLACE
+
+DBCALCS(dupdtkm)
+DBC_COMMAND  UPDATE
+DBC_TARGET tkmprmidx tkmprm 
+DBC_MAP mupdtkm
+
+LOCAL
+PGM_FIELDS
+lnobuk    	STRING		21
+lcabang   	STRING		21
+ldivisi   	STRING		21
+lcabbis   	STRING		21
+lareabr   	STRING		21
+lDTKOTA   	STRING		11
+lDTAREA   	STRING		11
+lDTTABEL   	STRING		11
+lAREAKEL  	STRING		21
+lsales    	STRING		21
+lTOKO   	STRING		21
+lAREA      	STRING		21
+
+IMAGE(master) 
+/-------------------------------------\
+ /------------------------------------\
+  i.Tgl     : ________________                                
+  i.NoBuk   : ________________   
+  i.Type    : _______________    
+  i.Sts     : ________________                                
+  i.Dlmt    : _______________
+  i.Prop    : _______________
+  i.Kota    : _______________
+  i.Kec     : _______________
+  i.Kel     : _______________
+  i.Cab     : _______________
+  i.Div     : _______________
+  t.CabBis  : ________________
+  t.Lama    : ________________
+  t.Baru    : _______________
+            : ________________
+              ________________  
+ \------------------------------------/ 
+ /-------s.DOCUPLOAD------------------\
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+  
+                         
+ \------------------------------------/
+\-------------------------------------/
+
+FIELD(master)
+   tkmtgl         PROTECT NOCHANGE {DD-MM-YY} INPUTRI   1 
+   tkmnobuk       PROTECT                     INPUTRI   2
+   tkmtype        NOCHANGE                    INPUTRI   4 
+   tkmsts         PROTECT                     INPUTRI   4 
+   tkmjml         PROTECT  NUMERIC            INPUTRI	5
+   tkmlok2        ALLCAPS SCROLL              INPUTRI	5
+   tkmbuk1        ALLCAPS SCROLL              INPUTRI	5
+   tkmbuk2        ALLCAPS SCROLL              INPUTRI	5
+   tkmlok1        ALLCAPS SCROLL              INPUTRI	5
+   lcabang        ALLCAPS SCROLL              INPUTRI	5
+   ldivisi        ALLCAPS SCROLL              INPUTRI	5
+   lcabbis        PROTECT SCROLL              INPUTRI	5
+   tkmplg         PROTECT SCROLL              INPUTRI	5
+   tkmusrapr      ALLCAPS SCROLL              INPUTRI	5
+   tkmkode        PROTECT                     INPUTRI	7
+   tkmdata        PROTECT                     INPUTRI	7
+
+DEFAULT(master)
+tkmtgl    	INIT        	{g_tgltrn}
+tkmsts    	INIT        	OPEN
+tkmscr    	INIT        	{g_scrnumstr}
+lAREAKEL  	INIT        	AREAKEL
+lDTKOTA   	INIT        	DTKOTA
+lDTTABEL   	INIT        	DTTABEL
+lDTAREA   	INIT        	DTAREA
+lTOKO     	INIT        	TOKO  
+lAREA     	INIT        	AREA  
+tkmdata   	INIT        	AREAKEL
+tkmdata   	INIT_QUERY	AREAKEL
+tkmtype		DFALT_SCAN	BLANKS
+				UPDAREAKEL
+				PISAHAREA 
+				UPDSALES  
+				UPDKDH    
+				KSGAREA   
+		     
+tkmjml		DFALT_SCAN    	1 "Tab ()"
+                      		2 "Titik Koma (;)"
+                      		3 "Garis Tegak (|)"
+CALCS()
+cupdareakel	tkmtype == "UPDAREAKEL" || tkmtype == "PISAHAREA"
+
+EDITS(master)
+e.Mandatory	tkmnobuk	MANDATORY
+e.Validatetbe	lcabbis	VALIDATE_IF cupdareakel tbedattypkod mtbe {PlDTKOTA} {Ptkmlok2} {Ptkmbuk1} {Ptkmbuk2} {Ptkmlok1}
+e.ValidateCab   lcabang VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+e.ValidateDvs   ldivisi VALIDATE cadcabdtidx mcadDV scadUM {Plcabang} {Pgv_cabbis} {Plcabang}
+e.Validate	tkmusrapr VALIDATE_IF cupdareakel tbddatkodidx mtbdg stbd {Pgv_dttabel} {PlTOKO} {PlAREA}
+
+e.ValidateProp	tkmlok2 VALIDATE dtmdtkodidx mdtmProp sdtmProp {Pgv_dtkota}
+e.ValidateKota	tkmbuk1 VALIDATE tbldtdtmkod mtblKota stblKota {Pgv_dtkota} {Ptkmlok2} 
+e.ValidateKec 	tkmbuk2 VALIDATE tbddatkodidx mtbdKec stbd {Pgv_dtkota} {Ptkmlok2} {Ptkmbuk1}
+e.ValidateKel 	tkmlok1 VALIDATE tbtdattypkod mtbtKel stbt {Pgv_dtkota} {Pgv_dtkota21} {Ptkmlok2} {Ptkmbuk1} {Ptkmbuk2}
+
+MAP(mtbdg)
+tbdkode		tkmusrapr	REPLACE
+
+MAP(mcadDV)
+cadkode		ldivisi		REPLACE
+
+MAP(mcab)
+cabkode		lcabang		REPLACE
+
+MAP(mdtmProp)
+dtmkode		tkmlok2		REPLACE
+
+MAP(mtblKota)
+tblkode		tkmbuk1		REPLACE
+
+MAP(mtbdKec)
+tbdkode		tkmbuk2		REPLACE
+
+MAP(mtbtKel)
+tbtkode		tkmlok1		REPLACE
+
+MAP(mtbe)
+tbeket		tkmplg 		REPLACE
+
+CALCS()
+cotY       	stsotobukti == "Y"
+cnomer1     	"KEL" + THBLS(g_tgltrn) + "-"
+ctypadd1   	g_curcmd == 1
+ccabbis		STRIP(lcabang) + STRIP (ldivisi)
+
+MAP(mnomer)
+cnomer1     	tkmnobuk    	DO_CALC_IF ctypadd1
+
+MAP(mcabbis)
+ccabbis		lcabbis		DO_CALC
+lcabbis		tkmkode		REPLACE
+
+HOOKS(master)
+AFTER_INPUT    	cur_field=tkmsts  	DO_MAP SHOW IF cotY mnomer
+AFTER_INPUT    	cur_field=ldivisi  	DO_MAP SHOW mcabbis
+
+
+IMAGE(transt)
+/----------------------t----------t----------\
+| t.KdToko             | t.AreaLm |          |
+\----------------------.----------.----------/
+
+IMAGE(trans)
+|______________________|__________|__________|
+
+FIELD(trans)
+	cmdcmpkode	NOCHANGE	INPUTRI		1
+	cmdarea		PROTECT 	INPUTRI		2
+	lareabr		PROTECT 	INPUTRI		2
+
+CALCS()
+careasama	cmdarea == tkmplg
+cmshOPEN0	tkmsts == "OPEN" && tkmtype == "UPDAREAKEL"
+ 
+DEFAULT(trans)
+lnobuk		INIT	{tkmnobuk}
+lareabr		INIT	{tkmusrapr}
+
+EDITS(trans)
+e.Validatetbd lareabr VALIDATE tbddtmstidx  mtbd {PlDTTABEL} {PlAREAKEL} {Ptkmkode} {Pcmdcab} {Pcmddvs}
+
+MAP(mtbd)
+tbdket		lsales		REPLACE
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_TITLE(transt)
+SFL_COND cmshOPEN0
+SFL_SELECT careasama
+SFL_TARGET
+cmddatkodidx lDTAREA tkmkode
+
+IMAGE(transg1t)
+/----------t-----------t----------t----------\
+| i.Cab    | i.Div     | t.Sales  |          |
+\----------.-----------.----------.----------/
+
+IMAGE(transg1)
+|__________|___________|__________|__________|
+
+FIELD(transg1)
+	tbdlv1    	NOCHANGE	INPUTRI		1
+	tbdlv2 		PROTECT 	INPUTRI		2
+	tbdket 		PROTECT 	INPUTRI		2
+	lareabr		PROTECT 	INPUTRI		2
+
+CALCS()
+cmshOPEN1	tkmsts == "OPEN" && tkmtype == "UPDSALES"
+ 
+DEFAULT(transg1)
+lnobuk		INIT	{tkmnobuk}
+lareabr		INIT	{tkmusrapr}
+
+SUBFILE(transg1)
+SFL_LINES(10)
+SFL_APP_TYPE
+SFL_TITLE(transg1t)
+SFL_COND cmshOPEN1
+SFL_TARGET
+tbddatkodidx  lDTTABEL lAREAKEL tkmkode tkmplg 
+
+IMAGE(transg2t)
+/----------------------t----------t----------\
+| t.KdToko             | t.AreaLm | t.AreaBr |
+\----------------------.----------.----------/
+
+IMAGE(transg2)
+|______________________|__________|__________|
+
+FIELD(transg2)
+	cmdcmpkode	PROTECT 	INPUTRI		1
+	cmdarea		PROTECT 	INPUTRI		2
+	cmdstr1		ALLCAPS SCROLL 	INPUTRI		2
+
+CALCS()
+careasama2	cmdarea == tkmplg
+cmshOPEN2	tkmsts == "OPEN" && tkmtype == "PISAHAREA"
+ 
+DEFAULT(transg2)
+lnobuk		INIT	{tkmnobuk}
+/*
+EDITS(transg2)
+e.Validate    cmdstr1 VALIDATE tbddatkodidx mtbdg2 stbd {Pgv_dttabel} {PlTOKO} {PlAREA}
+e.Validatetbd cmdstr1 VALIDATE tbddtmstidx  mtbd2 {PlDTTABEL} {PlAREAKEL} {Ptkmkode} {Pcmdcab} {Pcmddvs}
+
+MAP(mtbdg2)
+tbdkode		cmdstr1  	REPLACE
+
+MAP(mtbd2)
+tbdket		lsales		REPLACE
+*/
+
+SUBFILE(transg2)
+SFL_LINES(10)
+SFL_TITLE(transg2t)
+SFL_COND cmshOPEN2
+SFL_SELECT careasama2
+SFL_TARGET
+cmddatkodidx lDTAREA tkmkode
+
+IMAGE(transg3t)
+/----------t-----------t----------t----------\
+| i.Cab    | i.Div     | t.Sales  |          |
+\----------.-----------.----------.----------/
+
+IMAGE(transg3)
+|__________|___________|__________|__________|
+
+FIELD(transg3)
+	tbdlv1    	NOCHANGE	INPUTRI		1
+	tbdlv2 		PROTECT 	INPUTRI		2
+	tbdkettype	PROTECT 	INPUTRI		2
+	lareabr		PROTECT 	INPUTRI		2
+
+CALCS()
+cmshOPEN3	tkmsts == "OPEN" && tkmtype == "UPDKDH"
+ 
+DEFAULT(transg3)
+lnobuk		INIT	{tkmnobuk}
+lareabr		INIT	{tkmusrapr}
+
+SUBFILE(transg3)
+SFL_LINES(10)
+SFL_APP_TYPE
+SFL_TITLE(transg3t)
+SFL_COND cmshOPEN3
+SFL_TARGET
+tbddatkodidx  lDTTABEL lAREAKEL tkmkode tkmplg 
+
+IMAGE(transg4t)
+/----------------------t----------t----------\
+| t.KdToko             | t.AreaLm |          |
+\----------------------.----------.----------/
+
+IMAGE(transg4)
+|______________________|__________|__________|
+
+FIELD(transg4)
+	cmdcmpkode	NOCHANGE	INPUTRI		1
+	cmdarea		PROTECT 	INPUTRI		2
+	lareabr		PROTECT 	INPUTRI		2
+
+CALCS()
+careasama4	cmdarea == tkmplg
+cmshOPEN4	tkmsts == "OPEN" && tkmtype == "KSGAREA"
+ 
+DEFAULT(transg4)
+lnobuk		INIT	{tkmnobuk}
+lareabr		INIT	{tkmusrapr}
+
+EDITS(transg4)
+e.Validatetbd lareabr VALIDATE tbddtmstidx  mtbd4 {PlDTTABEL} {PlAREAKEL} {Ptkmkode} {Pcmdcab} {Pcmddvs}
+
+MAP(mtbd4)
+tbdket		lsales		REPLACE
+
+SUBFILE(transg4)
+SFL_LINES(10)
+SFL_TITLE(transg4t)
+SFL_COND cmshOPEN4
+SFL_SELECT careasama4
+SFL_TARGET
+cmddatkodidx lDTAREA tkmkode
+
+CALCS()
+cmshOPEN	tkmsts == "OPEN"
+
+PERMIT(master)
+PMT_UPDALL_COND	cmshOPEN
+PMT_DEL_COND	cmshOPEN
+
+END_SCREEN
+

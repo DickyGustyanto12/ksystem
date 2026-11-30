@@ -1,0 +1,966 @@
+SCREEN 1426 QUERY_TYPE t.ViewKomisi
+SCR_GRPMENU t.Komisi
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk 
+SCR_NXT_POSTING 4671
+SCR_NXT_MAP mnext
+SCR_NXT_COND cblhposting
+SCR_NXT_MSG  IF ckondblh1 Harus NIP SDM Yang Posting
+
+
+LOCAL
+PGM_FIELDS
+ltomdet_d    	STRING		20
+ltomdet2_d    	STRING		20
+ltomdet3_d    	STRING		20
+ltomdet4_d    	STRING		20
+ltomdet5_d    	STRING		20
+ltomdet6_d    	STRING		20
+ltomdet7_d    	STRING		20
+ltomdet8_d    	STRING		20
+ltomboli	STRING		5
+lDTKELAS        STRING          11
+lblanks		STRING		5
+lnamasdm	STRING		61
+ljabatan	STRING		21
+lppmmua		STRING		21
+lppmtotfak	DFLOAT		8
+lppmfinexin	STRING		5
+lppmplg		STRING		21
+lppmscr		STRING		11
+lppmnobrgsjl	STRING		21
+lbkmtgl		DATE		4
+lTARGETJL	STRING		11
+
+lkomisiakh1	DFLOAT		8
+lkomisiakhok	DFLOAT		8
+
+lkmssales1	DFLOAT		8
+lkmssalespot1	DFLOAT		8
+lkmsadmin1	DFLOAT		8
+lkmsadminpot1	DFLOAT		8
+lkmssaleswo1    DFLOAT          8
+lkmssaleswopot1 DFLOAT          8
+lkmsadminwo1    DFLOAT          8
+lkmsadminwopot1 DFLOAT          8
+
+lkmskdh		DFLOAT		8
+lkmskdhpot	DFLOAT		8
+
+lkmssales2       DFLOAT          8
+lkmssalespot2    DFLOAT          8
+lkmsadmin2       DFLOAT          8
+lkmsadminpot2    DFLOAT          8
+lkmssaleswo2     DFLOAT          8
+lkmssaleswopot2  DFLOAT          8
+lkmsadminwo2     DFLOAT          8
+lkmsadminwopot2  DFLOAT          8
+
+lkmssalesok       DFLOAT          8
+lkmssalespotok    DFLOAT          8
+lkmsadminok       DFLOAT          8
+lkmsadminpotok    DFLOAT          8
+lkmssaleswook     DFLOAT          8
+lkmssaleswopotok  DFLOAT          8
+lkmsadminwook     DFLOAT          8
+lkmsadminwopotok  DFLOAT          8
+lperiode	STRING		11
+
+lppmtgljtp	DATE		4
+lppmtglbyrakh	DATE		4
+
+/*------------JOIN------------------*/
+
+MAP(mjoinppm)
+ppmplg		lppmplg		REPLACE
+ppmfinexin	lppmfinexin	REPLACE
+ppmmua		lppmmua		REPLACE
+ppmscr		lppmscr		REPLACE
+ppmnobrgsjl	lppmnobrgsjl	REPLACE
+ppmtgljtp       lppmtgljtp      REPLACE
+ppmtglbyrakh    lppmtglbyrakh   REPLACE
+
+DBCALCS(djoinppm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      ppmbukidx bkdbukll
+	DBC_MAP		mjoinppm
+
+MAP(mjoinbkm)
+bkmtgl		lbkmtgl		REPLACE
+
+DBCALCS(djoinbkm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      bkmbukidx bkdnobuk
+        DBC_MAP         mjoinbkm
+
+
+/*--------------SCAN--------------------*/
+
+CALCS()
+cjksales	tlddvs == "SALES" && tlmtype1 == "SALESMAN"
+cjkadmin	tlddvs == "ADMIN" && tlmtype1 == "SALESMAN"
+cjksaleswo      tlddvs == "SALESWO" && tlmtype1 == "SALESMAN"
+cjkadminwo      tlddvs == "ADMINWO" && tlmtype1 == "SALESMAN"
+cjkkdh		tldukrwrn == "KDH" && (tlmtype1 == "KDHNONAHM" || tlmtype1 == "KDHAHM")
+
+cjktipekdh	tlmtype1 == "KDHAHM"
+cjktipekdh2	tlmtype1 == "KDHAHM"
+cjktipekdh3	tlmtype1 == "KDHNONAHM"
+cjktipesales	tlmtype1 == "SALESMAN"
+cjksales2       tlddvs == "SALES" && tlmtype1 == "KDHAHM"
+cjkadmin2       tlddvs == "ADMIN" && tlmtype1 == "KDHAHM"
+cjksaleswo2     tlddvs == "SALESWO" && tlmtype1 == "KDHAHM"
+cjkadminwo2     tlddvs == "ADMINWO" && tlmtype1 == "KDHAHM"
+
+ckonbts		tlddata == "DTKMS" 
+ckonbts1	tlddata == "DTKMS" && tldsts == "OPEN" && tldplg != tldnoll
+
+MAP(mscantld)
+tldperdis2	lkmssales1	REPLACE_IF cjksales
+tldhrg		lkmssalespot1	REPLACE_IF cjksales
+tldperdis2	lkmsadmin1	REPLACE_IF cjkadmin
+tldhrg		lkmsadminpot1	REPLACE_IF cjkadmin
+tldperdis2      lkmssaleswo1    REPLACE_IF cjksaleswo
+tldhrg	        lkmssaleswopot1 REPLACE_IF cjksaleswo
+tldperdis2      lkmsadminwo1    REPLACE_IF cjkadminwo
+tldhrg          lkmsadminwopot1 REPLACE_IF cjkadminwo
+
+tldperdis2	lkmskdh		REPLACE_IF cjkkdh
+tldhrg		lkmskdhpot	REPLACE_IF cjkkdh
+tldhrg		lkomisiakh1	REPLACE_IF cjktipesales
+
+MAP(mscantld2)
+tldperdis2      lkmssales2      REPLACE_IF cjksales2
+tldhrg          lkmssalespot2   REPLACE_IF cjksales2
+tldperdis2      lkmsadmin2      REPLACE_IF cjkadmin2
+tldhrg          lkmsadminpot2   REPLACE_IF cjkadmin2
+tldperdis2      lkmssaleswo2    REPLACE_IF cjksaleswo2
+tldhrg          lkmssaleswopot2 REPLACE_IF cjksaleswo2
+tldperdis2      lkmsadminwo2    REPLACE_IF cjkadminwo2
+tldhrg          lkmsadminwopot2 REPLACE_IF cjkadminwo2
+
+
+DBCALCS(dscantld)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      tldbukurtidx tlmnobuk
+	DBC_SELECT      ckonbts
+	DBC_SUM_MAP	mscantld
+
+DBCALCS(dscantld2)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      tldllbrgurt tlmplg
+	DBC_COND	cjktipekdh
+	DBC_SELECT	ckonbts1
+        DBC_SUM_MAP     mscantld2
+
+
+/*-----------KONDISI POSTING----------------*/
+
+CALCS()
+cblhposting	tlmsts == "OPEN" && tlmplg == g_usrkode
+ckondblh1	tlmplg != g_usrkode
+cdscantldsls	dscantld >= 0 && tlmtype1 == "SALESMAN"
+cdscantldkdh	dscantld2 >= 0 && tlmtype1 == "KDHAHM"
+cdscantldkdh2	dscantld >= 0 && (tlmtype1 == "KDHNONAHM" || tlmtype1 == "KDHAHM")
+cperiode	THBLS(tlmtgljtp)
+ckomisikdhakh	lkmssalespot2 + lkmsadminpot2 + lkmssaleswopot2 + lkmsadminwopot2 + lkmskdhpot
+
+MAP(mnext)
+tlmnobuk        r_string1       REPLACE
+
+
+IMAGE(master) 
+/--------------------------------------------\
+|/------------------------------------------\|
+||t.NoBuk   : __________________            || 
+||i.Tanggal : __________              	    ||
+||i.Sts     : _____                   	    ||
+||t.NipSDM  : ________ _______________      ||_
+||t.Jabatan : _______________________       ||
+||t.Tipe    : __________                    ||
+||t.Periode : __________ i.Sd __________    ||
+||t.Jumlah  : ____                          ||
+|\------------------------------------------/|
+|/--t.KmsAwl---------------\/--t.KmsAkh-----\|
+||t.Komisi  : __________.__||__________.__  || 
+||t.KmsSls  : __________.__||__________.__  ||
+||t.KmsAdm  : __________.__||__________.__  ||
+||t.KmsSlsWo: __________.__||__________.__  ||
+||t.KmsAdmWo: __________.__||__________.__  ||
+||t.KmsKdh  : __________.__||__________.__  ||
+|\-------------------------/\---------------/|
+| _____________ _____________ _____________  |
+| _____________ _____________ _____________  |
+| _____________ _____________ __             |
+|t.KetKms1				     |
+|t.KetKms2				     |
+\--------------------------------------------/
+
+FIELD(master)
+   tlmnobuk     	PROTECT SCROLL  		INPUTRI        	1 
+   tlmtgl       	PROTECT {DD-MM-YY}		INPUTRI        	2
+   tlmsts       	PROTECT SCROLL  		INPUTRI        	3 
+   tlmplg       	PROTECT SCROLL  		INPUTRI        	4 
+   lnamasdm     	PROTECT SCROLL  		INPUTRI        	5 
+   tlmdata		PROTECT UNSEEN			INPUTRI		6
+   ljabatan     	PROTECT SCROLL  		INPUTRI        	7 
+   tlmtype1     	PROTECT SCROLL  		INPUTRI        	8 
+   tlmtgljtp    	PROTECT {DD-MM-YY}		INPUTRI        	9
+   tlmtgljtp2   	PROTECT {DD-MM-YY}		INPUTRI        	10
+   tlmjml		PROTECT SCROLL			INPUTRI		11
+
+   tlmtotal		PROTECT SCROLL			INPUTRI		12
+   lkomisiakhok		PROTECT SCROLL			INPUTRI		12
+   lkmssalesok		PROTECT SCROLL			INPUTRI		12
+   lkmssalespotok	PROTECT SCROLL			INPUTRI		12
+   lkmsadminok		PROTECT SCROLL			INPUTRI		12
+   lkmsadminpotok	PROTECT SCROLL			INPUTRI		12
+   lkmssaleswook  	PROTECT SCROLL                  INPUTRI         12
+   lkmssaleswopotok  	PROTECT SCROLL                  INPUTRI         12
+   lkmsadminwook  	PROTECT SCROLL                  INPUTRI         12
+   lkmsadminwopotok  	PROTECT SCROLL                  INPUTRI         12
+   lkmskdh		PROTECT SCROLL			INPUTRI		13
+   lkmskdhpot		PROTECT SCROLL			INPUTRI		13
+   ltomdet_d  		TOMBOL	      			INPUTRI		15 
+   ltomdet2_d  		TOMBOL	      			INPUTRI		15 
+   ltomdet3_d  		TOMBOL	      			INPUTRI		15 
+   ltomdet4_d  		TOMBOL	      			INPUTRI		15 
+   ltomdet5_d  		TOMBOL	      			INPUTRI		15 
+   ltomdet6_d  		TOMBOL	      			INPUTRI		15 
+   ltomdet7_d  		TOMBOL	      			INPUTRI		15 
+   ltomdet8_d  		TOMBOL	      			INPUTRI		15 
+   ltomboli  		TOMBOL	      			INPUTRI		15 
+
+
+
+DEFAULTS(master)
+ltomdet_d    	INIT   		"1d.Komisi Sales"
+ltomdet2_d    	INIT   		"2d.Komisi Admin"
+ltomdet3_d    	INIT   		"3d.WO Sales    "
+ltomdet4_d    	INIT   		"4d.WO Admin    "
+ltomdet5_d    	INIT   		"5d.Target Jual "
+ltomdet6_d    	INIT   		"6d.Capai Jual  "
+ltomdet7_d    	INIT   		"7d.Piutang  "
+ltomdet8_d    	INIT   		"8d.Komisi KDH"
+ltomboli	INIT		"I"
+tlmdata 	INIT            DTKMS
+tlmdata 	INIT_QUERY	DTKMS  
+tlmsts  	INIT      	OPEN   
+tlmsts  	INIT_QUERY	OPEN   
+tlmtgl    	INIT       	{g_tgltrn} 
+tlmtgl    	INIT_QUERY 	{g_tgltrn} 
+tlmplg  	INIT            {g_usrkode}
+tlmplg  	INIT_QUERY      {g_usrkode}
+lDTKELAS        INIT		DTKELAS   
+lblanks		INIT		BLANKS
+lTARGETJL	INIT		TARGETJL
+
+EDITS(master)
+e.ValidatePsi  tlmplg  VALIDATE psikodidx mpsi 0
+
+MAP(mpsi)
+psikode		tlmplg		REPLACE
+psinama		lnamasdm	REPLACE
+psijabatan	ljabatan	REPLACE
+cperiode	lperiode	DO_CALC
+
+lblanks		lkmssalesok	REPLACE
+lkmssales1	lkmssalesok	REPLACE_IF cdscantldsls
+lkmssales2	lkmssalesok	REPLACE_IF cdscantldkdh
+lblanks		lkmsadminok	REPLACE
+lkmsadmin1	lkmsadminok	REPLACE_IF cdscantldsls
+lkmsadmin2	lkmsadminok	REPLACE_IF cdscantldkdh
+lblanks         lkmssaleswook   REPLACE
+lkmssaleswo1    lkmssaleswook   REPLACE_IF cdscantldsls
+lkmssaleswo2    lkmssaleswook   REPLACE_IF cdscantldkdh
+lblanks         lkmsadminwook   REPLACE
+lkmsadminwo1    lkmsadminwook   REPLACE_IF cdscantldsls
+lkmsadminwo2    lkmsadminwook   REPLACE_IF cdscantldkdh
+lblanks		lkmskdh		REPLACE
+lkmskdh		lkmskdh		REPLACE_IF cdscantldkdh2
+
+lblanks		lkmssalespotok     REPLACE
+lkmssalespot1   lkmssalespotok     REPLACE_IF cdscantldsls
+lkmssalespot2   lkmssalespotok     REPLACE_IF cdscantldkdh
+lblanks         lkmsadminpotok     REPLACE
+lkmsadminpot1   lkmsadminpotok     REPLACE_IF cdscantldsls
+lkmsadminpot2   lkmsadminpotok     REPLACE_IF cdscantldkdh
+lblanks         lkmssaleswopotok   REPLACE
+lkmssaleswopot1 lkmssaleswopotok   REPLACE_IF cdscantldsls
+lkmssaleswopot2 lkmssaleswopotok   REPLACE_IF cdscantldkdh
+lblanks         lkmsadminwopotok   REPLACE
+lkmsadminwopot1 lkmsadminwopotok   REPLACE_IF cdscantldsls
+lkmsadminwopot2 lkmsadminwopotok   REPLACE_IF cdscantldkdh
+lblanks         lkmskdhpot         REPLACE
+lkmskdhpot      lkmskdhpot         REPLACE_IF cdscantldkdh2
+
+lblanks		lkomisiakhok	REPLACE
+lkomisiakh1	lkomisiakhok	REPLACE_IF cdscantldsls
+ckomisikdhakh	lkomisiakhok	DO_CALC_IF cjktipekdh2
+lkmskdhpot	lkomisiakhok	REPLACE_IF cjktipekdh3
+
+CALCS()
+csalesman	tlmtype1 == "SALESMAN"
+ckdh		tlmtype1 == "KDHNONAHM" || tlmtype1 == "KDHAHM"
+chnyaHO          (g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD" || g_grpnam == "ADHDVH" || g_grpnam == "RI" || g_grpnam == "IT")
+
+MAP(mupdtlmI)
+lblanks         tlmstspst       REPLACE
+
+SPCALCS(supdtlmI)
+DO_LIB_IF chnyaHO       ap_dbclc(DNAME dupdtlmI,DCOMMAND UPDATE,DTARGET tlmbukidx tlmnobuk,DMAP mupdtlmI);
+
+HOOKS(master)
+CLICKED         cur_field=ltomboli      DO_SPCALCS supdtlmI
+
+IMAGE(master2)
+
+/--------------------------------------------\
+|/------------------------------------------\|
+||t.NoBuk   : __________________            ||
+||i.Tanggal : __________                    ||
+||i.Sts     : _____                         ||
+||t.NipSDM  : ________ _______________      ||_
+||t.Jabatan : _______________________       ||
+||t.Tipe    : __________                    ||
+||t.Periode : __________ i.Sd __________    ||
+||t.Jumlah  : ____                          ||
+|\------------------------------------------/|
+\--------------------------------------------/
+
+FIELD(master2)
+   tlmnobuk     PROTECT SCROLL                  INPUTRI         1
+   tlmtgl       PROTECT {DD-MM-YY}              INPUTRI         2
+   tlmsts       PROTECT SCROLL                  INPUTRI         3
+   tlmplg       PROTECT SCROLL                  INPUTRI         4
+   lnamasdm     PROTECT SCROLL                  INPUTRI         5
+   tlmdata      PROTECT UNSEEN                  INPUTRI         6
+   ljabatan     PROTECT SCROLL                  INPUTRI         7
+   tlmtype1     PROTECT SCROLL                  INPUTRI         8
+   tlmtgljtp    PROTECT {DD-MM-YY}              INPUTRI         9
+   tlmtgljtp2   PROTECT {DD-MM-YY}              INPUTRI         10
+   tlmjml       PROTECT SCROLL                  INPUTRI         11
+
+
+/*--------------DETAIL KOMISI SALES---------------*/
+
+IMAGE(transt)
+/-----t-----t-----t----t-------------t------------t-----t--------t-----t-----------t-----t-----------t-------------\
+|t.Kls|i.Dvs|i.Cab|t.Jm|t.Cairr      |t.Prf       |t.Pf%|t.KmsAwl|t.Pp%|t.PotPiu   |t.Pj%|t.PotJl    |t.KmsAkh     |
+\-----.-----.-----.----.-------------.------------.-----.--------.-----.-----------.-----.-----------.-------------/
+
+IMAGE(trans)
+|_____|_____|_____|____|__________.__|_________.__|__.__|________|_____|________.__|_____|________.__|__________.__|
+
+
+FIELD(trans)
+tldkat          PROTECT         INPUTRI         1   /* Kelas */
+tldbrg          PROTECT         INPUTRI         2   /* Divisi */
+tldlok          PROTECT         INPUTRI         3   /* Cabang */
+tldperdis1      PROTECT         INPUTRI         4   /* Jumlah Faktur Cair */
+tldperdis5      PROTECT         INPUTRI         5   /* Bayar 202 */
+tldhrgnet       PROTECT         INPUTRI         6   /* Provit */
+tldperdis       PROTECT         INPUTRI         7   /* Provit persen */
+tldperdis2      PROTECT         INPUTRI         8   /* Komisi Awal */
+tldjmlren       PROTECT         INPUTRI         9   /* Pot Piutang Persen */
+tldjmlpos       PROTECT         INPUTRI         10   /* Pot Piutang Nominal */
+tldsatbsr       PROTECT         INPUTRI         11  /* Pot Jual Persen */
+tldperdis4      PROTECT         INPUTRI         12  /* Potongan Jual Nominal */
+tldhrg          PROTECT         INPUTRI         13  /* Komisi Ahkir */
+
+
+CALCS()
+ckond1		((tlmtype1 == "SALESMAN" && tlddvs == "SALES" ) || (tlmtype1 == "KDHAHM" && tlddata == "DTKMS" && tlddvs == "SALES" && tldsts == "OPEN"))
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_TITLE(transt)
+SFL_SELECT ckond1
+SFL_TARGET_IF csalesman tldbukurtidx   tlmnobuk
+SFL_TARGET_IF ckdh tldllbrgurt tlmplg
+
+
+IMAGE(trans2t)
+/---------------t----------t---------t--------t----------t-------t---------t--------t------------t------------\
+|t.NoFak        |i.Tgl     |t.Sts    |i.Cab   |i.Dvs     |i.Sales|t.Kelas  |t.TKom  |t.Hargajual |t.Bayar     |
+\---------------.----------.---------.--------.----------.-------.---------.--------.------------.------------/
+
+IMAGE(trans2)
+|_______________|__________|_________|________|__________|_______|_________|________|____________|____________|
+
+FIELD(trans2)
+bkdbukll        PROTECT                 INPUTRI         1
+bkdtgl          PROTECT {DD-MM-YY}      INPUTRI         2
+bkdsts          PROTECT                 INPUTRI         3
+bkdcab          PROTECT                 INPUTRI         4
+bkddvs          PROTECT                 INPUTRI         5
+bkdbrg          PROTECT                 INPUTRI         6
+bkdgrup2        PROTECT                 INPUTRI         7
+lppmmua         PROTECT                 INPUTRI         7
+lppmtotfak      PROTECT                 INPUTRI         8
+bkdtotal        PROTECT                 INPUTRI         9
+
+CALCS()
+
+ctampil         djoinbkm == 1 && lbkmtgl >= tlmtgljtp && lbkmtgl <= tlmtgljtp2 && bkdsts == "CLSD" && bkddvs != BLANKS && bkdgrup2 == tldkat && bkddvs == tldbrg &&
+                bkdcab == tldlok && djoinppm == 1 && lppmmua == "SALES" && lppmnobrgsjl == tldgrup2 && ((lppmtgljtp - lppmtglbyrakh) <= 30)
+
+EDITS(trans2)
+e.ValidateFak bkdbukll VALIDATE ppmbukidx mppm 0 
+
+MAP(mppm)
+lblanks         lppmmua         REPLACE
+ppmmua          lppmmua         REPLACE
+lblanks         lppmtotfak      REPLACE
+ppmtotfak       lppmtotfak      REPLACE
+lblanks		lppmtgljtp	REPLACE
+ppmtgljtp	lppmtgljtp	REPLACE
+lblanks		lppmtglbyrakh	REPLACE
+ppmtglbyrakh	lppmtglbyrakh	REPLACE
+
+SUBFILE(trans2)
+SFL_LINES(5)
+SFL_TITLE(trans2t)
+SFL_SELECT ctampil
+SFL_TARGET bkdbrgtglidx tldplg
+
+
+/*--------------DETAIL KOMISI ADMIN---------------*/
+
+IMAGE(transat)
+/-----t-----t-----t----t-------------t------------t-----t--------t-----t-----------t-----t-----------t-------------\
+|t.Kls|i.Dvs|i.Cab|t.Jm|t.Cairr      |t.Prf       |t.Pf%|t.KmsAwl|t.Pp%|t.PotPiu   |t.Pj%|t.PotJl    |t.KmsAkh     |
+\-----.-----.-----.----.-------------.------------.-----.--------.-----.-----------.-----.-----------.-------------/
+
+IMAGE(transa)
+|_____|_____|_____|____|__________.__|_________.__|__.__|________|_____|________.__|_____|________.__|__________.__|
+
+
+FIELD(transa)
+tldkat          PROTECT         INPUTRI         1   /* Kelas */
+tldbrg          PROTECT         INPUTRI         2   /* Divisi */
+tldlok          PROTECT         INPUTRI         3   /* Cabang */
+tldperdis1      PROTECT         INPUTRI         4   /* Jumlah Faktur Cair */
+tldperdis5      PROTECT         INPUTRI         5   /* Bayar 202 */
+tldhrgnet       PROTECT         INPUTRI         6   /* Provit */
+tldperdis       PROTECT         INPUTRI         7   /* Provit persen */
+tldperdis2      PROTECT         INPUTRI         8   /* Komisi Awal */
+tldjmlren       PROTECT         INPUTRI         9   /* Pot Piutang Persen */
+tldjmlpos       PROTECT         INPUTRI         10   /* Pot Piutang Nominal */
+tldsatbsr       PROTECT         INPUTRI         11  /* Pot Jual Persen */
+tldperdis4      PROTECT         INPUTRI         12  /* Potongan Jual Nominal */
+tldhrg          PROTECT         INPUTRI         13  /* Komisi Ahkir */
+
+CALCS()
+ckond2          ((tlmtype1 == "SALESMAN" && tlddvs == "ADMIN" ) || (tlmtype1 == "KDHAHM" && tlddata == "DTKMS" && tlddvs == "ADMIN" && tldsts == "OPEN"))
+
+SUBFILE(transa)
+SFL_LINES(5)
+SFL_TITLE(transat)
+SFL_SELECT ckond2
+SFL_TARGET_IF csalesman tldbukurtidx   tlmnobuk
+SFL_TARGET_IF ckdh tldllbrgurt tlmplg
+
+
+
+IMAGE(transa2t)
+/---------------t----------t---------t--------t----------t-------t---------t--------t------------t------------\
+|t.NoFak        |i.Tgl     |t.Sts    |i.Cab   |i.Dvs     |i.Sales|t.Kelas  |t.TKom  |t.Hargajual |t.Bayar     |
+\---------------.----------.---------.--------.----------.-------.---------.--------.------------.------------/
+
+IMAGE(transa2)
+|_______________|__________|_________|________|__________|_______|_________|________|____________|____________|
+
+FIELD(transa2)
+bkdbukll        PROTECT                 INPUTRI         1
+bkdtgl          PROTECT {DD-MM-YY}      INPUTRI         2
+bkdsts          PROTECT                 INPUTRI         3
+bkdcab          PROTECT                 INPUTRI         4
+bkddvs          PROTECT                 INPUTRI         5
+bkdbrg          PROTECT                 INPUTRI         6
+bkdgrup2        PROTECT                 INPUTRI         7
+lppmmua         PROTECT                 INPUTRI         7
+lppmtotfak      PROTECT                 INPUTRI         8
+bkdtotal        PROTECT                 INPUTRI         9
+
+CALCS()
+ctampil2        djoinbkm == 1 && lbkmtgl >= tlmtgljtp && lbkmtgl <= tlmtgljtp2 && bkdsts == "CLSD" && bkddvs != BLANKS && bkdgrup2 == tldkat && bkddvs == tldbrg &&
+                bkdcab == tldlok && djoinppm == 1 && lppmmua == "ADMIN" && lppmnobrgsjl == tldgrup2 && ((lppmtgljtp - lppmtglbyrakh) <= 30)
+
+EDITS(transa2)
+e.ValidateFak bkdbukll VALIDATE ppmbukidx mppm2 0
+
+MAP(mppm2)
+lblanks         lppmmua         REPLACE
+ppmmua          lppmmua         REPLACE
+lblanks         lppmtotfak      REPLACE
+ppmtotfak       lppmtotfak      REPLACE
+lblanks         lppmtgljtp      REPLACE
+ppmtgljtp       lppmtgljtp      REPLACE
+lblanks         lppmtglbyrakh   REPLACE
+ppmtglbyrakh    lppmtglbyrakh   REPLACE
+
+
+SUBFILE(transa2)
+SFL_LINES(5)
+SFL_TITLE(transa2t)
+SFL_SELECT ctampil2
+SFL_TARGET bkdbrgtglidx tldplg
+
+
+
+/*--------------DETAIL KOMISI SALESWO---------------*/
+
+IMAGE(transbt)
+/-----t-----t-----t----t------------t-----------t-----t--------t-----t----------t-----t----------t------------t----t-------\
+|t.Kls|i.Dvs|i.Cab|t.Jm|t.Cairr     |t.Prf      |t.Pf%|t.KmsAwl|t.Pp%|t.PotPiu  |t.Pj%|t.PotJl   |t.KmsAkh    |t.B%|t.Bns  |
+\-----.-----.-----.----.------------.-----------.-----.--------.-----.----------.-----.----------.------------.----.-------/
+
+IMAGE(transb)
+|_____|_____|_____|____|_________.__|________.__|__.__|________|_____|_______.__|_____|_______.__|_________.__|____|_______|
+
+
+FIELD(transb)
+tldkat          PROTECT         INPUTRI         1   /* Kelas */
+tldbrg          PROTECT         INPUTRI         2   /* Divisi */
+tldlok          PROTECT         INPUTRI         3   /* Cabang */
+tldperdis1      PROTECT         INPUTRI         4   /* Jumlah Faktur Cair */
+tldperdis5      PROTECT         INPUTRI         5   /* Bayar 202 */
+tldhrgnet       PROTECT         INPUTRI         6   /* Provit */
+tldperdis       PROTECT         INPUTRI         7   /* Provit persen */
+tldperdis2      PROTECT         INPUTRI         8   /* Komisi Awal */
+tldjmlren       PROTECT         INPUTRI         9   /* Pot Piutang Persen */
+tldjmlpos       PROTECT         INPUTRI         10   /* Pot Piutang Nominal */
+tldsatbsr       PROTECT         INPUTRI         11  /* Pot Jual Persen */
+tldperdis4      PROTECT         INPUTRI         12  /* Potongan Jual Nominal */
+tldhrg          PROTECT         INPUTRI         13  /* Komisi Ahkir */
+tldperdis3      PROTECT         INPUTRI         14  /* Bonus Persen */
+tldperdis6      PROTECT         INPUTRI         15  /* Bonus */
+
+
+CALCS()
+ckond3          ((tlmtype1 == "SALESMAN" && tlddvs == "SALESWO" ) || (tlmtype1 == "KDHAHM" && tlddata == "DTKMS" && tlddvs == "SALESWO" && tldsts == "OPEN"))
+
+SUBFILE(transb)
+SFL_LINES(5)
+SFL_TITLE(transbt)
+SFL_SELECT ckond3
+SFL_TARGET_IF csalesman tldbukurtidx   tlmnobuk
+SFL_TARGET_IF ckdh tldllbrgurt tlmplg
+
+
+
+IMAGE(transb2t)
+/---------------t----------t---------t--------t----------t-------t---------t--------t------------t------------\
+|t.NoFak        |i.Tgl     |t.Sts    |i.Cab   |i.Dvs     |i.Sales|t.Kelas  |t.TKom  |t.Hargajual |t.Bayar     |
+\---------------.----------.---------.--------.----------.-------.---------.--------.------------.------------/
+
+IMAGE(transb2)
+|_______________|__________|_________|________|__________|_______|_________|________|____________|____________|
+
+FIELD(transb2)
+bkdbukll        PROTECT                 INPUTRI         1
+bkdtgl          PROTECT {DD-MM-YY}      INPUTRI         2
+bkdsts          PROTECT                 INPUTRI         3
+bkdcab          PROTECT                 INPUTRI         4
+bkddvs          PROTECT                 INPUTRI         5
+bkdbrg          PROTECT                 INPUTRI         6
+bkdgrup2        PROTECT                 INPUTRI         7
+lppmmua         PROTECT                 INPUTRI         7
+lppmtotfak      PROTECT                 INPUTRI         8
+bkdtotal        PROTECT                 INPUTRI         9
+
+CALCS()
+
+ctampil3        djoinbkm == 1 && lbkmtgl >= tlmtgljtp && lbkmtgl <= tlmtgljtp2 && bkdsts == "CLSD" && bkddvs != BLANKS && bkdgrup2 == tldkat && bkddvs == tldbrg &&
+                bkdcab == tldlok && djoinppm == 1 && lppmmua == "SALES" && lppmnobrgsjl == tldgrup2 && ((lppmtgljtp - lppmtglbyrakh) > 30)
+
+EDITS(transb2)
+e.ValidateFak bkdbukll VALIDATE ppmbukidx mppm3 0
+
+MAP(mppm3)
+lblanks         lppmmua         REPLACE
+ppmmua          lppmmua         REPLACE
+lblanks         lppmtotfak      REPLACE
+ppmtotfak       lppmtotfak      REPLACE
+lblanks		lppmfinexin	REPLACE
+ppmfinexin	lppmfinexin	REPLACE
+lblanks         lppmtgljtp      REPLACE
+ppmtgljtp       lppmtgljtp      REPLACE
+lblanks         lppmtglbyrakh   REPLACE
+ppmtglbyrakh    lppmtglbyrakh   REPLACE
+
+SUBFILE(transb2)
+SFL_LINES(5)
+SFL_TITLE(transb2t)
+SFL_SELECT ctampil3
+SFL_TARGET bkdbrgtglidx tldplg
+
+
+/*--------------DETAIL KOMISI ADMINWO---------------*/
+
+IMAGE(transct)
+/-----t-----t-----t----t------------t-----------t-----t--------t-----t----------t-----t----------t------------t----t-------\
+|t.Kls|i.Dvs|i.Cab|t.Jm|t.Cairr     |t.Prf      |t.Pf%|t.KmsAwl|t.Pp%|t.PotPiu  |t.Pj%|t.PotJl   |t.KmsAkh    |t.B%|t.Bns  |
+\-----.-----.-----.----.------------.-----------.-----.--------.-----.----------.-----.----------.------------.----.-------/
+
+IMAGE(transc)
+|_____|_____|_____|____|_________.__|________.__|__.__|________|_____|_______.__|_____|_______.__|_________.__|____|_______|
+
+
+FIELD(transc)
+tldkat          PROTECT         INPUTRI         1   /* Kelas */
+tldbrg          PROTECT         INPUTRI         2   /* Divisi */
+tldlok          PROTECT         INPUTRI         3   /* Cabang */
+tldperdis1      PROTECT         INPUTRI         4   /* Jumlah Faktur Cair */
+tldperdis5      PROTECT         INPUTRI         5   /* Bayar 202 */
+tldhrgnet       PROTECT         INPUTRI         6   /* Provit */
+tldperdis       PROTECT         INPUTRI         7   /* Provit persen */
+tldperdis2      PROTECT         INPUTRI         8   /* Komisi Awal */
+tldjmlren       PROTECT         INPUTRI         9   /* Pot Piutang Persen */
+tldjmlpos       PROTECT         INPUTRI         10   /* Pot Piutang Nominal */
+tldsatbsr       PROTECT         INPUTRI         11  /* Pot Jual Persen */
+tldperdis4      PROTECT         INPUTRI         12  /* Potongan Jual Nominal */
+tldhrg          PROTECT         INPUTRI         13  /* Komisi Ahkir */
+tldperdis3      PROTECT         INPUTRI         14  /* Bonus Persen */
+tldperdis6      PROTECT         INPUTRI         15  /* Bonus */
+
+CALCS()
+ckond4          ((tlmtype1 == "SALESMAN" && tlddvs == "ADMINWO" ) || (tlmtype1 == "KDHAHM" && tlddata == "DTKMS" && tlddvs == "ADMINWO" && tldsts == "OPEN"))
+
+SUBFILE(transc)
+SFL_LINES(5)
+SFL_TITLE(transct)
+SFL_SELECT ckond4
+SFL_TARGET_IF csalesman tldbukurtidx   tlmnobuk
+SFL_TARGET_IF ckdh tldllbrgurt tlmplg
+
+
+IMAGE(transc2t)
+/---------------t----------t---------t--------t----------t-------t---------t--------t------------t------------\
+|t.NoFak        |i.Tgl     |t.Sts    |i.Cab   |i.Dvs     |i.Sales|t.Kelas  |t.TKom  |t.Hargajual |t.Bayar     |
+\---------------.----------.---------.--------.----------.-------.---------.--------.------------.------------/
+
+IMAGE(transc2)
+|_______________|__________|_________|________|__________|_______|_________|________|____________|____________|
+
+FIELD(transc2)
+bkdbukll        PROTECT                 INPUTRI         1
+bkdtgl          PROTECT {DD-MM-YY}      INPUTRI         2
+bkdsts          PROTECT                 INPUTRI         3
+bkdcab          PROTECT                 INPUTRI         4
+bkddvs          PROTECT                 INPUTRI         5
+bkdbrg          PROTECT                 INPUTRI         6
+bkdgrup2        PROTECT                 INPUTRI         7
+lppmmua         PROTECT                 INPUTRI         7
+lppmtotfak      PROTECT                 INPUTRI         8
+bkdtotal        PROTECT                 INPUTRI         9
+
+CALCS()
+ctampil4        djoinbkm == 1 && lbkmtgl >= tlmtgljtp && lbkmtgl <= tlmtgljtp2 && bkdsts == "CLSD" && bkddvs != BLANKS && bkdgrup2 == tldkat && bkddvs == tldbrg &&
+                bkdcab == tldlok && djoinppm == 1 && lppmmua == "ADMIN" && lppmnobrgsjl == tldgrup2 && ((lppmtgljtp - lppmtglbyrakh) > 30)
+
+
+EDITS(transc2)
+e.ValidateFak bkdbukll VALIDATE ppmbukidx mppm4 0
+
+MAP(mppm4)
+lblanks         lppmmua         REPLACE
+ppmmua          lppmmua         REPLACE
+lblanks         lppmtotfak      REPLACE
+ppmtotfak       lppmtotfak      REPLACE
+lblanks         lppmfinexin     REPLACE
+ppmfinexin      lppmfinexin     REPLACE
+lblanks         lppmtgljtp      REPLACE
+ppmtgljtp       lppmtgljtp      REPLACE
+lblanks         lppmtglbyrakh   REPLACE
+ppmtglbyrakh    lppmtglbyrakh   REPLACE
+
+SUBFILE(transc2)
+SFL_LINES(5)
+SFL_TITLE(transc2t)
+SFL_SELECT ctampil4
+SFL_TARGET bkdbrgtglidx tldplg
+
+
+/*---------------------TARGET JUAL----------------------------*/
+
+IMAGE(transdt)
+/----------t----------------t----------t---------t----------------\
+|i.Sales   |t.Area          |t.Tipe    |t.Periode|t.TargetJL      |
+\----------.----------------.----------.---------.----------------/
+
+IMAGE(transd)
+|__________|________________|__________|_________|____________.__ |
+
+
+FIELD(transd)
+cadkdcab	PROTECT SCROLL       INPUTRI     1
+cadkode         PROTECT SCROLL       INPUTRI     2
+cadtype         PROTECT SCROLL       INPUTRI     3
+cadthbl         PROTECT SCROLL       INPUTRI     3
+cadtot1         PROTECT SCROLL       INPUTRI     4
+
+CALCS()
+ctmpl		cadthbl == lperiode
+
+SUBFILE(transd)
+SFL_LINES(5)        
+SFL_TITLE(transdt)
+SFL_SELECT ctmpl
+SFL_TARGET cadcabthkod tlmplg lTARGETJL 
+
+
+
+/*---------------------CAPAI JUAL----------------------------*/
+
+IMAGE(transet)
+/----------t-------------t----------------t----------------t---------t-------\
+|t.NipSDM  |t.Tipe       |t.TargetJL      |t.TotJl         |t.CpJl   |t.Pot  |
+\----------.-------------.----------------.----------------.---------.-------/
+
+IMAGE(transe)
+|__________|_____________|_____________.__|_____________.__|______.__|____.__|
+
+
+FIELD(transe)
+tldnobbm        PROTECT SCROLL       INPUTRI     1 /* Sales */
+tldcab          PROTECT SCROLL       INPUTRI     2
+tldperdis1      PROTECT SCROLL       INPUTRI     3
+tldperdis2      PROTECT SCROLL       INPUTRI     4
+tldperdis3      PROTECT SCROLL       INPUTRI     5
+tldperdis4      PROTECT SCROLL       INPUTRI     6
+
+CALCS()
+ckond5		tlddata == "POTJL"
+
+SUBFILE(transe)
+SFL_LINES(5)
+SFL_TITLE(transet)
+SFL_SELECT ckond5
+SFL_TARGET tldbukurtidx   tlmnobuk
+
+
+/*---------------------PIUTANG----------------------------*/
+
+IMAGE(transft)
+/----------t-------------t----------------t----------------t-----t-------\
+|i.Sales   |t.Tipe       |t.TgtPiu        |t.ActPiu        |t.%  |t.Pot  |
+\----------.-------------.----------------.----------------.-----.-------/
+
+IMAGE(transf)
+|__________|_____________|_____________.__|_____________.__|__.__|____.__|
+
+
+FIELD(transf)
+tldnobbm        PROTECT SCROLL       INPUTRI     1
+tldcab          PROTECT SCROLL       INPUTRI     2
+tldperdis1      PROTECT SCROLL       INPUTRI     3
+tldperdis2      PROTECT SCROLL       INPUTRI     4
+tldperdis3      PROTECT SCROLL       INPUTRI     5
+tldperdis4      PROTECT SCROLL       INPUTRI     6
+
+CALCS()
+ckond6          tlddata == "POTPIU"
+
+SUBFILE(transf)
+SFL_LINES(5)
+SFL_TITLE(transft)
+SFL_SELECT ckond6
+SFL_TARGET tldbukurtidx   tlmnobuk
+
+/*--------------DETAIL KOMISI KDH---------------*/
+
+IMAGE(transgt)
+/-----t-----t-----t----t------------t-----------t-----t--------t-----t----------t-----t----------t------------t----t-------\
+|t.Kls|i.Dvs|i.Cab|t.Jm|t.Cairr     |t.Prf      |t.Pf%|t.KmsAwl|t.Pp%|t.PotPiu  |t.Pj%|t.PotJl   |t.KmsAkh    |t.B%|t.Bns  |
+\-----.-----.-----.----.------------.-----------.-----.--------.-----.----------.-----.----------.------------.----.-------/
+
+IMAGE(transg)
+|_____|_____|_____|____|_________.__|________.__|__.__|________|_____|_______.__|_____|_______.__|_________.__|____|_______|
+
+
+FIELD(transg)
+tldkat          PROTECT         INPUTRI         1   /* Kelas */
+tldbrg          PROTECT         INPUTRI         2   /* Divisi */
+tldlok          PROTECT         INPUTRI         3   /* Cabang */
+tldperdis1      PROTECT         INPUTRI         4   /* Jumlah Faktur Cair */
+tldperdis5      PROTECT         INPUTRI         5   /* Bayar 202 */
+tldhrgnet       PROTECT         INPUTRI         6   /* Provit */
+tldperdis       PROTECT         INPUTRI         7   /* Provit persen */
+tldperdis2      PROTECT         INPUTRI         8   /* Komisi Awal */
+tldjmlren       PROTECT         INPUTRI         9   /* Pot Piutang Persen */
+tldjmlpos       PROTECT         INPUTRI         10   /* Pot Piutang Nominal */
+tldsatbsr       PROTECT         INPUTRI         11  /* Pot Jual Persen */
+tldperdis4      PROTECT         INPUTRI         12  /* Potongan Jual Nominal */
+tldhrg          PROTECT         INPUTRI         13  /* Komisi Ahkir */
+tldperdis3      PROTECT         INPUTRI         14  /* Bonus Persen */
+tldperdis6      PROTECT         INPUTRI         15  /* Bonus */
+
+CALCS()
+cblh7          tlmtype1 == "KDHNONAHM" || tlmtype1 == "KDHAHM"
+cblh7a	       tlddata == "DTKMS"
+
+SUBFILE(transg)
+SFL_LINES(5)
+SFL_TITLE(transgt)
+SFL_COND cblh7
+SFL_SELECT cblh7a
+SFL_TARGET tldbukurtidx   tlmnobuk
+
+
+IMAGE(transg2t)
+/---------------t----------t---------t--------t----------t-------t---------t--------t------------t------------\
+|t.NoFak        |i.Tgl     |t.Sts    |i.Cab   |i.Dvs     |i.Sales|t.Kelas  |t.TKom  |t.Hargajual |t.Bayar     |
+\---------------.----------.---------.--------.----------.-------.---------.--------.------------.------------/
+
+IMAGE(transg2)
+|_______________|__________|_________|________|__________|_______|_________|________|____________|____________|
+
+FIELD(transg2)
+bkdbukll        PROTECT                 INPUTRI         1
+bkdtgl          PROTECT {DD-MM-YY}      INPUTRI         2
+bkdsts          PROTECT                 INPUTRI         3
+bkdcab          PROTECT                 INPUTRI         4
+bkddvs          PROTECT                 INPUTRI         5
+bkdbrg          PROTECT                 INPUTRI         6
+bkdgrup2        PROTECT                 INPUTRI         7
+lppmmua         PROTECT                 INPUTRI         7
+lppmtotfak      PROTECT                 INPUTRI         8
+bkdtotal        PROTECT                 INPUTRI         9
+
+CALCS()
+ctampil5        djoinbkm == 1 && lbkmtgl >= tlmtgljtp && lbkmtgl <= tlmtgljtp2 && bkdsts == "CLSD" && bkddvs != BLANKS && bkdgrup2 == tldkat && bkddvs == tldbrg &&
+                bkdcab == tldlok && djoinppm == 1 && lppmmua == tlddvs && lppmnobrgsjl == tldgrup2
+
+
+EDITS(transg2)
+e.ValidateFak bkdbukll VALIDATE ppmbukidx mppm5 0
+
+MAP(mppm5)
+lblanks         lppmmua         REPLACE
+ppmmua          lppmmua         REPLACE
+lblanks         lppmtotfak      REPLACE
+ppmtotfak       lppmtotfak      REPLACE
+lblanks         lppmfinexin     REPLACE
+ppmfinexin      lppmfinexin     REPLACE
+
+SUBFILE(transg2)
+SFL_LINES(5)
+SFL_TITLE(transg2t)
+SFL_SELECT ctampil5
+SFL_TARGET bkdbrgtglidx tldplg
+
+/*-----------------------RINCI JUAL & PIUTANG------------------------*/
+
+IMAGE(transht)
+/----------t----------t-------------t----------------t----------------t-------\
+|i.Sales   |t.Spv     |t.Tipe       |t.Target        |t.Actual        |t.Ket  |
+\----------.----------.-------------.----------------.----------------.-------/
+
+IMAGE(transh)
+|__________|__________|_____________|_____________.__|_____________.__|_______|
+
+
+FIELD(transh)
+tldnobbm        PROTECT SCROLL       INPUTRI     1
+tldbrg          PROTECT SCROLL       INPUTRI     2
+tldcab          PROTECT SCROLL       INPUTRI     3
+tldperdis1      PROTECT SCROLL       INPUTRI     4
+tldperdis2      PROTECT SCROLL       INPUTRI     5
+tlddata         PROTECT SCROLL       INPUTRI     6
+
+CALCS()
+ckond9          tlddata == "RNCJL" || tlddata == "RNCPIU"
+
+SUBFILE(transh)
+SFL_LINES(5)
+SFL_TITLE(transht)
+SFL_SELECT ckond9
+SFL_TARGET tldbukurtidx   tlmnobuk
+
+
+/*=====================PERMIT=======================*/
+CALCS()
+c0			0
+
+PERMIT(master)
+	PMT_ADD_COND	c0            
+	PMT_UPDALL_COND	c0
+	PMT_DEL_COND	c0        
+
+PERMIT(trans)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+
+PERMIT(trans2)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(transa)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+
+PERMIT(transa2)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(transb)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+
+PERMIT(transb2)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(transc)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+
+PERMIT(transc2)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+
+PERMIT(transd)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+
+PERMIT(transe)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(transf)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+
+PERMIT(transg)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(transh)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+
+END_SCREEN
+

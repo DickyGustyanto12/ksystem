@@ -1,0 +1,334 @@
+SCREEN 145 QUERY_TYPE t.PngtiAccCut
+SCR_FILE hrm
+SCR_LOGFLD hrmnobuk
+SCR_QRYCMD_IGNORE_CABDVS
+SCR_APR capprove
+SCR_APRFLD hrmnobuk
+SCR_APR_COND cmshOPEN
+SCR_NXT_POSTING 4261
+SCR_NXT_MAP mnext
+SCR_NXT_COND cOPEN_user
+SCR_NXT_MSG IF cusrpgt  t.HrsPenggantiPosting             
+	    IF cusrsndr	t.HrsUsrPosting
+	    IF cblmyt	t.PenggantiJwbyt
+	    IF ctekanvy t.TekanVyPosting
+	    IF cacc	t.StsAprOK
+	    IF clewat	t.TglCutiSdhLewatHubHrd
+
+LOCAL
+PGM_FIELDS
+labdtype		STRING		11
+lnamacab		STRING		21
+lshift			STRING		21
+lISTIMEWA		STRING		21
+ltbdket			STRING		31
+lcutikary11		STRING		11
+l010115			DATE		4
+ltglawal		DATE		4
+ljml_cuti		INT2		2
+lamb_cuti		INT2		2
+lnamafldsts             STRING          30
+lnamafldfak             STRING          30
+lnamaidxfak             STRING          30
+lyturutapr              STRING          3
+lkodebukti              STRING          21
+ltgl			STRING		11
+l211118			DATE		4
+lHK			STRING		11
+ljml			INT2		2
+ldumstr			STRING		2
+ljabatan                STRING          21
+ljabatan2               STRING          21
+lcabang			STRING		21
+lnama1			STRING		61
+lnama2			STRING		61
+lgender			STRING		11
+llevel_usr		STRING		11
+llevel_pengganti	STRING		11
+lbtslimit		DFLOAT		8
+
+
+MAP(mjoinabdGL)
+abdtype                 labdtype        REPLACE
+
+DBCALCS(djoinabdGL)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abdkymtglidx    hrmnip1 tgmtgl
+        DBC_MAP         mjoinabdGL
+
+MAP(mnext)
+hrmnobuk		r_string1		REPLACE
+
+CALCS()
+cusrpgt			hrmnip2 != g_usrkode && hrmket2=="PENGGANTI"
+cusrsndr		hrmnip1 != g_usrkode && hrmsts =="OPEN"
+cblmyt			hrmket2=="PENGGANTI" && hrmnip2 == g_usrkode && hrmdf1 == 0
+ctekanvy		hrmket2=="APPROVAL" && hrmstsapr==""
+cacc			hrmket2=="APPROVAL" && hrmstsapr=="IN"
+clewat			hrmtgl2<g_tgltrn && g_usrkode!="1014953" && g_usrkode!="1086467"
+
+CALCS()
+cOPEN_user   		((hrmtgl2>=g_tgltrn && (hrmsts=="OPEN" && hrmnip1 == g_usrkode && hrmket2 == "USER" )) || 
+			(hrmket2=="PENGGANTI" && hrmnip2 == g_usrkode && hrmdf1 != 0 ) || 
+			(hrmket2=="APPROVAL" && hrmstsapr == "OK" && hrmnip1 == g_usrkode)) || 
+			g_usrkode=="1014953" || g_usrkode=="1086467"  
+c1			1
+
+cok_cuti                tgmtype=="HK" && tgmtgl >= hrmtgl1 && tgmtgl <= hrmtgl2 && ((hrmkep=="HC" || hrmkep == "C"|| hrmkep=="CT" || hrmkep == "CI" || hrmkep == "I" || hrmkep=="CK") && ((hrmdvs2 == "08:30-17:45WIB" && tgmke != 6) || hrmdvs2 != "08:30-17:45WIB")) && (djoinabdGL==0 || (djoinabdGL==1 && labdtype!="G" && labdtype!="GL"&&labdtype!="LIBUR"))
+ 
+MAP(mscantgm)
+c1	ljml 		DO_CALC_IF cok_cuti 
+
+DBCALCS(dbscantgm)
+	DBC_COMMAND	SCANSCAN
+	DBC_TARGET	tgmdattypidx   ltgl lHK
+	DBC_SUM_MAP	mscantgm
+
+MAP(mjoinpsm)
+psmgender		lgender		REPLACE
+
+DBCALCS(djoinpsm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	psmkodidx	hrmnip1
+	DBC_MAP		mjoinpsm
+
+MAP(mjointbd)
+tbdlv4			llevel_pengganti	REPLACE
+
+DBCALCS(djointbd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tbddatkodidx	gv_dttabel	gv_personal	gv_jabatan	ljabatan2
+	DBC_MAP		mjointbd
+
+IMAGE(master) {BASE_ROW=2} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/--------------------------------------------------------------------------\
+| /----------------------------------------------------------------------\ |
+| |i.NoBuk       : _______________                   _____________       | |
+| |i.Tgl         : _______________           t.Type  ______________      | |
+| |i.Sts         : _______________                                       | |
+| |i.Nip         : _______________  _______________________________      | |
+| |i.Cab         : ______ _______________________                        | |
+| |i.Dvs         : _______________  _ _                                  | |
+| |i.Cuti/Ijin   : ________  ____________________________                | |
+| |i.Shift       : ______________________                                | |
+| |i.JmlHari     : ____  i.Hari                                          | |
+| |i.TglCuti     : _________  i.s/d __________                           | |
+| |i.Pengganti   : ______________   _________________________ t.yt ____  | |
+| |i.Ket         : _________________________________________________     | |
+| \----------------------------------------------------------------------/ |
+| /----------------------------------------------------------------------\ |
+| |i.KdApr       : ___________   ___   __________                        | |
+| \----------------------------------------------------------------------/ |
+| spasi                                                                    |
+| t.Cutket1                                                                |
+| t.Cutket2                                                                |
+| t.Cutket3                                                                |
+| t.Cutket4                                                                |
+| t.Cutket5                                                                |
+\--------------------------------------------------------------------------/
+
+FIELD(master)
+hrmnobuk       PROTECT                  INPUTRI         1
+hrmdata        PROTECT QPROTECT         INPUTRI         2
+hrmtgl         PROTECT  {DD-MM-YY}      INPUTRI         3
+hrmket2        PROTECT QPROTECT         INPUTRI         4
+hrmsts         PROTECT                  INPUTRI         5
+hrmnip1        ALLCAPS                  INPUTRI         6
+lnama1         PROTECT                  INPUTRI         7
+hrmcab         PROTECT                  INPUTRI         8
+lnamacab       PROTECT                  INPUTRI         9
+hrmdvs         PROTECT                  INPUTRI         10
+ljabatan       PROTECT UNSEEN           INPUTRI         11
+ljabatan2      PROTECT UNSEEN           INPUTRI         12
+hrmkep         ALLCAPS                  INPUTRI         14
+ltbdket         PROTECT                 INPUTRI         15
+hrmdvs2        PROTECT                  INPUTRI         16
+hrmdf2         NUMERIC                  INPUTRI         18
+hrmtgl1        ALLCAPS NOLIMIT {DD-MM-YY} INPUTRI 19
+hrmtgl2        ALLCAPS NOLIMIT {DD-MM-YY} INPUTRI 20
+hrmnip2        ALLCAPS                  INPUTRI         21
+lnama2         PROTECT                  INPUTRI         22
+hrmdf1         NOCHANGE                 INPUTRI         23
+hrmket1        ALLCAPS SCROLL           INPUTRI         24
+hrmkodeapr     PROTECT                  INPUTRI         25
+hrmstsapr      PROTECT                  INPUTRI         26
+hrmusrapr      PROTECT                  INPUTRI         27
+
+CALCS()
+cmshOPEN	  hrmket2=="APPROVAL" && hrmstsapr=="" && hrmnip1 == g_usrkode
+capprove          DO_LIB ap_aprmt(hrmnobuk,gv_aprumum,hrmcab,hrmkodeapr,lbtslimit,lnamafldsts,lnamafldfak,lnamaidxfak,hrmjmltlk,lyturutapr,g_usrstr,g_usrstr);
+cjoinpsm1	djoinpsm==1
+
+EDITS(master)
+e.ValidatePsi hrmnip1  VALIDATE psikodidx mpsiy  0    
+e.ValidatePsi hrmnip2  VALIDATE psikodidx mpsix 0                                        
+e.ValidateCab hrmcab VALIDATE cabkodidx mcabx 0                                        
+e.ValidateTbd hrmkep   VALIDATE tbddatkodidx mtbd  stbd {Pgv_dttabel} {Pgv_personal} {Pgv_cutikary21}
+e.ValidateTbd2 ljabatan VALIDATE tbddatkodidx mtbd2  {Pgv_dttabel} {Pgv_personal} {Pgv_jabatan}
+i.Mandatory hrmket1 MANDATORY
+i.Mandatory hrmdf2 MANDATORY
+i.Mandatory hrmtgl1 MANDATORY
+i.Mandatory hrmtgl2 MANDATORY
+
+MAP(mtbd)
+tbdkode		hrmkep		REPLACE
+tbdket		tbdket		REPLACE
+
+MAP(mtbd2)
+tbdlv4		llevel_usr	REPLACE
+tbdrekbrg       hrmkodeapr      REPLACE
+
+MAP(mpsiy)
+psikode		hrmnip1		REPLACE
+psinama		lnama1		REPLACE
+psicabskr	hrmcab		REPLACE
+psishift	lshift 		REPLACE
+psidvs		hrmdvs		REPLACE
+psijmlcuti	ljml_cuti	REPLACE
+psiambcuti	lamb_cuti	REPLACE
+psijabatan      ljabatan        REPLACE
+lgender		lgender		REPLACE_IF cjoinpsm1
+
+MAP(mpsix)
+psikode		hrmnip2 	REPLACE
+psinama		lnama2		REPLACE
+psijabatan	ljabatan2	REPLACE
+psicabskr       hrmcab2         REPLACE
+
+MAP(mcabx)
+cabkode		hrmcab		REPLACE
+cabnama		lnamacab	REPLACE
+
+DEFAULTS(master)
+lcutikary11	INIT		CUTIKARY
+lISTIMEWA  	INIT		ISTIMEWA
+l010115		INIT		01012015
+l211118		INIT		21112018
+hrmdata 	INIT_ADD	CUTIKARY   
+hrmdata 	INIT_QUERY	CUTIKARY 
+hrmket2		INIT_ADD	USER
+/* hrmkodeapr	INIT_ADD	APR_HRD*/
+hrmsts  	INIT_ADD	OPEN       
+hrmsts  	INIT_QUERY	145     
+lbtslimit  	INIT_ADD	1
+hrmtgl 		INIT_ADD  	{g_tgltrn} 
+hrmnip1		INIT_ADD	{g_usrkode}
+lnamafldsts     INIT            "hrmstsapr"
+lnamafldfak     INIT            "hrmnobuk"
+lnamaidxfak     INIT            "hrmbukidx"
+lyturutapr      INIT            Y
+ltgl            INIT            TGL
+hrmscr          INIT            {g_scrnumstr}
+lHK		INIT		HK
+hrmdf1		DFALT_SCAN 	BLANKS 
+				1 "Y"
+				2 "T"
+lcabang		INIT		BLANKS
+
+
+CALCS()
+ckodebukti      DO_LIB ap_amdvs(hrmdvs,hrmscr,lkodebukti);
+cnomer          STRIP(lkodebukti) + STRIP(cabkdfak) + THBLS(g_tgltrn) + "-"
+cbisdvs1        hrmdvs != BLANKS
+cadd_otY        g_curcmd == 1
+c90		90
+ccuti_hamil	hrmkep == "CH"
+ctgl2		(hrmtgl1 + hrmdf2)
+ctdk_sama	(hrmdf2 == ljml  && (hrmkep == "C" || hrmkep == "I" || hrmkep == "CI" || hrmkep=="CK" || hrmkep=="CT" || hrmkep=="HC")) || (hrmdf2 != ljml  && hrmkep == "HJ")|| hrmkep=="CH" 
+copen		hrmsts == "OPEN"
+cpengganti	hrmket2== "PENGGANTI"
+cnot_open	hrmsts != "OPEN"
+ctdk_ganti	hrmnip1 != hrmnip2
+cbatasuser	(hrmnip2 == g_usrkode && hrmket2=="PENGGANTI") || hrmket2!="PENGGANTI" || g_usrkode=="1802178"
+
+cselevel	(djointbd==1 && llevel_usr == "PELAKSANA" && ( llevel_pengganti == "OFFICER" || llevel_pengganti == "PELAKSANA")) || 
+		(djointbd==1 && llevel_usr == "OFFICER" && ( llevel_pengganti == "PELAKSANA" || llevel_pengganti == "STAFF" || llevel_pengganti == "OFFICER")) || 
+		(djointbd==1 && llevel_usr == "STAFF" && ( llevel_pengganti == "OFFICER" || llevel_pengganti == "SPV" || llevel_pengganti == "STAFF")) ||
+		(djointbd==1 && llevel_usr == "SPV" && ( llevel_pengganti == "MANAGER" || llevel_pengganti == "STAFF" || llevel_pengganti == "SPV")) || 
+		(djointbd==1 && llevel_usr == "MANAGER" && ( llevel_pengganti == "SPV" || llevel_pengganti == "GM" || llevel_pengganti == "MANAGER")) || 
+		(djointbd==1 && llevel_usr == "GM" && ( llevel_pengganti == "MANAGER" || llevel_pengganti == "COO" || llevel_pengganti == "GM")) ||
+		(djointbd==1 && llevel_usr == "COO" && ( llevel_pengganti == "MANAGER" || llevel_pengganti == "GM" || llevel_pengganti == "COO"))          
+
+
+/*c2minggu	(hrmtgl1>=(hrmtgl+14) && hrmket2=="USER" && hrmkep!="CK" && hrmkep!="I") || hrmket2!="USER"*/
+ctglawal  	g_tgltrn - 30  
+
+MAP(mkode)
+ckodebukti      lkodebukti      DO_CALC_IF cbisdvs1
+cnomer          hrmnobuk        DO_CALC_IF cadd_otY
+c90		hrmdf2		DO_CALC_IF ccuti_hamil
+ctglawal  	ltglawal  	DO_CALC
+
+MAP(mdumstr)
+ldumstr         ldumstr         REPLACE
+
+MAP(mtgl2)
+ctgl2    	hrmtgl2		DO_CALC_IF ccuti_hamil
+
+HOOKS(master)
+AFTER_INPUT	cur_field=hrmkep   DO_MAP SHOW mkode
+AFTER_INPUT	cur_field=hrmtgl1  DO_MAP SHOW mtgl2
+AFTER_INPUT	cur_field=hrmdf1   DO_SCAN_IF cpengganti dbscantgm 
+BEFORE_INPUT	cur_field=hrmdf2   DO_SKIP_IF ccuti_hamil
+BEFORE_INPUT	cur_field=hrmdf1   DO_SKIP_IF copen       
+
+BEFORE_INPUT	cur_field=hrmnip1  DO_SKIP_IF cnot_open       
+BEFORE_INPUT	cur_field=hrmkep   DO_SKIP_IF cnot_open       
+BEFORE_INPUT	cur_field=hrmdf2   DO_SKIP_IF cnot_open       
+BEFORE_INPUT	cur_field=hrmtgl1  DO_SKIP_IF cnot_open       
+BEFORE_INPUT	cur_field=hrmtgl2  DO_SKIP_IF cnot_open       
+BEFORE_INPUT	cur_field=hrmket1  DO_SKIP_IF cnot_open       
+BEFORE_INPUT	cur_field=hrmnip2  DO_SKIP_IF cnot_open       
+
+AFTER_INPUT     cur_field=hrmket1  DO_MAP SHOW
+                IF ctdk_sama   mdumstr
+                ELSE HKCURSOR STAY
+                 HKMSG i.JmlCutitdkSesuaiTglCuti
+
+AFTER_INPUT     cur_keybd=EN       DO_MAP SHOW
+                IF ctdk_sama   mdumstr
+                ELSE HKCURSOR STAY
+                 HKMSG i.JmlCutitdkSesuaiTglCuti
+
+AFTER_INPUT     cur_field=hrmnip2  DO_MAP SHOW
+                IF ctdk_ganti  mdumstr
+                ELSE HKCURSOR STAY
+                 HKMSG i.PenggantiTdkBlhSm       
+
+AFTER_INPUT     cur_field=hrmdf1  DO_MAP SHOW
+                IF cbatasuser   mdumstr
+                ELSE HKCURSOR STAY
+                 HKMSG t.HarusUserPengganti
+
+AFTER_INPUT	cur_field=hrmnip2	DO_MAP SHOW
+		IF cselevel mdumstr
+		ELSE HKCURSOR STAY
+		HKMSG t.HrsSelevel
+
+CALCS()
+cotY            g_curcmd ==1   
+
+MAP(maddbuk)
+        hrmnobuk        hrmnobuk        REPLACE
+
+
+SPCALCS(sadd)
+DO_LIB_IF cotY          ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE hrm,DLTARGET hrmbukidx hrmnobuk,DLLEN {stspjbuk},DMAP maddbuk);
+
+
+POSTING(master)
+        PST_SUB_ADDCMD  sadd
+
+
+CALCS()
+cOPEN           hrmsts == "OPEN" && g_scrnumstr == "144"
+cBOLEH          hrmsts == "145" && hrmket2 == "PENGGANTI"
+c1a             g_scrnumstr == "144"
+
+PERMIT(master)
+        PMT_ADD_COND    c1a
+        PMT_UPDALL_COND cBOLEH
+        PMT_DEL_COND    cOPEN
+
+
+END_SCREEN

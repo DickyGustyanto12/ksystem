@@ -1,0 +1,103 @@
+SCREEN 4501 APP_TYPE t.Prosesdlp
+
+LOCAL
+PGM_FIELDS
+ldum		INT2	2
+lppmcabpos	STRING	21
+ltglawlbl	DATE	4
+lCASTROL	STRING	11
+lversi  	STRING	21
+
+IMAGE(master)
+/-----------------------------------------\
+| /-------------------------------------\ |
+| |i.KdToko : _________________         | |
+| \-------------------------------------/ |
+\-----------------------------------------/
+
+FIELD(master)
+lppmcabpos              ALLCAPS                 	INPUTRI 1
+
+CALCS()
+ctglawlbl	ststglprjgl + 1
+
+DEFAULTS(master)
+ltglawlbl	INIT	{ctglawlbl}
+lppmcabpos	INIT	{r_string9}
+lCASTROL	INIT	CASTROL
+lversi		INIT	v.25.09.25.1008
+
+IMAGE(transt)
+/--------------t-----t-------------\
+| t.Prog3180   |t.Sts| t.Faktur    |
+\--------------.-----.-------------/
+
+IMAGE(trans)
+|______________|_____|____________ |
+
+FIELD(trans)
+   tldbrg        NOCHANGE               INPUTRI     1
+   tldsts        NOCHANGE               INPUTRI     2
+   tldnobbm      NOCHANGE SCROLL        INPUTRI     3
+
+CALCS()
+coktld	tldsts=="INPG" && tldtglfak >= ltglawlbl && tldtglfak <= g_tgltrn
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_LINES(15)
+SFL_SELECT	coktld
+SFL_TARGET
+tldplgbrgidx    lCASTROL gv_INPG  lppmcabpos 
+
+MAP(mmapmap)
+ldum	ldum	REPLACE
+
+MAP(mmapmap4501)
+DEBUG	ldum	ldum	REPLACE
+
+
+CALCS()
+cCASDET		"CASDET"
+cdari4502B	"DARI4502B"
+
+MAP(maddakt)
+cCASDET         aktdata         DO_CALC
+gv_INPG         aktcrtusr       REPLACE
+g_tgltrn        akttgl          REPLACE
+tldbrg	        aktnobuk        REPLACE		/* kode progrm */
+tldppdoto       aktbukoto       REPLACE		/* ppdoto */   
+tldnobbm        aktkode2        REPLACE		/* faktur	*/
+tldnobbm        akttype         REPLACE		/* faktur	*/
+tldnobbm        aktkode         REPLACE		/* faktur	*/
+tldsat          aktbrg          REPLACE		/* barang	*/
+tldjml          aktdf1          REPLACE		/* jml 603	*/
+tldjmlpos       aktdf2          REPLACE		/* liter	*/
+tldperdis4      aktdf3          REPLACE		/* akum liter	*/	
+tldperdis5      aktdf4          REPLACE		/* rp pertama x dari rmd  */
+tldperdis1      aktdf5          REPLACE		/* diskon pertama x */
+tldjml3         aktdf6          REPLACE		/* tldjml x lhasil1 */
+tldsatbsr       akttotal        REPLACE		/* selisih diskon masuk ke ppmtothutll */
+tldjml2         akthrg2         REPLACE		/* akum liter >= ke 2	*/
+tldhrg          akthrg          REPLACE		/* rp >= ke 2 dari rmd */
+tldkat          aktlok          REPLACE		/* kategori	*/
+tldhrgnet       akturt          REPLACE		/* hrgnet 603	*/
+cdari4502B	aktket		DO_CALC		/* keterangan	*/
+tldplg          aktcab          REPLACE		/* grup toko    */ 
+
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dmapmap, DMAP mmapmap);
+
+SPCALCS(sptrans)
+	DO_LIB	ap_dbclc(DNAME daddakt,DCOMMAND ADD,DFILE akt, DMAP maddakt);
+	DO_LIB  ap_dbclc(DNAME dmapmap2, DMAP mmapmap4501);
+
+POSTING(master)
+   PST_COMMAND spmaster
+
+POSTING(trans)
+   PST_COMMAND sptrans
+
+
+END_SCREEN

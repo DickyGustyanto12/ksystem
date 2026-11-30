@@ -1,0 +1,131 @@
+SCREEN 4646 APP_TYPE  s.PostJual
+SCR_NXT_POSTING_IF cpny640 4535
+SCR_NXT_MAP mnext
+
+LOCAL
+PGM_FIELDS
+lHISMEKANIK	STRING 		11
+lSPKMEKANIK	STRING 		11
+lversi 		STRING 		21
+lscr   		STRING 		11
+lnobuk 		STRING 		21
+ltldgrup2	STRING 		21
+lPLGEFO  	STRING 		11
+  
+/*---------------djointldPLGEFO---------*/
+MAP(mjointldPLGEFO)
+tldgrup2		ltldgrup2	REPLACE
+
+DBCALCS(djointldPLGEFO)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tldstsbrgukr    lPLGEFO gv_OPEN lnobuk
+	DBC_MAP 	mjointldPLGEFO
+
+MAP(mnext)
+lnobuk		r_string1	REPLACE
+lscr		r_string5	REPLACE
+
+CALCS()
+cpny640		ppmstskrm == "OK" /*ini kondisi stlh 860 selesai*/  
+
+IMAGE(master) 
+/--SCT4646----------------s.PostingJual------------------------------------------------------------\
+| /--t.Ok----------------------------------------------------------------------------------------\ |
+| |            No.Bukti   : ______________       __________________                              | |
+| \----------------------------------------------------------------------------------------------/ |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+   lnobuk   ALLCAPS             INPUTRI  	3 
+   lscr     ALLCAPS             INPUTRI         4
+
+
+DEFAULTS(master)
+lversi 		INIT 	v.19.11.24.0945
+lHISMEKANIK	INIT	HISMEKANIK
+lSPKMEKANIK	INIT	SPKMEKANIK
+lPLGEFO     	INIT	PLGEFO   
+lnobuk		INIT	{r_string1}
+
+IMAGE(transt) 
+/-------------------t-----------------t-----------\
+|    No.Faktur      | Kode Toko       |   Tgl     |
+\-------------------.-----------------.-----------/
+
+IMAGE(trans) 
+| _______________   | _______________ | _________ |
+
+FIELD(trans)
+   ppmnobuk      NOCHANGE		INPUTRI     1 
+   ppmplg        NOCHANGE SCROLL	INPUTRI     2 
+   ppmtglfak     PROTECT SCROLL		INPUTRI     3 
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_LINES(15)    /* Rumusnya : 23 - base_row trans */
+SFL_TARGET
+ppmbukidx      lnobuk  
+
+CALCS()
+c640		"640"
+csystime	SYSTIME
+c640post	"640POSTING"
+cket640post	"POSTING 640"
+cHISMEKANIK	"HISMEKANIK"
+cjointldPLGEFO1	djointldPLGEFO == 1
+
+MAP(mupdppm)
+c640        	ppmstskrm	DO_CALC
+gv_OPEN		ppmsts		REPLACE
+gv_OPEN		ppmstsprc	REPLACE
+ppmnobuk	ppmnobrgsjl	REPLACE
+
+MAP(maddmts)
+ppmtglfak	mtstgl		REPLACE
+lSPKMEKANIK	mtsdata		REPLACE
+ppmnobuk	mtsnobuk	REPLACE
+ppmsts		mtssts		REPLACE
+ppmcab		mtscab		REPLACE
+ppmdvs		mtsdvs		REPLACE
+ppmplg		mtsplg		REPLACE
+ltldgrup2	mtshcin		REPLACE_IF cjointldPLGEFO1
+
+MAP(maddakt)
+g_tgltrn	akttgl		REPLACE
+cHISMEKANIK	aktdata		DO_CALC
+mtsnobuk	aktkode		REPLACE
+c640post	akttype		DO_CALC
+mtsnobuk	aktnobuk	REPLACE
+csystime	aktjam		DO_CALC
+cket640post	aktket		DO_CALC
+g_usrkode	aktcrtusr	REPLACE
+
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dupdppm,DCOMMAND UPDATE,DTARGET ppmbukidx lnobuk,DMAP mupdppm);
+DO_LIB ap_dbclc(DNAME daddmts,DCOMMAND ADD,DFILE mts ,DMAP maddmts);
+DO_LIB ap_dbclc(DNAME daddakt,DCOMMAND ADD,DFILE akt ,DMAP maddakt);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+
+END_SCREEN

@@ -1,0 +1,179 @@
+SCREEN 1492 APP_TYPE  i.KontrolStok
+SCR_NO_REKAM
+SCR_QRYCMD_IGNORE_CABDVS
+
+LOCAL
+PGM_FIELDS
+lVERSI		STRING		 21
+lcab    	STRING		 21
+lcabnama	STRING		 61
+ltmpmonahass	STRING		 21
+lahas		STRING		 21
+lahass		STRING		 11
+ldtthbl		STRING		 11
+lTGTAHASS	STRING		 11
+lTGTKOM		STRING		 21
+lkode		STRING		 21
+lnip		STRING		 21
+lnamaSDM	STRING		 61
+lnamabrg	STRING		 61
+lpilihan	INT2		 2
+lketpil		STRING		 61
+ltanggal	DATE		 21
+lAHASSMEKANIK	STRING		 21
+l000000		TIME		 4
+lDTBARANG	STRING		 21
+lPARTSPM	STRING		 21
+lhistoriue11	STRING		 11
+lhistoriue	STRING		 21
+lstokinpg	INT2		 2
+lstokakhir	INT2		 2
+
+
+IMAGE(master)
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| | t.Pil	    : ___  ____________________						         | |
+| | t.Nip	    : _________  ______________							 | |
+| | t.KodeBrg	    : _______________________							 | |
+| | i.NamaBrg	    : ________________________							 | |
+| | i.Cab	    : _______  ________________                                                  | |
+| | i.Tgl	    : _________________________							 | |
+| \----------------------------------------------------------------------------------------------/ |
+|                                                                                                  |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lpilihan	NOCHANGE	   		INPUTRI	     1	/* Pilihan 		*/
+lketpil		PROTECT		   		INPUTRI	     2  /* Keterangan Pilihan	*/
+lnip		ALLCAPS SCROLL			INPUTRI	     3	/* Nip			*/
+lnamaSDM	PROTECT				INPUTRI	     3	/* Nama SDM		*/
+lkode		ALLCAPS		   		INPUTRI	     4	/* Kode Barang		*/
+lnamabrg	PROTECT		   		INPUTRI	     5	/* Nama Barang		*/
+lcab		ALLCAPS            		INPUTRI      6  /* Cabang 		*/
+lcabnama	PROTECT  	   		INPUTRI	     7  /* Nama Cabang 		*/
+ltanggal	NONE NOLIMIT {DD-MM-YYYY}	INPUTRI	     8  /* Tanggal		*/
+
+CALCS()
+cdtthbl		"DT"+THBLS(g_tgltrn)
+cpil1		(lpilihan == 1 || lpilihan == 4 || lpilihan == 5 || lpilihan == 7 || lpilihan == 8 ||
+		 lpilihan == 9 || lpilihan == 10)
+cpil2		(lpilihan == 2 || lpilihan == 6)
+cpil3		(lpilihan == 3)
+
+cpil1a		(lpilihan == 1) /* MASTER SERVICE */
+cpil2a		(lpilihan == 2) /* MASTER RINCI UE PER MEKANIK */
+cpil3a		(lpilihan == 3) /* MASTER PART ALL CABANG */
+cpil4a		(lpilihan == 4) /* MASTER PART PER CABANG */
+cpil5a		(lpilihan == 5) /* MASTER PART2 PER CABANG */
+cpil6a		(lpilihan == 6) /* MASTER REKAP UE PER MEKANIK */
+cpil7a		(lpilihan == 7) /* MASTER KUOTAUE */
+cpil8a		(lpilihan == 8) /* MASTER SERVIS RTM */
+cpil9a		(lpilihan == 9) /* MASTER TARGET KOMISI */
+cpil10a		(lpilihan == 10) /* MASTER MEKANIK */
+
+cket1		"MASTER SERVICE"
+cket2		"MASTER RINCI UE PER MEKANIK"
+cket3		"MASTER PART ALL CABANG"
+cket4		"MASTER KONTROL STOK PARFUM"
+cket5		"MASTER PART2 PER CABANG"
+cket6		"MASTER REKAP UE PER MEKANIK"
+cket7		"MASTER KUOTAUE"
+cket8		"MASTER SERVIS RTM"
+cket9		"MASTER TARGET KOMISI"
+cket10		"MASTER MEKANIK"
+
+ckodelewat	lpilihan != 3 && lpilihan != 4 && lpilihan != 5
+
+ctarget1	lkode != BLANKS
+ctarget2	lkode == BLANKS
+
+DEFAULTS(master)
+lpilihan	DFALT_SCAN	BLANKS
+				1 "MASTER SERVICE"
+				2 "MASTER RINCI UE PER MEKANIK"
+				3 "MASTER PART ALL CABANG"
+				4 "MASTER KONTROL STOK PARFUM"
+				5 "MASTER PART2 PER CABANG"
+				6 "MASTER REKAP UE PER MEKANIK"
+				7 "MASTER KUOTAUE"
+				8 "MASTER SERVIS RTM"
+				9 "MASTER TARGET KOMISI"
+				10 "MASTER MEKANIK"
+
+lVERSI		INIT		25112024a
+ltanggal	INIT		{g_tgltrn}
+ltmpmonahass	INIT		TMPMONAHASS
+lahas		INIT		AHAS
+ldtthbl		INIT		{cdtthbl}
+lahass		INIT		AHASS
+lTGTAHASS	INIT		TGTAHASS
+lTGTKOM		INIT		TGTKOM
+lAHASSMEKANIK	INIT		AHASSMEKANIK
+l000000		INIT		000000
+lDTBARANG	INIT  		DTBARANG
+lPARTSPM	INIT  		PARTSPM
+lhistoriue11	INIT		HISTORIUE
+lhistoriue	INIT		HISTORIUE
+
+
+
+EDITS(master)
+e.MandatoryNip	lnip MANDATORY_IF cpil2
+e.MandatoryKode	lkode MANDATORY_IF cpil3
+e.MandatoryCab	lcab MANDATORY_IF cpil1
+
+e.ValidateNip  lnip	VALIDATE psmdtkodidx mpsm spsm  {Pgv_dtkaryawan} {Pgv_INPG}
+e.ValidateKode lkode	VALIDATE brgstsdatbrg mbrgP sbrg {Pgv_INPG} {Pgv_dtbarang}
+/*e.ValidateLok  lcab 	VALIDATE cabstskodidx mcab scabSV {Pgv_INPG}
+*/
+MAP(mpsm)
+psmkode		lnip	    REPLACE
+psmnama		lnamaSDM    REPLACE
+
+MAP(mbrgP)
+brgkode		lkode	    REPLACE
+brgnama		lnamabrg    REPLACE
+/*
+MAP(mcab)
+cabkode		lcab        REPLACE
+cabnama		lcabnama    REPLACE
+*/
+MAP(mmapket)
+cket1	lketpil		DO_CALC_IF cpil1a
+cket2 	lketpil		DO_CALC_IF cpil2a
+cket3 	lketpil		DO_CALC_IF cpil3a
+cket4 	lketpil		DO_CALC_IF cpil4a
+cket5 	lketpil		DO_CALC_IF cpil5a
+cket6 	lketpil		DO_CALC_IF cpil6a
+cket7 	lketpil		DO_CALC_IF cpil7a
+cket8 	lketpil		DO_CALC_IF cpil8a
+cket9 	lketpil		DO_CALC_IF cpil9a
+cket10 	lketpil		DO_CALC_IF cpil10a
+
+HOOKS(master)
+AFTER_INPUT	cur_field=lpilihan	DO_MAP SHOW mmapket
+
+BEFORE_INPUT	cur_field=lkode		DO_SKIP_IF ckodelewat
+
+
+SUBFILE(trans)
+SFL_TEMPLATE(tmp_KontrolStokParfum)
+
+
+CALCS()
+cnol		0
+csatu		1
+
+PERMIT(master)
+PMT_ADD_COND    cnol
+PMT_UPDALL_COND csatu
+PMT_DEL_COND    cnol
+
+PERMIT(trans)
+PMT_ADD_COND    cnol
+PMT_UPDALL_COND cnol
+PMT_DEL_COND  cnol
+
+
+END_SCREEN

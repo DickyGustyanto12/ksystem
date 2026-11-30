@@ -1,0 +1,142 @@
+SCREEN 4514 APP_TYPE s.sendJsonMasterDetailGetReturnStatus
+
+LOCAL
+PGM_FIELDS
+   lnobukti		STRING		21
+   lkunciabsen     	STRING          11
+   l212            	STRING          5
+   lconkode		STRING		11
+   lcondata		STRING		11
+   lsaatini		TIME		4
+   lbatas		TIME		4
+   lRINP		STRING		5
+
+MAP(misicon)
+conkode		lconkode	REPLACE
+
+DBCALCS(djoincon)
+	DBC_COMMAND	JOIN	
+	DBC_TARGET	condathpidx   lcondata g_usrkode
+	DBC_MAP		misicon
+
+IMAGE(master) 
+/--------------------------------------------------------\
+| /----------------------------------------------------\ |
+| |i.NoBuk   : ____________________                    | |
+| \----------------------------------------------------/ | 
+\--------------------------------------------------------/
+
+FIELDS(master)
+   lnobukti            NOCHANGE           INPUTRI          1 
+
+DEFAULTS(master)
+  lnobukti		INIT	{r_string1}
+  lkunciabsen        	INIT    KUNCIABSEN
+  l212               	INIT    212
+  lcondata		INIT	TELP
+  lsaatini		INIT	SYSTIME
+  lbatas		INIT	1500
+  lRINP			INIT	RINP
+
+EDITS(master)
+No Bukti tidak ada lnobukti VALIDATE bkmbukidx mbkmok 0 
+
+MAP(mbkmok)
+   bkmnobuk	bkmnobuk 	REPLACE
+
+IMAGE(transt) 
+/-----t---------------t-----------------------------------t--------t---------------------\
+|i.Urt|i.Rek          | i.Keterangan                      |  Dk    |    i.Jumlah         |
+\-----.---------------.-----------------------------------.--------.---------------------/
+
+IMAGE(trans) 
+| ___ | _____________ |__________________________________ |   __   | ________________.__ |
+     
+FIELD(trans)
+   bkdurt            NUMERIC             INPUTRI           1 
+   bkdnobbm          ALLCAPS             INPUTRI           2 
+   bbgket      	     PROTECT	         NONE		   4
+   bkdtype           NOCHANGE            INPUTRI           5 
+   bkdjml            NUMERIC             INPUTRI           6 
+
+SUBFILE(trans)
+SFL_LINES(8)  
+SFL_TITLE(transt)
+SFL_TARGET
+bkdbukurtidx   bkmnobuk	
+
+CALCS()
+cpst		g_batalpst == 0
+cbtl		g_batalpst == 2
+
+MAP(mupdbkm)
+gv_INPG		bkmsts		REPLACE_IF cpst
+bkmjmld		bkmtotal	REPLACE_IF cpst
+gv_VOID		bkmsts		REPLACE_IF cbtl
+
+MAP(mupdbkd)
+gv_INPG		bkdsts		REPLACE_IF cpst
+gv_VOID		bkdsts		REPLACE_IF cbtl
+
+MAP(mmapmap)
+bkmnobuk         bkmnobuk       REPLACE
+
+DBCALCS(dmapmap)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmap
+
+CALCS()
+cket212         "SELESAIKAN_212"
+cadacon		djoincon == 1
+csetorbank	lsaatini > lbatas
+ctanggal	g_tgltrn + 1
+
+MAP(maddabk)
+lkunciabsen     abkdata         REPLACE
+gv_INPG         abksts          REPLACE
+g_usrkode       abkkym          REPLACE
+lconkode	abkkym		REPLACE_IF cadacon
+l212            abkscr          REPLACE
+g_tgltrn        abktgl          REPLACE
+ctanggal	abktgl		DO_CALC_IF csetorbank
+lRINP		abksts		REPLACE_IF csetorbank
+bkmnobuk        abknobuk        REPLACE
+cket212         abkkym2         DO_CALC
+
+MAP(mupdtcm)
+bkmtotal	tcmtotal	REPLACE
+bkmtotal	tcmtotbuk	REPLACE
+gv_VOID		tcmsts		REPLACE_IF cbtl
+
+MAP(mupdabk)
+gv_VOID		abksts		REPLACE
+
+CALCS()
+cppmsisprc	ppmsisprc - bkdtotal
+
+MAP(mupdppm)
+cppmsisprc	ppmsisprc	DO_CALC
+gv_OPEN		ppmstsprc	REPLACE
+
+/*---------------------------------------------------------------*/
+SPCALCS(spmaster)
+   dmapmap
+   DO_LIB ap_dbclc(DNAME dupdbkm,DCOMMAND UPDATE,DTARGET bkmprmidx bkmprm,DMAP mupdbkm); 
+   DO_LIB_IF cpst ap_dbclc(DNAME daddabk,DCOMMAND ADD,DFILE abk,DMAP maddabk);
+   DO_LIB ap_dbclc(DNAME dupdtcm,DCOMMAND UPDATE,DTARGET tcmdknoidx gv_D bkmnobuk,DMAP mupdtcm);
+   DO_LIB_IF cbtl ap_dbclc(DNAME dupdabk,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx   lkunciabsen btlnobuk,DMAP mupdabk);
+
+SPCALCS(spdet1)
+   DO_LIB ap_dbclc(DNAME dupdbkd,DCOMMAND UPDATE,DTARGET bkdprmidx bkdprm,DMAP mupdbkd); 
+   DO_LIB_IF cbtl ap_dbclc(DNAME dupdppm,DCOMMAND UPDATE,DTARGET ppmbukidx bkdbukll,DMAP mupdppm); 
+
+POSTING(master)
+   PST_COMMAND     spmaster       
+
+POSTING(trans)
+   PST_COMMAND     spdet1
+
+END_SCREEN
+
+
+

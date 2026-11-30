@@ -1,0 +1,741 @@
+SCREEN 4529 APP_TYPE t.scrKuncian
+SCR_TGLTRN_PASS_OK
+SCR_NXT_POSTING_IF c603 4545 c603kv 4670
+SCR_NXT_MAP mnext
+
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		21 
+lppmcab		STRING		21
+lppmgrup	STRING		21
+lppmdvs		STRING		21
+lppmthbl	STRING		11
+lppmsup 	STRING		21
+lppmsales 	STRING		21
+lppmtybyr	STRING		5
+lppmpry 	STRING 		21
+lppmplg		STRING		21
+lkunciabsen     STRING          11
+lsystime	TIME		4
+l15       	TIME		4
+l17       	TIME		4
+lpsitglgj	DATE		4
+lscr            STRING          5
+ltype		STRING		11
+ltgljanjikrm	DATE		4
+lTTPBRG		STRING		11
+lppmnobukTTP	STRING		21
+lblanks		STRING		5
+ltglakhbl       DATE            4
+ltglakhblmin1   DATE            4
+
+ltipe           STRING          5
+ltglawl         DATE            4
+ljmlhr1         INT2            2
+ljmlhr2         INT2            2
+ljmlhr5         INT2            2
+ljmlhr9         INT2            2
+ltglefektif     DATE            4
+ltglefektif2    DATE            4
+ltglefektif5	DATE		4
+ltglefektif9    DATE            4
+lHK		STRING		11
+lXPDC		STRING		21
+ldum		STRING		5
+ltldukrwrn	STRING		21
+lversi		STRING		21
+lppmpersen	DFLOAT		8
+lppmsyr		INT2		2
+lcmdkat		STRING		11
+lgabcabdiv	STRING		21
+lDTJTP		STRING		11
+lTRGTPICK	STRING		11
+
+
+/*--------------------JOIN TKM TITIP BARANG------------------*/
+
+MAP(mtkmttpbrg)
+tkmtgl1         ltgljanjikrm    REPLACE
+
+DBCALCS(djointkmttpbrg)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tkmdatbukidx lTTPBRG gv_OPEN lppmnobukTTP
+        DBC_MAP         mtkmttpbrg
+
+DBCALCS(djointcmada)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tcmbukurtidx lnobuk
+
+/*-----------------------JOIN TGM----------------------------*/
+
+DBCALCS(djointgm)
+DBC_COMMAND     JOIN
+DBC_TARGET      tgmdattglidx gv_dttgl ltglakhbl lHK
+
+
+/*-------------------JOIN 3121 TOKO---------------------*/
+
+MAP(mjoincmd3121)
+cmdkat          lcmdkat         REPLACE
+
+DBCALCS(djoincmd3121)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      cmddatcmpkod lDTJTP lppmplg lgabcabdiv
+        DBC_MAP         mjoincmd3121
+
+MAP(mnext)
+lnobuk      r_string1    REPLACE
+lscr        r_string5    REPLACE
+
+/* ------------------ djointlm --------------*/
+MAP(mjoinpsi)
+psitglgj  	lpsitglgj 	REPLACE
+
+DBCALCS(djoinpsi)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	psikodidx	sgmstr5
+        DBC_MAP         mjoinpsi
+
+
+/*--------------JOIN AKT--------------------*/
+
+DBCALCS(djoinakttrgtpick)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      aktkodtypidx  lnobuk  lTRGTPICK
+
+IMAGE(master) 
+/--SCR4529-----------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------\ |
+| | i.NoBuk : ____ _________________ ________________ _____________ ______________  ______ | |
+| \----------------------------------------------------------------------------------------/ |
+\--------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lscr		ALLCAPS		    INPUTRI     1
+lnobuk          ALLCAPS             INPUTRI     2
+lppmdvs         PROTECT             INPUTRI     3
+lppmcab         PROTECT             INPUTRI     4
+lppmthbl        PROTECT             INPUTRI     5
+ltype		ALLCAPS		    INPUTRI	6
+
+CALCS()
+cbkn457		lscr != "457" && lscr != "458"
+cjk457		lscr == "457" || lscr == "458"
+
+EDITS(master)
+. lnobuk    VALIDATE_IF cbkn457 ppmbukidx mppm 0
+. lnobuk    VALIDATE_IF cjk457 tlmbukidx mtlm 0
+
+CALCS()
+ctglakhbl       DO_LIB ap_akhbl(g_tgltrn,&ltglakhbl);
+charilibur	djointgm == 0
+chmin1akhbl	ltglakhbl - 1
+cppmpersen	(((ppmtotfak - (ppmhpp / 100 * 111)) / (ppmhpp/ 100 * 111)) * 100) 
+ctothppOk       ppmtotfak > 0 && ppmhpp > 0
+cKLIK		"KLIK"
+cjika665	lscr == "665" || lppmplg == "KLIKNSS"
+cgabcabdiv      STRIP(lppmcab) + STRIP(lppmdvs)
+cdjoincmd3121   djoincmd3121 == 1
+
+MAP(mppm)
+ppmnobuk 	lnobuk     	REPLACE
+ppmcab	 	lppmcab    	REPLACE
+ppmplg		lppmplg		REPLACE
+ppmdvs	 	lppmdvs    	REPLACE
+cKLIK		lppmdvs		DO_CALC_IF cjika665
+ppmthbl  	lppmthbl   	REPLACE
+ppmcab	 	lppmgrup   	REPLACE
+ppmsup	 	lppmsup    	REPLACE
+ppmsales	lppmsales  	REPLACE
+ppmtybyr 	lppmtybyr  	REPLACE
+ctglakhbl       ltglakhbl  	DO_CALC
+chmin1akhbl	ltglakhblmin1   DO_CALC_IF charilibur
+ppmpry 		lppmpry 	REPLACE
+DEBUG ppmsyr		lppmsyr		REPLACE
+cppmpersen	lppmpersen	DO_CALC_IF ctothppOk
+lblanks         lgabcabdiv      REPLACE
+cgabcabdiv      lgabcabdiv      DO_CALC
+lblanks         lcmdkat         REPLACE
+lcmdkat         lcmdkat         REPLACE_IF cdjoincmd3121
+
+
+
+MAP(mtlm)
+tlmnobuk        lnobuk          REPLACE
+tlmgrup         lppmcab         REPLACE
+tlmgrup	 	lppmgrup   	REPLACE
+lXPDC           lppmdvs         REPLACE
+tlmthbl         lppmthbl        REPLACE
+
+
+/*MAP(mcab)
+cabkode         lppmcab       REPLACE*/
+
+DEFAULTS(master)
+lversi 		INIT 	v19012026.1018S
+lnobuk		INIT	{r_string1} /*"0618080-00000001"*/
+lscr   	        INIT	{r_string2} /*"0618080-00000001"*/
+ltype		INIT	{r_string3}
+lkunciabsen     INIT    KUNCIABSEN
+lsystime	INIT	SYSTIME
+l15      	INIT	150000
+l17      	INIT	1700
+lblanks		INIT	BLANKS
+lTTPBRG		INIT	TITIPBRG
+ltipe		INIT	1
+ljmlhr1		INIT	1
+ljmlhr2		INIT	2
+ljmlhr5		INIT	5
+ljmlhr9		INIT	9
+ltglawl		INIT	{g_tgltrn}
+lHK		INIT	HK
+lXPDC		INIT	XPDC
+lDTJTP          INIT    DTJTP
+lTRGTPICK	INIT	TRGTPICK
+
+
+MAP(mcek)
+lnobuk          lnobuk          REPLACE
+
+HOOKS(master)
+AFTER_INPUT             cur_field=lnobuk        DO_MAP SHOW mcek
+
+/*********************************************/
+IMAGE(trans) 
+|________|______________|____________|__________|__________
+                        
+FIELD(trans)
+sgmbrg        	PROTECT   	INPUTRI     1 
+sgmplg        	PROTECT   	INPUTRI     1 
+sgmthbl         NOCHANGE       	INPUTRI     2 
+sgmstr1         NOCHANGE       	INPUTRI     2 
+sgmstr5         NOCHANGE       	INPUTRI     2 
+
+CALCS()
+c603kv      lppmsup =="KV"
+c603        djointcmada == 1 && lppmsup !="KV" && (lscr=="603" || lscr=="2502" || lscr == "230" || lscr=="812" || lscr=="630" || lscr == "640" || lscr==BLANKS)
+
+c603a       ((lscr=="603" || (lscr=="630" && lppmpry != "EVENT" && lppmpry != "OFFLINE" && lppmpry != "RESELLER") /*|| lscr == "640"*/ || lscr=="2502" || lscr=="812" || lscr == "230" || lscr==BLANKS) &&
+	    lppmsup != "KV" && lppmsup != "PV" && (lppmpersen >= 0 || (lppmpersen < 0 && lppmsyr > 0))) || 
+            (lscr=="665" && ltype == "POS665") 
+
+c603inpg    sgmstr1 == "ADH" || sgmstr1 == "KDHGUDANG" || sgmstr1 == "KOORDGUDANG" || sgmstr1 == "KOORDPICKING" || sgmstr1 == "PICKER" || sgmstr1 == "PICKER2" || 
+	    sgmstr1 == "PICKER3" || sgmstr1 == "PICKER4" || sgmstr1 == "PICKER5" || sgmstr1 == "PICKER6" || sgmstr1 == "ADHHEAD" || sgmstr1 == "ADHSPV"
+
+
+SUBFILE(trans)
+SFL_LINES(15)
+SFL_COND        c603a
+SFL_SELECT	c603inpg
+SFL_TARGET
+sgmdatplgth   gv_dtpiccab lppmdvs lppmgrup lppmthbl
+
+IMAGE(transg1) 
+|________|______________|____________|__________|__________|__________
+                        
+FIELD(transg1)
+sgmbrg        	NOCHANGE   	INPUTRI     1 
+sgmplg        	NOCHANGE   	INPUTRI     2 
+sgmthbl         NOCHANGE       	INPUTRI     3 
+sgmstr1         NOCHANGE       	INPUTRI     4 
+sgmstr5         NOCHANGE       	INPUTRI     5 
+sgmdata         NOCHANGE       	INPUTRI     5 
+
+CALCS()
+c451         lppmsup != "KV" && (lscr == "451" || lscr == "480") && lppmpry != "KLIKNSS" && lppmpry != "KLIKTOKO" && lppmpry != "KLIKORG"
+
+c451inpg    sgmstr1 == "ADH" || sgmstr1 == "KDHGUDANG" || sgmstr1 == "KOORDGUDANG" || sgmstr1 == "KOORDPACKING" || sgmstr1 == "PACKER" || sgmstr1 == "PACKER2" ||
+            sgmstr1 == "PACKER3" || sgmstr1 == "PACKER4" || sgmstr1 == "PACKER5" || sgmstr1 == "PACKER6"
+
+SUBFILE(transg1)
+SFL_LINES(15)
+SFL_COND   c451
+SFL_SELECT c451inpg
+SFL_TARGET sgmdatplgth   gt_dtpiccab11 lppmdvs lppmgrup lppmthbl
+
+
+IMAGE(transg2)
+|________|______________|____________|__________|__________
+
+FIELD(transg2)
+sgmbrg          NOCHANGE        INPUTRI     1
+sgmplg          NOCHANGE        INPUTRI     2
+sgmthbl         NOCHANGE        INPUTRI     3
+sgmstr1         NOCHANGE        INPUTRI     4
+sgmstr5         NOCHANGE        INPUTRI     5
+
+CALCS()
+ckon453     lppmsup != "KV" && lscr == "453"
+c453inpg    sgmstr1 == "ADH" ||  sgmstr1 == "KOORDGUDANG" || sgmstr1 == "KDHGUDANG" || sgmstr1 == "KOORDPENALIAN" || sgmstr1 == "PENALIAN" ||sgmstr1 == "PENALIAN2" ||
+	    sgmstr1 == "PENALIAN3"
+
+
+SUBFILE(transg2)
+SFL_LINES(15)
+SFL_COND   ckon453
+SFL_SELECT c453inpg
+SFL_TARGET sgmdatplgth gt_dtpiccab11 lppmdvs lppmgrup lppmthbl
+
+IMAGE(transg3)
+|________|______________|____________|__________|__________
+
+FIELD(transg3)
+sgmbrg          NOCHANGE        INPUTRI     1
+sgmplg          NOCHANGE        INPUTRI     2
+sgmthbl         NOCHANGE        INPUTRI     3
+sgmstr1         NOCHANGE        INPUTRI     4
+sgmstr5         NOCHANGE        INPUTRI     5
+
+CALCS()
+ckon455     lppmsup != "KV" && lscr == "455"
+c455inpg    sgmstr1 == "ADH" ||  sgmstr1 == "KOORDGUDANG" || sgmstr1 == "KDHGUDANG" || sgmstr1 == "KOORDPENALIAN" || sgmstr1 == "PENALIAN" ||sgmstr1 == "PENALIAN2" ||
+            sgmstr1 == "PENALIAN3"
+
+
+SUBFILE(transg3)
+SFL_LINES(15)
+SFL_COND   ckon455
+SFL_SELECT c455inpg
+SFL_TARGET sgmdatplgth gt_dtpiccab11 lppmdvs lppmgrup lppmthbl
+
+IMAGE(transg4)
+|________|______________|____________|__________|__________
+
+FIELD(transg4)
+sgmbrg          NOCHANGE        INPUTRI     1
+sgmplg          NOCHANGE        INPUTRI     2
+sgmthbl         NOCHANGE        INPUTRI     3
+sgmstr1         NOCHANGE        INPUTRI     4
+sgmstr5         NOCHANGE        INPUTRI     5
+
+CALCS()
+ckon456     lppmsup != "KV" && lscr == "456"
+c456inpg    sgmstr1 == "ADH" ||  sgmstr1 == "KOORDGUDANG" || sgmstr1 == "KDHGUDANG" || sgmstr1 == "KOORDPENALIAN" || sgmstr1 == "PENALIAN" ||sgmstr1 == "PENALIAN2" ||
+            sgmstr1 == "PENALIAN3"
+
+
+SUBFILE(transg4)
+SFL_LINES(15)
+SFL_COND   ckon456
+SFL_SELECT c456inpg
+SFL_TARGET sgmdatplgth gt_dtpiccab11 lppmdvs lppmgrup lppmthbl
+
+
+IMAGE(transg5)
+|___________________|____________
+
+FIELD(transg5)
+tldnobuk        NOCHANGE        INPUTRI     1
+tldnoll         NOCHANGE        INPUTRI     2
+
+CALCS()
+ckon457     lscr == "457" || lscr == "458"
+
+SUBFILE(transg5)
+SFL_LINES(5)
+SFL_COND   ckon457
+SFL_TARGET tldbukurtidx lnobuk
+
+MAP(mmap457)
+ldum		ldum		REPLACE
+tldukrwrn	ltldukrwrn	REPLACE
+
+IMAGE(trans2)
+|________|______________|____________|__________|__________
+
+FIELD(trans2)
+sgmbrg          NOCHANGE        INPUTRI     1
+sgmplg          NOCHANGE        INPUTRI     2
+sgmthbl         NOCHANGE        INPUTRI     3
+sgmstr1         NOCHANGE        INPUTRI     4
+sgmstr5         NOCHANGE        INPUTRI     5
+
+CALCS()
+c457inpg    sgmstr1 == "ADH" || sgmstr1 == "B.EXPMNG" || sgmstr1 == "ADM" || sgmstr1 == "ADM01" || sgmstr1 == "ADM02" || sgmstr1 == "SORTIR1" || sgmstr1 == "SORTIR2" || 
+	    sgmstr1 == "SORTIR3" || sgmstr1 == "SORTIR4" || sgmstr1 == "SORTIR5" || sgmstr1 == "SORTIR6"
+
+SUBFILE(trans2)
+SFL_LINES(10)
+SFL_COND   ckon457
+SFL_SELECT c457inpg
+SFL_TARGET sgmdatplgth gt_dtpiccab11 lppmdvs lppmgrup lppmthbl
+
+
+/*********************************************/
+IMAGE(transg6)
+|________|______________|____________|__________|__________
+
+FIELD(transg6)
+sgmbrg          PROTECT         INPUTRI     1
+sgmplg          PROTECT         INPUTRI     1
+sgmthbl         NOCHANGE        INPUTRI     2
+sgmstr1         NOCHANGE        INPUTRI     2
+sgmstr5         NOCHANGE        INPUTRI     2
+
+CALCS()
+cond_transg6    lppmsup =="PV"
+csel_transg6    sgmstr1 == "ADH" 
+
+SUBFILE(transg6)
+SFL_LINES(15)
+SFL_COND        cond_transg6
+SFL_SELECT      csel_transg6 
+SFL_TARGET
+sgmdatplgth   gv_dtpiccab lppmdvs lppmgrup lppmthbl 
+
+
+
+/*********************************************/
+IMAGE(transg7)
+|________|______________|____________|__________|__________
+
+FIELD(transg7)
+sgmbrg          PROTECT         INPUTRI     1
+sgmplg          PROTECT         INPUTRI     1
+sgmthbl         NOCHANGE        INPUTRI     2
+sgmstr1         NOCHANGE        INPUTRI     2
+sgmstr5         NOCHANGE        INPUTRI     2
+
+CALCS()
+cond_transg7    lscr=="665" && ltype == "UPL665" && (lppmpry == "KLIKNSS" || lppmpry == "KLIKTOKO" || lppmpry == "KLIKORG")
+csel_transg7    sgmstr1 == "ADHSPV" || sgmstr1 == "ADHHEAD"
+
+
+SUBFILE(transg7)
+SFL_LINES(15)
+SFL_COND        cond_transg7
+SFL_SELECT      csel_transg7
+SFL_TARGET
+sgmdatplgth   gv_dtpiccab lppmdvs lppmgrup lppmthbl
+
+IMAGE(transg8)
+|________|______________|____________|__________|__________
+
+FIELD(transg8)
+sgmbrg          PROTECT         INPUTRI     1
+sgmplg          PROTECT         INPUTRI     1
+sgmthbl         NOCHANGE        INPUTRI     2
+sgmstr1         NOCHANGE        INPUTRI     2
+sgmstr5         NOCHANGE        INPUTRI     2
+
+CALCS()
+ccond_transg8	((lscr=="603" || lscr=="2502" || lscr=="812" || lscr=="230"|| lscr==BLANKS) && lppmsup == "PK" && lppmpersen < 0 && lppmsyr == 0) 
+csel_transg8	sgmstr1 == "ADH" || sgmstr1 == "MANAGER" 
+
+SUBFILE(transg8)
+SFL_LINES(15)
+SFL_COND        ccond_transg8
+SFL_SELECT      csel_transg8
+SFL_TARGET
+sgmdatplgth   gv_dtpiccab lppmdvs lppmgrup lppmthbl
+
+
+/*-------------------MAP------------------------*/
+
+CALCS()
+cRINP		"RINP"
+c450            "450"
+cket603         "Slskan Picking 450"
+chariini603     djoinpsi == 1 && lsystime <= l15 && g_tgltrn != ltglakhbl
+
+cbesok603       (djoinpsi == 1 && lsystime > l15 && lcmdkat != "T" && g_tgltrn != ltglakhbl) || 
+		(djoinpsi == 1 && lcmdkat == "T" && g_tgltrn != ltglakhbl)
+
+cnobukabk603    "450"+ STRIP(lnobuk)
+cnobukabk603pk  "603"+ STRIP(lnobuk)
+cjkahkirbulan	(g_tgltrn == ltglakhbl || g_tgltrn == ltglakhblmin1) && djoinpsi == 1
+c665 		"665"
+cnobukabk665 	"665" + STRIP(lnobuk)
+cket665 	"SLSKAN PEMBYRN 665"
+cket603pk	"SLSKAN PEMBYRN 603PK"
+cPICKING	"TRGTPICK"
+cPICKING11	"SEDANG PICKING"
+cdjoinakttrgtpick djoinakttrgtpick == 0
+cbkngrpadhhead	sgmstr1 != "ADHHEAD" && sgmstr1 != "ADHSPV"
+cjkgrpadhhead	((sgmstr1 == "ADHHEAD" || sgmstr1 == "ADHSPV") && (lppmpry == "KLIKNSS" || lppmpry == "KLIKTOKO" || lppmpry == "KLIKORG"))
+cSYSTIME	SYSTIME
+chariefektif    DO_LIB ap_jtpkr(ltipe,ltglawl,ljmlhr1,&ltglefektif);
+chariefektif2   DO_LIB ap_jtpkr(ltipe,ltglawl,ljmlhr2,&ltglefektif2);
+chariefektif5   DO_LIB ap_jtpkr(ltipe,ltglawl,ljmlhr5,&ltglefektif5);
+
+
+MAP(mmaphariefektif)
+chariefektif    ltglefektif     DO_CALC
+
+MAP(mmaphariefektif2)
+chariefektif2   ltglefektif2    DO_CALC
+
+MAP(mmaphariefektif5)
+chariefektif5   ltglefektif5    DO_CALC
+
+MAP(maddabk603)
+lkunciabsen     abkdata         REPLACE
+gv_INPG         abksts          REPLACE_IF chariini603
+cRINP           abksts          DO_CALC_IF cbesok603
+cRINP           abksts          DO_CALC_IF cjkahkirbulan
+sgmstr5         abkkym          REPLACE
+c450            abkscr          DO_CALC
+g_tgltrn        abktgl          REPLACE_IF chariini603
+ltglefektif     abktgl          REPLACE_IF cbesok603
+ltglefektif2    abktgl          REPLACE_IF cjkahkirbulan
+cnobukabk603    abknobuk        DO_CALC
+cket603         abkkym2         DO_CALC
+lnobuk		abknoll		REPLACE
+
+MAP(maddabk665)
+lkunciabsen     abkdata         REPLACE
+cRINP           abksts          DO_CALC
+sgmstr5         abkkym          REPLACE
+c665            abkscr          DO_CALC
+ltglefektif5    abktgl          REPLACE
+cnobukabk665    abknobuk        DO_CALC
+cket665         abkkym2         DO_CALC
+lnobuk          abknoll         REPLACE
+
+MAP(maddakttarget450)
+lnobuk          aktkode         REPLACE
+lppmcab         akttype         REPLACE
+cPICKING        aktdata         DO_CALC
+cPICKING11      aktket          DO_CALC
+g_tgltrn        akttgl          REPLACE_IF chariini603
+g_tgltrn        aktcrttgl       REPLACE_IF chariini603
+ltglefektif     akttgl          REPLACE_IF cbesok603
+ltglefektif     aktcrttgl       REPLACE_IF cbesok603
+ltglefektif2    akttgl          REPLACE_IF cjkahkirbulan
+ltglefektif2    aktcrttgl       REPLACE_IF cjkahkirbulan
+g_usrkode       aktcrtusr       REPLACE
+cSYSTIME        aktjam          DO_CALC
+lnobuk          aktnobuk        REPLACE
+lppmdvs		aktkode2	REPLACE
+
+CALCS()
+cket451         "Slskan Packing 453"
+chariini451     djoinpsi == 1 && g_tgltrn != ltglakhbl 
+cnobukabk451    "453"+ STRIP(lnobuk)
+c453            "453"
+
+MAP(maddabk451)
+lkunciabsen     abkdata         REPLACE
+gv_INPG         abksts          REPLACE_IF chariini451
+gt_RINP         abksts          REPLACE_IF cjkahkirbulan
+sgmstr5         abkkym          REPLACE
+c453            abkscr          DO_CALC
+g_tgltrn        abktgl          REPLACE_IF chariini451
+ltglefektif2    abktgl          REPLACE_IF cjkahkirbulan
+cnobukabk451    abknobuk        DO_CALC
+cket451         abkkym2         DO_CALC
+DEBUG lnobuk          abknoll         REPLACE
+
+CALCS()
+cnoTTPBRG       "TTP" + STRIP(lnobuk)
+cket455		"SLSKAN PENALIAN 455" 
+cket456		"SLSKAN PENALIAN 456" 
+cket457		"TRMA 457 & EXPRS 458" 
+
+chariini455	djoinpsi == 1 && g_tgltrn != ltglakhbl 
+
+chariini456	djoinpsi == 1 && lppmtybyr != "Y" && g_tgltrn != ltglakhbl && lsystime <= l17
+cbesok456	djoinpsi == 1 && lppmtybyr != "Y" && g_tgltrn != ltglakhbl && lsystime > l17
+chariini456a	djoinpsi == 1 && lppmtybyr == "Y"
+chariini456c	djoinpsi == 1 && lppmtybyr != "Y" && (g_tgltrn == ltglakhbl || g_tgltrn == ltglakhblmin1)
+
+chariini457	djoinpsi == 1 && g_tgltrn != ltglakhbl 
+ctglbesok	g_tgltrn + 1
+
+cnobukabk455	"455" + STRIP(lnobuk)
+cnobukabk456	"456" + STRIP(lnobuk)
+cnobukabk457	"457" + STRIP(lnobuk)
+c455		"455"
+c456		"456"
+c457		"457"
+cdjointkmttpbrg	djointkmttpbrg == 1
+
+
+
+MAP(maddabk455)
+lkunciabsen     abkdata         REPLACE
+gv_INPG         abksts          REPLACE_IF chariini455
+gt_RINP         abksts          REPLACE_IF cjkahkirbulan
+sgmstr5         abkkym          REPLACE
+c455            abkscr          DO_CALC
+g_tgltrn        abktgl          REPLACE_IF chariini455
+ltglefektif2    abktgl          REPLACE_IF cjkahkirbulan
+cnobukabk455    abknobuk        DO_CALC
+cket455         abkkym2         DO_CALC
+lnobuk          abknoll         REPLACE
+
+MAP(mmapttpbrg)
+cnoTTPBRG	lppmnobukTTP	DO_CALC
+lblanks		ltgljanjikrm	REPLACE
+ltgljanjikrm	ltgljanjikrm	REPLACE_IF cdjointkmttpbrg
+
+MAP(maddabk456)
+lkunciabsen     abkdata         REPLACE
+gv_INPG         abksts          REPLACE_IF chariini456
+gt_RINP         abksts          REPLACE_IF cbesok456
+gt_RINP         abksts          REPLACE_IF chariini456c
+gt_RINP         abksts          REPLACE_IF chariini456a
+sgmstr5         abkkym          REPLACE
+c456            abkscr          DO_CALC
+g_tgltrn        abktgl          REPLACE_IF chariini456
+ctglbesok	abktgl		DO_CALC_IF cbesok456
+ltglefektif2    abktgl          REPLACE_IF chariini456c
+ltgljanjikrm    abktgl          REPLACE_IF chariini456a
+cnobukabk456    abknobuk        DO_CALC
+cket456         abkkym2         DO_CALC
+lnobuk          abknoll         REPLACE
+
+MAP(maddabk457)
+lkunciabsen     abkdata         REPLACE
+gv_INPG         abksts          REPLACE_IF chariini457
+gt_RINP         abksts          REPLACE_IF cjkahkirbulan
+sgmstr5         abkkym          REPLACE
+c457            abkscr          DO_CALC
+g_tgltrn        abktgl          REPLACE_IF chariini457
+ltglefektif2    abktgl          REPLACE_IF cjkahkirbulan
+cnobukabk457    abknobuk        DO_CALC
+cket457         abkkym2         DO_CALC
+lnobuk          abknoll         REPLACE
+
+
+/*---------------EXPREESSS------------*/
+CALCS()
+cket458exp	"TRMA & KRM BRNG DLP"
+cnobuk458exp	"EXP-" + STRIP(ltldukrwrn)
+c458		"458"
+cjln457		lscr == "457"
+chariini458     djoinpsi == 1 && g_tgltrn != ltglakhbl
+
+MAP(maddabk458exp)
+lkunciabsen     abkdata         REPLACE
+gv_INPG         abksts          REPLACE_IF chariini458
+gt_RINP		abksts		REPLACE_IF cjkahkirbulan
+sgmstr5         abkkym          REPLACE
+c458            abkscr          DO_CALC
+g_tgltrn        abktgl          REPLACE_IF chariini458
+ltglefektif2    abktgl          REPLACE_IF cjkahkirbulan
+cnobuk458exp    abknobuk        DO_CALC
+cket458exp      abkkym2         DO_CALC
+lnobuk          abknoll         REPLACE
+
+
+CALCS()
+cisi603         "603"
+c603PV          "603PV"
+cket603pv       "SEGERA SELESAIKAN PEMBAYARAN FAKTUR KANVAS POWER"
+chariefektif9   DO_LIB ap_jtpkr(ltipe,ltglawl,ljmlhr9,&ltglefektif9);
+
+MAP(mmaptg6)
+chariefektif9   ltglefektif9    DO_CALC
+
+MAP(maddabk603PVa)
+lkunciabsen     abkdata         REPLACE
+ltglefektif9    abktgl          REPLACE
+cRINP           abksts          DO_CALC
+sgmstr5         abkkym          REPLACE
+lnobuk          abknobuk        REPLACE
+ltglefektif9    abktgl          REPLACE
+cisi603         abkscr          DO_CALC
+c603PV          abktype         DO_CALC
+cket603pv       abkkym2         DO_CALC
+lnobuk          abknoll         REPLACE
+
+MAP(maddabk603PVb)
+lkunciabsen     abkdata         REPLACE
+ltglefektif9    abktgl          REPLACE
+cRINP           abksts          DO_CALC
+lppmsales       abkkym          REPLACE
+lnobuk          abknobuk        REPLACE
+ltglefektif9    abktgl          REPLACE
+cisi603         abkscr          DO_CALC
+c603PV          abktype         DO_CALC
+cket603pv       abkkym2         DO_CALC
+lnobuk          abknoll         REPLACE
+
+MAP(maddabk603pk)
+lkunciabsen     abkdata         REPLACE
+cRINP           abksts          DO_CALC
+sgmstr5         abkkym          REPLACE
+cnobukabk603pk  abknobuk        DO_CALC
+cket603pk       abkkym2         DO_CALC
+cisi603         abkscr          DO_CALC
+ltglefektif     abktgl          REPLACE
+lnobuk          abknoll         REPLACE
+
+/*----------------POSTING------------------------*/
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmaphariefektifa,DCOMMAND MAPMAP, DMAP mmaphariefektif);
+DO_LIB ap_dbclc(DNAME dmaphariefektifb,DCOMMAND MAPMAP, DMAP mmaphariefektif2);
+DO_LIB ap_dbclc(DNAME dmaphariefektifj3,DCOMMAND MAPMAP, DMAP mmaphariefektif5);
+DO_LIB_IF cbkngrpadhhead ap_dbclc(DNAME daddabk603,DCOMMAND ADD,DFILE abk,DMAP maddabk603);
+DO_LIB_IF cdjoinakttrgtpick ap_dbclc(DNAME daddakt450,DCOMMAND ADD,DFILE akt,DMAP maddakttarget450);
+DO_LIB_IF cjkgrpadhhead ap_dbclc(DNAME daddabk665,DCOMMAND ADD,DFILE abk,DMAP maddabk665);
+
+SPCALCS(sptransg1)
+DO_LIB ap_dbclc(DNAME dmaphariefektifc,DCOMMAND MAPMAP, DMAP mmaphariefektif2);
+DO_LIB ap_dbclc(DNAME daddabk451,DCOMMAND ADD,DFILE abk,DMAP maddabk451);
+
+SPCALCS(sptransg2)
+DO_LIB ap_dbclc(DNAME dmaphariefektifd,DCOMMAND MAPMAP, DMAP mmaphariefektif2);
+DO_LIB ap_dbclc(DNAME daddabk455,DCOMMAND ADD,DFILE abk,DMAP maddabk455);
+
+SPCALCS(sptransg3)
+DO_LIB ap_dbclc(DNAME dmapttpbrg,DCOMMAND MAPMAP,DMAP mmapttpbrg);
+DO_LIB ap_dbclc(DNAME dmaphariefektife,DCOMMAND MAPMAP, DMAP mmaphariefektif2);
+DO_LIB ap_dbclc(DNAME daddabk456,DCOMMAND ADD,DFILE abk,DMAP maddabk456);
+
+SPCALCS(sptransg4)
+DO_LIB ap_dbclc(DNAME dmaphariefektiff,DCOMMAND MAPMAP, DMAP mmaphariefektif2);
+DO_LIB ap_dbclc(DNAME daddabk457,DCOMMAND ADD,DFILE abk,DMAP maddabk457);
+
+SPCALCS(sptransg5)
+DO_LIB ap_dbclc(DNAME dmap457,DCOMMAND MAPMAP,DMAP mmap457);
+
+SPCALCS(sptrans2)
+DO_LIB_IF cjln457 ap_dbclc(DNAME daddabk458exp,DCOMMAND ADD,DFILE abk,DMAP maddabk458exp);
+
+SPCALCS(sptransg6)
+DO_LIB ap_dbclc(DNAME dmaptg6,DCOMMAND MAPMAP, DMAP mmaptg6);
+DO_LIB ap_dbclc(DNAME daddabk603PVa,DCOMMAND ADD,DFILE abk,DMAP maddabk603PVa);
+DO_LIB ap_dbclc(DNAME daddabk603PVb,DCOMMAND ADD,DFILE abk,DMAP maddabk603PVb);
+
+SPCALCS(sptransg7)
+DO_LIB ap_dbclc(DNAME dmaphariefektifg,DCOMMAND MAPMAP, DMAP mmaphariefektif);
+DO_LIB ap_dbclc(DNAME daddabk665a,DCOMMAND ADD,DFILE abk,DMAP maddabk665);
+
+SPCALCS(sptransg8)
+DO_LIB ap_dbclc(DNAME dmaphariefektifi,DCOMMAND MAPMAP, DMAP mmaphariefektif);
+DO_LIB ap_dbclc(DNAME daddabk603pk,DCOMMAND ADD,DFILE abk,DMAP maddabk603pk);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(transg1)
+PST_COMMAND sptransg1
+
+POSTING(transg2)
+PST_COMMAND sptransg2
+
+POSTING(transg3)
+PST_COMMAND sptransg3
+
+POSTING(transg4)
+PST_COMMAND sptransg4
+
+POSTING(transg5)
+PST_COMMAND sptransg5
+
+POSTING(transg6)
+PST_COMMAND sptransg6
+
+POSTING(transg7)
+PST_COMMAND sptransg7
+
+POSTING(transg8)
+PST_COMMAND sptransg8
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+
+END_SCREEN

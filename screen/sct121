@@ -1,0 +1,139 @@
+SCREEN 121 QUERY_TYPE s.MasterApr
+SCR_FILE tbl   
+SCR_LOGFLD tblkode 
+
+LOCAL
+PGM_FIELDS
+ltomdet_d    	            STRING		30
+ldum    		    STRING		11
+
+/*--------------------djoinapm--------------------*/
+DBCALCS(djoinapm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	apmkodgrpidx  tbldata tblkode apmcab apmgrup
+
+IMAGE(master) 
+/----------------------------------------------------------------------------------------\
+| /-------------------------------------------------------\/---------------------------\ |
+| | i.Type   : ____________________                       ||i.Data   : _______________ | |
+| | i.KdApr  : ____________________                       ||                           | |
+| | i.Ket    : __________________________________________ ||                           | |
+| \-------------------------------------------------------/\---------------------------/ |
+|     __________________                                                                 |
+|                                                                                        |
+|                                                                                        |
+|                                                                                        |
+|                                                                                        |
+|                                                                                        |
+|                                                                                        |
+|                                                                                        |
+|                                                                                        |
+|                                                                                        |
+|                                                                                        |
+|                                                                                        |
+|                                                                                        |
+|                                                                                        |
+|                                                                                        |
+|                                                                                        |
+\----------------------------------------------------------------------------------------/
+
+FIELD(master)
+tbldtmkode       NOCHANGE            	 INPUTRI     	1
+tbldata          PROTECT QPROTECT        INPUTRI    	2 
+tblkode          ALLCAPS             	 INPUTRI     	3
+
+tblket           ALLCAPS             	 INPUTRI     	5  
+
+ltomdet_d  	 TOMBOL	      	         INPUTRI	6 /* Tombol Detil d*/
+
+DEFAULTS(master)
+tbldata         INIT	        APR_UMUM
+tbldata		INIT_QUERY	APR_UMUM 
+tbldtmkode      DFALT_SCAN      APR_BIA  "Approval Biaya" 
+			  	APR_JUAL "Approval Penjualan"
+			  	APR_BELI "Approval Pembelian"
+			  	APR_HRD  "Approval HRD"
+				APR_UMUM "Approval Umum"
+
+tblscr		INIT		{g_scrnumstr}
+ltomdet_d    	INIT   		"1d.Pemberi Approve"
+
+EDITS(master)
+e.Dupkey tblkode DUPKEY tbldtdtmkod {Ptbldata} {Ptbldtmkode}
+e.Mandatory tblkode MANDATORY
+
+IMAGE(transt) 
+/-------------t------------t-----------------------------t---------------t-------t-------\
+|i.Cab        | i.Grup     |         i.Keterangan        | i.Batas       |i.Yscr |i.Tscr |
+\-------------.------------.-----------------------------.---------------.-------.-------/
+
+IMAGE(trans)  
+|_____________|____________|_____________________________|_______________|_______|_______|
+
+FIELD(trans)
+apmcab            ALLCAPS             INPUTRI       1  /* Cabang */
+apmgrup           ALLCAPS             INPUTRI       2  /* apmgrup*/
+apmnamgr          ALLCAPS SCROLL      INPUTRI       3 
+apmlimit          NUMERIC             INPUTRI       4 
+apmscr1           ALLCAPS SCROLL      INPUTRI       5 
+apmscr2           ALLCAPS SCROLL      INPUTRI       6 
+
+
+EDITS(trans)
+/*e.Mandatory apmcab  MANDATORY*/
+e.Mandatory apmgrup MANDATORY
+e.ValidateGrp apmgrup VALIDATE grpnamidx mgrp sgrp
+e.ValidateCab apmcab VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+
+CALCS()
+cgantigrp	apmgrup != ^apmgrup
+cdataok		djoinapm == 0 ||apmgrup == ~apmgrup
+
+MAP(mcab)
+cabkode		apmcab		REPLACE
+
+MAP(mgrp)
+grpnam		apmgrup		REPLACE
+grpdes		apmnamgr	REPLACE_IF cgantigrp
+
+MAP(mdum)
+ldum		ldum		REPLACE
+
+HOOKS(trans)
+AFTER_INPUT	cur_field=apmcab	DO_MAP SHOW 
+		IF cdataok mdum
+		ELSE HKCURSOR STAY
+		     HKMSG h.GrupSdhAda
+AFTER_INPUT	cur_field=apmgrup	DO_MAP SHOW 
+		IF cdataok mdum
+		ELSE HKCURSOR STAY
+		     HKMSG h.GrupSdhAda
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_TITLE(transt)
+SFL_TARGET
+apmkodlimidx  tbldata tblkode 
+
+SFL_MAP
+tbldata		apmdata
+tblkode		apmkode   
+
+
+IMAGE(report) 
+/---------------------------------------\
+
+
+\---------------------------------------/
+				 
+
+DEFAULTS(qrts)
+tbldata      INIT_QUERY   "APPR_BIA"
+
+
+RTREE(report)
+USES_SCRIPT(scr214.rptdesign)
+RT_DEFAULT qrts
+
+END_SCREEN
+

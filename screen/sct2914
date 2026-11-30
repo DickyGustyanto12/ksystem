@@ -1,0 +1,410 @@
+SCREEN 2914 APP_TYPE t.1000635ProsesCekPiutang
+
+LOCAL
+PGM_FIELDS
+lpil		INT2		2
+lwa   		STRING          21
+lurl  			STRING		 50 
+lheaderfield		STRING		 80
+lpesan			STRING		 1700
+lto   			STRING		 25 
+lreturnlabel 		STRING		 50
+lexpectedreturnvalue 	STRING		 50
+lreqmstlabels         	STRING           201
+lreqmstfields           STRING           201
+lstr_byr        	STRING		 50  
+lstr_tgl        	STRING		 50  
+lsystime	        TIME	         4
+lcabpst 	        STRING		21
+lcabpstnam 	        STRING		50
+ldtarea    	        STRING		11
+lcabdvs    	        STRING		21
+lsales     	        STRING		21
+lkunciabsen	        STRING		11
+lbkmnobuk  	        STRING		21
+ltoken                       STRING             80
+lreqmsttitle                 STRING             21
+lrplmstlabels                STRING            201
+lrplmstfields                STRING            201
+lmstnamamap                  STRING            51
+lrpldetlabels                STRING            201
+lrpldetfields                STRING            201
+ldetnamamap                  STRING            51
+lsaveflg                     INT2             2
+lreqhdrlabels                STRING            201
+lreqhdrfields                STRING            201
+lsecret                      STRING          11
+lretry                       STRING          11
+lisGroup                     STRING          11
+lstatus			STRING		11
+lmessage		STRING		101
+lhitung			DFLOAT		8
+lPOD			STRING		5
+lWA			STRING		11
+lamtket2		STRING		61
+lblanks			STRING		5
+
+
+   lurl2                        STRING          50
+   lheaderlabel                 STRING          50
+   lheadercontent               STRING          80
+   lheaderfield2                STRING          80
+   ldevice                      STRING          80
+   ltype                        STRING          25
+   lappuid                      STRING          80
+   lappkey                      STRING          80
+   lreturnlabel2                STRING          50
+   lexpectedreturnvalue2        STRING          50
+   lreqmstlabels2               STRING          201
+   lreqmstfields2               STRING          201
+   l1                           INT2            2
+   l20                          INT2            2
+   lkosong                      STRING          5
+
+DBCALCS(djoinchd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	chdbukdaturt bkmnobuk
+
+MAP(mjoincmd)
+cmdsales    lsales    REPLACE
+
+DBCALCS(djoincmd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	cmddtcmpcbkd   ldtarea bkmkode bkmcab lcabdvs 	
+	DBC_MAP         mjoincmd
+
+DBCALCS(djointkm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tkmbukidx      lbkmnobuk
+
+DBCALCS(djoinabk)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	abkdatbukidx   lkunciabsen lbkmnobuk 	
+
+IMAGE(master) 
+/-------------------------\
+| i.Pil  ___              |
+\-------------------------/
+
+FIELD(master)
+   lpil    	NOCHANGE		    INPUTRI  	1
+
+DEFAULTS(master)
+lpil            	DFALT_SCAN	1 "WA Pembayaran Piutang"
+					2 "WA POD Isi Tanda"
+					3 "WA POD Kirim"
+
+lwa			INIT		WA
+lPOD			INIT		POD
+lWA			INIT		WA
+lblanks			INIT		BLANKS
+
+
+lkosong               INIT    BLANKS
+lheaderlabel          INIT    "Authorization"
+lheaderfield2         INIT    "lheadercontent"
+lurl2                 INIT    "https://wa3.kliknss.co.id/api/inbox/send"
+lheadercontent        INIT    {stsconwa}
+ldevice               INIT    {stshpwa}
+ltype                 INIT    "chat"
+lreqmstlabels2        INIT    "device+receiver+type+message"
+lreqmstfields2        INIT    "ldevice+lto+ltype+lpesan"
+lreturnlabel2         INIT    "status" /*"succes"*/
+lexpectedreturnvalue2 INIT    "true" /* "true"*/
+l1                    INIT    1
+l20                   INIT    20
+lappuid		      INIT    "4ed5f0438e966d02a6c85e9ceb793666"
+lappkey		      INIT    "8dbc6044-5431-4ef6-a202-791c003e59f6"
+
+EDITS(master)
+e.Mandatory lpil MANDATORY
+
+IMAGE(transt) 
+/-----------------t--------t-------t-----------------t---------t---------------\
+|    i.Kode       | i.Cab  | i.Cab | i.Nama          | i.Kode  |i.HP           |
+\-----------------.--------.-------.-----------------.---------.---------------/
+
+IMAGE(trans) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=8} 
+|_________________|________|_______|_________________|_________|_______________|__________
+
+FIELD(trans)
+   bkmnobuk      NOCHANGE		INPUTRI     1 
+   bkmcab        NOCHANGE SCROLL        INPUTRI     1 
+   lcabpst       NOCHANGE SCROLL	INPUTRI     1 
+   lcabpstnam    NOCHANGE SCROLL	INPUTRI     1 
+   bkmkode       NOCHANGE SCROLL     	INPUTRI     2 
+   cmptelpsms    NOCHANGE       	INPUTRI     3 
+   lcabdvs       NOCHANGE       	INPUTRI     3 
+
+EDITS(trans)
+e.Validate bkmcab  VALIDATE cabkodidx mcab 0
+e.Validate lcabpst  VALIDATE cabkodidx mcab2 0
+e.Validate bkmkode VALIDATE cmpkodidx mcmp 0
+
+CALCS()
+ccabdvs        STRIP(bkmcab) +STRIP(bkmdvs)
+cdjoincmd      djoincmd==1
+cbkmnobuk      "UT" +STRIP(bkmnobuk)
+
+MAP(mcmp)
+cmpkode    bkmkode   REPLACE
+ccabdvs    lcabdvs   DO_CALC
+lsales     lsales    REPLACE_IF cdjoincmd
+
+MAP(mcab)
+cabkode    bkmcab    REPLACE
+cabpst     lcabpst   REPLACE
+cbkmnobuk  lbkmnobuk DO_CALC
+
+MAP(mcab2)
+cabkode    lcabpst   REPLACE
+cabnama    lcabpstnam   REPLACE
+
+DEFAULTS(trans)
+   lurl             	INIT   	"https://solo.wablas.com/api/v2/send-message"
+   lreqhdrlabels    	INIT   	"Authorization"
+   lreqhdrfields        INIT   	"ltoken"
+   ltoken               INIT   	"3Qpl4ftcG8BQuPXuvVK2MGInMFS8GBD9LdFXBmRFEKxdliQiFKjPwhHM5cPj4D9A"
+   lheaderfield         INIT   	"lreqhdrfields"
+   lreturnlabel         INIT    "status" /*"succes"*/
+   lexpectedreturnvalue INIT    "true" /* "true"*/
+   lsecret              INIT    ""
+   lretry               INIT    ""
+   lisGroup             INIT    ""
+   lreqmsttitle         INIT    "data"
+   lreqmstlabels        INIT    "phone+message+secret+retry+isGroup"
+   lreqmstfields        INIT    "lto+lpesan+lsecret+lretry+lisGroup"
+   lrplmstlabels        INIT    "status+message"
+   lrplmstfields        INIT    "lstatus+lmessage"
+   lmstnamamap          INIT    ""
+   lrpldetlabels        INIT    ""
+   lrpldetfields        INIT    ""
+   ldetnamamap          INIT    ""
+   lsaveflg             INIT    0
+   lwa			INIT	WA
+
+CALCS()
+cpil1        lpil==1 
+cpil1ok      bkmsts=="CLSD" && bkmkode !="KLIKNSS" && bkmtgl>=g_tgltrn
+
+SUBFILE(trans)
+SFL_COND	cpil1
+SFL_SELECT      cpil1ok
+SFL_TITLE(transt)
+SFL_LINES(10)    
+
+SFL_TARGET
+bkmbuk2idx   lwa 	
+
+CALCS()  
+cstr_byr      	FLD_TO_STRING(bkmtotal)
+cstr_tgl      	FLD_TO_STRING(bkmtgl)
+cpesan    "Yth :" + "\n" + " " + "\n" + bkmkode + "\n" + cmpnama + "\n" + " " + "\n" + "Terima Kasih Sudah Melakukan Pembayaran" + "\n" + " " + "\n" + "Tanggal :" + " " + lstr_tgl + "\n" +  "Sebesar : Rp." + " " + lstr_byr  + "\n" + " " + "\n" + "Pembayaran dengan Cek/Giro dianggap sah apabila telah dicairkan ke rekening" + " " + lcabpstnam + "\n" + " " + "\n" + "Informasi Sisa Hutang, Pengiriman  Dapat Di Akses Di https://nsparts.co.id"  + "\n" + " " + "\n" + "Klik Disini Untuk Mendaftarkan Akun https://nsparts.co.id?qr=1.daftar" + "\n" + " " + "\n" + "CS sms : 08121008046, Link WA wa.me/628112965555"
+cnokirim       "6282324217433"
+cKIRIM         "TERKIRIM"
+cGAGAL         "GAGAL"
+cTIDAK         "TIDAK"
+cBYRPIUTANG    "BYRPIUTANG"
+cWA            "WA"
+cdjoinchd0     lto != BLANKS && djoinchd == 0
+cmampat        MAMPAT_ALPHANUM(cmptelpsms)
+/*
+cok            r_long8==1
+cnot           r_long8==0 
+*/
+cok		lstatus == "true"
+cnot            lstatus != "true"
+cbukisi        (lto != BLANKS && bkmtotal >= 1000) && g_usrkode == "lewat"
+cbukksg        lto == BLANKS || (lto != BLANKS && bkmtotal < 1000)
+cketabk        "ISI NO TELP di 873"
+cUBHTELP       "UBHTELP"
+cWA_FIN        "WA_FIN"
+cAPR_UPDNOTELP "APR_UPDNOTELP"
+c873           "873"
+cdjoinabk0     lsales != BLANKS && djoinabk==0 && r_long8==0
+cdjointkm0     lsales != BLANKS && djointkm==0 && r_long8==0
+
+
+MAP(mmapmap4)    
+cstr_tgl      	lstr_tgl	DO_CALC
+cstr_byr      	lstr_byr	DO_CALC
+cpesan      	lpesan		DO_CALC
+cmampat         lto           	DO_CALC
+lmessage	lmessage	REPLACE
+
+MAP(maddchd)
+bkmnobuk        chdnobuk        REPLACE
+cnokirim        chdkode         DO_CALC
+g_tgltrn        chdtgl          REPLACE
+lsystime	chdjam		REPLACE
+bkmscr          chdscr          REPLACE
+lto             chdkode2        REPLACE
+gv_CLSD         chdsts          REPLACE
+lpesan		chdket		REPLACE
+cWA             chddata         DO_CALC
+cBYRPIUTANG	chdnama		DO_CALC
+cGAGAL          chdtype         DO_CALC_IF cnot
+cGAGAL          chdtype         DO_CALC_IF cbukksg
+cKIRIM          chdtype         DO_CALC_IF cok
+
+MAP(mupdbkm)
+cGAGAL          bkmnobuk2       DO_CALC_IF cnot
+cTIDAK  	bkmnobuk2       DO_CALC_IF cbukksg
+DEBUG cKIRIM          bkmnobuk2       DO_CALC_IF cok
+
+MAP(maddabk)
+lsales          abkkym          REPLACE
+lkunciabsen     abkdata         REPLACE
+gv_INPG         abksts          REPLACE
+c873            abkscr          DO_CALC
+g_tgltrn        abktgl          REPLACE
+bkmnobuk        abknoll         REPLACE
+lbkmnobuk       abknobuk        REPLACE
+cketabk         abkkym2         DO_CALC
+
+MAP(maddtkm)
+lbkmnobuk       tkmnobuk        REPLACE
+lsales          tkmlok1         REPLACE
+gv_OPEN         tkmsts          REPLACE
+bkmkode         tkmplg          REPLACE
+cmptelpsms      tkmbuk2         REPLACE
+cUBHTELP        tkmdata         DO_CALC
+cWA_FIN         tkmtype         DO_CALC
+cAPR_UPDNOTELP  tkmbuk1         DO_CALC
+g_tgltrn        tkmtgl          REPLACE
+
+
+/*-------------ISI TANDA POD WA--------------*/
+
+IMAGE(transg1)
+ _________________ ______ ______ _____  ___________ ___
+
+FIELD(transg1)
+chdnobuk        NOCHANGE                INPUTRI         1
+chdsts          NOCHANGE                INPUTRI         2
+chddata         NOCHANGE                INPUTRI         3
+chdscr          NOCHANGE                INPUTRI         4
+chdjam          NOCHANGE                INPUTRI         7
+chdnourt        NOCHANGE                INPUTRI         8
+
+CALCS()
+cpil2        	lpil == 2
+cpod461         chdscr == "461" && chdtgl == g_tgltrn && chdnourt == 0 && chdkode2 != BLANKS
+
+SUBFILE(transg1)
+SFL_LINES(5)
+SFL_COND cpil2
+SFL_SORT_BY_FIELD chdjam
+SFL_SORT_UPDOWN UP
+SFL_SELECT cpod461
+SFL_TARGET chddtstskod lWA lPOD
+
+CALCS()
+chtng           lhitung + 1
+cl1             1
+cstop           lhitung <= 1
+
+MAP(mmaphitung)
+chtng           lhitung         DO_CALC
+
+MAP(mupdchdpod)
+cl1             chdnourt        DO_CALC
+
+/*------------KIRIM WA POD----------------*/
+
+IMAGE(transg2)
+ _________________ ______ ______ _____ __________ ___
+
+FIELD(transg2)
+chdnobuk        NOCHANGE                INPUTRI         1
+chdsts          NOCHANGE                INPUTRI         2
+chddata         NOCHANGE                INPUTRI         3
+chdscr          NOCHANGE                INPUTRI         4
+chdjam          NOCHANGE                INPUTRI         5
+chdnourt        NOCHANGE                INPUTRI         6
+
+
+/*------------JOIN AMT---------------*/
+
+DBCALCS(djoinamt)
+DBC_COMMAND     JOIN
+DBC_TARGET      amtdatotoidx gv_dtpiu chdnobuk
+
+
+CALCS()
+cpil3        	lpil == 3
+cpod461a        chdscr == "461" && chdtgl == g_tgltrn && chdnourt == 1
+camtada         djoinamt == 1
+
+EDITS(transg2)
+e.ValidateAmt chdnobuk VALIDATE_IF camtada amtdatotoidx mamt 0 {Pgv_dtpiu}
+
+MAP(mamt)
+amtbukoto       amtbukoto       REPLACE
+lblanks		lamtket2	REPLACE
+amtket2         lamtket2        REPLACE
+
+
+SUBFILE(transg2)
+SFL_LINES(5)
+SFL_COND cpil3
+SFL_SORT_BY_FIELD chdjam
+SFL_SORT_UPDOWN UP
+SFL_SELECT cpod461a
+SFL_TARGET chddtstskod lWA lPOD
+
+CALCS()
+ckirim461a      lto != BLANKS && chdscr == "461"
+
+cpesan461a      "Yth :" + "\n" + lamtket2 + "\n" + "Paket dengan nomor resi" + " " + chdnobuk + " " + "telah diterima" + " " + chdgrup + "\n" + "Detail tracking pengiriman dapat dilihat melalui link www.nssxpress.co.id" + "\n" + "Jika link diatas tidak dapat di klik, harap save nomor WA ini dengan nama NSS EXPRESS terlebih dahulu.Terima kasih"
+
+
+cok1            chdkode2 != BLANKS
+cnot1           chdkode2 == BLANKS
+cKIRIM1         "TERKIRIM"
+cGAGAL1         "GAGAL"
+cl2             2
+ctelp           UBH62(lto)
+
+MAP(mmap461penerima)
+chdkode2        lto             REPLACE
+ctelp		lto		DO_CALC
+cpesan461a      lpesan          DO_CALC
+lstatus         lstatus         REPLACE
+lmessage        lmessage        REPLACE
+
+MAP(mupdchd461)
+gv_CLSD         chdsts          REPLACE
+cGAGAL1         chdtype         DO_CALC_IF cnot1
+cKIRIM1         chdtype         DO_CALC_IF cok1
+cl2             chdnourt        DO_CALC
+
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmap4,DCOMMAND MAPMAP,DMAP mmapmap4);
+DO_LIB_IF cbukisi ap_rqjsp(lurl,lreqmsttitle,lreqmstlabels,lreqmstfields,lreturnlabel,lexpectedreturnvalue,lrplmstlabels,lrplmstfields,lmstnamamap,lrpldetlabels,lrpldetfields,ldetnamamap,lsaveflg,lreqhdrlabels,lreqhdrfields);
+DO_LIB_IF cdjoinchd0 ap_dbclc(DNAME daddchd,DCOMMAND ADD,DFILE chd,DMAP maddchd);
+DO_LIB ap_dbclc(DNAME dupdbkm,DCOMMAND UPDATE,DTARGET bkmprmidx bkmprm,DMAP mupdbkm);
+DO_LIB_IF cdjoinabk0 ap_dbclc(DNAME daddabk,DCOMMAND ADD,DFILE abk,DMAP maddabk);
+DO_LIB_IF cdjointkm0 ap_dbclc(DNAME daddtkm,DCOMMAND ADD,DFILE tkm,DMAP maddtkm);
+
+SPCALCS(sptransg1)
+DO_LIB ap_dbclc(DNAME dmaphtng,DCOMMAND MAPMAP,DMAP mmaphitung);
+DO_LIB_IF cstop ap_dbclc(DNAME dupdchdpod,DCOMMAND UPDATE,DTARGET chdprmidx chdprm, DMAP mupdchdpod);
+
+SPCALCS(sptransg2)
+DO_LIB ap_dbclc(DNAME dmapmap461penerima,DCOMMAND MAPMAP,DMAP mmap461penerima);
+DO_LIB_IF ckirim461a  ap_krmwa(lto,lpesan,lkosong,l20,l1,lappuid,lappkey,lurl2);
+DO_LIB ap_dbclc(DNAME dupdchd461,DCOMMAND UPDATE,DTARGET chdprmidx chdprm, DMAP mupdchd461);
+
+POSTING(trans)
+    PST_COMMAND sptrans
+
+POSTING(transg1)
+  PST_COMMAND      sptransg1
+
+POSTING(transg2)
+  PST_COMMAND      sptransg2
+
+
+END_SCREEN

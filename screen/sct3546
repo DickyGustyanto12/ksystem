@@ -1,0 +1,269 @@
+SCREEN 3546 APP_TYPE t.pendlpgmdiv
+
+LOCAL
+PGM_FIELDS
+ldum            INT2            2
+lpil            STRING          21
+ltgl1           DATE            4
+ltgl2           DATE            4
+ltgl1m1         DATE            4
+ltgl2m1         DATE            4
+lthbl           STRING          21
+lthblm1         STRING          5
+leff            INT2            2
+leffm1          INT2            2
+lsgmdata        STRING          11
+lsgmplg         STRING          21
+lsgmstr2        STRING          21
+lsgmstr1        STRING          21
+lsgmtype        STRING          21
+lDASHBOARD      STRING          21
+lCABGMX         STRING          21
+ltmpkode        STRING          21
+lGMDIV          STRING          21
+lperintahdel1   STRING          1000
+lnoip           STRING          20
+lnamadb         STRING          20
+lnamamapmap     STRING          20
+lnamamapsql     STRING          20
+l2              INT2            2
+lperintahsql    STRING          5000
+
+/*Save mmapsql*/
+ldata           STRING          11      
+lthbl1m         STRING          21
+lthbl1m1        STRING          21
+ljam            TIME            4
+
+lsql1           DFLOAT          8 
+lsql2           DFLOAT          8
+lsql3           DFLOAT          8
+lsql4           DFLOAT          8
+lsql5           DFLOAT          8
+lsql6           DFLOAT          8
+lsql7           DFLOAT          8
+lsql8           DFLOAT          8
+lsql9           DFLOAT          8
+
+IMAGE(master)
+/-----------------------------------------------------\
+| /--------------------------------------------------\|
+| |i.Ket1     : ____________________________________ ||
+| |t.Tanggal  : ______________ t.sd      : _________ ||
+| |t.Tglm1    : ______________ t.sd      : _________ ||
+| |t.Thbl     : ______________ t.THBLm1  : _________ ||
+| |t.Hreffskr : ______________ t.Hreffm1 : _________ ||
+| |________ ___________ ________ _________ _________ ||
+| \--------------------------------------------------/|
+\-----------------------------------------------------/
+
+FIELD(master)
+lpil            ALLCAPS                 INPUTRI 1
+ltgl1           NONE {DD-MM-YYYY}       INPUTRI 2
+ltgl2           NONE {DD-MM-YYYY}       INPUTRI 3
+ltgl1m1         NONE {DD-MM-YYYY}       INPUTRI 4
+ltgl2m1         NONE {DD-MM-YYYY}       INPUTRI 5
+lthbl           PROTECT                 INPUTRI 6
+lthblm1         PROTECT                 INPUTRI 7
+leff            NUMERIC                 INPUTRI 8
+leffm1          NUMERIC                 INPUTRI 9
+lsgmdata        ALLCAPS                 INPUTRI 10
+lsgmplg         ALLCAPS                 INPUTRI 11
+lsgmstr2        ALLCAPS                 INPUTRI 12
+lsgmstr1        ALLCAPS                 INPUTRI 12
+lsgmtype        ALLCAPS                 INPUTRI 14
+
+DEFAULTS(master)
+lDASHBOARD      INIT            DASHPENDLPGMDIV
+lCABGMX         INIT            CABGMX
+ljam            INIT            SYSTIME
+ltmpkode        INIT            {r_string1}
+ltgl1           INIT            {r_date1}
+lthbl1m         INIT            {r_string4}
+lthbl1m1        INIT            {r_string5}
+lGMDIV          INIT            GMDIV
+lsgmdata        INIT            DTPICCAB
+lsgmstr1        INIT            GMDIV
+ldata           INIT            PENDLPGMDV
+lperintahdel1   INIT            "delete from dsb where dsbtgl1 = curdate() AND dsbdata = 'PENDLPGMDV' AND dsbtype1 = 'GMDIV' "
+lnoip           INIT            "198.168.2.217"
+lnamadb         INIT            "ksdbdlp"
+l2              INIT            2
+lnamamapsql     INIT            "mmapsql"
+lnamamapmap     INIT            "mmapmap"
+
+IMAGE(transt)
+/---------------------t---------------------t----------------------------------\
+| t.Kode              | t.Kode              | t.Ket                            |
+\---------------------.---------------------.----------------------------------/
+
+IMAGE(trans)
+|_____________________|_____________________|__________________________________|
+
+FIELD(trans)
+tbttblkode      ALLCAPS                 INPUTRI     1
+tbtkode         ALLCAPS                 INPUTRI     2
+tbtket          ALLCAPS SCROLL          INPUTRI     3
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_TITLE(transt)
+SFL_SORT_BY_FIELD tbtnourt
+SFL_TARGET
+tbtdatkodtyp  gv_dttemplate lDASHBOARD
+
+IMAGE(trans2)
+|_____________|__________________________________|
+
+FIELD(trans2)
+sgmdata         NOCHANGE SCROLL         INPUTRI         1
+sgmstr5         NOCHANGE SCROLL         INPUTRI         1
+
+CALCS()
+ccondrekap   ltmpkode == "REKAP" && tbttblkode == "PENDLPGMDIV"
+crekap        tbttblkode == "PENDLPGMDIV" && tbtkode == "NAS"
+
+
+
+DEFAULTS(trans2)
+
+IF   crekap         lperintahsql    INIT            "SELECT
+
+SUM(DISTINCT tbe.tbedf1) AS potensi_samsat,
+SUM(DISTINCT tbd.tbddf1) AS target_potensi_tbd,
+IF(tld.tlddata = 'TGTPCIPLE' AND tld.tldnobbm = 'TGTPCIPLE', SUM(DISTINCT tld.tldtotdis), 0) AS target_priciple,
+SUM(DISTINCT cmd.cmddf1) AS target_potensi_cmd,
+SUM(ppm.ppmtotfak) AS actual_jual,
+
+CASE 
+	WHEN SUM(DISTINCT tbe.tbedf1) > 0
+	THEN ROUND(SUM(ppm.ppmtotfak) / SUM(DISTINCT tbe.tbedf1) * 100, 2)
+	ELSE 0
+END AS persen_potensi_samsat,
+
+CASE 
+	WHEN SUM(DISTINCT tbd.tbddf1) > 0
+	THEN ROUND(SUM(ppm.ppmtotfak) / SUM(DISTINCT tbd.tbddf1) * 100, 2)
+	ELSE 0
+END AS persen_target_potensi_tbd,
+
+CASE 
+	WHEN SUM(DISTINCT tld.tldtotdis) > 0
+	THEN ROUND(SUM(ppm.ppmtotfak) / SUM(DISTINCT tld.tldtotdis) * 100, 2)
+	ELSE 0
+END AS persen_target_priciple,
+
+CASE 
+	WHEN SUM(DISTINCT cmd.cmddf1) > 0
+	THEN ROUND(SUM(ppm.ppmtotfak) / SUM(DISTINCT cmd.cmddf1) * 100, 2)
+	ELSE 0
+END AS persen_target_potensi_cmd
+
+FROM ppm
+
+INNER JOIN sgm FORCE INDEX (sgmdatplgth)
+ON sgm.sgmdata = 'DTPICCAB'
+AND sgm.sgmplg = ppm.ppmdvs
+AND sgm.sgmbrg = ppm.ppmcab
+AND sgm.sgmthbl = DATE_FORMAT(ppm.ppmtglfak, '%y%m')
+AND sgm.sgmtype = 'GMDIV'
+
+LEFT JOIN psi FORCE INDEX (psikodidx)
+ON psi.psikode = sgm.sgmstr5
+
+LEFT JOIN alm FORCE INDEX (almotodatidx)
+ON alm.almbukoto = ppm.ppmplg
+AND alm.almdata = 'ALAMAT'
+AND alm.almnama = 'TOKO'
+
+LEFT JOIN tbe FORCE INDEX (tbedattypkod)
+ON tbe.tbedata = 'DTKOTA'
+AND tbe.tbetype = alm.almprop
+AND tbe.tbetblkode = alm.almkota
+AND tbe.tbetbdkode = alm.almkec
+AND tbe.tbetbtkode = alm.almkel
+AND tbe.tbekode = CONCAT(ppm.ppmcab, ppm.ppmdvs)
+
+LEFT JOIN tbd FORCE INDEX (tbddatkodidx)
+ON tbd.tbddata = 'DTTABEL'
+AND tbd.tbddtmkode = 'TARGET'
+AND tbd.tbdtblkode = 'TGTPOTENSIMS'
+AND tbd.tbdkode = CONCAT(ppm.ppmcab, ppm.ppmdvs)
+
+LEFT JOIN tld FORCE INDEX (tldbukurtidx)
+ON tld.tldnobuk = CONCAT(DATE_FORMAT(ppm.ppmtglfak, '%y%m'), ppm.ppmcab, ppm.ppmdvs)
+AND tld.tldsts = DATE_FORMAT(ppm.ppmtglfak, '%y%m')	
+
+LEFT JOIN cmd FORCE INDEX (cmddatkodidx)
+ON cmd.cmddata = 'DTTGJL'
+AND cmd.cmdkode = CONCAT(ppm.ppmcab, ppm.ppmdvs, DATE_FORMAT(ppm.ppmtglfak, '%y%m'))
+AND cmd.cmdcmpkode = ppm.ppmplg
+
+WHERE 
+((ppm.ppmscr = '607' AND ppm.ppmsts = 'CLSD') OR ppm.ppmscr != '607')
+AND ppm.ppmcab IS NOT NULL AND TRIM(ppm.ppmcab) != ''
+AND ppm.ppmdvs IS NOT NULL AND TRIM(ppm.ppmdvs) != ''
+AND ppm.ppmtglfak BETWEEN DATE_FORMAT(CURDATE(), '%Y-%m-01') AND CURDATE()
+AND ppm.ppmcab = {sgmbrg} AND ppm.ppmdvs = {sgmplg} AND sgm.sgmstr5 = {sgmstr5} AND sgm.sgmstr2 = {sgmstr2} ;
+"
+
+SUBFILE(trans2)
+SFL_LINES(15)
+SFL_COND   ccondrekap
+SFL_TARGET sgmdatstr215		lsgmdata lthbl1m lGMDIV
+
+SPCALCS(spmaster)
+DO_LIB ap_dsdel(lperintahdel1,lnoip,lnamadb);
+
+MAP(mmapsql)
+lsql1           dsbtot1         REPLACE
+lsql2           dsbtot2         REPLACE
+lsql3           dsbtot3         REPLACE
+lsql4           dsbtot4         REPLACE
+lsql5           dsbtot5         REPLACE
+lsql6           dsbtot6         REPLACE
+lsql7           dsbtot7         REPLACE
+lsql8           dsbtot8         REPLACE
+lsql9           dsbtot9         REPLACE
+
+MAP(mmapmap)
+g_tgltrn        dsbtgl1         REPLACE
+sgmstr5		dsbkode1	REPLACE
+sgmplg		dsbkode2	REPLACE
+sgmbrg		dsbkode3	REPLACE
+sgmstr1         dsbtype1        REPLACE
+tbtkode         dsbtype2        REPLACE
+g_usrkode       dsbusrcrt       REPLACE
+g_tgltrn        dsbtglcrt       REPLACE
+ljam            dsbjamcrt       REPLACE
+ldata           dsbdata         REPLACE
+
+MAP(mapmap)
+tbttype         lsgmplg         REPLACE
+
+MAP(mapmap2)
+ldum    ldum    REPLACE
+
+MAP(mapmaphasil)
+ldum    ldum    REPLACE
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmaptrans,DCOMMAND MAPMAP, DMAP mapmap);
+
+SPCALCS(sptrans2)
+DO_LIB                  ap_dbclc(DNAME dmapmaptrans2,DCOMMAND MAPMAP,DMAP mapmap2);
+DO_LIB_IF ccondrekap    ap_dssql(lperintahsql,lnamamapsql,l2);
+DO_LIB_IF ccondrekap    ap_dbclc(DNAME dmapmaphasil1, DCOMMAND MAPMAP, DMAP mapmaphasil);
+DO_LIB_IF ccondrekap    ap_dsmap(lnamamapmap);
+DO_LIB_IF ccondrekap    ap_dsadd(lnoip,lnamadb);
+
+POSTING(master)
+PST_COMMAND     spmaster
+
+POSTING(trans)
+PST_COMMAND     sptrans
+
+POSTING(trans2)
+PST_COMMAND     sptrans2
+
+END_SCREEN

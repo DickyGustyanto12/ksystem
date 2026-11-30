@@ -1,0 +1,368 @@
+SCREEN 210 QUERY_TYPE s.CairCekD
+SCR_FILE bkm
+SCR_NXT_POSTING 4206 
+SCR_NXT_MAP mnext
+SCR_NXT_COND cblninistsOPEN1
+SCR_JRNFLD bkmnobuk bkmtgl
+SCR_LOGFLD bkmnobuk 
+
+
+CALCS()
+cblninistsOPEN1		bkmsts == "OPEN" && bkmtotal != 0.0 && bkmpot != 0
+c0		 	0
+
+LOCAL
+PGM_FIELDS
+   ltotalbank     	    DFLOAT	          8
+   lurut       		    INT2		  2
+   lstatus		    STRING		  5
+   ltcmnocek		    STRING		  21 
+   lsimpanyt                STRING                2
+   lD                       STRING                2
+   ltomdet_d    	    STRING		  20
+   lTR			    STRING		  21
+
+MAP(mnext)
+bkmnobuk		 r_string12	REPLACE
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+| /--------------------\/-----------------------------------------------\/------------------------\|
+| |i.Jns  : ____       ||i.Cab   : _____________  i.Dvs : __________    ||i.NoBuk: _______________||
+| |i.Tgl  : __________ ||i.Jtp   : __________     i.Sd  : __________    ||i.Jml  : ____           ||
+| |i.Sts  : ______     ||i.Bank  : ____ _____________  ________________ ||i.%Pot : __.__          ||
+| \--------------------/\-----------------------------------------------/\------------------------/|
+| spasi                                                                                            |
+| /----------i.TotalCek--------------------------------------------------------------------------\ |
+| | ____________________________________________________________________________________________ | |
+| |                                                                                              | |
+| |                                                                                              | |
+| \----------------------------------------------------------------------------------------------/ |
+| _________________                                                                ____    _____   |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+   bkmtcm       NOCHANGE                 NONE     1
+   bkmcab       ALLCAPS SCROLL           NONE        6 /* Cabang */
+   bkmdvs       ALLCAPS                  NONE        7 /* Status */
+   bkmnobuk     PROTECT                  INPUTRI          19  
+
+   bkmtgl       NONE {DD-MM-YY}          INPUTRI  2 /* */
+   bkmtgl1      NONE NOLIMIT {DD-MM-YY}  INPUTRI     8  /* Jtp 1 */
+   bkmtgl2      NONE NOLIMIT {DD-MM-YY}  INPUTRI     9 /*  Jtp 2*/
+   bkmpot    	PROTECT                  INPUTRI          20 /* Jml Cek */
+
+   bkmsts       PROTECT                  NONE     4 
+   bkmkb        NOCHANGE         	 INPUTRI     10 
+   bkmnobbm	ALLCAPS 	         INPUTRI     11  /* Kas/Bank*/
+   bbgket	PROTECT		         INPUTRI     12
+   bkmpend	NUMERIC		         INPUTRI     13
+
+   bkmtotal     PROTECT                  BIG      17 /* Total Cek */
+   ltomdet_d  	TOMBOL	      	 	 INPUTRI  18 /* Tombol Detil d*/
+   bkmtype      PROTECT QPROTECT UNSEEN         NONE             21
+   lD           PROTECT            UNSEEN       INPUTRI          22 /* Status */
+
+CALCS()
+cBK             bkmkb == "BK"
+cKS             bkmkb == "KS"
+cTR             bkmkb == "TR"
+
+EDITS(master)
+e.MandatoryBuk bkmnobuk MANDATORY
+e.MandatoryTgl bkmtgl MANDATORY
+e.MandatoryRek bkmnobbm MANDATORY
+e.MandatoryCab bkmcab MANDATORY
+e.MandatoryDvs bkmdvs    MANDATORY
+e.ValidateCab bkmcab VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+e.ValidateBbmBk bkmnobbm VALIDATE_IF cBK bbgbbtnoidx mbbg sbbgKB {Pgv_BK}
+e.ValidateBbmKs bkmnobbm VALIDATE_IF cKS bbgbbtnoidx mbbg sbbgKB {Pgv_KS}
+e.ValidateBbmTr bkmnobbm VALIDATE_IF cTR bbgbbtnoidx mbbg sbbgKB {PlTR}
+e.ValidateDvs bkmdvs    VALIDATE cadcabdtidx mcadDV scad {Pbkmcab} {Pgv_cabbis} {Pbkmcab}
+e.ValidateDvs bkmdvs VALIDATE dtmkodidx mdtmDV 0
+
+MAP(mcadDV)
+cadkode		bkmdvs			REPLACE
+
+MAP(mdtmDV)
+dtmcab   	bkmbisnis	REPLACE
+
+MAP(mbbg)
+bbgno		bkmnobbm	REPLACE
+
+CALCS()
+cgsglcab1	g_sglcab == 1 
+cgsglbisdvs1	g_sglbisdvs == 1 
+cgsglcabbisdvs1	g_sglcabbisdvs == 1 
+
+MAP(mcab)
+cabkode        	bkmcab	 	REPLACE   /* Cabang */
+cabkdfak	cabkdfak	REPLACE
+g_cabbisdvs	bkmdvs		REPLACE_IF cgsglcabbisdvs1
+
+DEFAULTS(master)
+IF cgsglbisdvs1 bkmdvs	  INIT  {g_grpbisdvs}
+IF cgsglcab1 bkmcab  INIT  {g_grpcab}
+ltomdet_d    	INIT   		"1d.Pilih No.Cek"
+bkmtgl2         INIT            {g_tgltrn}
+bkmtgl       	INIT            {g_tgltrn}
+bkmtype    	INIT             CT  /* Cair Cek Terima */
+bkmtype    	INIT_QUERY       CT
+bkmdata    	INIT             CT  /* Cair Cek Terima */
+bkmsts		INIT		OPEN
+bkmtcm       	DFALT_SCAN      CS "Cair Cek Terima"
+				CC "Cair Card Terima"
+bkmnobbm 	INIT		?    
+bkmkb		DFALT_LIST	BK KS TR
+bkmscr       	INIT            {g_scrnumstr}
+lstatus		INIT		INPG
+lurut 		INIT		0
+lD    		INIT		D
+ltotalbank	INIT		0
+lTR		INIT		TR
+
+CALCS()
+cbukti     	"CRD" + STRIP(cabkdfak) +  THBLS(bkmtgl) + "-"
+ctypeadd	g_curcmd == 1
+cCS		bkmtcm == "CS"
+
+MAP(mbukti)
+cbukti		bkmnobuk		DO_CALC_IF ctypeadd
+
+HOOKS(master)
+AFTER_INPUT	cur_field=bkmtgl  	DO_MAP SHOW mbukti
+BEFORE_INPUT    cur_field=bkmpend   	DO_SKIP_IF cCS  
+BEFORE_INPUT    cur_field=bkmcab   	DO_SKIP_IF cgsglcab1  
+BEFORE_INPUT    cur_field=bkmdvs	DO_SKIP_IF cgsglcabbisdvs1  
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(transt) 
+/---t------------t-----------t--------t---------t----------t----------t------t------------t--------\
+|YT | i.NoCek    |  i.NoCard |  i.Bank|  i.Kota | i.Jtp    |  i.Jml   |i.Bis |  i.NoBuk   |  i.Plg |
+\---.------------.-----------.--------.---------.----------.----------.------.------------.--------/
+
+IMAGE(trans)
+| _ |____________|___________|________|_________|__________|__________|______|____________|________|
+
+FIELD(trans)
+   tcmyt         NOCHANGE            	INPUTRI    1 
+   tcmnocek      PROTECT  SCROLL     	NONE       2 
+   tcmnocard     PROTECT  SCROLL     	NONE       3 
+   tcmbbmpiugr   NOCHANGE  SCROLL     	NONE       4 
+   tcmkota       PROTECT  SCROLL     	NONE       5 
+   tcmtgljtp     PROTECT {DD-MM-YY}  	NONE       6
+   tcmtotal      NOCHANGE            	NONE       7
+   tcmbisnis     PROTECT SCROLL      	NONE       8
+   tcmbukinv     PROTECT SCROLL         NONE       9
+   tcmkode	 PROTECT  SCROLL        NONE       10
+
+DEFAULTS(trans)
+tcmyt		DFALT_LIST	T Y
+
+CALCS()
+ctypeT		tcmyt == "T"
+
+EDITS(trans)
+e.MandatoryYt tcmyt MANDATORY
+e.Mandatory tcmbbmpiugr MANDATORY
+e.Mandatory tcmtotal MANDATORY
+
+MAP(msimpanyt)
+tcmyt		lsimpanyt	REPLACE
+
+/*
+CALCS()
+cty		tcmyt == "Y" && lsimpanyt == "T"
+cyt		tcmyt == "T" && lsimpanyt == "Y"
+cadd		ltotalbank + tcmtotal 
+cdel		ltotalbank - tcmtotal 
+
+MAP(madd)
+cadd		ltotalbank	DO_CALC
+
+MAP(mdel)
+cdel		ltotalbank	DO_CALC
+*/
+
+HOOKS(trans)
+BEFORE_INPUT	cur_field=tcmbbmpiugr	DO_SKIP_IF ctypeT
+BEFORE_INPUT	cur_field=tcmyt		DO_MAP msimpanyt
+/*
+AFTER_INPUT	cur_field=tcmyt		DO_MAP SHOW
+		IF cty	madd    
+		   cyt	mdel    
+*/
+
+CALCS()
+cstsOPEN0	bkmsts == "OPEN" && bkmtotal == 0.0
+cstsOPEN	bkmsts == "OPEN" 
+
+SUBFILE(trans)
+SFL_APP_TYPE
+SFL_LINES(7)
+SFL_TITLE(transt)
+SFL_COND cstsOPEN0
+
+SFL_TARGET_GTE
+tcmcabtypjtp   bkmcab bkmtcm lD lstatus bkmtgl1 {bkmcab} {bkmtcm} {lD} {lstatus} {bkmtgl2}
+
+IMAGE(transg1t) 
+/--------------t--------t---------t-------------------t----------t--------t-----------t------------\
+|  i.NoCek     | i.Bank |  i.Kota |  i.PiuGiro        | i.Plg    | i.Jtp  |  i.Total  |i.TotTrm    |
+\--------------.--------.---------.-------------------.----------.--------.-----------.------------/
+
+IMAGE(transg1) 
+|______________|________|_________|___________________|__________|________|___________|____________|
+
+FIELD(transg1)
+   bkdbukll      NOCHANGE            	INPUTRI    1 
+   bkdbrg        PROTECT  SCROLL     	NONE       2 
+   bkdcabat      PROTECT  SCROLL     	NONE       3 
+   bkdnobbm      PROTECT  SCROLL     	NONE       4 
+   bkdkode       PROTECT  SCROLL     	NONE       5 
+   tcmtgljtp     PROTECT {DD-MM-YY}  	NONE       6
+   bkdtotal      PROTECT             	NONE       7
+   bkdtotas      PROTECT             	NONE       7
+
+DEFAULTS(transg1)
+lD		INIT		D 
+
+EDITS(transg1)
+No.Cek ini tidak ada bkdbukll VALIDATE tcmdknoidx mtcmA {PlD} 
+
+MAP(mtcmA)
+tcmtgljtp	tcmtgljtp	REPLACE
+tcmbisnis   	tcmbisnis   	REPLACE
+tcmcab    	bkdcab  	REPLACE
+
+CALCS()
+cstsCLSD	bkmtotal > 0
+
+SUBFILE(transg1)
+SFL_LINES(6)
+SFL_TITLE(transt)
+SFL_COND cstsCLSD
+SFL_TITLE(transg1t)
+SFL_TARGET
+bkdbukurtidx   bkmnobuk 
+
+/*------------------dmapyt--------------*/
+MAP(mapyt)
+   tcmnocek		ltcmnocek	REPLACE
+
+DBCALCS(dmapyt)
+	DBC_COMMAND MAPMAP
+	DBC_MAP     mapyt
+
+CALCS()
+cjmlcek 	bkmpot + 1
+cbkmtotal	bkmtotal + tcmtotas
+cjmlcekD 	bkmpot - 1
+cbkmtotalD	bkmtotal - bkdtotas
+cINPC		"INPC"
+curut 		lurut + 1
+cbkmOPEN	bkmsts == "OPEN" 
+cek_cair     	tcmyt == "Y"  && CHKTG(bkmtgl) == 1
+ctot0		bkmtotal == 0.0
+cBLANKS		BLANKS
+cpot1		tcmum  != 0
+ctotpot		(tcmum /100) * tcmtotal
+ctrmbank	tcmtotal - tcmkurs  
+
+MAP(mupdtcm)
+cINPC		tcmsts	   	DO_CALC
+bkmtgl 		tcmtglcair	REPLACE
+bkmnobbm     	tcmnobbm	REPLACE	
+bkmnobuk    	tcmnocair	REPLACE	
+bkmpend 	tcmum         	REPLACE /* % Pot Card  */
+ctotpot		tcmkurs		DO_CALC_IF cpot1  /* Total Potongan Bank */
+ctrmbank	tcmtotas	DO_CALC  /* Total Terima=Total Card - Pot Bank */
+
+MAP(mupdbkm)
+cjmlcek 	bkmpot	   	   DO_CALC
+cbkmtotal	bkmtotal	   DO_CALC
+
+MAP(mupdtcmD)
+gv_INPG		tcmsts	   	REPLACE
+cBLANKS		tcmtglcair	DO_CALC
+cBLANKS      	tcmnobbm	DO_CALC	
+cBLANKS     	tcmnocair	DO_CALC	
+
+MAP(mupdbkmD)
+cjmlcekD 	bkmpot	   	   DO_CALC
+cbkmtotalD	bkmtotal	   DO_CALC
+
+MAP(maddbuk)
+bkmnobuk   	bkmnobuk  	   REPLACE
+
+
+MAP(maddbkd)
+    bkmnobuk             bkdnobuk      	REPLACE
+    curut		 bkdurt		DO_CALC
+    curut		 lurut   	DO_CALC
+    bkmtgl               bkdtgl        	REPLACE
+    bkmdata              bkddata      	REPLACE
+    bkmscr  		 bkdscr        	REPLACE
+    tcmscr  		 bkddep      	REPLACE
+    tcmnocek		 bkdbukll      	REPLACE
+    tcmnobuk		 bkdmua      	REPLACE /* No Bukti Terima 3322*/
+    tcmcab 	 	 bkdcab		REPLACE
+    tcmbisnis		 bkdbisnis	REPLACE
+    tcmdvs   		 bkddvs   	REPLACE
+    tcmbank      	 bkdbrg        	REPLACE  /* Rek.Bank */
+    bkmsts	 	 bkdsts	       	REPLACE
+    tcmtype              bkdtype       	REPLACE       
+    tcmkota       	 bkdcabat	REPLACE
+    tcmket        	 bkdket		REPLACE
+    tcmbukinv      	 bkdnama	REPLACE
+    tcmkode	 	 bkdkode	REPLACE
+    tcmbbmpiugr	 	 bkdnobbm      	REPLACE  /* Piutang Giro/Card */
+    tcmbbm1   		 bkdgrup 	REPLACE   /* Pendapata Biaya Card */
+    tcmbbm2    		 bkdgrup2	REPLACE   /* Hutang Biaya Card */
+    tcmbiacard		 bkdbyrhut	REPLACE   /* Total hut Bia Card/ Bia Card Oleh Plg*/
+
+    tcmtotal		 bkdtotal      	REPLACE /* Total Card / Giro */
+    tcmum   		 bkdjml        	REPLACE /* % Pot Card  */
+    tcmkurs		 bkdhrg		REPLACE /* Total Potongan Bank */
+    tcmtotas		 bkdtotas	REPLACE /* Total Terima=Total Card - Pot Bank */
+
+SPCALCS(sadd)
+DO_LIB ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB, DFILE bkm,DLTARGET bkmbukidx bkmnobuk,DLLEN {stspjbuk}, DMAP maddbuk);
+    
+SPCALCS(spdetail)
+dmapyt
+DO_LIB ap_dbclc(DNAME dupdtcm,DCOMMAND UPDATE,DTARGET tcmprmidx tcmprm, DMAP mupdtcm);
+DO_LIB ap_dbclc(DNAME dupdbkm,DCOMMAND UPDATE,DTARGET bkmprmidx bkmprm,DMAP mupdbkm);
+DO_LIB ap_dbclc(DNAME daddbkd,DCOMMAND ADD,DFILE bkd,DMAP maddbkd);
+
+SPCALCS(spdetdel)
+DO_LIB ap_dbclc(DNAME dupdtcmD,DCOMMAND UPDATE,DTARGET tcmdknoidx lD bkdbukll,DMAP mupdtcmD);
+DO_LIB ap_dbclc(DNAME dupdbkmD,DCOMMAND UPDATE,DTARGET bkmprmidx bkmprm,DMAP mupdbkmD);
+
+POSTING(master)
+   PST_SUB_ADDCMD sadd
+
+POSTING(trans)
+   	PST_COMMAND 	spdetail
+	PST_COND	cek_cair
+
+POSTING(transg1)
+	PST_DELCMD 	spdetdel
+
+PERMIT(master)
+	PMT_UPDALL_COND cbkmOPEN
+	PMT_DEL_COND cbkmOPEN
+	PMT_IGNDET_COND	ctot0
+
+PERMIT(transg1)
+	PMT_ADD_COND c0
+	PMT_UPDALL_COND c0
+	PMT_DEL_COND cstsOPEN
+
+END_SCREEN

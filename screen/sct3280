@@ -1,0 +1,103 @@
+SCREEN  3280  APPLICATION_TYPE  i.KirimWaViaWP 
+
+LOCAL
+PGM_FIELDS
+   lurl  			STRING		   50 
+   lheaderlabel			STRING		   50 
+   lheadercontent		STRING		   80
+   lheaderfield 		STRING		   80
+   ldevice			STRING		   80
+   lpesan			STRING		   600
+   lmampat			STRING		   600
+   lto   			STRING		   25 
+   ltype   			STRING		   25 
+   lfile  		        STRING		   200
+   lappuid 			STRING		   80
+   lappkey 			STRING		   80
+   lreturnlabel 		STRING		   50
+   lexpectedreturnvalue 	STRING		   50
+   lreqmstlabels         	STRING            201
+   lreqmstfields           	STRING            201
+   l1                           INT2              2
+   l20                           INT2              2
+   lpengirim			STRING		  21
+   lpil				INT2		2
+
+IMAGE(master) 
+/-----------------------------------------------------------------\ 
+| /-------------------------------------------------------------\ |
+| | i.Pengirim __  _____________________                        | |
+| | i.key      ____________________________________             | |
+| | i.uid      ____________________________________             | |
+| | i.Pesan    ________________________________________________ | |
+| | i.To       ____________________________                     | |
+| | t.LinkFile ________________________________________________ | |
+| \-------------------------------------------------------------/ |
+| /-------------------------------------------------------------\ |
+    i.Hasil    ________________________________________________
+| \-------------------------------------------------------------/ |
+\-----------------------------------------------------------------/
+
+
+FIELD(master)
+   lpil			NOCHANGE			NONE		1
+   lpengirim		PROTECT				NONE		2
+   lappkey 		PROTECT				NONE		2
+   lappuid 		PROTECT				NONE		2
+   lpesan		NONE    			NONE		2
+   lto    		ALLCAPS {9999-9999-99999}	NONE	        3 
+   lfile 		NONE    			NONE		4
+   lmampat		PROTECT 			NONE		5
+
+CALCS()
+cmampat		MAMPAT_MINUS(lpesan) 
+ckey1		"66d39e46-1871-4ac7-b083-d168e9d0136c"
+cuid1		"eb3ba04d1842d2ea93404e388efc874d"
+cno1		lpil == 1
+ctelp1		"6281229550806"
+
+MAP(mnomer)
+ctelp1		lpengirim	DO_CALC_IF cno1
+ckey1		lappkey		DO_CALC_IF cno1
+cuid1		lappuid		DO_CALC_IF cno1
+
+MAP(mmampat)
+cmampat		lmampat		DO_CALC
+
+HOOKS(master)
+AFTER_INPUT		cur_field=lpil		DO_MAP SHOW mnomer
+AFTER_INPUT		cur_field=lpesan	DO_MAP SHOW mmampat
+
+DEFAULTS(master)
+   lheaderlabel		 INIT    "Authorization"
+   lheaderfield		 INIT    "lheadercontent"
+   lurl                  INIT    "https://wa.kliknss.co.id:8444/api/inbox/send"
+   lheadercontent        INIT    {stsconwa}
+   ldevice          	 INIT    {stshpwa}
+   ltype		 INIT    "chat"
+   lreqmstlabels    	 INIT    "device+receiver+type+message"
+   lreqmstfields   	 INIT    "ldevice+lto+ltype+lpesan"
+   lreturnlabel     	 INIT    "status" /*"succes"*/
+   lexpectedreturnvalue  INIT    "true" /* "true"*/
+lfile                    INIT     https://nusantara-sakti.co.id/upload/IT_Jan2023_Problem.pdf
+   l1                    INIT       1
+   l20                   INIT       20
+   lpil			 DFALT_SCAN_BLANKS  	1 "6281229550806"
+					
+CALCS()
+cHP    		UBH62(lto)  	  /* Orang Tua */
+
+MAP(mmapmap)
+cHP		lto		DO_CALC
+
+SPCALCS(spcal1)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+/*
+DO_LIB ap_rqjsm(lurl,lheaderlabel,lheaderfield,lreqmstlabels,lreqmstfields,lreturnlabel,lexpectedreturnvalue,g_strksg);
+*/
+DO_LIB ap_krmwa(lto,lpesan,lfile,l20,l1,lappuid,lappkey,lurl);
+				
+POSTING(master)
+	PST_COMMAND spcal1
+
+END_SCREEN

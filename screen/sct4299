@@ -1,0 +1,60 @@
+SCREEN 4299 APP_TYPE t.Posting510
+
+LOCAL
+PGM_FIELDS
+lnobuk	STRING		21
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/-------------------------------------------------------------------------------\
+         t.NoBuk      : ______________ _______________ _________
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS             INPUTRI     1
+tlmnobuk	NOCHANGE	    INPUTRI	2
+tlmsts 		NOCHANGE	    INPUTRI	3
+
+DEFAULTS(master)
+lnobuk		INIT		{r_string1}
+
+EDITS(master)
+t.Validate	lnobuk VALIDATE tlmbukidx mnobuk
+
+MAP(mnobuk)
+tlmnobuk	lnobuk		REPLACE
+
+MAP(mupdtlm)
+gv_INPG		tlmsts		REPLACE
+
+MAP(mupdtkd)
+gv_INPG		tkdsts		REPLACE
+tkdoto  	tkdnoll	        REPLACE
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(trans) 
+ ______________ __________________________________ ______________
+
+FIELD(trans)
+   tkdnobuk         NOCHANGE SCROLL     INPUTRI         1 /* jumlah */
+   tkdket           NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+   tkdsts           PROTECT       	INPUTRI         3 /* diskripsi */
+
+SUBFILE(trans)
+SFL_LINES(8)
+
+SFL_TARGET
+tkdbukidx   lnobuk
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmbukidx tlmnobuk,DMAP mupdtlm);
+
+POSTING(master)
+	PST_COMMAND spmaster
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dupdtkd,DCOMMAND UPDATE,DTARGET tkdprmidx tkdprm,DMAP mupdtkd);
+
+POSTING(trans)
+	PST_COMMAND sptrans
+
+END_SCREEN

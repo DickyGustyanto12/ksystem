@@ -1,0 +1,379 @@
+SCREEN 2947 APP_TYPE  t.Prosesdataquotastok
+
+LOCAL
+PGM_FIELDS
+lversi          STRING  21
+lpil            INT2    2
+ltgl1           DATE	4
+ltgl2           DATE	4
+lthbl           STRING  21
+lthbl11         STRING  11
+ltbddtmkode     STRING  21
+lPEMBELIAN        STRING  11
+ldum            STRING  10
+ltbddata        STRING  11
+ltlddata        STRING  11
+ltldjml         DFLOAT  8    
+ltldjml2        DFLOAT  8    
+lAREAKEL	STRING	21
+lbrgprefik	STRING	21
+lKGW21		STRING	21
+lAHASS		STRING	21
+lKLIKDLP		STRING	21
+lPOAHASS	STRING	11
+lTRMPIUBRG	STRING	11
+lMUTLOK 	STRING	11
+lnobuk		STRING	21
+lbisnis		STRING	21
+lmtdoto		STRING	21
+lBARANGBAGI	STRING	11
+
+lawal           DFLOAT  8
+lpersen           DFLOAT  8
+lbrcdf1		DFLOAT	8
+lbrcdf2		DFLOAT	8
+
+l504brccab	STRING	21	/*cabang */ 
+l504brctype 	STRING	21	/*bisnis	*/
+l504brctype2 	STRING	21	/*areakecil*/
+l504brckode	STRING	21	/*kodebarang*/
+
+l504brcdf1	DFLOAT	8
+l504brcdf2	DFLOAT	8
+
+
+DBCALCS(djoinbrc2)
+	DBC_COMMAND	JOIN	
+	DBC_TARGET	brcdttypidx lPEMBELIAN lthbl mtscab lbrgprefik tbdkode mtdbrg
+
+MAP(mcaribrg)
+brgprefik		lbrgprefik	REPLACE
+
+DBCALCS(djoinbrg)
+	DBC_COMMAND	JOIN	
+	DBC_TARGET	brgdatkodidx  gv_dtbarang mtdbrg
+	DBC_MAP		mcaribrg
+
+DBCALCS(djoinbrc2hasil)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      brcdttypidx lBARANGBAGI lthbl l504brccab l504brctype l504brctype2 l504brckode
+                     /* brcdttypidx   brcdata brcbrg brccab brctype brctype2 brckode */
+
+
+IMAGE(master)
+/----------------------------------\
+|/--------------------------------\|
+|| i.Pil    : ____                ||
+|| t.Tgl    : _________           ||
+|| t.Tgl2   : _________           ||
+|| t.Thbl   : _________ _____     ||
+|| t.Kode   : _________           ||
+|| t.NoBuk  : ___________________ ||
+|| t.Bisnis : _________           ||
+|| t.Oto    : ___________________ ||
+|\--------------------------------/|
+\----------------------------------/
+
+FIELD(master)
+lpil            NUMERIC                 INPUTRI 1
+ltgl1           NONE {DD-MM-YYYY}       INPUTRI 2
+ltgl2           NONE {DD-MM-YYYY}       INPUTRI 3
+lthbl           PROTECT                 INPUTRI 4
+lthbl11         PROTECT                 INPUTRI 4
+ltbddtmkode     PROTECT                 INPUTRI 5
+lnobuk          ALLCAPS                 INPUTRI 6
+lbisnis         ALLCAPS                 INPUTRI 7
+lmtdoto         ALLCAPS                 INPUTRI 7
+
+CALCS()
+/*ctglawl		ststglprjgl + 1 20250901*/
+ctglawl		20260701
+
+DEFAULT(master)
+lpil		INIT		{r_count1}
+lversi          INIT            v01072026.1338
+ltlddata        INIT            TARGETJL
+ltbddata        INIT            QUOTASTOK
+lPEMBELIAN        INIT          PEMBELIAN  
+lAREAKEL        INIT            AREAKEL    
+ltgl1           INIT            {ctglawl}
+/*ltgl2           INIT            {g_tgltrn} 30092025*/
+
+ltgl2           INIT            31072026
+lKGW21		INIT		KGW21
+lAHASS		INIT		AHASS
+lKLIKDLP		INIT		KLIKDLP
+lPOAHASS	INIT		POAHASS
+lTRMPIUBRG	INIT		TRMPIUBRG
+lMUTLOK  	INIT		MUTLOK
+lbisnis		INIT		{r_string2}
+lmtdoto		INIT		{r_string1}
+lBARANGBAGI	INIT		BARANGBAGI
+
+CALCS()
+cdtmkode        THBLS(g_tgltrn) + "STOK"
+cthbl           THBLS(g_tgltrn)
+
+MAP(mupddtmkode)
+cdtmkode        ltbddtmkode     DO_CALC
+cthbl           lthbl           DO_CALC
+cthbl           lthbl11         DO_CALC
+
+HOOKS(master)
+BEFORE_INPUT    cur_field=lpil  DO_MAP SHOW mupddtmkode
+AFTER_INPUT    cur_field=ltgl2  DO_MAP SHOW mupddtmkode
+
+IMAGE(transt)
+/--.--------------------t---------------\
+|t.Kode |    i.Bisnis   |   t.TbdKode   |
+\--.--------------------.---------------/
+
+IMAGE(trans)
+|_______|_______________|_______________|
+
+FIELD(trans)
+tbddtmkode      ALLCAPS         INPUTRI 1
+tbdlv2          PROTECT         INPUTRI 1
+tbdkode         PROTECT         INPUTRI 1
+
+CALCS()
+cpil1           lpil == 1
+cahmpart        (tbdlv2 == "AHMPART" || tbdlv2 == "AHMBAN" || tbdlv2 == "AHMOLI" || tbdlv2 == "AHMAKI") && tbdlv2 == lbisnis
+
+MAP(mdum)
+ldum            ldum    REPLACE
+
+MAP(mscantld)
+tldjml          ltldjml REPLACE
+MAP(mscantld2)
+tldjml          ltldjml2 REPLACE
+
+MAP(mupdbrc)
+ltldjml         brcmsk  REPLACE
+ltldjml2        brcdf3  REPLACE
+
+MAP(mcek)
+ldum            ldum    REPLACE
+
+MAP(mcek2)
+DEBUG 
+ldum            ldum    REPLACE
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_TITLE(transt)
+SFL_COND cpil1
+SFL_SELECT cahmpart
+SFL_TARGET
+        tbddatkod2id   ltbddata lthbl
+
+IMAGE(trans2t)
+/--------t--------t------------------t---------t--------------t-------------\
+|t.Status|t.Cab   |t.KodeBrg         |t.Sisprc |t.Bisnis      |t.NoBuk      |
+\--------.--------.------------------.---------.--------------.-------------/
+
+IMAGE(trans2)
+|________|________|__________________|_________|______________|_____________|
+
+FIELD(trans2)
+mtdsts          NOCHANGE                INPUTRI 1
+mtdcab          NOCHANGE                INPUTRI 2
+mtdbrg          NOCHANGE                INPUTRI 3
+mtdjml          NOCHANGE                INPUTRI 4
+brgprefik      NOCHANGE                INPUTRI 4
+mtdnobuk       NOCHANGE                INPUTRI 4
+
+EDIT(trans2)
+e.VALIDATE	mtdbrg	VALIDATE brgdatkodidx mbrg2  {Pgv_dtbarang}   
+e.VALIDATE	mtdnobuk VALIDATE mtsbukidx mmts
+
+MAP(mmts)
+mtsnobuk	mtsnobuk	REPLACE
+
+MAP(mbrg2)
+brgprefik	brgprefik	REPLACE
+
+SUBFILE(trans2)
+SFL_LINES(10)
+SFL_TITLE(trans2t)
+SFL_COND cpil1
+SFL_TARGET
+        mtdotoidx	lmtdoto
+
+
+CALCS()
+cjoinbrc2_0	djoinbrc2 == 0
+cjoinbrc2_1	djoinbrc2 == 1
+
+/*
+MAP(mupdbrcm1)
+ldum	ldum		REPLACE
+*/
+
+CALCS()
+cjoinbrg	djoinbrg == 1
+cbrcklr		brcklr + mtdjml
+
+MAP(mmapmap2)
+lbrgprefik	lbrgprefik	REPLACE_IF cjoinbrg
+
+MAP(maddbrc2) 
+lPEMBELIAN        brcdata         REPLACE
+lthbl           brcbrg          REPLACE
+mtscab          brccab          REPLACE
+lbrgprefik      brctype         REPLACE
+tbdkode         brctype2        REPLACE	/*area*/
+mtdbrg          brckode         REPLACE
+
+
+MAP(mupdbrc2)
+ltldjml         brcmsk  	REPLACE	/*tetapdireplace*/
+cbrcklr		brcklr		DO_CALC /*sisarencanastok*/
+
+
+CALCS()
+cawal           (brcmsk * 100) /100
+cpersen         (brcdf3 / lawal) / 100
+cbrcdf5         brcklr - ((brcklr * 35) / 100)  /* tambahin kondisi jika ada PO */
+cbrchrgpjakh    (brcklr * 30) / 100
+cbrcsdawl	(brcklr * 5) / 100
+chasil          (1 * brcdf5 * lpersen) * 100   /* setelah dikurangi po brcklr jadi brcdf5 */
+
+cbrcdf1_1               brcdf4 * 0.41
+cbrcdf2_1               brcdf4 * 0.59
+
+cbrcdf1_2               brcdf4 * 0.65
+cbrcdf2_2               brcdf4 * 0.35
+
+cbrcdf1_3               brcdf4 * 0.65
+cbrcdf2_3               brcdf4 * 0.35
+
+cbrcdf1_4               brcdf4 * 0.41
+cbrcdf2_4               brcdf4 * 0.59
+
+cbrcdf1k        ((brcklr * 30)/100)
+cbrcdf2a        ((brcklr * 5)/100)
+
+cadaisi1        brcdf1 + brchrgbl >= brchrgjl
+cadaisi2        brcdf2 + brchrgbl2 >= brchrgjl2
+
+ctidak0         lawal != 0
+
+cbukanka_1      brctype2 != "AHASS" && brctype2 != "KLIKDLP" &&  brctype == "AHMPART"
+cbukanka_2      brctype2 != "AHASS" && brctype2 != "KLIKDLP" &&  brctype == "AHMBAN"
+cbukanka_3      brctype2 != "AHASS" && brctype2 != "KLIKDLP" &&  brctype == "AHMOLI"
+cbukanka_4      brctype2 != "AHASS" && brctype2 != "KLIKDLP" &&  brctype == "AHMAKI"
+
+cadapok         brctype2 == "KLIKDLP" /*&& brcstr2 == "ADAPO"*/
+cadapoa         brctype2 == "AHASS"  /*&& brcstr2 == "ADAPO"*/
+
+cquotagr        brcdf1 + brchrgbl - brchrgjl
+cquotart        brcdf2 + brchrgbl2 - brchrgjl2
+
+MAP(mupdbrc2g2)
+cawal           lawal           DO_CALC
+cpersen         lpersen         DO_CALC_IF ctidak0
+cbrcdf5         brcdf5          DO_CALC
+cbrchrgpjakh	brchrgpjakh	DO_CALC
+cbrcsdawl   	brcsdawl  	DO_CALC
+chasil          brcdf4          DO_CALC
+
+cbrcdf1_1               brcdf1          DO_CALC_IF cbukanka_1                 /* Grosir AHMPART  */
+cbrcdf2_1               brcdf2          DO_CALC_IF cbukanka_1                 /* Retail AHMPART  */
+
+cbrcdf1_2               brcdf1          DO_CALC_IF cbukanka_2                 /* Grosir  AHMBAN*/
+cbrcdf2_2               brcdf2          DO_CALC_IF cbukanka_2                 /* Retail  AHMBAN*/
+
+cbrcdf1_3               brcdf1          DO_CALC_IF cbukanka_3                 /* Grosir  AHMOLI*/
+cbrcdf2_3               brcdf2          DO_CALC_IF cbukanka_3                 /* Retail  AHMOLI*/
+
+cbrcdf1_4               brcdf1          DO_CALC_IF cbukanka_4                 /* Grosir  AHMAKI*/
+cbrcdf2_4               brcdf2          DO_CALC_IF cbukanka_4                 /* Retail  AHMAKI*/
+
+
+cbrcdf1k        brcdf1          DO_CALC_IF cadapok
+        brcdf1  lbrcdf1         REPLACE_IF cadapok
+cbrcdf2a        brcdf2          DO_CALC_IF cadapoa
+        brcdf2  lbrcdf2         REPLACE_IF cadapoa
+
+cquotagr        brcsdakhbl      DO_CALC_IF cadaisi1
+cquotart        brchrgblakh     DO_CALC_IF cadaisi2
+
+
+/* pindahkan hasil PEMBELIAN ke BARANGBAG */
+
+CALCS()
+cjoinbrc2hasil_0     djoinbrc2hasil == 0
+cjoinbrc2hasil_1     djoinbrc2hasil == 1
+ctambrchrgbl	brchrgbl + l504brcdf1
+ctambrchrgbl2	brchrgbl2 + l504brcdf2
+
+cquotagrosir	brcdf1 + brchrgbl - brchrgjl	
+cquotaretail	brcdf2 + brchrgbl2 - brchrgjl2
+
+MAP(mmapmap2hasil)
+brccab		l504brccab	REPLACE
+brctype		l504brctype 	REPLACE
+brctype2	l504brctype2 	REPLACE
+brckode		l504brckode	REPLACE
+brcdf1		l504brcdf1	REPLACE
+brcdf2		l504brcdf2	REPLACE
+
+MAP(maddbrc2hasil)
+lBARANGBAGI     brcdata         REPLACE
+lthbl           brcbrg          REPLACE
+l504brccab      brccab          REPLACE
+l504brctype     brctype         REPLACE
+l504brctype2    brctype2        REPLACE /*area*/
+l504brckode     brckode         REPLACE
+
+MAP(mupdbrc2hasil)
+ctambrchrgbl	brchrgbl	DO_CALC /* pembelian grosir */	
+ctambrchrgbl2	brchrgbl2	DO_CALC /* pembelian retail */
+cquotagrosir	brcsdakhbl	DO_CALC
+cquotaretail	brchrgblakh	DO_CALC
+
+/*
+CALCS()
+cbisnis		brctype == lbisnis
+
+SPCALCS(spmaster)
+DO_LIB_IF cpil1 ap_dbclc(DNAME dupdbrcm1,DCOMMAND UPDATE_RANGE, DTARGET brcdttypidx lPEMBELIAN lthbl lKGW21 lbisnis,DMAP mupdbrcm1,DBC_COND cbisnis);
+*/
+
+SPCALCS(sptrans)
+DO_LIB  ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP, DMAP mdum);
+DO_LIB  ap_dbclc(DNAME dscantld,DCOMMAND SCANSCAN, DTARGET tldstskodbrg ltlddata gv_OPEN lthbl tbdlv1 tbdlv2, DBC_SUM_MAP mscantld);
+                                                         /*tldstskodbrg tlddata  tldsts  tldplg tldbrg tldlok tldukrwrn tldsat tldtglfak*/
+DO_LIB  ap_dbclc(DNAME dscantld2,DCOMMAND SCANSCAN, DTARGET tldstskodbrg ltlddata gv_OPEN lthbl tbdlv1 tbdlv2 tbdkode tbdkode, DBC_SUM_MAP mscantld2);
+DO_LIB  ap_dbclc(DNAME dupdbrc,DCOMMAND UPDATE_RANGE, DTARGET brcdttypidx lPEMBELIAN lthbl tbdlv1 tbdlv2 tbdkode,DMAP mupdbrc);
+DO_LIB  ap_dbclc(DNAME dmapcek,DCOMMAND MAPMAP, DMAP mcek);
+
+SPCALCS(sptrans2)
+DO_LIB  ap_dbclc(DNAME dmapmap2,DCOMMAND MAPMAP, DMAP mmapmap2);
+DO_LIB_IF cjoinbrc2_0	ap_dbclc(DNAME daddbrct2,DCOMMAND ADD, DFILE brc, DMAP maddbrc2);
+DO_LIB_IF cjoinbrc2_1	ap_dbclc(DNAME dupdbrct2,DCOMMAND UPDATE, DTARGET brcdttypidx lPEMBELIAN lthbl mtscab lbrgprefik tbdkode mtdbrg, DMAP mupdbrc2);
+                                                                        /*brcdttypidx brcdata brcbrg brccab brctype brctype2   brckode*/
+DO_LIB  ap_dbclc(DNAME dupdbrct2t,DCOMMAND UPDATE_RANGE, DTARGET brcdttypidx lPEMBELIAN lthbl tbdlv1 tbdlv2 tbdkode,DMAP mupdbrc);
+
+DO_LIB          ap_dbclc(DNAME dupdbrc2g2,DCOMMAND UPDATE, DTARGET brcotoidx brcoto, DMAP mupdbrc2g2);
+
+/* ambil hasil akhir PEMBELIAN masukin ke BARANGAGI*/
+DO_LIB			ap_dbclc(DNAME dmapmap2hasil,DCOMMAND MAPMAP, DMAP mmapmap2hasil);
+DO_LIB_IF cjoinbrc2hasil_0   ap_dbclc(DNAME daddbrct2hasil,DCOMMAND ADD, DFILE brc, DMAP maddbrc2hasil);
+DO_LIB_IF cjoinbrc2hasil_1   ap_dbclc(DNAME dupdbrct2hasil,DCOMMAND UPDATE, DTARGET brcdttypidx lBARANGBAGI lthbl l504brccab l504brctype l504brctype2 l504brckode, DMAP mupdbrc2hasil);
+
+DO_LIB  ap_dbclc(DNAME dmapcek2,DCOMMAND MAPMAP, DMAP mcek2);
+
+/*
+POSTING(master)
+PST_COMMAND spmaster
+*/
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+
+END_SCREEN

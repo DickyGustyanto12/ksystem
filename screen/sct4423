@@ -1,0 +1,96 @@
+SCREEN 4423 APP_TYPE t.prosessdm
+
+LOCAL
+PGM_FIELDS
+lftmdata	STRING		11
+lversi		STRING		11
+
+DBCALCS(djoinpsi)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	psikodidx	ftmnofak
+
+IMAGE(master) 
+/-------------------------------------------------------------------------------\
+|  i.Kode  : ________________                                                   |
+|-------------------------------------------------------------------------------|
+|i.NoBuk                   i.Ket                    i.Sts                       |
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+   lftmdata	NOCHANGE		    INPUTRI	2
+
+DEFAULTS(master)
+lftmdata	INIT		"SDM"
+lversi		INIT		17042024
+
+EDITS(master)
+e.Mandatory lftmdata MANDATORY
+
+IMAGE(trans) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=15}
+| ______________________|___________|
+
+FIELD(trans)
+ftmnofak        NOCHANGE        INPUTRI 1
+ftmdata         PROTECT         INPUTRI 3
+
+SUBFILE(trans)
+SFL_LINES(5)
+
+SFL_TARGET
+ftmdatbukidx   lftmdata
+
+MAP(mmapmap)
+ftmnofak	ftmnofak	REPLACE
+
+DBCALCS(dmapmap)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmap
+
+CALCS()
+cadapsi0		djoinpsi == 0 
+cadapsi			djoinpsi == 1
+cdlp			1721615
+
+MAP(maddpsi)
+ftmnofak        psikode   	REPLACE
+ftmno 		psijabatan	REPLACE
+ftmbrg 		psinokon	REPLACE
+ftmno3 		psidep		REPLACE
+ftmno4 		psidepasl	REPLACE
+ftmnobuk1 	psisdep		REPLACE
+ftmnobuk2 	psisdepasl	REPLACE
+ftmsts 		psists		REPLACE
+ftmnama3 	psibisnis	REPLACE
+ftmalamat1 	psinama		REPLACE
+ftmtgl1    	psitglkont      REPLACE
+ftmkode1        psicab          REPLACE
+ftmkode2        psidvs          REPLACE
+ftmno2          psishift        REPLACE
+ftmno1          psinpwp         REPLACE
+ftmtgl2         psitglawl       REPLACE
+
+MAP(mupdpsi)
+ftmno 		psijabatan	REPLACE
+ftmbrg 		psinokon	REPLACE
+ftmno3 		psidep		REPLACE
+ftmno4 		psidepasl	REPLACE
+ftmnobuk1 	psisdep		REPLACE
+ftmnobuk2 	psisdepasl	REPLACE
+ftmsts 		psists		REPLACE
+ftmnama3 	psibisnis	REPLACE
+ftmalamat1 	psinama		REPLACE
+ftmtgl1    	psitglkont      REPLACE
+ftmtgl2         psitglawl       REPLACE
+ftmno2          psishift        REPLACE
+cdlp		psibiaobat	DO_CALC
+
+SPCALCS(sptrans)
+dmapmap
+DO_LIB_IF cadapsi0 ap_dbclc(DNAME daddpsig5,DCOMMAND ADD,DFILE psi,DMAP maddpsi);
+DO_LIB_IF cadapsi  ap_dbclc(DNAME dupdpsig5,DCOMMAND UPDATE,DTARGET psikodidx ftmnofak,DMAP mupdpsi);
+DO_LIB ap_dbclc(DNAME ddelftm,DCOMMAND DELETE,DTARGET ftmprmidx ftmprm); 
+
+POSTING(trans)
+    PST_COMMAND sptrans
+
+END_SCREEN

@@ -1,0 +1,90 @@
+SCREEN 3090 APP_TYPE t.PostingTrmStr
+
+LOCAL
+PGM_FIELDS
+ltlmnobuk	STRING	21
+lkolektor       STRING  21
+
+DBCALCS(djoinpgm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      pgmgatbukidx    lkolektor bkmnobuk
+
+IMAGE(master)
+/-------------------------------------------------------------------------------\
+               i.NoBuk      : ______________ 
+|-------------------------------------------------------------------------------|
+ i.NoBuk        i.NoRek    i.Ket                    i.Total        i.Sts
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+ltlmnobuk	NOCHANGE SCROLL		INPUTRI	1
+
+DEFAULTS(master)
+ltlmnobuk	INIT	{r_string1}
+lkolektor	INIT	KOLEKTOR
+
+IMAGE(trans)
+ _______________ ______________
+
+FIELD(trans)
+tlmnobuk	NOCHANGE SCROLL		INPUTRI	1 
+tlmcab		NOCHANGE SCROLL		INPUTRI	1 
+
+EDITS(trans)
+e.Validate	tlmnobuk	VALIDATE tlmbukidx mtlm 0 
+
+MAP(mtlm)
+tlmnobuk	tlmnobuk	REPLACE
+
+SUBFILE(trans)
+SFL_LINES(2)
+SFL_TARGET
+tlmbukidx	ltlmnobuk
+
+IMAGE(trans2)
+ ______________ ____________
+
+FIELDS(trans2)
+bkmnobuk		NOCHANGE SCROLL		INPUTRI	1
+bkmnobs			NOCHANGE SCROLL		INPUTRI	2
+
+CALCS()
+cbkmok		bkmbkjln == tlmnobuk 
+
+SUBFILE(trans2)
+SFL_LINES(10)
+SFL_SELECT cbkmok
+SFL_TARGET
+bkmkodstsjns	tlmplg gv_CLSD
+
+MAP(mmapmap)
+tlmnobuk		tlmnobuk		REPLACE
+
+DBCALCS(dmapmap)
+	DBC_COMMAND	MAPMAP	
+	DBC_MAP		mmapmap
+
+MAP(mmapmap2)
+bkmnobuk		bkmnobuk		REPLACE
+
+DBCALCS(dmapmap2)
+	DBC_COMMAND	MAPMAP	
+	DBC_MAP		mmapmap2
+
+CALCS()
+cadapgm                 djoinpgm == 1
+
+SPCALCS(spcal1)
+	dmapmap
+	
+POSTING(trans)
+	PST_COMMAND	spcal1       
+
+SPCALCS(sptrans2)
+	dmapmap2
+	DO_LIB_IF cadapgm ap_dbclc(DNAME ddelpgm,DCOMMAND DELETE,DTARGET pgmgatbukidx lkolektor bkmnobuk);
+
+POSTING(trans2)
+	PST_COMMAND	sptrans2
+				
+END_SCREEN

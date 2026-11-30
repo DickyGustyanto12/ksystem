@@ -1,0 +1,174 @@
+SCREEN 4713 APP_TYPE  t.Nxt838
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		21 
+lblanks		STRING		5
+lkunciabsen	STRING		11
+lnoabkterima	STRING		21
+lnoabk838mut	STRING		21
+lmtfp		STRING		11
+
+
+/*--------------JOIN-------------------*/
+
+DBCALCS(djoinamt)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      amtdatotoidx lmtfp tldnoll
+
+DBCALCS(djoinabk838mut)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatbukidx   lkunciabsen lnoabk838mut
+
+
+IMAGE(master) 
+/------------------------------------------------------------------------\
+|/----------------------------------------------------------------------\|
+||            i.NoBuk    : ______________ 				||
+|\----------------------------------------------------------------------/|
+\------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	1
+
+
+EDITS(master)
+e.Validate lnobuk VALIDATE tlmbukidx mtlm
+
+MAP(mtlm)
+tlmnobuk	tlmnobuk	REPLACE
+
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+lblanks		INIT	BLANKS
+lkunciabsen	INIT	KUNCIABSEN
+lmtfp           INIT    MTFP
+
+IMAGE(trans) 
+|_______________|_________|_____|______|___
+
+FIELD(trans)
+tldnobuk		NOCHANGE	INPUTRI 1
+tlddata  		PROTECT 	INPUTRI 2
+tldnourt		NOCHANGE 	INPUTRI 3
+tldsisbrg     		PROTECT 	INPUTRI 4
+tlddk     		PROTECT 	INPUTRI 5
+
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_TARGET tldbukurtidx lnobuk 
+
+
+/*------------MAP & KONDISI--------*/
+
+CALCS()
+cjkopen		tlmsts == "OPEN"
+cjkrinp		tlmsts == "RINP"
+cjkinpg		tlmsts == "INPG"
+cjkclsd		tlmsts == "CLSD"
+
+cjksdm		tlmtype1 == "SDM"
+cjkexpedisi	tlmtype1 != "SDM"
+
+c838		"838"
+cketakt		"Mutasi Faktur Penjualan" + " " + "Ke" + " " + STRIP(tlmplg) 
+
+cnoabkterima	"T-" + STRIP(tlmnobuk)
+cnoabk838mut	"838-" + STRIP(tldnoll)
+cbesok		g_tgltrn + 1
+ctglleadtime	g_tgltrn + 10
+cketabk		"LNGKPI KRM MTASI VIA"
+cketabk2	"TRM MUTASI 838 2D"
+
+cPKRM		"PKRM"
+cTOKO		"TOKO"
+cTERKIRIM	"TERKIRIM"
+
+cadaamt		djoinamt == 1
+cadaabk838mut	tlmsts == "CLSD" && djoinabk838mut == 1
+cabk838sdm      tlmsts == "INPG" && djoinabk838mut == 1 && tlmtype1 == "SDM"
+
+MAP(mmapmap)
+cnoabkterima	lnoabkterima	DO_CALC
+
+MAP(mupdtlm)
+gv_CLSD		tlmsts		REPLACE_IF cjkinpg
+gv_INPG		tlmsts		REPLACE_IF cjkrinp
+gv_RINP		tlmsts		REPLACE_IF cjkopen
+
+MAP(mupdtld)
+tlmsts		tldsts		REPLACE
+
+MAP(mmap838mut)
+lblanks		lnoabk838mut	REPLACE
+cnoabk838mut	lnoabk838mut	DO_CALC
+
+MAP(mupdabk)
+gv_CLSD		abksts		REPLACE
+
+MAP(maddakt838)
+tldnoll         aktkode         REPLACE
+tldnobuk        aktbrg          REPLACE
+tlddata         aktdata         REPLACE
+c838            akttype         DO_CALC
+g_tgltrn        akttgl          REPLACE
+tlmdari         aktcrtusr       REPLACE
+cketakt		aktket		DO_CALC
+
+MAP(maddabkkirimvia)
+tlmdari         abkkym          REPLACE
+lkunciabsen     abkdata         REPLACE
+gv_RINP         abksts          REPLACE
+c838            abkscr          DO_CALC
+cbesok          abktgl          DO_CALC
+tlmnobuk        abknobuk        REPLACE
+cketabk         abkkym2         DO_CALC
+
+MAP(maddabkterima838)
+tlmdari         abkkym          REPLACE_IF cjkexpedisi
+tlmuntuk        abkkym          REPLACE_IF cjksdm
+lkunciabsen     abkdata         REPLACE
+gv_RINP         abksts          REPLACE
+c838            abkscr          DO_CALC
+ctglleadtime	abktgl		DO_CALC_IF cjkexpedisi
+tlmtgl2         abktgl          REPLACE_IF cjksdm
+lnoabkterima    abknobuk        REPLACE
+cketabk2        abkkym2         DO_CALC
+
+MAP(mupdamtlokmut)
+cPKRM		amtstr1		DO_CALC_IF cjkinpg
+cTOKO		amtstr1		DO_CALC_IF cjkclsd
+cTERKIRIM	amtstr2		DO_CALC_IF cjkclsd
+
+MAP(mupdabk838viasdm)
+tlmtgl2         abktgl          REPLACE
+gv_RINP         abksts          REPLACE
+
+/*------------POSTING------------*/
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+DO_LIB ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DBC_TARGET tlmbukidx lnobuk, DMAP mupdtlm);
+DO_LIB_IF cjkrinp ap_dbclc(DNAME daddabk838a,DCOMMAND ADD,DFILE abk, DMAP maddabkkirimvia);
+DO_LIB_IF cjkinpg ap_dbclc(DNAME dupdabk1,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen lnobuk, DMAP mupdabk);
+DO_LIB_IF cjkinpg ap_dbclc(DNAME daddabk838b,DCOMMAND ADD,DFILE abk, DMAP maddabkterima838);
+DO_LIB_IF cjkclsd ap_dbclc(DNAME dupdabk2,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen lnoabkterima, DMAP mupdabk);
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapabk838mut,DCOMMAND MAPMAP,DMAP mmap838mut);
+DO_LIB ap_dbclc(DNAME dupdtld,DCOMMAND UPDATE,DTARGET tldprmidx tldprm, DMAP mupdtld);
+DO_LIB_IF cjkclsd ap_dbclc(DNAME daddakt838,DCOMMAND ADD,DFILE akt, DMAP maddakt838);
+DO_LIB_IF cadaamt ap_dbclc(DNAME dupdamtlokmut,DCOMMAND UPDATE,DBC_TARGET amtdatotoidx lmtfp tldnoll, DMAP mupdamtlokmut);
+DO_LIB_IF cabk838sdm ap_dbclc(DNAME dupdabk838sdm,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen lnoabk838mut, DMAP mupdabk838viasdm);
+DO_LIB_IF cadaabk838mut ap_dbclc(DNAME dupdabk838mut,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen lnoabk838mut, DMAP mupdabk);
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+PST_COMMAND sptrans	
+
+
+END_SCREEN

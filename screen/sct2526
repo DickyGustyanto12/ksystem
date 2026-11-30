@@ -1,0 +1,118 @@
+SCREEN 2526 QUERY_TYPE t.KotakSaran
+/*SCR_NO_REKAM_NOCLEAR*/
+SCR_FILE cmp
+SCR_LOGFLD cmpkode 
+SCR_AUTO_QRYFLD cmptelpsms      
+SCR_AUTO_EQLFLD g_usrkode   
+/*SCR_NOLOGIN_OK*/
+
+LOCAL
+PGM_FIELDS
+lKategori  	STRING		21
+lSaran     	STRING		200
+lversi   	STRING		21 
+lTombol  	STRING		21 
+lSARAN   	STRING		21 
+lPJ      	STRING		21 
+lnipPJ      	STRING		21 
+
+
+IMAGE(master) 
+/--------------------------------------------\
+|/------------------------------------------\|
+||t.Ket2526                                 ||
+||         : ____________________           || 
+||t.Toko   : ____________________   _______ ||
+||t.NamaTk : ______________________________ ||
+|\------------------------------------------/|
+|/------------------------------------------\|
+||t.Ktgr   : ____________________           || 
+|\------------------------------------------/|
+|/------------------------------------------\|
+||t.Saran  : ______________________________ || 
+|\------------------------------------------/|
+|            ___________________             |
+\--------------------------------------------/
+
+FIELD(master)
+cmptelpsms   	PROTECT SCROLL          INPUTRI	1
+cmpkode    	PROTECT SCROLL          INPUTRI	2
+cmpcab       	PROTECT SCROLL          INPUTRI	3
+cmpnama      	PROTECT SCROLL          INPUTRI	3
+lKategori    	NOCHANGE	        INPUTRI 4
+lSaran        	TEXTAREA 5 ALLCAPS   		INPUTRI 5
+lTombol       	TOMBOL       		INPUTRI 6
+
+DEFAULTS(master)
+lKategori	DFALT_SCAN	BLANKS
+				PRODUK
+				PIUTANG
+				PENGIRIMAN
+				LAINNYA
+lTombol		INIT		SIMPAN
+lSARAN		INIT		SARAN
+lPJ		INIT		PJ
+lversi		INIT		v.28.04.25.1008
+
+CALCS()
+cSARAN		"SARAN"
+cnobuk		"SRN" + THBLS(g_tgltrn) + STRIP(cmpkode)
+/*cnobuk690	"690-SRN" + THBLS(g_tgltrn) + STRIP(cmpkode)*/
+cOPEN		"OPEN"
+cINPG		"INPG"
+ckunciabsen	"KUNCIABSEN"
+c690		"690"
+cket690 	"SLSKAN LAYAR 690 DULU"
+
+EDITS(master)
+e.Mandatory1 lKategori MANDATORY
+e.Mandatory2 lSaran MANDATORY
+e.ValidateCmp cmpkode VALIDATE cmpkodidx mcmp 0
+t.ValidateCab cmpcab VALIDATE tbddatkodidx  mtbd stbd {Pgv_dttabel} {PlSARAN} {PlPJ}
+
+MAP(mtbd)
+tbdlv2		lnipPJ		REPLACE
+
+MAP(mcmp)
+cmpkode		cmpkode  	REPLACE
+
+MAP(maddmts)
+cnobuk		mtsnobuk	DO_CALC
+lKategori	mtstype1	REPLACE
+lSaran		mtsket		REPLACE
+cSARAN		mtsdata		DO_CALC
+g_tgltrn	mtstgl		REPLACE
+cmpkode		mtsplg		REPLACE
+cmptelpsms	mtsdari		REPLACE
+cOPEN		mtssts		DO_CALC
+cmpcab 		mtscab		REPLACE
+lnipPJ		mtsnoasal	REPLACE		
+
+MAP(maddabk690)
+cnobuk          abknobuk        DO_CALC
+ckunciabsen     abkdata         DO_CALC
+cINPG           abksts          DO_CALC
+lnipPJ          abkkym          REPLACE
+c690            abkscr          DO_CALC
+g_tgltrn        abktgl          REPLACE
+cket690         abkkym2         DO_CALC
+cnobuk          abknoll         DO_CALC
+
+SPCALCS(spmapmts)
+DO_LIB ap_dbclc(DNAME daddabk,DCOMMAND ADD,DFILE abk ,DMAP maddabk690);
+DO_LIB ap_dbclc(DNAME daddmts,DCOMMAND ADD,DFILE mts ,DMAP maddmts);
+
+HOOKS(master)
+CLICKED		cur_field=lTombol	DO_SPCALCS spmapmts  
+
+CALCS()
+cboleh		g_grpnam != "ABSEN"
+c0		0
+
+PERMIT(master)
+  PMT_ADD_COND cboleh      
+  PMT_UPDALL_COND cboleh 
+  PMT_DEL_COND c0
+
+
+END_SCREEN

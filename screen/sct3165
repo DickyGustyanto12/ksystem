@@ -1,0 +1,207 @@
+SCREEN 3165 QUERY_TYPE t.MstPendidikan
+SCR_FILE tbl
+SCR_LOGFLD tblkode  
+
+LOCAL
+PGM_FIELDS
+ltomdet_d		STRING		31
+ljenis			STRING		21
+lBERKAS21		STRING		21
+ 
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |i.Data       : ______________                                         _________________       | |
+| |i.Kode       : ______________________                                                         | |
+| |i.Keterangan : _____________________________________________                                  | |
+| \----------------------------------------------------------------------------------------------/ |
+|   __________________                                                                             |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+   tbldtmkode        PROTECT QPROTECT    INPUTRI          1
+   tbldata	     PROTECT QPROTECT	INPUTRI		2 
+   tblkode           NOCHANGE         	INPUTRI          3 
+   tblket            PROTECT          	INPUTRI          4 
+   ltomdet_d  	     TOMBOL	 	INPUTRI     	 5  /* Tombol Detil d*/
+
+DEFAULTS(master)
+ltomdet_d    	INIT            "1d.Detail"
+tbldtmkode      INIT_QUERY      PERSONAL  
+tblket		INIT_QUERY	PENDIDIKAN
+lBERKAS21	INIT		BERKAS
+
+EDITS(master)
+Tombol d tidak ltomdet_d SHOW_SFL trans
+
+IMAGE(transt)
+/--------------------t---------------------------------------t---------------------------------------\
+|   i.Kode           | i.Keterangan                          | i.Keterangan2                         |
+\--------------------.---------------------------------------.---------------------------------------/
+
+IMAGE(trans)
+|____________________|_______________________________________|_______________________________________| 
+
+FIELD(trans)
+   tbdkode       ALLCAPS                INPUTRI     1
+   tbdket        ALLCAPS SCROLL         INPUTRI     2
+   tbdkettype    ALLCAPS SCROLL         INPUTRI     3
+
+CALCS()
+cedukasi	tblkode=="EDU"
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_TITLE(transt)
+SFL_COND cedukasi  
+SFL_TARGET
+tbddtmstidx              tbldata tbldtmkode tblkode
+
+SFL_MAP
+    tbldata              tbddata       REPLACE  /* DTTABEL */
+    tbldata              tbdtype       REPLACE  /* DTTABEL */
+    tbldtmkode           tbddtmkode    REPLACE
+    tblkode              tbdtblkode    REPLACE
+    tblket               tbdtblket     REPLACE
+    g_scrnumstr          tbdscr        REPLACE
+
+
+IMAGE(transg1t)
+/--------------------t---------------------------------------t---------------------------------------\
+|   i.Kode           | i.Keterangan                          | i.Keterangan2                         |
+\--------------------.---------------------------------------.---------------------------------------/
+
+IMAGE(transg1)
+|____________________|_______________________________________|_______________________________________|
+
+FIELD(transg1)
+   tbdkode       ALLCAPS                INPUTRI     1
+   tbdket        ALLCAPS SCROLL         INPUTRI     2
+   tbdkettype    ALLCAPS SCROLL         INPUTRI     3
+
+CALCS()
+cpendidikan        tblkode=="PENDIDIKAN"
+
+SUBFILE(transg1)
+SFL_LINES(10)
+SFL_TITLE(transg1t)
+SFL_COND cpendidikan
+SFL_TARGET
+tbddtmstidx              tbldata tbldtmkode tblkode
+
+SFL_MAP
+    tbldata              tbddata       REPLACE  /* DTTABEL */
+    tbldata              tbdtype       REPLACE  /* DTTABEL */
+    tbldtmkode           tbddtmkode    REPLACE
+    tblkode              tbdtblkode    REPLACE
+    tblket               tbdtblket     REPLACE
+    g_scrnumstr          tbdscr        REPLACE
+
+IMAGE(transg2t)
+/--------------------t----------------t----------------\ 
+|  i.Kode            | i.KodeLV1      | i.KodeLV2      | 
+\--------------------.----------------.----------------/ 
+
+IMAGE(transg2)
+|____________________|________________|________________|
+
+FIELD(transg2)
+   tbdkode       ALLCAPS                INPUTRI     1
+   tbdlv1        ALLCAPS SCROLL         INPUTRI     2
+   tbdlv2        ALLCAPS SCROLL         INPUTRI     3
+
+CALCS()
+cjabatan	tblkode=="JABATAN"
+
+SUBFILE(transg2)
+SFL_LINES(10)
+SFL_TITLE(transg2t)
+SFL_COND cjabatan
+
+SFL_TARGET
+tbddtmstidx              tbldata tbldtmkode tblkode
+
+IMAGE(trans2t)
+/------------------t-------------------------------------t----------t------------------\
+| i.Kode           | i.Nama                              | t.Prop   |    t.Ket         |
+\------------------.-------------------------------------.----------.------------------/
+
+IMAGE(trans2)
+|__________________|_____________________________________|__________|__________________|
+
+FIELD(trans2)
+tbtkode       ALLCAPS                   INPUTRI     1
+tbtket        ALLCAPS SCROLL            INPUTRI     2
+tbtkode2      ALLCAPS                   INPUTRI     3
+tbtkettype    ALLCAPS SCROLL            INPUTRI     4
+
+CALCS()
+cEdukasi      (tblkode == "EDU" || tblkode=="PENDIDIKAN")
+csel2g10      (tblkode=="PENDIDIKAN" && (tbttbdkode==tbdkettype))  ||
+              (tblkode=="EDU" && tbttbdkode==tbdkode)
+
+EDITS(trans2)
+t.ValidateProp tbtkode2 VALIDATE dtmdtkodidx mdtm210 sdtm {Pgv_dtkota}
+
+MAP(mdtm210)
+dtmkode         tbtkode2        REPLACE
+dtmket          tbtkettype      REPLACE
+
+CALCS()
+cEDU		tblkode=="EDU"
+cPEND		tblkode=="PEND"
+
+MAP(mjenis)
+tbdkode		ljenis		REPLACE_IF cEDU
+tbdkettype	ljenis		REPLACE_IF cPEND
+
+HOOKS(trans2)
+AFTER_INPUT	cur_field=tbtkode	DO_MAP SHOW mjenis
+
+SUBFILE(trans2)
+SFL_LINES(15)       /* Rumusnya : 22 - base_row trans */
+SFL_COND cEdukasi
+SFL_TITLE(trans2t)
+SFL_SELECT csel2g10
+SFL_TARGET
+tbtdattypkod   tbddata gv_dttabel21 tbddtmkode tbdtblkode
+SFL_MAP
+        tbddata         tbtdata         REPLACE
+        tbddata         tbttype         REPLACE
+        tbddtmkode      tbtdtmkode      REPLACE
+        tbdtblkode      tbttblkode      REPLACE
+        ljenis          tbttbdkode      REPLACE
+
+IMAGE(trans2g1t)
+/------------------t-------------------------------------t---------------------------\                                
+| i.Kode           | i.Berkas                            |   t.Ket                   |      
+\------------------.-------------------------------------.---------------------------/                                 
+IMAGE(trans2g1)
+|__________________|_____________________________________|___________________________|                                      
+FIELD(trans2g1)
+tbttbdkode       PROTECT                   INPUTRI     1
+tbtkode      ALLCAPS                   INPUTRI     2
+tbtket		ALLCAPS			INPUTRI 3
+
+DEFAULTS(trans2g1)
+tbttbdkode	INIT_ADD	{tbdkode}
+tbtkode		DFALT_SCAN_BLANKS IJAZAH BPKB KTP KK
+
+CALCS()
+cberkas		tblkode=="JABATAN"
+
+
+SUBFILE(trans2g1)
+SFL_TITLE(trans2g1t)
+SFL_COND	cberkas
+SFL_LINES(10)
+SFL_TARGET	
+tbtdattypkod	gv_dttabel gv_dttabel21 gv_personal lBERKAS21 tbdkode 
+
+SFL_MAP	
+gv_dttabel	tbtdata	REPLACE
+gv_dttabel21	tbttype	REPLACE
+gv_personal	tbtdtmkode	REPLACE
+lBERKAS21	tbttblkode	REPLACE
+
+END_SCREEN

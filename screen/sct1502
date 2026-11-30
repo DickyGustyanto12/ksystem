@@ -1,0 +1,182 @@
+SCREEN 1502 REPORT_TYPE s.LaporanJurnal
+
+LOCAL
+PGM_FIELDS
+ljmlawl		    STRING		21
+ljmlakh		    STRING		21
+ltglawl		    DATE		  4
+ltglakh		    DATE		  4
+lpil		    INT2		  2
+lnobuk		    STRING			21
+lrekening	    STRING			21
+lxls			STRING		15
+lthbls		STRING		11
+lthbl		STRING		11
+
+CALCS()
+cthbls		THBLS(ppmtglfak)
+
+MAP(mjoinppm)
+cthbls		lthbls		DO_CALC
+
+DBCALCS(djoinppm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	ppmbukidx	lnobuk
+	DBC_MAP		mjoinppm
+
+IMAGE(report) 
+/---------------------------------------------------------------------------\
+
+		  i.Pil   : ___ 
+                  i.NoBuk : __________________________
+                  i.Tgl   : __________ i.Sd __________ _______
+                  i.rek   : __________________________
+                  i.jml   : __________ i.Sd __________           
+                  t.Xls   : ______
+
+\---------------------------------------------------------------------------/
+
+FIELD(report)
+    lpil      		NOCHANGE       	       INPUTRI	    1
+    lnobuk		ALLCAPS SCROLL		INPUTRI 	2
+    ltglawl   		NONE {DD-MM-YY}	       INPUTRI	    3
+    ltglakh   		NONE {DD-MM-YY}	       INPUTRI	    4
+    lthbl     		ALLCAPS        	       INPUTRI	    5
+    lrekening		ALLCAPS SCROLL		INPUTRI 	6
+    ljmlawl   		NONE           	       INPUTRI	    7
+    ljmlakh   		NONE           	       INPUTRI	    8
+    lxls		NOCHANGE		INPUTRI 	9
+
+DEFAULTS(report)
+lpil   DFALT_SCAN 	7 "Cocokan Konsistensi Penjualan"
+                  	1 "Jurnal Per No.Bukti semua"
+			2 "Laporan Jurnal"
+			3 "Jurnal per No.Bukti"
+			4 "Laporan cabang"
+			5 "Laporan Jurnal Pajak"
+			6 "Laporan Pengecekan Struktur"
+			8 "Laporan Pengecekan Rek Neraca"
+			9 "Laporan Pengecekan Rek Tanggal Jumlah"
+
+ltglawl  INIT 		{g_tgltrn}
+ltglakh  INIT 		{g_tgltrn}
+lxls		DFALT_LIST	TIDAK
+				YA
+
+CALCS()
+cpil1		lpil == 1
+cpil2		lpil == 2
+cpil3		lpil == 3 && lxls == "TIDAK"
+cpil3a		lpil == 3 && lxls == "YA"
+cpil4		lpil == 4
+cpil5		lpil == 5
+cpil6		lpil == 6
+cpil7		lpil == 7 && lnobuk != BLANKS
+cnotpil9	lpil != 9
+c2		2
+cpil8		lpil == 8 && lxls == "TIDAK" && (g_usrkode == "1004315" || g_usrkode == "1028725")
+cpil8x		lpil == 8 && lxls == "YA"    && (g_usrkode == "1004315" || g_usrkode == "1028725")
+cpil9		lpil == 9 && lxls == "TIDAK" && (g_usrkode == "1004315" || g_usrkode == "1028725" || g_usrkode == "1220890")
+cpil9x		lpil == 9 && lxls == "YA"    && (g_usrkode == "1004315" || g_usrkode == "1028725" || g_usrkode == "1220890")
+
+cdjoinppm1	djoinppm == 1
+
+HOOKS(report)
+BEFORE_INPUT	cur_field=ljmlawl	DO_SKIP_IF cnotpil9
+BEFORE_INPUT	cur_field=ljmlakh	DO_SKIP_IF cnotpil9
+
+MAP(mnext)
+lnobuk 		r_string1		REPLACE
+c2		r_double1		DO_CALC
+
+MAP(mparam)
+ltglawl  	ltglawl 	REPLACE
+ltglakh 	ltglakh 	REPLACE
+lthbl		lthbl		REPLACE
+
+MAP(mparam1)
+lnobuk		lnobuk		REPLACE
+
+MAP(mparam7)
+lthbls		lthbls			REPLACE_IF cdjoinppm1
+lnobuk		lnobuk			REPLACE
+
+MAP(mparam9)
+ltglawl  	ltglawl 	REPLACE
+ltglakh 	ltglakh 	REPLACE
+lrekening	lrekening	REPLACE
+ljmlawl		ljmlawl		REPLACE
+ljmlakh		ljmlakh		REPLACE
+
+RTREE(report1)
+RT_COND cpil1
+USES_SCRIPT(scr1502.rptdesign)  
+RT_MAP   mparam
+
+RTREE(report2)
+RT_COND cpil2
+USES_SCRIPT(scr1502b.rptdesign)  
+RT_MAP   mparam
+
+RTREE(report3)
+RT_COND cpil3
+USES_SCRIPT(scr1502c.rptdesign)  
+RT_MAP   mparam1
+
+
+RTREE(report3a)
+RT_COND cpil3a
+USES_SCRIPT(scr1502c.rptdesign)  
+RT_MAP   mparam1
+RT_XLSX
+
+RTREE(report4)
+RT_COND cpil4
+USES_SCRIPT(scrlaporan1.rptdesign)  
+RT_MAP   mparam1
+
+RTREE(report5)
+RT_COND cpil5
+USES_SCRIPT(scr1502p5.rptdesign)
+RT_MAP   mparam
+
+RTREE(report6)
+RT_COND cpil6
+USES_SCRIPT(scr1502p6.rptdesign)
+RT_MAP   mparam
+
+RTREE(report7)
+RT_COND cpil7
+USES_SCRIPT(scr1502d.rptdesign)
+RT_NXT_MAP  mnext
+RT_NXT_POSTING 2904
+RT_MAP   mparam7
+RT_HTML
+
+RTREE(report8)
+RT_COND cpil8
+USES_SCRIPT(scr15021-p8.rptdesign)
+RT_MAP   mparam
+RT_HTML
+
+RTREE(report8x)
+RT_COND cpil8x
+USES_SCRIPT(scr15021-p8.rptdesign)
+RT_MAP   mparam
+RT_XLSX 
+
+RTREE(report9)
+RT_COND cpil9
+USES_SCRIPT(scr15021-p9.rptdesign)
+RT_MAP   mparam9
+RT_HTML
+
+RTREE(report9x)
+RT_COND cpil9x
+USES_SCRIPT(scr15021-p9.rptdesign)
+RT_MAP   mparam9
+RT_XLSX 
+
+
+
+END_SCREEN

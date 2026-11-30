@@ -1,0 +1,126 @@
+SCREEN 4429 APP_TYPE  s.Nxt504d4
+
+LOCAL
+PGM_FIELDS
+lnobuk        	STRING	21 
+lcab            STRING  21
+lhpp		DFLOAT	8
+lbp		DFLOAT	8
+ljml		DFLOAT	8
+lversi 		STRING 	21
+
+DBCALCS(djointlm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tlmbukidx	mtdnobuk
+
+DBCALCS(djointld)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tldbukbrglok    mtdnobuk mtdbrg
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            i.NoBuk    : ______________
+| |            i.Cab      : ______________
+| \------------------------------------------------------------------------------------------1---/ |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS             INPUTRI     3
+lcab            ALLCAPS             INPUTRI     3
+
+
+EDITS(master)
+. lnobuk    VALIDATE mtsbukidx mppm 0
+. lcab      VALIDATE cabkodidx mcab 0
+
+
+MAP(mppm)
+    mtsnobuk lnobuk	REPLACE
+
+MAP(mcab)
+cabkode         lcab          REPLACE
+
+DEFAULTS(master)
+lnobuk 		INIT		{r_string1}
+lcab   		INIT		{r_string3}
+lhpp		INIT		{r_double1}
+lbp		INIT		{r_double2}
+ljml		INIT		{r_double3}
+lversi 		INIT 		v22.05.24.1718     
+
+MAP(mcek)
+lnobuk		lnobuk		REPLACE
+
+HOOKS(master)
+AFTER_INPUT		cur_field=lnobuk	DO_MAP SHOW mcek
+
+/*----------------------------Promo---------------------------------------*/
+IMAGE(trans)
+|________|__________________________|___________________|
+
+
+FIELD(trans)
+mtsnobuk      NOCHANGE          INPUTRI     1
+mtscab        NOCHANGE          INPUTRI     2
+mtsdvs        NOCHANGE          INPUTRI     3
+
+SUBFILE(trans)
+SFL_LINES(15)
+
+SFL_TARGET
+mtsbukidx      lnobuk 
+
+IMAGE(trans2)
+|________|__________________________|___________________|
+
+
+FIELD(trans2)
+mtdnobuk      NOCHANGE          INPUTRI     1
+mtdbrg        NOCHANGE          INPUTRI     2
+mtdtmp1       NOCHANGE          INPUTRI     3
+
+SUBFILE(trans2)
+SFL_LINES(15)
+
+SFL_TARGET
+mtdbukurtidx   mtsnobuk 
+
+CALCS()
+cMDPTMN			"MDPTMN"
+cjointlm0		djointlm == 0
+cjointld0		djointld == 0
+
+MAP(mmap)
+lnobuk                  lnobuk          	REPLACE
+
+MAP(maddtlm)
+mtdnobuk                tlmnobuk                REPLACE
+gv_OPEN                 tlmsts                  REPLACE
+cMDPTMN			tlmdata			DO_CALC
+mtstgl			tlmtgl			REPLACE
+mtscab			tlmcab			REPLACE
+mtsdvs			tlmdvs			REPLACE
+
+MAP(maddtld)
+mtdnobuk                tldnobuk                REPLACE
+gv_OPEN                 tldsts                  REPLACE
+cMDPTMN			tlddata			DO_CALC
+mtstgl			tldtglfak		REPLACE
+mtscab			tldcab			REPLACE
+mtsdvs			tlddvs			REPLACE
+mtdbrg			tldbrg			REPLACE
+mtdjml			tldjml			REPLACE
+mtdtmp1			tldtmp1 		REPLACE
+mtdoto			tldppdoto		REPLACE
+
+SPCALCS(sptrans)
+DO_LIB 			ap_dbclc(DNAME dmap1,DCOMMAND MAPMAP,DMAP mmap);
+DO_LIB_IF cjointlm0	ap_dbclc(DNAME daddtlm,DCOMMAND ADD,DFILE tlm,DMAP maddtlm);
+DO_LIB_IF cjointld0	ap_dbclc(DNAME daddtld,DCOMMAND ADD,DFILE tld,DMAP maddtld);
+
+POSTING(trans)
+PST_COMMAND sptrans
+   
+
+END_SCREEN

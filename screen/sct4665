@@ -1,0 +1,205 @@
+SCREEN 4665 APP_TYPE  s.Nxt2507
+/*
+SCR_NXT_POSTING 2515
+SCR_NXT_MAP mnext
+*/
+
+LOCAL
+PGM_FIELDS
+ltombol     	STRING		21
+lenter      	STRING		21
+lnobuk2515  	STRING		21
+lTOP10 	    	STRING		21
+ltop10     	DFLOAT		8 
+lambilTop10	STRING		21 
+lnobuk        	STRING		21 
+lscr          	STRING		11 
+lversi        	STRING		21 
+lINPG         	STRING		5  
+ltglawl   	DATE		8
+ltglakh    	DATE		8
+
+lcabbrg		STRING		21
+lkatbrg		STRING		21
+lsatbrg		STRING		21
+ldvsbrg		STRING		21
+lCABTOKO	STRING		11
+lREKBRG 	STRING		11
+lDTBARANG	STRING		11
+lscanjl		DFLOAT		8
+lactjl 		DFLOAT		8
+l2515           INT2             2
+lm2515          STRING          15
+lmtssts         STRING          5
+
+/*
+MAP(mnext)
+lnobuk		r_string1 	REPLACE
+lscr		r_string2	REPLACE
+*/
+MAP(mjoinmts)
+mtssts		lmtssts		REPLACE
+
+DBCALCS(djoinmts)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	mtsbukidx lnobuk2515
+	DBC_MAP   	mjoinmts
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            i.NoBuk    : ______________    ______________   ________________
+| |            i.Tgl      : ______________ sd ______________
+| \------------------------------------------------------------------------------------------1---/ |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk          NOCHANGE            INPUTRI     1
+lenter          TOMBOL              INPUTRI     1
+ltombol         TOMBOL              INPUTRI     1
+ltglawl         PROTECT {DD-MM-YY}     INPUTRI	2
+ltglakh         PROTECT {DD-MM-YY}     INPUTRI	3
+
+
+DEFAULTS(master)
+lnobuk 		INIT		{r_string3}
+lscr		INIT		{r_string5}
+lversi 		INIT 		v24.08.23.1257
+lCABTOKO	INIT		CABTOKO
+lREKBRG 	INIT		REKBRG 
+lDTBARANG	INIT		DTBARANG
+lINPG		INIT		INPG
+ltglawl		INIT		{g_tgltrn}
+ltglakh		INIT		{g_tgltrn}
+lTOP10		INIT		TOP10
+lenter 		INIT		"ENTER"
+ltombol		INIT		"LIHAT REKOMENDASI"
+l2515           INIT        	2515
+lm2515          INIT        	m2515
+
+MAP(m2515)
+g_usrkode       r_string1  REPLACE
+g_scrnumstr     r_string2  REPLACE
+
+HOOKS(master)
+CLICKED		cur_field=ltombol    	DO_FLY 2515 m2515 
+
+IMAGE(trans)
+ _______________ ________________ ______ ______ ________________ _____________________________
+
+FIELD(trans)
+   sgdexin          NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+   sgdkode          NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+   sgdjml           PROTECT  SCROLL     INPUTRI         2 /* Kode Rekening */
+   sgdnobuk         PROTECT             INPUTRI         3 /* diskripsi */
+   ldvsbrg          PROTECT             INPUTRI         3 /* diskripsi */
+   lambilTop10      PROTECT  SCROLL     INPUTRI         2 /* Kode Rekening */
+
+MAP(mscanppd)
+ppdjml   	lscanjl   		REPLACE
+
+DBCALCS(dbscanppd)
+	DBC_COMMAND	SCANSCAN
+	DBC_TARGET	ppdtglbrgidx	ltglawl sgdexin
+	DBC_LAST_TARGET	ppdtglbrgidx	ltglakh sgdexin
+	DBC_SUM_MAP	mscanppd
+
+CALCS()
+cond_transok	sgddata == "REKBRG" && sgdkode == lnobuk && sgdthbrg == "2305"	
+cscanppd	dbscanppd != 0.0
+cambilTop10	STRIP(sgdnobuk) + STRIP(sgdexin)
+
+EDITS(trans)
+t.ValidateBrg sgdexin VALIDATE brgdatkodidx mbrg47 {PlDTBARANG}
+t.ValidateCabtoko sgdkode VALIDATE cmddatcmpkod mcmd47 0 {PlCABTOKO} {Sldvsbrg}
+e.ValidateTop10	lambilTop10 VALIDATE tbddatkodidx mtbdTop10 0 {Pgv_dttabel} {Pgv_barang} {PlTOP10}
+
+MAP(mtbdTop10)
+tbddf1		ltop10		REPLACE
+
+
+MAP(mcmd47)
+cmdcab		lcabbrg		REPLACE
+lscanjl		lactjl		REPLACE_IF cscanppd		
+cambilTop10	lambilTop10	DO_CALC
+
+MAP(mbrg47)
+brgkode		sgdexin		REPLACE
+brgkat		lkatbrg		REPLACE
+brgsat		lsatbrg		REPLACE
+brgprefik	ldvsbrg		REPLACE
+
+SUBFILE(trans)
+SFL_SELECT      cond_transok
+SFL_LINES(8)
+SFL_TARGET_GTE
+	sgddatbuktyp lREKBRG {lREKBRG}
+
+CALCS()
+c2507		"2507"
+cDTRO		"DTRO"
+cDLP		"DLP"
+cOPEN		"OPEN"
+cmtd2515   	STRIP(sgdkode) + THBLS_YY(ltglawl) + THBLS_MM(ltglawl) + THBLS_DD(ltglawl)
+cONLINE		"ONLINE"
+cREG		"REG"
+cisikanK	"K"
+cisikan1	1
+c2515		"2515"
+cjoinmts0	djoinmts == 0 || (djoinmts == 1 && lmtssts != "OPEN")
+
+MAP(mmap)
+lnobuk		lnobuk		REPLACE
+lcabbrg		lcabbrg		REPLACE
+ldvsbrg		ldvsbrg		REPLACE
+lkatbrg		lkatbrg		REPLACE
+lsatbrg		lsatbrg		REPLACE
+lactjl		lactjl		REPLACE
+ltop10		ltop10		REPLACE
+cmtd2515	lnobuk2515	DO_CALC
+lnobuk2515	mtsnobuk	REPLACE
+
+MAP(mmap2)
+mtsnobuk	lnobuk2515	REPLACE
+
+MAP(maddmts2515)
+mtsnobuk  	mtsnobuk	REPLACE
+cmpkode   	mtsplg		REPLACE
+cDTRO    	mtsdata 	DO_CALC
+g_tgltrn        mtstgl          REPLACE
+cONLINE		mtsdari		DO_CALC
+cDLP		mtsbisnis	DO_CALC
+cREG		mtsgrup2	DO_CALC
+cisikanK	mtstypbrg	DO_CALC
+cisikan1	mtstotpph	DO_CALC
+cOPEN		mtssts		DO_CALC
+c2515		mtsscr		DO_CALC
+
+MAP(maddmtd2515)
+lnobuk2515	mtdnobuk	REPLACE
+g_tgltrn        mtdtglfak       REPLACE
+sgdexin		mtdbrg		REPLACE
+cOPEN		mtdsts		DO_CALC
+cmpkode  	mtdplg		REPLACE
+c2507  		mtdscr 		DO_CALC
+cDTRO    	mtddata 	DO_CALC
+cDLP 		mtdbisnis	DO_CALC
+sgdjml		mtdperdis5	REPLACE
+lcabbrg		mtdcab		REPLACE
+ldvsbrg		mtddvs		REPLACE
+lkatbrg		mtdkat		REPLACE
+lsatbrg		mtdsat		REPLACE
+lactjl		mtdperdis6	REPLACE
+ltop10		mtdperdis4	REPLACE
+
+SPCALCS(sptrans)
+DO_LIB 			ap_dbclc(DNAME dmap1,DCOMMAND MAPMAP,DMAP mmap);
+/*DO_LIB_IF cjoinmts0	ap_dbclc(DNAME daddmts2515,DCOMMAND ADD,DFILE mts ,DMAP maddmts2515);*/
+DO_LIB_IF cjoinmts0	ap_dbclc(DNAME daddmts2515,DCOMMAND ADD,DFILE mts,DLTARGET mtsbukidx mtsnobuk,DLLEN {20},DMAP maddmts2515);
+DO_LIB 			ap_dbclc(DNAME dmap2,DCOMMAND MAPMAP,DMAP mmap2);
+DO_LIB                 	ap_dbclc(DNAME daddmtd2515,DCOMMAND ADD,DFILE mtd ,DMAP maddmtd2515);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+END_SCREEN

@@ -1,0 +1,325 @@
+SCREEN 1430  APPLICATION_TYPE t.KirimWaKonfKons
+SCR_NXT_POSTING_IF cblhpos 4723
+SCR_NXT_MAP mnext
+
+LOCAL
+PGM_FIELDS
+   lnobuk			STRING		21
+   ldum				STRING		5
+   ldetfak			STRING		100
+   lnamasales			STRING		21
+   ltanggal			STRING		21
+   ltotal			STRING		21
+   ltotdet			STRING		21
+   lblanks			STRING		5
+   lto				STRING		25
+   lWA				STRING		11
+   lketisi			STRING		351
+   lWA_FIN			STRING		21
+   lDTKONTAKPL			STRING		11 
+   laktbrg			STRING		21 
+   lketwaktu			STRING		11 
+   lsystime			TIME		4 
+   ljam08			TIME		4
+   ljam11			TIME		4
+   ljam12			TIME		4
+   ljam15			TIME		4
+   ljam16			TIME		4
+   ljam18			TIME		4
+   ljam24			TIME		4
+   lnamapt			STRING		61
+   lcabpst			STRING		21
+   lisipesan			STRING		401
+   lDTAREA			STRING		11
+   lgabcabdiv			STRING		21
+   lcmdsales			STRING		21
+   lnipsales			STRING		21
+   lpil				INT2		2
+
+MAP(mnext)
+lnobuk		r_string1       REPLACE
+
+CALCS()
+cblhpos		lpil == 1
+
+/*----------------------JOIN----------------------------------*/
+
+DBCALCS(djoinmsg)
+   DBC_COMMAND JOIN
+   DBC_TARGET  msgnobukidx lnobuk
+
+MAP(mjoinket)
+ketisi		lketisi		REPLACE
+
+DBCALCS(djoinket)
+   DBC_COMMAND JOIN
+   DBC_TARGET  ketbukurtidx lWA lnobuk
+   DBC_MAP     mjoinket
+
+
+MAP(mjoincmd)
+cmdsales	lcmdsales	REPLACE
+
+DBCALCS(djoincmd)
+   DBC_COMMAND JOIN
+   DBC_TARGET  cmddatcmpkod lDTAREA bkmkode lgabcabdiv
+   DBC_MAP     mjoincmd
+
+
+MAP(mjoinpsi)
+psinama		lnamasales	REPLACE
+
+DBCALCS(djoinpsi)
+   DBC_COMMAND JOIN
+   DBC_TARGET  psikodidx lnipsales
+   DBC_MAP     mjoinpsi
+
+
+MAP(misiakt)
+aktbrg           laktbrg        REPLACE
+
+DBCALCS(djoinaktnotlp)
+        DBC_COMMAND     JOIN_LAST_SFL
+        DBC_TARGET      aktkodtypidx bkmkode lDTKONTAKPL lWA_FIN
+        DBC_MAP         misiakt
+
+
+MAP(mjoincabpst)
+cabnama		lnamapt		REPLACE
+
+DBCALCS(djoincabpst)
+   DBC_COMMAND JOIN
+   DBC_TARGET  cabkodidx lcabpst
+   DBC_MAP     mjoincabpst
+
+
+IMAGE(master) 
+/-----------------------------------------------------------------\ 
+| /-------------------------------------------------------------\ |
+| | i.Pil      ___                                              | |
+| | i.NoBuk    ____________________________                     | |
+| | i.To       ____________________________                     | |
+| \-------------------------------------------------------------/ |
+\-----------------------------------------------------------------/
+
+
+FIELD(master)
+   lpil                 NOCHANGE SCROLL        		INPUTRI  	1
+   lnobuk		ALLCAPS				NONE		2
+   lto    		ALLCAPS {9999-9999-99999}	NONE	        3 
+
+EDITS(master)
+e.Nomor Bukti Tidak Boleh Kosong lnobuk MANDATORY
+e.No Telp Penerima Tidak Boleh Kosong lto MANDATORY
+e.Validate lnobuk VALIDATE bkmbukidx mbkm
+
+MAP(mbkm)
+bkmnobuk        bkmnobuk        REPLACE
+
+
+DEFAULTS(master)
+   lpil   		DFALT_SCAN	        1 "Proses Kirim WA Konfirmasi Pembayaran Toko"
+						2 "Proses Bentuk History Konfirmasi Pembayaran Toko"	
+
+   lblanks		 INIT	 BLANKS   
+   lWA			 INIT	 WA
+   lWA_FIN               INIT    WA_FIN
+   lDTKONTAKPL		 INIT	 DTKONTAKPL
+   lsystime		 INIT	 SYSTIME
+   ljam08		 INIT	 0800
+   ljam11		 INIT	 1100
+   ljam12		 INIT	 1200
+   ljam15		 INIT	 1500
+   ljam16                INIT	 1600
+   ljam18		 INIT	 1800
+   ljam24		 INIT	 2359
+   lDTAREA		 INIT	 DTAREA
+
+CALCS()
+cdjoinaktnotlp	djoinaktnotlp == 1
+cboleh		lpil == 1 || lpil == 2
+
+MAP(misitlpn)
+lblanks         laktbrg         REPLACE
+laktbrg         lto             REPLACE_IF cdjoinaktnotlp
+
+HOOKS(master)
+AFTER_INPUT cur_field=lnobuk DO_MAP SHOW misitlpn
+
+/*-----------------------DETAIL---------------------------------*/
+
+IMAGE(trans)
+__________________ _____ ________ ______ ________________.___
+
+FIELD(trans)
+bkmnobuk                NOCHANGE        INPUTRI 1
+bkmcab                  NOCHANGE        INPUTRI 2
+bkmkode2                PROTECT SCROLL  INPUTRI 3
+bkmsts                  PROTECT SCROLL  INPUTRI 4
+bkmtotal                PROTECT SCROLL  INPUTRI 5
+
+CALCS()
+ckond1	      bkmdata == "DTKMPIU" && bkmjns == "PD" && bkmsts == "CLSD" && bkmscr == "202"
+
+EDITS(trans)
+e.Validate bkmcab VALIDATE cabkodidx mcab 0
+
+MAP(mcab)
+cabkode         cabkode         REPLACE
+cabkdfak        cabkdfak        REPLACE
+lblanks		lcabpst		REPLACE
+cabpst		lcabpst		REPLACE
+
+SUBFILE(trans)
+SFL_LINES(2)
+SFL_COND cboleh
+SFL_SELECT ckond1
+SFL_TARGET bkmbukidx lnobuk
+
+
+IMAGE(trans2)
+__________________ ________________.___
+
+FIELD(trans2)
+bkdnobuk                NOCHANGE        INPUTRI 1
+bkdtotal                PROTECT SCROLL  INPUTRI 5
+
+SUBFILE(trans2)
+SFL_LINES(10)
+SFL_TARGET bkdbukurtidx bkmnobuk
+
+
+/*--------------MAP & KONDISI-------------*/
+
+CALCS()
+cWA		"WA"
+cDLP		"DLP"
+cSYSTIME	SYSTIME
+
+cpesan1		"Selamat" + " " + STRIP(lketwaktu) + " , " + "kami dari" + " " + STRIP(lnamapt) + " " + "ingin mengkonfirmasi pembayaran" + " 
+		" + "Tanggal :" + " " + STRIP(ltanggal) + " 
+		" + "Toko      :" + " " + STRIP(bkmkode) + " " + "-" + " " + STRIP(bkmnama) + " 
+                " + "                Total      :" + " " + STRIP(ltotal) + " 
+		" + "Sales     :" + " " + STRIP(lnamasales) + "
+		" + "Mohon konfirmasi nya dengan membalas wa ini Terima kasih." + "Pembayaran tersebut untuk melunasi faktur sebagai berikut : "
+
+
+cpesan2		"Selamat" + " " + STRIP(lketwaktu) + " , " + "Kami Dari" + " " + STRIP(lnamapt) + " " + "Ingin Mengkonfirmasi Pembayaran" + "
+                " + "Tanggal :" + " " + STRIP(ltanggal) + "
+                " + "Toko      :" + " " + STRIP(bkmkode) + " " + "-" + " " + STRIP(bkmnama) + "
+                " + "                Total      :" + " " + STRIP(ltotal) + "
+                " + "Sales     :" + " " + STRIP(lnamasales) + "
+                " + "Mohon Konfirmasi nya Dengan Membalas WA Ini Terima kasih." + "Pembayaran Tersebut Untuk Melunasi Faktur Sebagai Berikut : "
+
+
+cpesan3		"Selamat" + " " + STRIP(lketwaktu) + " , " + "kami dari" + " " + STRIP(lnamapt) + " " + "ingin konfirmasi pembayaran" + "
+                " + "Tanggal :" + " " + STRIP(ltanggal) + "
+                " + "Toko      :" + " " + STRIP(bkmkode) + " " + "-" + " " + STRIP(bkmnama) + "
+                " + "                Total      :" + " " + STRIP(ltotal) + "
+                " + "Sales     :" + " " + STRIP(lnamasales) + "
+                " + "Mohon konfirmasi dengan membalas wa ini Terima kasih." + "Pembayaran tersebut untuk melunasi faktur-faktur sebagai berikut : "
+
+
+cpesan4		"Selamat" + " " + STRIP(lketwaktu) + " , " + "Kami Dari" + " " + STRIP(lnamapt) + " " + "Ingin Konfirmasi pembayaran" + "
+                " + "Tanggal :" + " " + STRIP(ltanggal) + "
+                " + "Toko      :" + " " + STRIP(bkmkode) + " " + "-" + " " + STRIP(bkmnama) + "
+                " + "                Total      :" + " " + STRIP(ltotal) + "
+                " + "Sales     :" + " " + STRIP(lnamasales) + "
+                " + "Mohon Konfirmasi Dengan Membalas WA ini Terima kasih." + "Pembayaran Untuk Melunasi Faktur-Faktur Sebagai Berikut : "
+
+cdjoinpsi	djoinpsi == 1
+cdjoinmsg0	djoinmsg == 0
+cdjoinket0	djoinket == 0
+cdjoinket1	djoinket == 1
+cjika215	bkmtcm == "T215"
+cjika202	bkmtcm == BLANKS && djoincmd == 1
+cdjoincabpst	djoincabpst == 1
+cgabcabdiv	STRIP(bkmcab) + STRIP(bkmdvs)
+cdetfak		STRIP(bkdbukll) + " " + STRIP(ltotdet) + " , "
+cupdketsi	STRIP(lketisi) + " " + STRIP(ldetfak)
+ctanggal	FLD_TO_STRING(bkmtgl)
+ctotal		FLD_TO_STRING(bkmtotal)
+ctotdet		FLD_TO_STRING(bkdtotal)
+cnohp           UBH62(lto)
+cPAGI		"Pagi"
+cSIANG		"Siang"
+cSORE		"Sore"
+cMALAM		"Malam"
+cjampagi	lsystime < ljam11
+cjamsiang	lsystime >= ljam11 && lsystime < ljam15
+cjamsore	lsystime >= ljam15 && lsystime < ljam18
+cjammalam	lsystime >= ljam18 && lsystime <= ljam24
+ckonpsn1	lsystime <= ljam08
+ckonpsn2	lsystime > ljam08 && lsystime <= ljam12
+ckonpsn3	lsystime > ljam12 && lsystime <= ljam16
+ckonpsn4	lsystime > ljam16
+cjkpil2		lpil == 2
+
+MAP(mmapdet)
+ldum		ldum		REPLACE
+
+MAP(mpesan)
+cPAGI		lketwaktu	DO_CALC_IF cjampagi
+cSIANG		lketwaktu       DO_CALC_IF cjamsiang
+cSORE		lketwaktu       DO_CALC_IF cjamsore
+cMALAM		lketwaktu       DO_CALC_IF cjammalam
+lblanks		lnamapt		REPLACE
+lnamapt		lnamapt		REPLACE_IF cdjoincabpst
+ctanggal	ltanggal	DO_CALC
+ctotal		ltotal		DO_CALC
+ctotdet		ltotdet		DO_CALC
+cdetfak		ldetfak		DO_CALC
+cgabcabdiv	lgabcabdiv	DO_CALC
+lblanks		lnipsales	REPLACE
+bkmkode2	lnipsales	REPLACE_IF cjika215
+lcmdsales	lnipsales	REPLACE_IF cjika202
+lblanks		lnamasales	REPLACE
+lnamasales	lnamasales	REPLACE_IF cdjoinpsi
+lblanks		lketisi		REPLACE
+lketisi		lketisi		REPLACE_IF cdjoinket1
+DEBUG ldum	ldum		REPLACE
+cpesan1		lisipesan	DO_CALC_IF ckonpsn1
+cpesan2		lisipesan	DO_CALC_IF ckonpsn2
+cpesan3		lisipesan	DO_CALC_IF ckonpsn3
+cpesan4		lisipesan	DO_CALC_IF ckonpsn4
+
+MAP(maddmsg)
+lnobuk          msgnobuk        REPLACE
+msgnobuk        msgnum          REPLACE
+g_tgltrn        msgtgl          REPLACE
+cnohp           msguntuk        DO_CALC
+g_scrnumstr     msglayar        REPLACE
+gv_INPG         msgsts          REPLACE
+gv_CLSD		msgsts		REPLACE_IF cjkpil2
+lisipesan       msgpesan        REPLACE
+cWA             msgtipe         DO_CALC
+cDLP            msgplg          DO_CALC
+cSYSTIME	msgjam		DO_CALC
+g_usrkode	msgdari		REPLACE
+
+MAP(maddket)
+cWA		ketdata		DO_CALC
+lnobuk		ketnobuk	REPLACE
+
+MAP(mupdket)
+cupdketsi	ketisi		DO_CALC
+
+/*-----------------POSTING--------------------*/
+
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapdet,DCOMMAND MAPMAP,DMAP mmapdet);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME dmappesan,DCOMMAND MAPMAP,DMAP mpesan);
+DO_LIB_IF cdjoinmsg0 ap_dbclc(DNAME daddmsg,DCOMMAND ADD,DFILE msg,DMAP maddmsg);
+DO_LIB_IF cdjoinket0 ap_dbclc(DNAME daddket,DCOMMAND ADD,DFILE ket,DMAP maddket);
+DO_LIB_IF cdjoinket1 ap_dbclc(DNAME dupdket,DCOMMAND UPDATE_RANGE,DTARGET ketbukurtidx lWA lnobuk,DMAP mupdket);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+
+END_SCREEN

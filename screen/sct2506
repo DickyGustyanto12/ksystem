@@ -1,0 +1,155 @@
+SCREEN 2506 QUERY_TYPE t.MonToko
+SCR_GRPMENU i.Monitoring
+SCR_LOGFLD cmpkode 
+SCR_FILE cmp
+
+LOCAL
+PGM_FIELDS
+lTMPVIEWTOKO	STRING  21
+ltombol		STRING	21
+ltombol2	STRING	21
+ltomdet2_d      STRING  31
+lversi          STRING  31
+ltelat 		INT2 	2
+lfly1 		STRING 	21
+lDTPIU         STRING          11
+
+IMAGE(master)
+/----------------------------------\
+ /--------------------------------\
+  t.Toko     : _____________ _____
+  i.Nama     : ___________________
+ \--------------------------------/
+    __________ __________ _______   
+\----------------------------------/
+
+FIELD(master)
+cmpkode		NOCHANGE QMANDATORY        	INPUTRI 1
+cmpdataplg	PROTECT QPROTECT UNSEEN		INPUTRI	2
+cmpnama 	PROTECT				INPUTRI	3
+ltombol		TOMBOL				INPUTRI	4 
+ltombol2	TOMBOL				INPUTRI	4 
+lfly1 		TOMBOL 				INPUTRI 5 
+
+DEFAULTS(master)
+lversi		INIT			v.17.01.23.1155
+/*lDTPIU          INIT            	DTPIU*/
+cmpdataplg	INIT_QUERY 		DTPLG	
+cmpkode		INIT 			{r_string1}
+ltombol         INIT                    1d.View
+ltombol2        INIT                    2d.ViewPiut
+lTMPVIEWTOKO	INIT			TMPVIEWTOKO
+lfly1 		INIT 			"SPK"
+
+HOOKS(master)
+CLICKED         cur_field=lfly1         DO_FLY          2501
+
+
+IMAGE(transt)
+/----------------------------------\
+|____________________              |
+|--------------------------------t-|
+| i.Keterangan                   | |
+\--------------------------------.-/
+FIELD(transt)
+ltomdet2_d               TOMBOL                          INPUTRI 1 
+
+DEFAULTS(transt)
+ltomdet2_d		INIT		"d.UntukMelihatDetil"  
+
+
+IMAGE(trans)
+|__________________________________|
+
+FIELD(trans)
+tmpket                  PROTECT SCROLL                  INPUTRI 4
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_TITLE(transt)
+SFL_TRANS2_FIELD tmpisistr1
+SFL_TRANS2_FIELD2 tmpisistr2
+
+
+SFL_TARGET
+tmpdatkodurt   gv_dttemplate lTMPVIEWTOKO
+
+SUBFILE(trans2)
+SFL_TEMPLATE(tmp_viewtokopiutang)
+
+
+IMAGE(transat)
+/----------------t---------t---------t-------t-----------------\
+|t.faktur        |t.TglFak |t.TglJtp |t.Telat|t.Piutang        |
+\----------------.---------.---------.-------.-----------------/
+IMAGE(transa)
+|________________|_________|_________|_______|_________________|
+
+FIELD(transa)
+ppmnobuk        PROTECT SCROLL	INPUTRI      1	
+ppmtglfak       PROTECT SCROLL  NO_CALENDAR  2
+ppmtgljtp       PROTECT SCROLL  NO_CALENDAR  3
+ltelat 		PROTECT   	INPUTRI      4
+ppmsisa 	PROTECT SCROLL  INPUTRI      5
+
+DEFAULTS(transa)
+lDTPIU          INIT            DTPIU
+
+CALCS()
+ctelatnya	g_tgltrn - ppmtgljtp 
+clebihjtpnya    ppmtgljtp < g_tgltrn
+c0           0
+
+EDITS(transa)
+e.valdiate 	ppmnobuk  VALIDATE ppmbukidx mppmb 0
+
+MAP(mppmb)
+ppmnobuk	ppmnobuk        REPLACE
+c0              ltelat          DO_CALC
+ctelatnya       ltelat          DO_CALC_IF clebihjtpnya
+
+
+SUBFILE(transa)
+SFL_LINES(20)
+SFL_TITLE(transat)
+
+SFL_TARGET
+	ppmplgstsbuk	cmpkode gv_INPG lDTPIU
+
+IMAGE(transa2t)
+/--------------------t-------t----------------t----------------\
+|i.Brg               |t.jml  |t.Disc          |i.Sub           |
+\--------------------.-------.----------------.----------------/
+IMAGE(transa2)
+|____________________|_______|_____________.__|_____________.__|
+
+FIELD(transa2)
+ppdbrg          NOCHANGE SCROLL	INPUTRI      1	
+ppdjml  	PROTECT SCROLL  INPUTRI      5
+ppdtotdis	PROTECT SCROLL  INPUTRI      5
+ppdtotfak  	PROTECT SCROLL  INPUTRI      5
+
+SUBFILE(transa2)
+SFL_LINES(20)
+SFL_TITLE(transa2t)
+
+SFL_TARGET
+	ppdbukurtidx	ppmnobuk
+
+
+PERMIT(master)
+PMT_ADD_COND	c0  
+PMT_DEL_COND  c0
+
+PERMIT(trans)
+PMT_ADD_COND	c0  
+PMT_UPDALL_COND c0
+PMT_DEL_COND  c0
+
+PERMIT(trans2)
+PMT_ADD_COND	c0  
+PMT_UPDALL_COND c0
+PMT_DEL_COND  c0
+
+END_SCREEN
+

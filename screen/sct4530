@@ -1,0 +1,98 @@
+SCREEN 4530 APP_TYPE s.PostBiaLain
+
+LOCAL
+PGM_FIELDS
+lnobuk		STRING		21
+laprbia		STRING		21
+lopen		STRING		5
+linpg		STRING		5
+lk		STRING		2
+
+IMAGE(master)
+/----------------------------------------------------------\
+| /-------------------------------------------------------\|
+| |             No.Bukti        :_____________            ||
+| \-------------------------------------------------------/|
+\----------------------------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS         INPUTRI 1
+
+DEFAULTS(master)
+lnobuk		INIT		{r_string1}
+lopen		INIT		OPEN
+laprbia		INIT		APR_BIA
+linpg		INIT		INPG
+lk		INIT		K
+
+CALCS()
+cnomer          "KK" + STRIP(cabkdfak) + THBLS(g_tgltrn) + "-"
+c301		"301"
+cin		"IN"
+cblank		BLANKS
+csmg30		"SMG30"
+ckgw31		tlmcab == "KGW31" && (tlmgrup2 == "COVID" || tlmgrup2 == "BPO" )
+
+MAP(mmapmap)
+cnomer          bkmnobuk        DO_CALC
+
+MAP(maddbkm)
+bkmnobuk	bkmnobuk	REPLACE
+g_tgltrn	bkmtgl		REPLACE
+tlmcab		bkmcab		REPLACE
+tlmcab		bkmcab2		REPLACE
+csmg30		bkmcab		DO_CALC_IF ckgw31
+csmg30		bkmcab2		DO_CALC_IF ckgw31
+tlmgrup2        bkmjns          REPLACE
+lopen           bkmsts          REPLACE
+laprbia	        bkmkodeapr      REPLACE
+c301            bkmscr          DO_CALC
+gv_dtkkumum     bkmdata         REPLACE
+tlmket		bkmket		REPLACE
+tlmtotal        bkmtotal        REPLACE
+tlmtotal        bkmjmld         REPLACE
+cin             bkmtype         DO_CALC
+tlmgrup		bkmkode		REPLACE
+lnobuk		bkmnomlpo	REPLACE
+
+MAP(maddbkd)
+tlmgrup2        bkdkode         REPLACE
+bkmnobuk        bkdnobuk        REPLACE
+lnobuk          bkdbrg          REPLACE
+c301            bkdscr          DO_CALC
+tlmcab          bkdcab          REPLACE
+lopen           bkdsts          REPLACE
+tlmtgl          bkdtgl          REPLACE
+tlmtotal        bkdtotal        REPLACE
+tlmnobbm        bkdnobbm        REPLACE
+tlmket		bkdket		REPLACE
+
+MAP(mupdtlm)
+linpg		tlmsts		REPLACE
+bkmnobuk	tlmnoasal	REPLACE
+cblank		tlmtgljtp	DO_CALC
+csmg30		tlmcab		DO_CALC_IF ckgw31
+/*
+MAP(maddtcm)
+lk              tcmdk           REPLACE
+bkmnobuk        tcmnocek        REPLACE
+tlmtotal        tcmtotal        REPLACE
+tlmket          tcmket          REPLACE
+tlmtgl          tcmtgl          REPLACE
+lopen           tcmsts          REPLACE
+tlmcab          tcmcab          REPLACE
+tlmtype1        tcmtype2        REPLACE
+tlmtgljtp       tcmtgljtp       REPLACE
+c301            tcmscr          DO_CALC
+*/
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+DO_LIB ap_dbclc(DNAME daddbkm,DCOMMAND ADD,DFILE bkm,DLTARGET bkmbukidx bkmnobuk,DLLEN {stspjbuk},DMAP maddbkm);
+DO_LIB ap_dbclc(DNAME daddbkd,DCOMMAND ADD,DFILE bkd,DMAP maddbkd);
+/*DO_LIB  ap_dbclc(DNAME daddtcm,DCOMMAND ADD,DFILE tcm,DMAP maddtcm);*/
+DO_LIB ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DBC_TARGET tlmprmidx tlmprm,DMAP mupdtlm);
+
+POSTING(master)
+PST_COMMAND	spmaster
+
+END_SCREEN

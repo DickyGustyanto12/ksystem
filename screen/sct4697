@@ -1,0 +1,172 @@
+SCREEN 4697 APP_TYPE  t.Nxt886 
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING 		21
+lkode 		STRING 		21
+ltyperev	STRING 		11
+ltanggal 	DATE 		4
+lKUNCIABSEN	STRING 		11
+lREVSPKSLS 	STRING 		11
+l1 		INT2		2
+l2 		INT2		2
+lDTSPK 		STRING 		11
+lcabang 	STRING 		21
+ldivisi		STRING 		21
+lketbyrspk	STRING 		3
+lketordspk	STRING 		3
+lketbyrfu 	STRING 		3
+lketordfu 	STRING 		3
+lHSLAUDIT	STRING 		11
+ltypespk 	STRING 		11
+lversi 		STRING 		21
+
+/* ------------------ djoinabk --------------*/
+DBCALCS(djoinabk)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	abkdatbukidx 	lKUNCIABSEN tlmnoasal 
+
+/* ------------------ djoinabk --------------*/
+DBCALCS(djoinabkB)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	abkdatbukidx 	lKUNCIABSEN lnobuk 
+
+/* ------------------ djoinsvimgr------------*/
+DBCALCS(djoinrevmgr)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	svidatbuktyp lREVSPKSLS lkode lREVSPKSLS l2	
+
+/* ------------------ djoinsvi hsl spk ------*/
+MAP(mjoinsvispk)
+svistr2 		lcabang 	REPLACE
+svistr3			ldivisi 	REPLACE
+svistr31		lketbyrspk	REPLACE
+svistr32 		lketordspk 	REPLACE 
+svitype2 		ltypespk 	REPLACE
+
+DBCALCS(djoinsvispk)
+	DBC_COMMAND	JOIN_LAST_SFL
+	DBC_TARGET 	svidatkodtyp	lDTSPK lkode lDTSPK 
+        DBC_MAP         mjoinsvispk
+
+/* ------------------ djointldfu --------------*/
+MAP(mjointldfu)
+tldjasbrg 		lketordfu 	REPLACE
+tldsisbrg		lketbyrfu 	REPLACE
+
+DBCALCS(djointldfu)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	tldbukurtidx tlmnobuk l1 
+        DBC_MAP         mjointldfu
+
+IMAGE(master)
+/--------------------------------------------------------------------------------------------------\
+ /------------------------------------------------------------------------------------------------\
+  i.Nobuk : _____________________ t.kode ____________________ ______  i.Tanggal : ________  ______________
+ \------------------------------------------------------------------------------------------------/
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk               ALLCAPS SCROLL                  INPUTRI 1
+lkode                ALLCAPS SCROLL                  INPUTRI 2
+ltyperev	     ALLCAPS SCROLL		     INPUTRI 3
+ltanggal             ALLCAPS {DD-MM-YYYY}            INPUTRI 4
+lversi 		     PROTECT SCROLL 		     INPUTRI 5
+
+
+DEFAULTS(master)
+lnobuk      	INIT		{r_string1}
+lkode       	INIT		{r_string2}
+ltyperev    	INIT		{r_string3}
+ltanggal	INIT		{r_date1}	
+lKUNCIABSEN 	INIT 		KUNCIABSEN 
+lREVSPKSLS	INIT 		REVSPKSLS 
+l1 		INIT 		1
+l2 		INIT 		2
+lDTSPK 		INIT 		DTSPK
+lHSLAUDIT	INIT 		HSLAUDIT
+lversi 		INIT 		v.15.01.24d
+
+IMAGE(trans)
+|____________________ ____________________  ________ |
+
+FIELD(trans)
+tlmnobuk    		NOCHANGE SCROLL		INPUTRI	1
+tlmnoasal 		NOCHANGE SCROLL 	INPUTRI 2
+tlmgrup  		NOCHANGE SCROLL 	INPUTRI 2
+
+
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_TARGET
+	tlmbukidx	lnobuk   	
+
+
+CALCS()
+cCLSD 		"CLSD"
+cINP2		"INP2"
+crevok 		ltyperev == "KDH" || ltyperev == "MGR"
+cabkok 		djoinabk == 1 
+cabkokB		djoinabkB == 1 
+csystime 	SYSTIME 
+
+ckondclsd 	ltyperev == "MGR" || (ltyperev == "KDH" && djoinrevmgr == 0)
+ckondinp2 	ltyperev == "KDH" && djoinrevmgr == 1
+cnobuk850       "HAI" + THBLS(g_tgltrn)
+cjoinspk	djoinsvispk == 1
+creview 	"REVIEW"
+cfraud 		"FRAUD"
+chslbeda	ltyperev == "KDH" && djoinsvispk == 1 && djointldfu == 1 && ltypespk == "RUTE" && lketbyrspk != lketbyrfu  
+ctypeok 	(ltyperev == "MGR" && abknoll == "MGR") ||
+                (ltyperev == "KDH" && abknoll == "KDH") ||
+		(ltyperev == "ADH" && abknoll == "ADH")
+
+MAP(mmap1)
+cnobuk850 	tlmnobuk 	DO_CALC
+
+MAP(mupdgpt)
+cCLSD 		gptsts  	DO_CALC_IF ckondclsd 
+cINP2		gptsts 		DO_CALC_IF ckondinp2
+
+MAP(mupdabk)
+cCLSD 		abksts 		DO_CALC_IF ctypeok
+csystime 	abkjam 		DO_CALC_IF ctypeok
+
+MAP(mupdabkB)
+cCLSD 		abksts 		DO_CALC
+
+
+MAP(mupdtlm)
+cCLSD 		tlmsts 		DO_CALC
+g_tgltrn 	tlmtgl2		REPLACE
+
+
+MAP(maddtlm850)	/* hasil audit */
+tlmnobuk        tlmnobuk        REPLACE
+lkode           tlmnoasal       REPLACE
+lcabang         tlmcab          REPLACE_IF cjoinspk
+ldivisi         tlmdvs          REPLACE_IF cjoinspk
+lHSLAUDIT       tlmdata         REPLACE
+g_tgltrn        tlmtgl          REPLACE
+gv_OPEN         tlmsts          REPLACE
+creview         tlmdari         DO_CALC
+creview         tlmnobbm        DO_CALC
+cfraud          tlmtype1        DO_CALC               
+
+
+SPCALCS(sptrans)
+DO_LIB                  ap_dbclc(DNAME dmapmap1,DCOMMAND MAPMAP,DMAP mmap1);
+DO_LIB_IF crevok 	ap_dbclc(DNAME dupdgpt,DCOMMAND UPDATE,DTARGET gptotoidx tlmnoasal,DMAP mupdgpt);
+DO_LIB_IF cabkok 	ap_dbclc(DNAME dupdabk,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lKUNCIABSEN tlmnoasal,DMAP mupdabk);
+DO_LIB_IF cabkokB      	ap_dbclc(DNAME dupdabkB,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lKUNCIABSEN lnobuk,DMAP mupdabkB);
+DO_LIB 		 	ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmotoidx tlmoto ,DMAP mupdtlm);
+DO_LIB_IF chslbeda	ap_dbclc(DNAME daddtlm850,DCOMMAND ADD,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {stspjbuk},DMAP maddtlm850);
+
+POSTING(trans)
+	PST_COMMAND sptrans
+
+
+END_SCREEN
+
+

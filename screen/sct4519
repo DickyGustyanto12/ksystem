@@ -1,0 +1,397 @@
+SCREEN 4519 APP_TYPE t.PostingPengajuanAtm
+
+LOCAL
+PGM_FIELDS
+lnobuk		STRING		21
+lnip		STRING		21
+ldtatm		STRING		11
+lTE		STRING		21
+lTC		STRING		21
+lFC		STRING		21
+lTE1701		STRING		21
+lTC2401		STRING		21
+lFC001		STRING		21
+lkartuatm	STRING		101
+lTSST		STRING		5
+lSST		STRING		5
+lrekaktiva	STRING		21
+lreksusut	STRING		21
+lrekaktivacug	STRING		21
+lreksusutcug	STRING		21
+lrekbiasusutcug	STRING		21
+lGA		STRING		21
+ltypeaktiva	STRING		21
+lmasaguna	INT2		5
+lpribadi	STRING		21
+lhp		STRING		21
+lbiaya		STRING		11
+lsts		STRING		5
+ldt856		STRING		11
+linptpaket	STRING		11
+lnobukpkt	STRING		21
+ltes2		STRING		21
+lFLEETCARD	STRING		21
+lversi		STRING		21
+
+MAP(mjointbt)
+tbttblket	lmasaguna	REPLACE
+		
+DBCALCS(djointbt)
+DBC_COMMAND	JOIN
+DBC_TARGET	tbtdattypkod gv_dtaktiva gv_dttabel21 lGA ltypeaktiva lTE lTE1701
+DBC_MAP		mjointbt
+
+DBCALCS(djointbt2)
+DBC_COMMAND	JOIN
+DBC_TARGET	tbtdattypkod gv_dtaktiva gv_dttabel21 lGA ltypeaktiva lTC lTC2401
+DBC_MAP		mjointbt
+
+DBCALCS(djointbt3)
+DBC_COMMAND     JOIN
+DBC_TARGET      tbtdattypkod gv_dtaktiva gv_dttabel21 lGA ltypeaktiva lFC lFC001
+DBC_MAP         mjointbt
+
+
+MAP(mjointldpkt)
+tldnobuk	lnobukpkt	REPLACE
+
+DBCALCS(djointldpktopen)
+DBC_COMMAND	JOIN
+DBC_TARGET	tldplgbrgidx linptpaket gv_OPEN lnobuk
+DBC_MAP		mjointldpkt
+
+DBCALCS(djointldpktinpg)
+DBC_COMMAND	JOIN
+DBC_TARGET	tldplgbrgidx linptpaket gv_INPG lnobuk
+DBC_MAP		mjointldpkt
+
+DBCALCS(djointldpktclsd)
+DBC_COMMAND	JOIN
+DBC_TARGET	tldplgbrgidx linptpaket gv_CLSD lnobuk
+DBC_MAP		mjointldpkt
+
+IMAGE(master)
+/----------------------------------------------------------\
+| /-------------------------------------------------------\|
+| |             No.Bukti        :_____________            ||
+| \-------------------------------------------------------/|
+\----------------------------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS         INPUTRI 1
+
+DEFAULTS(master)
+lnobuk          INIT            {r_string1}
+lsts		INIT		{r_string2}
+lnip		INIT		1100055
+ldtatm		INIT		DTATM
+lTE		INIT		TE
+lTE1701		INIT		TE1701
+lTC		INIT		TC
+lTC2401		INIT		TC2401
+lFC		INIT		FC
+lFC001		INIT		FC001
+lkartuatm	INIT		"KARTU ATM"
+lTSST		INIT		TSST
+lSST		INIT		SST
+lreksusut	INIT		"111.01.1001"
+lrekaktivacug	INIT		"171.03.1001"
+lreksusutcug	INIT		"172.02.1001"
+lrekbiasusutcug	INIT		"612.08.1002"
+lGA		INIT		GA
+ltypeaktiva	INIT		TYPEAKTIVA
+lpribadi	INIT		PRIBADI
+lhp		INIT		HP
+lbiaya		INIT		BIAYA
+ldt856		INIT		DT856
+linptpaket	INIT		INPT_PAKET
+ltes2		INIT		TES
+lFLEETCARD	INIT		FLEETCARD
+lversi		INIT		v19052026
+
+CALCS()
+catm		tlmtype1 == "ATM"
+ccug		tlmtype1 == "CUG"
+cfc		tlmtype1 == "FLEETCARD"
+
+IMAGE(trans)
+_______________ _____________
+
+FIELDS(trans)
+tldnoll		NOCHANGE	INPUTRI	1
+tldnobbm	NOCHANGE	INPUTRI 2
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_COND catm
+SFL_TARGET	tldbukurtidx lnobuk
+
+IMAGE(transg1)
+_______________ ______________
+
+FIELDS(transg1)
+tldnoll		NOCHANGE	INPUTRI 1
+tldnobbm	NOCHANGE	INPUTRI 1
+
+SUBFILE(transg1)
+SFL_LINES(8)
+SFL_COND ccug
+SFL_TARGET	tldbukurtidx lnobuk
+
+IMAGE(transg2)
+_______________ _____________
+
+FIELDS(transg2)
+tldnoll         NOCHANGE        INPUTRI 1
+tldnobbm        NOCHANGE        INPUTRI 2
+
+SUBFILE(transg2)
+SFL_LINES(8)
+SFL_COND cfc
+SFL_TARGET      tldbukurtidx lnobuk
+
+
+CALCS()
+cbni		tldgrup == "BNI"
+cbca		tldgrup == "BCA"
+cbri		tldgrup == "BRI" || tldgrup == "BSI"
+cbknbri		tldgrup != "BRI" && tldgrup != "BSI"
+cjointbt	djointbt == 1
+cmasaguna	lmasaguna * 30
+cnomerbni	"BNI" + THBLS(g_tgltrn)
+cnomerbca	"BDC" + THBLS(g_tgltrn)
+cnomerbri	"TE1701"
+cnomercug	"TC2401"
+cnomerfc	"FLC" + THBLS(g_tgltrn)
+copen		lsts == "OPEN"
+cinpg		lsts == "INPG"
+cmutasi		tldket == "LAMA" && lsts == "OPEN"
+cmutasi2	tldket == "LAMA" && lsts == "INPG"
+cbaru		tldket != "LAMA"
+
+MAP(mupdtlm)
+gv_INPG		tlmsts		REPLACE_IF copen
+gv_CLSD		tlmsts		REPLACE_IF cinpg
+
+MAP(mmapmap)
+cnomerbni	biakode		DO_CALC_IF cbni
+cnomerbca	biakode		DO_CALC_IF cbca
+cnomerbri	biakode		DO_CALC_IF cbri
+cnomerbni	tkmnobuk	DO_CALC_IF cbni
+cnomerbca	tkmnobuk	DO_CALC_IF cbca
+cnomerbri	tkmnobuk	DO_CALC_IF cbri
+
+MAP(mmapmap2)
+cnomercug	brgkode		DO_CALC
+cnomercug	tkmnobuk	DO_CALC
+
+MAP(mmapmap3)
+cnomerfc	tkmnobuk	DO_CALC
+
+MAP(maddbrg)
+tkmnobuk	brgkode		REPLACE
+g_usrkode	brgnip		REPLACE
+gv_OPEN		brgsts		REPLACE
+lTE		brgkat3		REPLACE
+lTE1701		brgkat		REPLACE
+lkartuatm	brgnama		REPLACE
+lTSST		brgtypesst	REPLACE
+tlmcab		brgcab		REPLACE
+g_tgltrn	brgtglpb	REPLACE
+lrekaktiva	brgbbmprs	REPLACE
+/*lreksusut	brgbbmsst	REPLACE
+lreksusut	brgbbmbiasst	REPLACE*/
+gv_gedung	brgsat4		REPLACE
+gv_Y		brgytseri	REPLACE
+gv_dtaktiva	brgdata		REPLACE
+tkmnobuk	brgkode2	REPLACE
+lmasaguna	brgjmlsat3	REPLACE_IF cjointbt
+cmasaguna	brgjmlsat4	DO_CALC_IF cjointbt
+
+MAP(mupdbrg)
+brgkode		brgkode2	REPLACE_IF cbaru
+gv_INPG		brgsts		REPLACE_IF cinpg
+gv_OPEN		brgsts		REPLACE_IF cmutasi
+tldgrup2	brgnip		REPLACE_IF cmutasi
+tlmcab		brgcab		REPLACE_IF cmutasi
+
+MAP(mupdbrg2)
+brgkode		brgkode2	REPLACE_IF cbaru
+gv_INPG		brgsts		REPLACE_IF cinpg
+tldgrup2	brgnip		REPLACE_IF cmutasi2
+tlmcab		brgcab		REPLACE_IF cmutasi2
+
+CALCS()
+cdeposit	tldtydis == "Y"
+cbankdeposit	"DEPO" + STRIP(tldgrup)
+
+MAP(maddbia)
+tlmdata		biadata		REPLACE
+tldnoll		biakode		REPLACE_IF cbri
+tkmnobuk	biakode		REPLACE_IF cbknbri
+tldnobbm	bianobbm	REPLACE
+tldbrg		bianiplm	REPLACE_IF cbni
+tldnoll		bianiplm	REPLACE_IF cbca
+tkmnobuk	bianiplm	REPLACE_IF cbri
+tldnoll		biausrapr	REPLACE_IF cbni
+gv_OPEN		biasts		REPLACE
+tlmcab		biacab		REPLACE
+gv_ATM21	biajns		REPLACE
+tldgrup		biatype		REPLACE
+cbankdeposit	biatype		DO_CALC_IF cdeposit
+g_usrkode	bianip		REPLACE
+
+MAP(mupdbia)
+tlmcab		biacab		REPLACE
+gv_OPEN		biasts		REPLACE
+g_usrkode	bianip		REPLACE
+
+MAP(mupdtld)
+tkmnobuk	tldplg		REPLACE
+
+CALCS()
+cjointbt2	djointbt2 == 1
+csimcard	"SIMCARD" + " " + STRIP(tldnoll)
+
+MAP(maddbrg2)
+gv_dtaktiva	brgdata		REPLACE
+tkmnobuk	brgkode		REPLACE
+tldgrup2	brgnip		REPLACE
+gv_OPEN		brgsts		REPLACE
+lTC		brgkat3		REPLACE
+lTC2401		brgkat		REPLACE
+csimcard	brgnama		DO_CALC
+lSST		brgtypesst	REPLACE
+tlmcab		brgcab		REPLACE
+g_tgltrn	brgtglpb	REPLACE
+/*lrekaktivacug	brgbbmprs	REPLACE
+lreksusutcug	brgbbmsst	REPLACE
+lrekbiasusutcug	brgbbmbiasst	REPLACE*/
+lpribadi	brgsat4		REPLACE
+gv_Y		brgytseri	REPLACE
+brgkode		brgkode2	REPLACE
+tldnoll		brgprefik	REPLACE
+lmasaguna	brgjmlsat3	REPLACE_IF cjointbt2
+cmasaguna	brgjmlsat4	DO_CALC_IF cjointbt2
+
+MAP(maddbia2)
+lbiaya		biadata		REPLACE
+tldnoll		biakode		REPLACE
+tldnobbm	bianobbm	REPLACE
+/*tkmnobuk	biatype		REPLACE*/
+gv_OPEN		biasts		REPLACE
+tlmcab		biacab		REPLACE
+lhp		biajns		REPLACE
+tldgrup2	bianip		REPLACE
+
+MAP(mupdtld2)
+tkmnobuk	tldplg		REPLACE
+
+MAP(mupdbia3)
+gv_INPG		biasts		REPLACE
+bianip		bianiplm	REPLACE_IF cmutasi
+tldgrup2	bianip		REPLACE_IF cmutasi
+tlmcab		biacab		REPLACE_IF cmutasi
+
+MAP(maddtkm)
+tkmnobuk	tkmnobuk	REPLACE
+ldt856		tkmdata		REPLACE
+
+MAP(mupdtlmpkt)
+gv_CLSD		tlmsts		REPLACE
+
+
+
+CALCS()
+ckartufc        "KARTU FLEET CARD"
+cjointbt3       djointbt3 == 1
+
+MAP(maddbia3)
+tlmdata         biadata         REPLACE
+tkmnobuk        biakode         REPLACE
+tldnobbm        bianobbm        REPLACE
+tldnoll         bianiplm        REPLACE
+gv_OPEN         biasts          REPLACE
+tlmcab          biacab          REPLACE
+lFLEETCARD      biajns          REPLACE
+tldgrup         biatype         REPLACE
+g_usrkode       bianip          REPLACE
+
+MAP(maddbrg3)
+tkmnobuk        brgkode         REPLACE
+tldgrup2        brgnip          REPLACE
+gv_OPEN         brgsts          REPLACE
+lFC             brgkat3         REPLACE
+lFC001          brgkat          REPLACE
+ckartufc        brgnama         DO_CALC
+lTSST           brgtypesst      REPLACE
+tlmcab          brgcab          REPLACE
+g_tgltrn        brgtglpb        REPLACE
+lrekaktiva      brgbbmprs       REPLACE
+gv_gedung       brgsat4         REPLACE
+gv_Y            brgytseri       REPLACE
+gv_dtaktiva     brgdata         REPLACE
+tldnoll         brgkode2        REPLACE
+lmasaguna       brgjmlsat3      REPLACE_IF cjointbt3
+cmasaguna       brgjmlsat4      DO_CALC_IF cjointbt3
+
+
+CALCS()
+clamabri	tldket == "LAMA" && (tldgrup == "BRI" || tldgrup == "BSI")
+clamabknbri	tldket == "LAMA" && (tldgrup != "BRI" && tldgrup != "BSI")
+cbknlama	tldket != "LAMA" && stsotobukti == "Y"
+cbknlamaopen	tldket != "LAMA" && lsts == "OPEN"
+cbknlamabknbri	tldket != "LAMA"
+cjointldpkt	tlmsts == "CLSD" && (djointldpktopen == 1 || djointldpktinpg == 1 || djointldpktclsd == 1)
+
+SPCALCS(spmaster)
+DO_LIB	ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmprmidx tlmprm,DMAP mupdtlm);
+
+SPCALCS(spdetail)
+DO_LIB	ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+DO_LIB_IF cbknlama ap_dbclc(DNAME daddtkm,DCOMMAND ADD,DFILE tkm,DLTARGET tkmbukidx tkmnobuk,DLLEN 10,DMAP maddtkm);
+/*DO_LIB_IF cbknlama ap_dbclc(DNAME daddbia,DCOMMAND ADD,DFILE bia,DLTARGET biadatjnskod ldtatm gv_ATM21 biakode,DLLEN 10,DMAP maddbia);*/
+DO_LIB_IF cbknlama ap_dbclc(DNAME daddbia,DCOMMAND ADD,DFILE bia,DMAP maddbia);
+DO_LIB_IF cbknlama ap_dbclc(DNAME daddbrg,DCOMMAND ADD,DFILE brg,DMAP maddbrg);
+/*DO_LIB_IF cbknlama ap_dbclc(DNAME dupdbrg,DCOMMAND UPDATE,DTARGET brgdatkodidx gv_dtaktiva tldplg,DMAP mupdbrg);*/
+DO_LIB_IF clamabknbri ap_dbclc(DNAME dupdbrg3,DCOMMAND UPDATE,DTARGET brgdatkod2id gv_dtaktiva gv_INPG tldplg,DMAP mupdbrg);
+DO_LIB_IF clamabri ap_dbclc(DNAME dupdbia,DCOMMAND UPDATE,DTARGET biadatstskod ldtatm gv_ATM21 gv_INPG tldnoll,DMAP mupdbia);
+DO_LIB_IF clamabri ap_dbclc(DNAME dupdbrg4,DCOMMAND UPDATE,DTARGET brgdatkod2id gv_dtaktiva gv_INPG tldplg,DMAP mupdbrg);
+DO_LIB_IF clamabknbri ap_dbclc(DNAME dupdbia2,DCOMMAND UPDATE,DTARGET biadatstskod ldtatm gv_ATM21 gv_INPG tldplg,DMAP mupdbia);
+DO_LIB_IF cbknlamabknbri ap_dbclc(DNAME dupdtld,DCOMMAND UPDATE,DTARGET tldprmidx tldprm,DMAP mupdtld);
+
+SPCALCS(spdetail2)
+DO_LIB	ap_dbclc(DNAME dmapmap2,DCOMMAND MAPMAP,DMAP mmapmap2);
+DO_LIB_IF cbknlamaopen ap_dbclc(DNAME daddtkm2,DCOMMAND ADD,DFILE tkm,DLTARGET tkmbukidx tkmnobuk,DLLEN 10,DMAP maddtkm);
+/*DO_LIB_IF cbknlamaopen ap_dbclc(DNAME daddbrg2,DCOMMAND ADD,DFILE brg,DLTARGET brgdatkodidx gv_dtaktiva brgkode,DLLEN 10,DMAP maddbrg2);*/
+DO_LIB_IF cbknlamaopen ap_dbclc(DNAME daddbrg2,DCOMMAND ADD,DFILE brg,DMAP maddbrg2);
+DO_LIB_IF cbknlamaopen ap_dbclc(DNAME daddbia2,DCOMMAND ADD,DFILE bia,DMAP maddbia2);
+DO_LIB_IF cbknlamaopen ap_dbclc(DNAME dupdtld2,DCOMMAND UPDATE,DTARGET tldprmidx tldprm,DMAP mupdtld2);
+DO_LIB ap_dbclc(DNAME dupdbrg2,DCOMMAND UPDATE,DTARGET brgdatkodidx gv_dtaktiva tldplg,DMAP mupdbrg2);
+DO_LIB ap_dbclc(DNAME dupdbia3,DCOMMAND UPDATE,DTARGET biadatjnskod lbiaya lhp tldnoll,DMAP mupdbia3);
+DO_LIB_IF cjointldpkt ap_dbclc(DNAME dupdtlmpkt,DCOMMAND UPDATE,DTARGET tlmbukidx lnobukpkt,DMAP mupdtlmpkt);
+
+
+SPCALCS(spdetail3)
+DO_LIB  ap_dbclc(DNAME dmapmap3,DCOMMAND MAPMAP,DMAP mmapmap3);
+DO_LIB_IF cbknlama ap_dbclc(DNAME daddtkm3,DCOMMAND ADD,DFILE tkm,DLTARGET tkmbukidx tkmnobuk,DLLEN 10,DMAP maddtkm);
+DO_LIB_IF cbknlama ap_dbclc(DNAME daddbia3,DCOMMAND ADD,DFILE bia,DMAP maddbia3);
+DO_LIB_IF cbknlama ap_dbclc(DNAME daddbrg3,DCOMMAND ADD,DFILE brg,DMAP maddbrg3);
+DO_LIB_IF clamabknbri ap_dbclc(DNAME dupdbrg3a,DCOMMAND UPDATE,DTARGET brgdatkod2id gv_dtaktiva gv_INPG tldplg,DMAP mupdbrg);
+DO_LIB_IF clamabknbri ap_dbclc(DNAME dupdbia3a,DCOMMAND UPDATE,DTARGET biadatstskod ldtatm gv_ATM21 gv_INPG tldplg,DMAP mupdbia);
+DO_LIB_IF cbknlamabknbri ap_dbclc(DNAME dupdtld3,DCOMMAND UPDATE,DTARGET tldprmidx tldprm,DMAP mupdtld);
+
+
+POSTING(master)
+PST_COMMAND	spmaster
+
+POSTING(trans)
+PST_COMMAND	spdetail
+
+POSTING(transg1)
+PST_COMMAND	spdetail2
+
+POSTING(transg2)
+PST_COMMAND     spdetail3
+
+END_SCREEN

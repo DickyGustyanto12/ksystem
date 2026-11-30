@@ -1,0 +1,271 @@
+SCREEN 1439 APP_TYPE  t.Prossetoranbank
+SCR_TGLTRN_PASS_OK
+SCR_ENTER_COND chanyarootri
+/*
+SCR_NXT_POSTING 1469
+*/
+
+LOCAL
+PGM_FIELDS
+lbkmnobuk	STRING		21
+ltglawl		DATE		4
+lthbl_string	STRING		11
+lbbmgol1	STRING		21
+lbbmbbantu	STRING		21
+ldum		INT2		2
+lbsbbn		STRING		21
+lsaldobbn	DFLOAT		8
+ltglm1		DATE		4
+l1		INT2		2
+lurut1		INT2		2
+lD		STRING		3
+lKK		STRING		3
+ltype		STRING		11
+lnamamap	STRING		31
+ldvs		STRING		31
+lsaldo		DFLOAT		8
+ltipeblt	STRING		2
+lhslbulat	DFLOAT		8
+l100		DFLOAT		8
+ltgljkprmj	DATE		4
+
+
+MAP(mjoincab) 
+cabusaha	ldvs		REPLACE
+
+DBCALCS(djoincab)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	cabkodidx	bbccab
+	DBC_MAP		mjoincab
+
+DBCALCS(djoinamt)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	amtdatotoidx   gv_dtkkumum lbkmnobuk 
+
+CALCS()
+csudahada		bkmcab == bbccab && (bkmjns == "SB" || bkmjns == "SLD")
+
+DBCALCS(djoinbkmsb)
+	DBC_COMMAND	JOIN
+	DBC_SELECT	csudahada
+	DBC_TARGET	bkmtgldtjnst ltglawl
+
+CALCS()
+chanyarootri		g_grpnam == "ROOT" || g_usrkode == "1027492" 
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+               i.Tgl    : _________  _________
+| \----------------------------------------------------------------------------------------------/ |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+ltglawl		NONE {DD-MM-YYYY} 	NONE		4
+lthbl_string	ALLCAPS SCROLL		INPUTRI 	4
+
+CALCS()
+cthblstring	THBLS(ltglawl)
+ctglm1		g_tgltrn - 2
+
+MAP(mbukti)
+tcmgrup		jrncom		REPLACE
+
+DEFAULTS(master)
+lbbmgol1	INIT		01
+lbbmbbantu	INIT		KS
+lbsbbn		INIT		BSBBN
+l1		INIT		1
+lD		INIT		D
+lurut1		INIT		1
+lnamamap	INIT		"mbukti"
+ltipeblt	INIT		D
+ltgljkprmj	INIT		31072020
+l100		INIT		100
+
+MAP(misi)
+g_tgltrn	ltglawl		REPLACE
+ctglm1		ltglm1		DO_CALC
+cthblstring	lthbl_string	DO_CALC
+
+HOOKS(master)
+AFTER_INPUT	cur_field=ltglawl	DO_MAP SHOW misi
+
+
+IMAGE(trans) 
+| _____________________ | _______ | _____________ |
+
+FIELD(trans)
+bbmno			NOCHANGE	INPUTRI 2
+bbmgol1			PROTECT SCROLL	INPUTRI 4
+bbmbbantu		PROTECT SCROLL	INPUTRI 5
+
+CALCS()
+csemuakas		(bbmbbantu == "KK" || bbmbbantu == "KS") && bbmno != "112.002."
+
+SUBFILE(trans)
+SFL_SELECT csemuakas
+SFL_SORT_BY_FIELD bbmno
+SFL_LINES(15)    
+
+SFL_TARGET
+bbmgolbbnoid   lbbmgol1 
+
+
+IMAGE(trans2) 
+| _____________________ | ______ | 
+
+FIELD(trans2)
+bbcno			NOCHANGE		INPUTRI 1
+bbcthbl			PROTECT SCROLL		INPUTRI 2
+
+CALCS()
+csaldook		/*bbcsdakhbl > 100000 &&*/ bbccab != "PST20" && bbccab != "PST10" && bbccab != "PST30" && bbccab != "" && bbccab != "SMG30"
+
+SUBFILE(trans2)
+SFL_SELECT csaldook
+SFL_LINES(15)    
+
+SFL_TARGET
+bbcbbmix   bbmno lthbl_string 
+
+MAP(mmapmaptrans)
+ldum		ldum		REPLACE
+
+CALCS()
+cnomer		"KK" + STRIP(bbcgrup) + STRIP(bbcthbl) + "-"
+cdtkkumum	"DTKKUMUM"
+cSB		"SB"
+cIN		"IN"
+cHMC		"HMC"
+cbkmjmld	bbcsdakhbl - lsaldobbn
+cbkmjmldbulat	DO_LIB ap_bulat(lsaldo,l100,&lhslbulat,lD);
+c0		0
+c301		"301"
+cbanktransit		"122.000.001"
+cblanks		BLANKS
+cH1		"H1"
+ckaskantor	bbcno == "111.001.101"
+
+MAP(mmapmaptrans2)
+c0			lsaldobbn		DO_CALC
+c0			lsaldo			DO_CALC
+c0			lhslbulat		DO_CALC
+cblanks			ldvs			DO_CALC
+cnomer			bkmnobuk		DO_CALC
+
+CALCS()
+ctotalkecil		bkmtotal <= 100000
+ctotalok		bkmtotal > 100000
+cleasing		djoincab == 1 && ldvs == "FINCO"
+cdealer			djoincab == 1 && ldvs == "DEALER"
+cpagi			"PAGI"
+cSLD			"SLD"
+csb			bkmjns == "SB" || (bkmjns == "SLD" && djoinbkmsb == 0)
+
+MAP(maddbkmsb)
+bkmnobuk		bkmnobuk		REPLACE
+cdtkkumum		bkmdata			DO_CALC
+ltglawl			bkmtgl			REPLACE
+cSB			bkmjns			DO_CALC
+bbccab			bkmcab			REPLACE
+cIN			bkmtype			DO_CALC
+bbccab			bkmcab2			REPLACE
+cHMC			bkmdvs			DO_CALC_IF cleasing
+cH1			bkmdvs			DO_CALC_IF cdealer
+bbcbbantu		bkmkb			REPLACE
+bbcno			bkmnobbm		REPLACE
+lsaldobbn		bkmtotbgm		REPLACE /* saldo bbn */
+cbkmjmld		lsaldo			DO_CALC
+cbkmjmldbulat		lhslbulat		DO_CALC
+lhslbulat		bkmjmld			REPLACE
+lhslbulat		bkmtotal		REPLACE
+c301			bkmscr			DO_CALC
+cbanktransit		bkmgrup2		DO_CALC
+gv_CLSD			bkmsts			REPLACE_IF ctotalkecil
+cSLD			bkmjns			DO_CALC_IF ctotalkecil
+gv_INPG			bkmsts			REPLACE_IF ctotalok
+g_usrkode		bkmkode2		REPLACE
+g_ipname		bkmbkjln		REPLACE
+bkmnobuk		lbkmnobuk		REPLACE
+cpagi			bkmpst			DO_CALC_IF csb
+bbcsdakhbl		bkmpokok		REPLACE /* saldo akhir */
+
+
+
+CALCS()
+csystime		SYSTIME
+
+MAP(maddamtsb)
+gv_dtkkumum		amtdata			REPLACE
+bkmnobuk		amtbukoto		REPLACE
+ltglawl			amttgl1			REPLACE
+csystime		amtjam			DO_CALC
+
+CALCS()
+cbbnok			bkmcab == bbccab && bkmstsapr == "OK" && bkmtgl > ltgljkprmj
+c1			1
+cbkdket			"SETORAN BANK " + STRIP(bbccab) 
+cbankcab		"122.000.001"
+
+MAP(msaldobbn)
+bkmjmld			lsaldobbn		REPLACE_IF cbbnok
+
+MAP(maddbkd)
+c1			bkdurt			DO_CALC		
+lhslbulat		bkdtotal		REPLACE
+cbankcab		bkdnobbm		DO_CALC
+cbkdket			bkdket			DO_CALC
+bkmnobuk		bkdnobuk		REPLACE
+ltglawl			bkmtgl			REPLACE
+gv_OPEN			bkdsts			REPLACE
+c301			bkdscr			DO_CALC
+bbccab			bkdcab			REPLACE
+
+CALCS()
+
+
+MAP(maddtcm)
+bkmnobuk       	tcmnocek      REPLACE
+bkmnobbm       	tcmnobbm      REPLACE
+lhslbulat       	tcmtotal      REPLACE
+bkmnobuk       	tcmnobuk      REPLACE
+ltglawl	 	      	tcmtgl        REPLACE
+gv_OPEN   	tcmsts        REPLACE
+gv_K           	tcmdk         REPLACE
+bkmjns         	tcmtype2      REPLACE
+ltglawl		      	tcmtgljtp     REPLACE
+c301	      	tcmscr	      DO_CALC
+bbccab  	tcmcab        REPLACE
+bbcdvs     	tcmdvs        REPLACE
+bbcbisnis	tcmbisnis     REPLACE
+bbcgrup  	tcmgrup	      REPLACE
+cbkdket	      	tcmket	      DO_CALC
+
+CALCS()
+cbkmopen		bkmsts == "INPG" && bkmtotal > 100000
+camt0			lbkmnobuk != "" && djoinamt == 0
+cbsbbn			bkmjns == "BSBBN" || bkmjns == "BBCF"
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmaptrans,DCOMMAND MAPMAP,DMAP mmapmaptrans);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME dmapmaptrans2,DCOMMAND MAPMAP,DMAP mmapmaptrans2);
+DO_LIB_IF ckaskantor ap_dbclc(DNAME dbscanbkmbbn, DCOMMAND SCANSCAN,DTARGET bkmstsdatno gv_OPEN gv_dtkkbbn,DBC_SELECT cbsbbn,DBC_SUM_MAP msaldobbn);
+DO_LIB ap_dbclc(DNAME daddbkmsb,DCOMMAND ADD,DFILE bkm,DLTARGET bkmbukidx bkmnobuk,DLLEN {stspjbuk},DMAP maddbkmsb);
+DO_LIB_IF camt0 ap_dbclc(DNAME daddamtsb,DCOMMAND ADD,DFILE amt,DMAP maddamtsb);
+DO_LIB ap_dbclc(DNAME daddbkd,DCOMMAND ADD,DFILE bkd ,DMAP maddbkd);
+DO_LIB ap_dbclc(DNAME daddtcm,DCOMMAND ADD,DFILE tcm ,DMAP maddtcm);
+DO_LIB_IF cbkmopen ap_adjrn(l1,bkmgrup2,bkmnobuk,bkdket,lD,lKK,bkmtotal,bkmtgl,bkmscr,bkmcab2,bkmbisnis,bkmdvs,bkmkode,lurut1,lnamamap);
+DO_LIB_IF cbkmopen ap_adjrn(l1,tcmnobbm,bkmnobuk,tcmket,tcmdk,ltype,tcmtotal,tcmtgl,tcmscr,tcmcab,g_strksg,g_strksg,tcmkode,lurut1,lnamamap);
+
+
+
+POSTING(trans)
+   PST_COMMAND     sptrans
+
+POSTING(trans2)
+	PST_COMMAND	sptrans2
+
+END_SCREEN

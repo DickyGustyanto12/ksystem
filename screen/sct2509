@@ -1,0 +1,177 @@
+SCREEN 2509 QUERY_TYPE t.InfoSales
+SCR_LOGFLD psmktp    
+SCR_FILE psm
+
+LOCAL
+PGM_FIELDS
+ltombol			STRING	21
+ltmpviewsls  		STRING	21
+ltglakhbl		DATE	4
+ltomdet2_d 		STRING	31
+lpsmkode         	STRING  21
+ltglhariini		DATE	4
+lthbl 			STRING  5
+lcmdthbl		STRING  11
+leffh 			INT2	2
+leffhp1			INT2	2
+leffhp1str		STRING  3	
+lHK 			STRING  11
+ltglhp1			DATE 	4
+lharihp1 		INT2	2
+lmingguhp1		INT2	2
+lDTJADWAL 		STRING 	11
+lnip            STRING          21
+lcnip           INT2            2
+ltelp11         STRING          11
+lversi 		STRING 		21
+
+/* ------------------ djointgmH--------------*/
+MAP(mjointgmH)
+tgmhreff	leffh 		REPLACE
+
+DBCALCS(djointgmH)
+        DBC_COMMAND     JOIN     
+        DBC_TARGET      tgmdattglidx    gv_TGL ltglhariini
+        DBC_MAP         mjointgmH
+
+
+/* ------------------ djointgmeffhp1---------*/
+MAP(mjointgmeffhp1)
+tgmtgl          ltglhp1                 REPLACE
+
+DBCALCS(djointgmeffhp1)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tgmdattypidx    gv_TGL lHK lthbl leffhp1str
+        DBC_MAP         mjointgmeffhp1
+
+
+/* ------------------ djointgmHp1------------*/
+MAP(mjointgmhp1)
+tgmke           lharihp1        REPLACE
+tgmminggu       lmingguhp1      REPLACE
+
+DBCALCS(djointgmhp1)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tgmdattglidx    gv_TGL ltglhp1     
+        DBC_MAP         mjointgmhp1
+
+
+/* ------------------ djointcontlp-----------*/
+MAP(mjoincon)
+conkode                 lnip            REPLACE
+
+DBCALCS(djoincon)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      condathpidx             ltelp11       g_usrkode
+        DBC_MAP         mjoincon
+
+
+IMAGE(master)
+/----------------------------------\
+ /--------------------------------\
+  t.Nip      : _______
+  t.Nama     : ___________________
+ \--------------------------------/
+    __________           
+\----------------------------------/
+
+FIELD(master)
+psmkode		NOCHANGE QMANDATORY        INPUTRI 1
+psmnama		PROTECT		INPUTRI	2
+ltombol		TOMBOL		INPUTRI	3
+
+CALCS()
+cconok                  djoincon == 1
+
+DEFAULTS(master)
+ltelp11        	INIT            	TELP
+lcnip         	INIT            	{cconok}
+psmkode  	INIT_QUERY      	{lnip}
+
+ltombol         INIT                    1d.View
+ltmpviewsls     INIT			TMPVIEWSLS
+ltglhariini	INIT			{g_tgltrn}
+lHK 		INIT 			HK 
+lDTJADWAL 	INIT 			DTJADWAL 
+lversi 		INIT 			v.06.03.23
+
+EDITS(master)
+e.ValidateCab   psmkode VALIDATE psmdtkodidx  mpsm spsm {Pgv_dtkaryawan} {Pgv_INPG}
+
+
+CALCS()
+ctglakhbl	DO_LIB ap_akhbl(g_tgltrn,&ltglakhbl);
+cthbl 	        THBLS(g_tgltrn)
+cjointgmhok 	djointgmH == 1
+ceffhp1 	leffh + 1
+cdjointgmeffhp1	djointgmeffhp1 == 1
+cdjointgmhp1	djointgmhp1 == 1
+ceffhp1str	FLD_TO_STRING(leffhp1)
+
+MAP(mpsm)
+psmkode         psmkode         REPLACE
+psmnama         psmnama         REPLACE
+psmkode         lpsmkode        REPLACE
+ctglakhbl	ltglakhbl	DO_CALC
+cthbl		lthbl 		DO_CALC
+cthbl 		lcmdthbl 	DO_CALC
+leffh 		leffh 		REPLACE_IF cjointgmhok
+ceffhp1 	leffhp1		DO_CALC
+ceffhp1str 	leffhp1str	DO_CALC
+ltglhp1 	ltglhp1		REPLACE_IF cdjointgmeffhp1
+lmingguhp1	lmingguhp1 	REPLACE_IF cdjointgmhp1
+lharihp1 	lharihp1	REPLACE_IF cdjointgmhp1
+
+IMAGE(transt)
+/----------------------------------\
+|____________________              |
+|--------------------------------t-|
+| i.Keterangan                   | |
+\--------------------------------.-/
+FIELD(transt)
+ltomdet2_d               TOMBOL                          INPUTRI 1 
+
+DEFAULTS(transt)
+ltomdet2_d		INIT		"d.UntukMelihatDetil"  
+
+
+IMAGE(trans)
+|__________________________________|
+
+FIELD(trans)
+tmpket                  PROTECT SCROLL                  INPUTRI 4
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_TITLE(transt)
+SFL_TRANS2_FIELD tmpisistr1
+SFL_TRANS2_FIELD2 tmpisistr2
+
+
+SFL_TARGET
+tmpdatkodurt   gv_dttemplate ltmpviewsls	
+
+SUBFILE(trans2)
+SFL_TEMPLATE(tmp_jadwalspkslsHp1)
+
+
+CALCS()
+c0           0
+
+
+PERMIT(master)
+PMT_ADD_COND	c0  
+PMT_DEL_COND  c0
+
+PERMIT(trans)
+PMT_ADD_COND	c0  
+PMT_UPDALL_COND c0
+PMT_DEL_COND  c0
+
+PERMIT(trans2)
+PMT_ADD_COND	c0  
+PMT_UPDALL_COND c0
+PMT_DEL_COND  c0
+
+END_SCREEN
+

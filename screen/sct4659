@@ -1,0 +1,76 @@
+SCREEN 4659 APP_TYPE t.Posting216     
+
+LOCAL
+PGM_FIELDS
+lnobuk		STRING		21 
+lversi 		STRING 		21
+
+
+IMAGE(master) 
+/------------------------------------------------------------------------\
+| /--------------------------------------------------------------------\ |
+| |i.NoBuk    : ____________________                                   | |
+| \--------------------------------------------------------------------/ |
+|                                                          _____________ |
+\------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS SCROLL        	INPUTRI  	1 
+lversi 		PROTECT 		INPUTRI 	2	
+
+DEFAULTS(master)
+lnobuk		INIT		{r_string1}
+lversi 		INIT 		v.2024.08.06
+
+IMAGE(trans)
+ ____________________ ____________________                                                          
+
+FIELD(trans)
+   tkmnobuk     NOCHANGE SCROLL         NONE      1
+   tkmkode      PROTECT  SCROLL         NONE      2
+
+
+SUBFILE(trans)
+SFL_LINES(15)
+SFL_TARGET	            
+	tkmbukidx  lnobuk 
+
+CALCS()
+cbknvoid 	tkmnil1 == 0 
+cvoid 		tkmnil1 == 1 
+cjmlhl 		ppsbyrbl + tkmtotal 	
+cminjmlhl 	ppsbyrbl - tkmtotal 
+
+MAP(mupdtkm)
+gv_CLSD			tkmsts 	 	REPLACE 
+
+MAP(mupdtkd)
+gv_CLSD			tkdsts 		REPLACE 
+
+MAP(mupdpps)
+cjmlhl 			ppsbyrbl 	DO_CALC  
+
+MAP(mupdtkmV)
+gv_VOID 		tkmsts 		REPLACE 
+
+MAP(mupdtkdV)
+gv_VOID			tkdsts 		REPLACE 
+
+MAP(mupdppsV)
+cminjmlhl		ppsbyrbl 	DO_CALC
+
+
+SPCALCS(sptrans)
+DO_LIB_IF cbknvoid ap_dbclc(DNAME dupdtkm,DCOMMAND UPDATE,DTARGET tkmbukidx tkmnobuk,DMAP mupdtkm);
+DO_LIB_IF cbknvoid ap_dbclc(DNAME dupdtkd,DCOMMAND UPDATE_RANGE,DTARGET tkdbukidx tkmnobuk,DMAP mupdtkd);
+DO_LIB_IF cbknvoid ap_dbclc(DNAME dupdpps,DCOMMAND UPDATE,DTARGET ppsbukidx tkmkode,DMAP mupdpps);
+
+DO_LIB_IF cvoid ap_dbclc(DNAME dupdtkmV,DCOMMAND UPDATE,DTARGET tkmbukidx tkmnobuk,DMAP mupdtkmV);
+DO_LIB_IF cvoid ap_dbclc(DNAME dupdtkdV,DCOMMAND UPDATE_RANGE,DTARGET tkdbukidx tkmnobuk,DMAP mupdtkdV);
+DO_LIB_IF cvoid ap_dbclc(DNAME dupdppsV,DCOMMAND UPDATE,DTARGET ppsbukidx tkmkode,DMAP mupdppsV);
+
+POSTING(trans)
+PST_COMMAND	sptrans
+
+
+END_SCREEN

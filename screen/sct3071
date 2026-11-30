@@ -1,0 +1,267 @@
+SCREEN 3071 APP_TYPE api_jsonprofiltoko
+
+LOCAL
+PGM_FIELDS
+lversi			STRING		21
+lDTAREA			STRING		11
+lftmnofak31		STRING		31
+lPROFILTOKO31		STRING		31
+   lerror    		STRING		51
+   lerrormsg    	STRING		201
+   lno    		INT2   		2
+   lnamfil               STRING                 31
+   lrequestreply         STRING                 31
+   lmsttitle         STRING                 31
+   ldettitle         STRING                 31
+   lmstlabels               STRING                201
+   ldetlabels               STRING                201
+   lmstfields               STRING                201
+   ldetfields               STRING                201
+   lmstnamamap               STRING                31
+   ldetnamamap               STRING                31
+   ldatetype             INT2                    2
+   lmapnam		  STRING		21
+   lcalcnam               STRING                21
+   lsavedata		  INT2			2
+   lTELP			STRING		11
+
+lKGW21   	STRING		21
+lmnext                  STRING  31
+lnoscr                  INT2    2
+lPROFILTOKO		STRING	11
+lmstlabelspk    STRING          1000
+lmstfieldsspk   STRING          1000
+lcmpkode	STRING		21
+lcmpkode2	STRING		21
+lcmpnama	STRING		61
+lcmpnama2	STRING		61
+lRequestTipe	STRING		21
+l1			INT2		2
+lALAMAT			STRING		11
+lalmjalan		STRING		251
+lalmprop		STRING		21
+lalmkota		STRING		21
+lalmkec			STRING		21
+lalmkel			STRING		21
+lalmkdpos		STRING		11
+lalmbukoto		STRING		21
+lcmphp			STRING		21
+lcmptelp2		STRING		61
+lcmptelpsms		STRING		21
+lcmpktp			STRING		21
+lcmpemail		STRING		61
+lcmpnpwp		STRING		21
+lcmpbu			STRING		21
+lcmptglakhpj		DATE		4
+lRequestTipe		STRING		21
+lpsmtelp		STRING		21
+lpsinama		STRING		21
+lpsists			STRING		5
+
+MAP(mjoinpsm)
+psmtelp         lpsmtelp         REPLACE
+
+DBCALCS(djoinpsm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      psmkodidx cmdsales
+        DBC_MAP mjoinpsm
+
+MAP(mjoinpsi)
+psinama         lpsinama         REPLACE
+psists          lpsists         REPLACE
+
+DBCALCS(djoinpsi)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      psikodidx   cmdsales
+        DBC_MAP         mjoinpsi
+
+MAP(mjoincmp)
+cmpkode		lcmpkode	REPLACE
+cmpkode2	lcmpkode2	REPLACE
+cmpnama 	lcmpnama 	REPLACE
+cmpnama2 	lcmpnama2 	REPLACE
+cmphp		lcmphp		REPLACE
+cmptelp2	lcmptelp2	REPLACE
+cmptelpsms	lcmptelpsms	REPLACE
+cmpktp		lcmpktp		REPLACE
+cmpemail	lcmpemail	REPLACE
+cmpnpwp		lcmpnpwp	REPLACE
+cmpbu		lcmpbu		REPLACE
+cmptglakhpj	lcmptglakhpj	REPLACE
+
+DBCALCS(djoincmp)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      cmpkodidx ftmnofak
+        DBC_MAP         mjoincmp
+
+MAP(mjoinalm)
+almbukoto	lalmbukoto	REPLACE
+almjalan	lalmjalan	REPLACE
+almprop		lalmprop	REPLACE
+almkota		lalmkota	REPLACE
+almkec		lalmkec		REPLACE
+almkel		lalmkel		REPLACE
+almkdpos	lalmkdpos	REPLACE
+
+DBCALCS(djoinalm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      almdatotourt   lALAMAT ftmnofak l1
+        DBC_MAP		mjoinalm
+
+/*
+DBCALCS(djoincon)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	condathpidx   lTELP ppmnobuk 
+*/
+IMAGE(master) 
+/----------------------------------------\
+| i.NoBuk   : ____________________       |
+\----------------------------------------/
+
+FIELDS(master)
+   ftmnofak            NONE           INPUTRI          1 
+
+DEFAULTS(master)
+  lversi	INIT	v30122025
+  lDTAREA	INIT	DTAREA
+  lTELP		INIT	TELP
+  lnamfil   INIT     {r_string1}
+  ldatetype INIT	1
+  lmapnam    INIT  BLANKS
+  lcalcnam    INIT  BLANKS
+
+lmstlabels               INIT    "TipeReq+Data+Kodeplg+Group"
+lmstfields              INIT     "ftmkode4+ftmkode1+ftmnofak+ftmkode3"
+ldetlabels              INIT     ""
+ldetfields              INIT     ""
+
+  lrequestreply    INIT   "reply"
+  lmsttitle    INIT 	   "master" /* changed to master, error in json_tokenise  */
+  ldettitle    INIT 	   "detail"
+  ldetnamamap   INIT      "mdetail"
+  lmstnamamap   INIT      "mmaster"
+lsavedata	INIT	1
+lno          INIT             3
+lno          INIT_UPDATE      3
+lerror	        INIT "SALAH"
+lerrormsg	INIT	"TESTERORR"
+lKGW21		INIT	KGW21
+lnoscr		INIT	2983
+lmnext		INIT	mnext
+lPROFILTOKO	INIT	PROFILTOKO
+lPROFILTOKO31	INIT	PROFILTOKO31
+l1		INIT	1
+lALAMAT		INIT	ALAMAT
+
+MAP(mnext)
+ftmnofak	r_string2	REPLACE
+
+MAP(mdetail)
+	ftmnofak	ahmnofak	REPLACE
+	ftmcab		ahmcab		REPLACE
+	lPROFILTOKO31 	ahmno1  	REPLACE
+	lPROFILTOKO   	ahmdata 	REPLACE
+        gv_INPG		ahmsts		REPLACE
+        ftmoto		ahmnobuk3	REPLACE
+
+MAP(mmaster)
+	lPROFILTOKO   	ftmdata 	REPLACE
+        gv_INPG		ftmsts		REPLACE
+
+
+EDITS(master)
+No Bukti tidak ada ftmnofak VALIDATE_DUP ftmdatbukidx mftmok {PlPROFILTOKO} 
+
+MAP(mftmok)
+   ftmnofak	ftmnofak 	REPLACE
+   ftmnofak	lftmnofak31 	REPLACE
+
+HOOKS(master)
+   BEFORE_INPUT cur_field=ftmnofak DO_LIB ap_rdjsn(lnamfil,lmstlabels,lmstfields,lmstnamamap,ldetlabels,ldetfields,ldetnamamap,lsavedata);
+
+IMAGE(transt)
+/---------------t-----------------------------------t--------t---------------------\
+|t.pelanggan    | i.Keterangan                      |  Dk    |    i.Cabang         |
+\---------------.-----------------------------------.--------.---------------------/
+
+IMAGE(trans)
+|_____________ | __________________________________ |        | ________________.__ |
+
+FIELD(trans)
+   cmdcmpkode        ALLCAPS             INPUTRI           1
+   cmdsales          ALLCAPS             INPUTRI           2
+   cmddvs            PROTECT             NONE              3
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_TITLE(transt)
+SFL_TARGET
+cmddatcmpkod lDTAREA ftmnofak
+
+CALCS()
+cmstlabelspk    "RequestTipe+KodeToko+KodeGrup+NamaToko+NamaToko2+Hp+WAMkt+WAFin+KTP+Email+NPWP+BU+TglKontrak+Alamat+Propinsi+Kota+Kecamatan+Kelurahan"
+cmstfieldsspk   "lRequestTipe+lcmpkode+lcmpkode2+lcmpnama+lcmpnama2+lcmptelpsms+lcmptelp2+lcmptelpsms+lcmpktp+lcmpemail+lcmpnpwp+lcmpbu+lcmptglakhpj+lalmjalan+lalmprop+lalmkota+lalmkec+lalmkel"
+cmstlabeldet    "Sales+NamaSales+Dvs+Cab+NoHP+Status"
+cmstfieldsdet   "cmdsales+lpsinama+cmddvs+cmdcab+lpsmtelp+lpsists"
+
+cjoincmp	djoincmp == 1
+cjoinalm	djoinalm == 1
+cRequestTipe	"PROFILTOKO"
+cjoinpsi        djoinpsi == 1
+cjoinpsm        djoinpsm == 1
+
+MAP(mapmapApi)
+cRequestTipe	lRequestTipe	DO_CALC
+cmstlabelspk    lmstlabelspk    DO_CALC
+cmstfieldsspk   lmstfieldsspk   DO_CALC
+
+MAP(mapspk)
+lcmpkode	lcmpkode	REPLACE_IF cjoincmp
+lcmpkode2	lcmpkode2	REPLACE_IF cjoincmp
+lcmpnama	lcmpnama	REPLACE_IF cjoincmp
+lcmpnama2	lcmpnama2	REPLACE_IF cjoincmp
+lcmphp		lcmphp		REPLACE_IF cjoincmp
+lcmptelp2	lcmptelp2	REPLACE_IF cjoincmp
+lcmptelpsms	lcmptelpsms	REPLACE_IF cjoincmp
+lcmpktp		lcmpktp		REPLACE_IF cjoincmp
+lcmpemail	lcmpemail	REPLACE_IF cjoincmp
+lcmpnpwp	lcmpnpwp	REPLACE_IF cjoincmp
+lcmpbu		lcmpbu		REPLACE_IF cjoincmp
+lcmptglakhpj	lcmptglakhpj	REPLACE_IF cjoincmp
+lalmbukoto	lalmbukoto	REPLACE_IF cjoinalm
+lalmjalan	lalmjalan	REPLACE_IF cjoinalm
+lalmprop	lalmprop	REPLACE_IF cjoinalm
+lalmkota	lalmkota	REPLACE_IF cjoinalm
+lalmkec		lalmkec		REPLACE_IF cjoinalm
+lalmkel		lalmkel		REPLACE_IF cjoinalm
+
+MAP(mapmapApidet)
+cmstlabeldet	ldetlabels	DO_CALC			
+cmstfieldsdet	ldetfields	DO_CALC
+
+MAP(mmapdet)
+lpsinama	lpsinama	REPLACE_IF cjoinpsi
+lpsists		lpsists		REPLACE_IF cjoinpsi
+lpsmtelp	lpsmtelp	REPLACE_IF cjoinpsm
+
+SPCALCS(spmaster)
+DO_LIB                  ap_dbclc(DNAME dmapmapApia, DCOMMAND MAPMAP, DMAP mapmapApi); 
+DO_LIB          ap_dbclc(DNAME dmapmapspk,DCOMMAND MAPMAP,DMAP mapspk);
+DO_LIB          ap_jsnmt(lrequestreply,lmsttitle,lmstlabelspk,lmstfieldsspk);
+
+SPCALCS(sptrans)
+DO_LIB          ap_dbclc(DNAME dmapmapApidet, DCOMMAND MAPMAP, DMAP mapmapApidet); 
+DO_LIB          ap_dbclc(DNAME dmapmap1,DCOMMAND MAPMAP,DMAP mmapdet);
+DO_LIB          ap_jsndt(ldettitle,ldetlabels,ldetfields);
+
+POSTING(master)
+   PST_COMMAND     spmaster       
+
+POSTING(trans)
+   PST_COMMAND     sptrans
+
+
+END_SCREEN
+
+
+

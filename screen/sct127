@@ -1,0 +1,138 @@
+SCREEN 127 QUERY_TYPE t.Uploadubhjtp
+SCR_FILE tlm
+SCR_NXT_POSTING_IF ctlmOPEN 4794 ctlmINPG 4795
+SCR_NXT_MAP mnext
+SCR_LOGFLD tlmnobuk
+SCR_UPL_DIRFLD tlmtgl
+SCR_DOCUPLFLD tlmnobuk
+SCR_DOCUPLFLD_DBCALCS dupdtlmupl
+
+
+LOCAL
+PGM_FIELDS
+lnama		STRING		61
+
+CALCS()
+ctlmOPEN	tlmsts == "OPEN"
+ctlmINPG	tlmsts == "INPG"
+
+MAP(mnext)
+tlmnobuk	r_string1	REPLACE
+tlmket		r_string2	REPLACE
+
+CALCS()
+cfilename		"docupload/" + THBLS(tlmtgl) + "/" + STRIP(tlmnobuk) + "/ubahjtp.txt" 
+
+MAP(mupdtlmupl)
+cfilename	tlmket		DO_CALC
+
+DBCALCS(dupdtlmupl)
+	DBC_COMMAND	UPDATE
+	DBC_TARGET	tlmprmidx tlmprm
+	DBC_MAP		mupdtlmupl
+
+
+IMAGE(master) 
+/------------------------------------------------------------------------------\
+  i.Tanggal   : _______                   _______
+  i.NoBuk     : _____________                      
+  i.User      : _________
+  i.Namasdm   : ______________________
+  i.Type      : _________
+  /---------------------------------------------------------------------------\
+   t.FileTlmTxt : _ ________________________________________________
+  \---------------------------------------------------------------------------/
+   spasi
+  /----------------s.DOCUPLOAD-------------------------\
+
+
+
+  \----------------------------------------------------/
+ 
+  ___________
+\------------------------------------------------------------------------------/
+
+FIELD(master)
+tlmtgl		PROTECT {DD-MM-YYYY} 		INPUTRI 1
+tlmsts		PROTECT 			INPUTRI 2
+tlmnobuk	NOCHANGE SCROLL			INPUTRI 3
+tlmkode		PROTECT SCROLL			INPUTRI 4
+lnama		PROTECT SCROLL			INPUTRI 5
+tlmdari		NOCHANGE			INPUTRI 5
+tlmjml		PROTECT 			INPUTRI 6
+tlmket		NOCHANGE			INPUTRI 7
+tlmdata		PROTECT UNSEEN			INPUTRI 100
+
+
+
+CALCS()
+cotY		stsotobukti == "Y"
+cnobuk		"JTP"+THBLS(tlmtgl)
+cadd		g_curcmd == 1
+
+DEFAULTS(master)
+tlmdata	      INIT      	UBHJTP
+tlmdata	      INIT_QUERY      	UBHJTP
+tlmtgl	      INIT		{g_tgltrn}
+tlmsts		INIT		OPEN
+tlmkode		INIT		{g_usrkode}
+tlmjml		INIT		1
+tlmjml		INIT_UPDATE		1
+tlmdari		DFALT_SCAN_BLANKS 	UBHJTP   "Ubah Jatuh Tempo"
+
+EDITS(master)
+e.Validatepsi  tlmkode VALIDATE psikodidx mpsi
+e.Validatepsm  tlmkode VALIDATE psmkodidx mpsm
+
+MAP(mpsm)
+psmkode		tlmkode		REPLACE
+psmnama		lnama		REPLACE
+
+MAP(mpsi)
+psikode		tlmkode		REPLACE
+
+CALCS()
+
+MAP(mnomer)
+cnobuk		tlmnobuk	DO_CALC_IF cadd
+
+HOOKS(master)
+AFTER_INPUT	cur_field=tlmnobuk	DO_MAP SHOW mnomer
+
+
+IMAGE(trans) 
+| ________________ | ________ | ________ |
+
+FIELD(trans)
+tldbrg		NOCHANGE			INPUTRI 1
+tldtglfak	PROTECT {DD-MM-YYYY} NOLIMIT 	INPUTRI 2
+tldtgl2		PROTECT {DD-MM-YYYY} NOLIMIT	INPUTRI 3
+
+CALCS()
+cINPG		tlmsts != "OPEN"	
+
+SUBFILE(trans)
+SFL_COND cINPG
+SFL_LINES(15)    
+
+SFL_TARGET
+tldbukurtidx   tlmnobuk 
+
+MAP(maddsub)
+tlmnobuk	tlmnobuk	REPLACE
+
+SPCALCS(saddsub)
+	DO_LIB_IF cotY	ap_dbclc(DNAME daddsub,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN 11,DMAP maddsub);
+
+POSTING(master)
+	PST_SUB_ADDCMD saddsub
+
+   PERMIT(master)
+	PMT_UPDALL_COND ctlmOPEN
+	PMT_DEL_COND    ctlmOPEN
+
+   PERMIT(trans)
+	PMT_UPDALL_COND ctlmOPEN
+	PMT_DEL_COND    ctlmOPEN
+
+END_SCREEN

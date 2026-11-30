@@ -1,0 +1,150 @@
+SCREEN 4810 APP_TYPE s.KirimWATagihan
+SCR_TGLTRN_PASS_OK
+
+LOCAL
+PGM_FIELDS
+lnobuk       	        STRING		 21 
+ltotbyr		        DFLOAT		 8 
+lurl  			STRING		 50 
+lheaderfield		STRING		 80
+lpesan			STRING		 1700
+lto   			STRING		 25 
+lreturnlabel 		STRING		 50
+lexpectedreturnvalue 	STRING		 50
+lreqmstlabels         	STRING           201
+lreqmstfields           STRING           201
+lstr_byr        	STRING		 50  
+lstr_tgl        	STRING		 50  
+lsystime	        TIME	         4
+lS              	STRING		 2   
+ltoken                       STRING             80
+lreqmsttitle                 STRING             21
+lrplmstlabels                STRING            201
+lrplmstfields                STRING            201
+lmstnamamap                  STRING            51
+lrpldetlabels                STRING            201
+lrpldetfields                STRING            201
+ldetnamamap                  STRING            51
+lsaveflg                     INT2             2
+lreqhdrlabels                STRING            201
+lreqhdrfields                STRING            201
+lsecret                      STRING          11
+lretry                       STRING          11
+lisGroup                     STRING          11
+lstatus                 STRING          11
+lmessage                STRING          101
+
+DBCALCS(djoinchd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	chdbukdaturt lnobuk
+
+IMAGE(master) 
+/-------------------------------------\
+| /---------------------------------\ |
+| |       i.Tgl : ________________  | |
+| \---------------------------------/ |
+\-------------------------------------/
+
+FIELD(master)
+lnobuk     	NONE                INPUTRI  	1 
+
+DEFAULTS(master)
+lnobuk          INIT    {r_string1}
+lsystime        INIT    SYSTIME
+lS              INIT    S
+
+
+IMAGE(transt) 
+/-------------------t-----------------t---------------\
+|    i.Kode         | i.Nama          |i.HP           |
+\-------------------.-----------------.---------------/
+
+IMAGE(trans) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=8} 
+| _______________   | _______________ | _____________ |
+
+FIELD(trans)
+   bkmnobuk      NOCHANGE		INPUTRI     1 
+   bkmkode       NOCHANGE       	INPUTRI     2 
+   cmptelpsms    NOCHANGE       	INPUTRI     3 
+
+EDITS(trans)
+e.Validate bkmkode VALIDATE cmpkodidx mcmp 0
+
+MAP(mcmp)
+cmpkode    bkmkode   REPLACE
+
+DEFAULTS(trans)
+ltotbyr		INIT		0
+lurl                 INIT    "https://solo.wablas.com/api/v2/send-message"
+   lreqhdrlabels        INIT    "Authorization"
+   lreqhdrfields        INIT    "ltoken"
+   ltoken               INIT    "3Qpl4ftcG8BQuPXuvVK2MGInMFS8GBD9LdFXBmRFEKxdliQiFKjPwhHM5cPj4D9A"
+   lheaderfield         INIT    "lreqhdrfields"
+   lreturnlabel         INIT    "status" /*"succes"*/
+   lexpectedreturnvalue INIT    "true" /* "true"*/
+   lsecret              INIT    ""
+   lretry               INIT    ""
+   lisGroup             INIT    ""
+   lreqmsttitle         INIT    "data"
+   lreqmstlabels        INIT    "phone+message+secret+retry+isGroup"
+   lreqmstfields        INIT    "lto+lpesan+lsecret+lretry+lisGroup"
+   lrplmstlabels        INIT    "status+message"
+   lrplmstfields        INIT    "lstatus+lmessage"
+   lmstnamamap          INIT    ""
+   lrpldetlabels        INIT    ""
+   lrpldetfields        INIT    ""
+   ldetnamamap          INIT    ""
+   lsaveflg             INIT    0
+
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_LINES(15)    
+
+SFL_TARGET
+bkmbukidx     lnobuk
+
+CALCS()  
+cstr_byr      	FLD_TO_STRING(bkmtotal)
+cstr_tgl      	FLD_TO_STRING(bkmtgl)
+cpesan    "Yth :" + "\n" + " " + "\n" + bkmkode + "\n" + cmpnama + "\n" + " " + "\n" + "Terima Kasih Sudah Melakukan Pembayaran" + "\n" + " " + "\n" + "Tanggal :" + " " + lstr_tgl + "\n" +  "Sebesar : Rp." + " " + lstr_byr  + "\n" + " " + "\n" + "Informasi Sisa Hutang, Pengiriman  Dapat Di Akses Di https://nsparts.co.id"  + "\n" + " " + "\n" + "Klik Disini Untuk Mendaftarkan Akun https://nsparts.co.id?qr=1.daftar" + "\n" + " " + "\n" + "CS sms : 08121008046, Link WA wa.me/628112965555"
+cnokirim     "6282324217433"
+cBYRPIUTANG  "BYRPIUTANG"
+cGAGAL       "GAGAL"
+cKIRIM       "TERKIRIM"
+cok          lstatus == "true"
+cnot         lstatus != "true"
+cWA          "WA"
+cdjoinchd0   djoinchd == 0
+
+MAP(mmapmap2)    
+cstr_tgl      	lstr_tgl	DO_CALC
+cstr_byr      	lstr_byr	DO_CALC
+cpesan      	lpesan		DO_CALC
+DEBUG          cmptelpsms	lto          	REPLACE
+lmessage	lmessage	REPLACE
+
+MAP(maddchd)
+lnobuk          chdnobuk        REPLACE
+cnokirim        chdkode         DO_CALC
+g_tgltrn        chdtgl          REPLACE
+lsystime	chdjam		REPLACE
+bkmscr          chdscr          REPLACE
+lto             chdkode2        REPLACE
+gv_CLSD         chdsts          REPLACE
+lpesan		chdket		REPLACE
+cWA             chddata         DO_CALC
+cBYRPIUTANG	chdnama		DO_CALC
+cGAGAL          chdtype         DO_CALC_IF cnot
+cKIRIM          chdtype         DO_CALC_IF cok
+
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap2);
+DO_LIB ap_rqjsp(lurl,lreqmsttitle,lreqmstlabels,lreqmstfields,lreturnlabel,lexpectedreturnvalue,lrplmstlabels,lrplmstfields,lmstnamamap,lrpldetlabels,lrpldetfields,ldetnamamap,lsaveflg,lreqhdrlabels,lreqhdrfields);
+DO_LIB_IF cdjoinchd0 ap_dbclc(DNAME daddchd,DCOMMAND ADD,DFILE chd,DMAP maddchd);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+END_SCREEN

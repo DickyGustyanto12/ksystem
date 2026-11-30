@@ -1,0 +1,139 @@
+SCREEN 4209 APP_TYPE t.PostingMASTERplg
+
+LOCAL
+PGM_FIELDS
+lnobuk      	STRING     	21
+lalmdata	STRING		11
+lKONSUMEN	STRING		11
+lversi		STRING		31
+lVOID		STRING		21
+
+DBCALCS(djoinpsm)
+DBC_COMMAND     JOIN
+DBC_TARGET      psmkodidx   lnobuk
+
+CALCS()
+cjkalmY		almjoin == "Y"
+
+DBCALCS(djoinalm)
+DBC_COMMAND     JOIN
+DBC_TARGET      almdatotourt  lalmdata lnobuk
+DBC_COND	cjkalmY
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/-------------------------------------------------------------------------------\
+               t.NoBuk      : ___________________ 
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk             ALLCAPS             INPUTRI     1 
+
+DEFAULTS(master)
+lnobuk      	INIT	{r_string1}
+lVOID		INIT	{r_string2}
+lalmdata	INIT	DTPLG
+lKONSUMEN	INIT	KONSUMEN
+lversi		INIT	v.28012026.1620
+
+MAP(mnobuk)
+cmpkode        lnobuk          REPLACE
+
+EDITS(master)
+t.Validate      lnobuk VALIDATE cmpkodidx mnobuk
+
+IMAGE(trans)
+|______________________________|________________________|
+
+FIELD(trans)
+almbukoto      NOCHANGE          INPUTRI     1
+almdata	       NOCHANGE          INPUTRI     1
+
+CALCS()
+cjkalmjoinY	almjoin == "Y"
+cvoid		lVOID == "VOID"
+
+SUBFILE(trans)
+SFL_LINES(15)
+SFL_SELECT	cjkalmjoinY
+SFL_TARGET
+	almdatotourt   lalmdata lnobuk
+
+IMAGE(trans2)
+|_______________|______________|
+
+FIELD(trans2)
+tldnoll		NOCHANGE 	INPUTRI 1
+tldplg		NOCHANGE 	INPUTRI 2
+
+CALCS()
+cjktldnobbmY	tldnobbm == "Y"
+cdjoinalm       djoinalm == 1 && lVOID == BLANKS
+cdjoinpsm       djoinpsm == 0 && lVOID == BLANKS
+cnpwpkosong     cmpmember == BLANKS
+cvoid2		lVOID != "VOID"
+
+SUBFILE(trans2)
+SFL_LINES(15)
+SFL_COND	cvoid2
+SFL_SELECT 	cjktldnobbmY
+SFL_TARGET
+	tldbukurtidx lnobuk
+
+MAP(mmap1)
+DEBUG lnobuk      lnobuk      REPLACE
+
+MAP(mupdcmp)
+gv_INPG		cmpsts		REPLACE
+lalmdata	cmpdataplg	REPLACE
+almjalan	cmpalamat	REPLACE
+almprop		cmpprop		REPLACE
+almkota		cmpkota		REPLACE
+almkec		cmpkec		REPLACE
+almkel		cmpkel		REPLACE
+almkdpos	cmpkdpos	REPLACE
+DEBUG
+
+MAP(mupdcmp2)
+lVOID		cmpsts		REPLACE
+DEBUG
+
+MAP(mupdtkm)
+lVOID		tkmlok2		REPLACE		
+DEBUG
+
+MAP(mupdalm)
+gv_CLSD		almutama	REPLACE
+
+MAP(maddpsm1)
+cmpkode		psmkode		REPLACE
+cmpktp		psmktp		REPLACE
+cmpktp		psmkode2	REPLACE_IF cnpwpkosong
+cmpmember	psmnpwp		REPLACE
+cmpmember	psmkode2	REPLACE
+lKONSUMEN	psmdataplg	REPLACE
+
+MAP(mupdcmphp)
+tldnoll		cmptelpsms	REPLACE
+
+MAP(mupdtld)
+gv_CLSD		tldsts		REPLACE
+
+SPCALCS(sptrans)
+DO_LIB              	ap_dbclc(DNAME dmap1,DCOMMAND MAPMAP,DMAP mmap1);
+DO_LIB_IF cdjoinalm	ap_dbclc(DNAME dupdcmp,DCOMMAND UPDATE,DTARGET cmpkodidx lnobuk,DMAP mupdcmp);
+DO_LIB_IF cvoid		ap_dbclc(DNAME dupdcmp2,DCOMMAND UPDATE,DTARGET cmpkodidx lnobuk,DMAP mupdcmp2);
+DO_LIB_IF cvoid		ap_dbclc(DNAME dupdtkm3,DCOMMAND UPDATE,DTARGET tkmbukidx lnobuk,DMAP mupdtkm);
+DO_LIB			ap_dbclc(DNAME dupdalm,DCOMMAND UPDATE_RANGE,DTARGET almdatotourt lalmdata lnobuk,DMAP mupdalm);
+DO_LIB_IF cdjoinpsm 	ap_dbclc(DNAME daddpsm,DCOMMAND ADD,DFILE psm, DMAP maddpsm1);
+
+SPCALCS(sptrans2)
+DO_LIB			ap_dbclc(DNAME dupdcmphp,DCOMMAND UPDATE, DTARGET cmpkodidx lnobuk, DMAP mupdcmphp);
+DO_LIB			ap_dbclc(DNAME dupdtld,DCOMMAND UPDATE_RANGE, DTARGET tldbukurtidx lnobuk, DMAP mupdtld);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+
+END_SCREEN

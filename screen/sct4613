@@ -1,0 +1,378 @@
+SCREEN 4613 APP_TYPE t.PostingVerKwi
+SCR_NXT_POSTING_IF cclsdx 4614
+SCR_NXT_MAP mnext
+
+LOCAL
+PGM_FIELDS
+lnobuk		STRING	21
+lcabang		STRING	21
+lnipkol		STRING	21
+lBLANKS		STRING	2
+lK		STRING	2
+
+lkwi		STRING	21
+lbia		STRING	21
+lkwibia		STRING	11
+ldtkwi		STRING	11
+lbuktibiayax	STRING	11
+lbuktibiayay	STRING	21
+l203            STRING  11
+l301		STRING	11
+l765		STRING	11
+ltipe		STRING	21
+lCLSD		STRING	21
+lfrkwi		INT2	2
+lfrbia		INT2	2
+lnourt		INT2	2
+ltglawl		DATE	4
+ltglakh		DATE	4
+ldvs		STRING	21
+lkunciabsen	STRING	11
+lbkmkode2	STRING	21
+lTN		STRING	5
+lbkmjns		STRING	21
+lbkmscr		STRING	21
+ltldjasbrg	STRING	3
+ltldnoll	STRING	21
+lpembuat	STRING	21
+
+ltbdnourt	INT2	2
+lCOA		STRING	21
+lTAXCOA		STRING	21
+lbkdnobbm	STRING	21
+
+MAP(mnext)
+lnobuk		r_string1	REPLACE
+lcabang		r_string2	REPLACE
+tlmdata		r_string3	REPLACE
+ltipe		r_string4	REPLACE
+ldvs		r_string6	REPLACE
+lpembuat	r_string10	REPLACE
+
+CALCS()
+c1		1
+ckwifr		tldkat == "02" || tldkat == "04"
+cbiafr          tldjasbrg == "T" || tldjasbrg == "K2"
+
+MAP(mdjointldA)
+tldnourt	lnourt		REPLACE
+
+DBCALCS(djointldA)
+        DBC_COMMAND     JOIN_LAST_SFL
+        DBC_TARGET      tldstsbrgukr    lkwibia gv_OPEN lnobuk lkwi
+	DBC_MAP		mdjointldA
+
+MAP(mdjointldB)
+tldnourt	lnourt		REPLACE
+
+DBCALCS(djointldB)
+        DBC_COMMAND     JOIN_LAST_SFL
+        DBC_TARGET      tldstsbrgukr    lkwibia gv_OPEN lnobuk lbia
+	DBC_MAP		mdjointldB
+
+MAP(mscankwi)
+c1		lfrkwi		DO_CALC_IF ckwifr
+
+DBCALCS(dscankwi)
+	DBC_COMMAND	SCANSCAN
+	DBC_TARGET	tldstsbrgukr	lkwibia gv_OPEN lnobuk lkwi
+	DBC_SUM_MAP	mscankwi
+
+MAP(mscanbia)
+c1		lfrbia		DO_CALC_IF cbiafr
+
+DBCALCS(dscanbia)
+	DBC_COMMAND	SCANSCAN
+	DBC_TARGET	tldstsbrgukr	lkwibia gv_OPEN lnobuk lbia
+	DBC_SUM_MAP	mscanbia
+
+DBCALCS(djoinabk)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	abkdatbukidx	lkunciabsen lnobuk
+
+MAP(mjoinbkm)
+bkmkode2		lbkmkode2	REPLACE
+bkmjns			lbkmjns		REPLACE
+bkmscr			lbkmscr		REPLACE
+
+DBCALCS(djoinbkm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	bkmbukidx	tcmnocek
+	DBC_MAP		mjoinbkm
+
+MAP(mjoinbkd1)
+bkdnobbm		lbkdnobbm	REPLACE
+
+DBCALCS(djoinbkd1)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	bkdbukurtidx	tcmnocek
+	DBC_MAP		mjoinbkd1
+
+
+MAP(mjointld)
+tldjasbrg		ltldjasbrg	REPLACE
+tldnoll			ltldnoll	REPLACE
+
+DBCALCS(djointld)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tldbukurtidx tcmnocek
+	DBC_MAP		mjointld
+
+/*** 1053446 join tax coa - hanya bukti biaya saja ***/
+
+MAP(mdjointbd)
+tbdnourt	ltbdnourt	REPLACE
+
+DBCALCS(djointbd)
+DBC_COMMAND	JOIN
+DBC_TARGET	tbddatkodidx gv_dttabel lCOA lTAXCOA bkdnobbm
+DBC_MAP		mdjointbd
+
+DBCALCS(djointkm859)
+DBC_COMMAND	JOIN
+DBC_TARGET	tkmdatbukidx tlmdata gv_OPEN tlmnobuk
+
+CALCS()
+cadataxcoa	djointbd==1 && ltbdnourt==1 && ltipe=="BUKTI_BIA"
+ctkm859ok	tlmsts=="CLSD" && tlmtotdis>0 && djointkm859==0 
+
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/------------------------------------------------------------------------------------------------\
+|/----------------------------------------------------------------------------------------------\|
+||            i.NoBuk    : _________________________   ____________                             ||
+|\----------------------------------------------------------------------------------------------/|
+\------------------------------------------------------------------------------------------------/
+
+FIELDS(master)
+lnobuk          ALLCAPS         INPUTRI 1
+lcabang         NOCHANGE        INPUTRI 2
+
+CALCS()
+cnourt		lnourt + 1
+cdjointld0	djointldA == 0
+cdjointld1	djointldA == 1
+cdjointld0b	djointldB == 0
+cdjointld1b	djointldB == 1
+cclsdx		tlmsts == "CLSD" && (((dscankwi == 0 || dscankwi != 0) && lfrkwi > 0) || ((dscanbia == 0 || dscanbia != 0) && lfrbia > 0))
+
+DEFAULTS(master)
+lnobuk		INIT		{r_string1}
+lcabang		INIT		{r_string2}
+ltipe		INIT		{r_string3}
+lnipkol		INIT		{r_string4}
+ldvs		INIT		{r_string5}
+ltglawl		INIT		{r_date1}
+ltglakh		INIT		{r_date2}
+ldtkwi          INIT            DTKWI
+lBLANKS		INIT		BLANKS
+lK		INIT		Z
+lkwi        	INIT            KWI   
+lbia		INIT		BIA    
+lkwibia		INIT		KWIBIA
+lbuktibiayax	INIT		BUKTIBIAYA
+lbuktibiayay	INIT		BUKTIBIAYA
+lCLSD		INIT		CLSD
+l203		INIT		203
+l301		INIT		301
+l765		INIT		765
+lkunciabsen	INIT		KUNCIABSEN
+lTN		INIT		TN
+lCOA		INIT		COA
+lTAXCOA		INIT		TAXCOA
+
+EDITS(master)
+e.Validate	lnobuk		VALIDATE tlmbukidx mtlm 0
+
+MAP(mtlm)
+tlmkode		lpembuat	REPLACE
+
+IMAGE(trans)
+| __________ __________ |
+
+FIELD(trans)
+tcmnocek 	NOCHANGE	INPUTRI	1
+tcmtotal	PROTECT		INPUTRI	2
+
+CALCS()
+ctipekwi	ltipe == "KWITANSI"
+ckwicond	ltipe == "KWITANSI" && djointldA == 0 && tlmsts == "OPEN"
+cpilkwi	 	(tcmscr == "203" || tcmscr == "765" || tcmscr == "201" || tcmscr == "204" || tcmscr == "205" || tcmscr == "206") && 
+		djoinbkm == 1 && lbkmkode2 == tlmdari && tcmnobbm == tlmbrdoto && djointld == 0
+cjoinbkm	djoinbkm == 1
+
+EDITS(trans)
+e.Validate	tcmnocek VALIDATE_IF cjoinbkm bkmbukidx mbkm 0
+
+MAP(mbkm)
+bkmnobuk	tcmnocek	REPLACE
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_COND	ckwicond
+SFL_SELECT	cpilkwi
+SFL_TARGET_GTE	
+tcmcabtypjtp	tlmcab lTN gv_D gv_CLSD tlmtgl2 {tlmcab} {lTN} {gv_D} {gv_CLSD} {tlmtgljtp}
+
+IMAGE(transg1)
+| __________ __________ |
+
+FIELD(transg1)
+tcmnocek	NOCHANGE	INPUTRI	1
+tcmtotal	PROTECT		INPUTRI	2
+
+CALCS()
+cbukbia		bkdscr != "305" && ltipe == "BUKTI_BIA" && (djointld == 0 || (djointld == 1 && ltldjasbrg != "K1" && ltldjasbrg != "Y" && ((ltldjasbrg=="" && ltldnoll!=bkdoto) || ltldjasbrg!=""))) 
+cbiayakond	ltipe == "BUKTI_BIA" && tlmsts == "OPEN"
+cbia		ltipe == "BUKTI_BIA" && tlmsts == "INPG"
+cbiaya		djoinbkm == 1 
+		&& ((tcmscr == "301" && ((lbkmjns == "TR" && djoinbkd1 == 1 && lbkdnobbm == "122.00.4104") || lbkmjns == "APARAT" || lbkmjns == "BAT" || lbkmjns == "BI" || lbkmjns == "BPO" 
+		|| lbkmjns == "EVENT" || lbkmjns == "GA" || lbkmjns == "KOST" || lbkmjns == "PAKET" || lbkmjns == "PBS" 
+		|| lbkmjns == "SEJAHTERA" || lbkmjns == "SERAGAMSATPAM"))
+		|| (lbkmscr == "306" && lbkmjns == "PBBN")
+		|| tcmscr == "302" || tcmscr == "303" || tcmscr == "305" || tcmscr == "309" || tcmscr == "313")
+		&& ((ldvs=="M4W" && tcmdvs=="M4W" && tcmnobbm=="111.00.1002") || (ldvs!="M4W" && tcmdvs!="M4W" && tcmnobbm!="111.00.1002"))
+csetor		djoinbkm == 1 && lbkmjns == "PBS"
+
+EDITS(transg1)
+e.Validate	tcmnocek VALIDATE_IF cjoinbkm bkmbukidx mbkm 0
+
+SUBFILE(transg1)
+SFL_LINES(5)
+SFL_COND	cbiayakond
+SFL_SELECT	cbiaya
+SFL_TARGET_GTE
+tcmcabtypjtp    tlmcab lTN gv_K gv_CLSD tlmtgl2 {tlmcab} {lTN} {gv_K} {gv_CLSD} {tlmtgljtp}
+
+IMAGE(trans2)
+| __________ __________ |
+
+FIELD(trans2)
+bkdnobuk         NOCHANGE        INPUTRI 1
+bkdnobbm         PROTECT         INPUTRI 2
+
+SUBFILE(trans2)
+SFL_LINES(5)
+SFL_COND        cbia
+SFL_TARGET
+bkdbukurtidx    tcmnocek
+
+IMAGE(transg2)
+| ____________________ |
+
+FIELD(transg2)
+tlmnobuk        NOCHANGE        INPUTRI 1
+
+CALCS()
+cbukanopen	tlmsts == "INPG" || tlmsts == "RCLS" || tlmsts == "CLSD"
+
+SUBFILE(transg2)
+SFL_LINES(1)
+SFL_COND	cbukanopen
+SFL_TARGET
+tlmbukidx	lnobuk
+
+CALCS()
+cOPEN		tlmsts == "OPEN"
+cINPG		tlmsts == "INPG"
+cRCLS		tlmsts == "RCLS"
+cCLSD		tlmsts == "CLSD"
+
+MAP(mupdtlm)
+DEBUG gv_CLSD	tlmsts		REPLACE_IF cRCLS
+gv_RCLS		tlmsts		REPLACE_IF cINPG
+gv_INPG		tlmsts		REPLACE_IF cOPEN
+DEBUG tlmcab	tlmcab		REPLACE
+g_tgltrn	tlmtgljtp2	REPLACE_IF cCLSD
+
+MAP(maddtldkwi)
+c1		tldnourt	DO_CALC_IF cdjointld0
+cnourt		tldnourt	DO_CALC_IF cdjointld1
+lkwibia         tlddata         REPLACE
+gv_OPEN         tldsts          REPLACE
+tlmnobuk        tldbrg          REPLACE
+lkwi		tldukrwrn	REPLACE
+bkmnobuk        tldnobuk        REPLACE
+tlmcab		tldcab		REPLACE
+bkmtgl		tldtgl2		REPLACE
+bkmnobs         tldnoll         REPLACE
+bkmtotal        tldjml          REPLACE
+bkmket          tldket          REPLACE
+bkmgrup2        tldnobbm        REPLACE
+bkmdvs		tlddvs		REPLACE
+
+MAP(maddtldbia)
+c1		tldnourt	DO_CALC_IF cdjointld0b
+cnourt		tldnourt	DO_CALC_IF cdjointld1b
+lkwibia		tlddata		REPLACE
+gv_OPEN		tldsts		REPLACE
+tlmnobuk	tldbrg		REPLACE
+lbia		tldukrwrn	REPLACE
+bkmcab		tldcab		REPLACE
+bkdtotal	tldjml		REPLACE
+bkdjml		tldjml		REPLACE_IF csetor
+bkmnobuk	tldnobuk	REPLACE
+bkdnobbm	tldnobbm	REPLACE
+ltbdnourt	tldtmp1		REPLACE_IF cadataxcoa
+bkdket		tldket		REPLACE
+bkmnomlpo	tldplg		REPLACE
+bkmtgl		tldtgl2		REPLACE
+DEBUG bkmdvs	tlddvs		REPLACE
+bkdoto		tldnoll		REPLACE
+
+CALCS()
+ctlmtothrg	tlmtothrg+tldtmp1
+
+MAP(mupdtlmx)
+tldnourt	tlmjml2		REPLACE
+tldnourt	tlmperppn	REPLACE
+ctlmtothrg	tlmtothrg	DO_CALC_IF cadataxcoa /* 1053446 biaya verifikasi tax dept */
+
+MAP(mmap)
+DEBUG tlmcab	tlmcab		REPLACE
+
+CALCS()
+cjoinabk	djoinabk == 1
+
+MAP(mupdabk)
+gv_CLSD		abksts		REPLACE
+
+MAP(maddtkm859)
+tlmnobuk	tkmnobuk	REPLACE
+tlmdata		tkmdata		REPLACE
+gv_OPEN		tkmsts		REPLACE
+g_tgltrn	tkmtgl		REPLACE
+
+SPCALCS(spmaster)
+	DO_LIB	ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmbukidx lnobuk,DMAP mupdtlm);
+	DO_LIB_IF cjoinabk	ap_dbclc(DNAME dupdabk,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen lnobuk,DMAP mupdabk);
+	DO_LIB_IF ctkm859ok	ap_dbclc(DNAME daddtkm859, DCOMMAND ADD, DFILE tkm, DMAP maddtkm859);
+ 
+SPCALCS(sptrans)
+	DO_LIB			ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmap);
+	DO_LIB_IF ctipekwi	ap_dbclc(DNAME daddtldkwi,DCOMMAND ADD,DFILE tld,DMAP maddtldkwi);
+	DO_LIB_IF ctipekwi	ap_dbclc(DNAME dupdtlm1,DCOMMAND UPDATE,DTARGET tlmbukidx lnobuk,DMAP mupdtlmx);
+
+SPCALCS(sptransg2)
+	DO_LIB			ap_dbclc(DNAME dmapmap1,DCOMMAND MAPMAP,DMAP mmap);
+
+SPCALCS(sptrans2)
+	DO_LIB_IF cbukbia	ap_dbclc(DNAME daddtldbia,DCOMMAND ADD,DFILE tld,DMAP maddtldbia);
+	DO_LIB_IF cbia  	ap_dbclc(DNAME dupdtlm2,DCOMMAND UPDATE,DTARGET tlmbukidx lnobuk,DMAP mupdtlmx);
+
+POSTING(master)
+PST_COMMAND	spmaster
+
+POSTING(trans)
+PST_COMMAND	sptrans
+
+POSTING(transg1)
+PST_COMMAND	sptrans
+
+POSTING(transg2)
+PST_COMMAND	sptransg2
+
+POSTING(trans2)
+PST_COMMAND	sptrans2
+
+END_SCREEN

@@ -1,0 +1,537 @@
+SCREEN 4798 APP_TYPE  t.Nxt4567
+
+LOCAL
+PGM_FIELDS
+lnobuk          STRING          21
+lversi          STRING          21
+lscreen		STRING		21
+lblanks		STRING		5
+ldum		STRING		5
+ltotblibli	DFLOAT		8
+ltotdlparts	DFLOAT		8
+ltoteksternal	DFLOAT		8
+ltotifur	DFLOAT		8
+ltotinternal	DFLOAT		8
+ltotxpdc	DFLOAT		8
+lmtsperppn	DFLOAT		8
+lDTBIAYA        STRING          11
+lBIABENSIN      STRING          11
+lBIABENSIN2     STRING          11
+lBIATOL         STRING          11
+lBIAPARKIR      STRING          11
+lBIAMEL         STRING          11
+lBIAKULI        STRING          11
+lnobuk820	STRING		21
+lbrgkode	STRING		21
+lbrgnama	STRING		60
+lcabkodefak	STRING		4
+lnobuk301	STRING		21
+ltmpbisnis460	STRING		21
+lbkmnobuk301	STRING		21
+lbkmcab301	STRING		21
+ltlmnobuk	STRING		21
+lnourt		INT2		2
+ltotbiabensin	DFLOAT		8
+ltotbiabensin2	DFLOAT		8
+ltotalbensinall	DFLOAT		8
+lallbiaya1	DFLOAT		8
+lallbiaya2	DFLOAT		8
+lallbiaya3	DFLOAT		8
+ldetifur	DFLOAT		8
+ldetblibli	DFLOAT		8
+ldet460		DFLOAT		8
+lbiatol		DFLOAT		8
+lbiatol2	DFLOAT		8
+lnobukpltol	STRING		21
+lmtscab		STRING		21
+
+lthbl		STRING		21
+lXPDC		STRING		21
+lADH		STRING		21
+lnipadh		STRING		21
+lkunciabsen	STRING		11
+
+ltipe           STRING          5
+ltglawl         DATE            4
+ljmlhr          INT2            2
+ltglefektif     DATE            4
+
+
+/*-----------JOIN INVENTARIS------*/
+
+MAP(mjoinbrg)
+brgkode		lbrgkode	REPLACE
+brgnama		lbrgnama	REPLACE
+
+DBCALCS(djoinbrg)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      brgpreurtidx mtsgrup
+	DBC_MAP		mjoinbrg
+
+
+/*--------------------SCAN DIVISI / BISNIS DI DETAIL-----------------*/
+
+CALCS()
+cblibli		mtdbisnis == "BLIBLI"
+cdlparts	mtdbisnis == "DLPARTS"
+ceksternal	mtdbisnis == "EKSTERNAL"
+cifur		mtdbisnis == "IFUR"
+cinternal	mtdbisnis == "INTERNAL"
+cxpdc		mtdbisnis == "XPDC"
+
+MAP(mscanmtdbisnis)
+mtdperdis2 	ltotblibli	REPLACE_IF cblibli
+mtdperdis2	ltotdlparts	REPLACE_IF cdlparts
+mtdperdis2	ltoteksternal	REPLACE_IF ceksternal
+mtdperdis2	ltotifur	REPLACE_IF cifur
+mtdperdis2	ltotinternal	REPLACE_IF cinternal
+mtdperdis2	ltotxpdc	REPLACE_IF cxpdc
+
+DBCALCS(dscanmtdbisnis)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      mtdbukurtidx lnobuk
+        DBC_SUM_MAP     mscanmtdbisnis
+
+/*----------JOIN MTD 460-------------------*/
+
+CALCS()
+cadaifur	mtdbisnis == "IFUR"
+cadablibli	mtdbisnis == "BLIBLI"
+
+DBCALCS(djoinmtdifur)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      mtdbukurtidx lnobuk
+	DBC_SELECT	cadaifur
+
+DBCALCS(djoinmtdblibli)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      mtdbukurtidx lnobuk
+        DBC_SELECT      cadablibli
+
+
+/*----------JOIN SVI BIAYA OPERASIONAL------------*/
+
+MAP(mmapbiabensin)
+svidf1          ltotbiabensin   REPLACE
+
+DBCALCS(djoinsvibensin)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      svidatbuktyp lDTBIAYA lnobuk lBIABENSIN
+        DBC_MAP         mmapbiabensin
+
+
+MAP(mmapbiabensin2)
+svidf1          ltotbiabensin2   REPLACE
+
+DBCALCS(djoinsvibensin2)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      svidatbuktyp lDTBIAYA lnobuk lBIABENSIN2
+        DBC_MAP         mmapbiabensin2
+
+MAP(mmapbiatol)
+svidf1          lbiatol		REPLACE
+svidf2          lbiatol2	REPLACE
+svistr3		lnobukpltol	REPLACE
+
+DBCALCS(djoinsvitol)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      svidatbuktyp lDTBIAYA lnobuk lBIATOL
+        DBC_MAP         mmapbiatol
+
+
+/*--------------SCAN SVI BIAYA--------------*/
+
+MAP(mmapbiayaall)
+svidf1          lallbiaya1	REPLACE
+svidf2          lallbiaya2	REPLACE
+svidf3          lallbiaya3      REPLACE
+
+DBCALCS(dscansviallbiaya)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      svidatbuktyp lDTBIAYA lnobuk
+        DBC_SUM_MAP     mmapbiayaall
+
+
+/*---------------JOIN BKD------------------*/
+MAP(mjoinbkd)
+bkdurt          lnourt          REPLACE
+
+DBCALCS(djoinbkd)
+DBC_COMMAND     JOIN_LAST_SFL
+DBC_TARGET      bkdbukurtidx lbkmnobuk301
+DBC_MAP         mjoinbkd
+
+
+MAP(mjoinsgmadh)
+sgmstr5         lnipadh         REPLACE
+
+DBCALCS(djoinsgmadh)
+    DBC_COMMAND JOIN
+    DBC_TARGET  sgmdatstrbrg gv_dtpiccab lXPDC lADH lthbl lmtscab lmtscab
+    DBC_MAP     mjoinsgmadh
+
+
+IMAGE(master)
+/------------------------------------------------------------------------------------\
+|/----------------------------------------------------------------------------------\|
+|| i.NoBuk    : __________________ _______                                          ||
+|\----------------------------------------------------------------------------------/|
+\------------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS             INPUTRI     1
+lscreen         ALLCAPS             INPUTRI     4
+
+CALCS()
+cthbl           THBLS(g_tgltrn)
+
+DEFAULTS(master)
+lversi		INIT	20.01.26.1635
+lnobuk          INIT    {r_string1}
+lscreen		INIT	{r_string2}
+lblanks		INIT	BLANKS
+lDTBIAYA        INIT    DTBIAYA
+lBIABENSIN      INIT    BIABENSIN
+lBIABENSIN2     INIT    BIABENSIN2
+lBIATOL         INIT    BIATOL
+lBIAPARKIR      INIT    BIAPARKIR
+lBIAMEL         INIT    BIAMEL
+lBIAKULI        INIT    BIAKULI
+ltmpbisnis460	INIT	TMPBISNIS460
+lthbl           INIT    {cthbl}
+lADH		INIT	ADH
+lXPDC		INIT	XPDC
+lkunciabsen	INIT	KUNCIABSEN
+ltipe		INIT	1
+
+EDITS(master)
+e.Validate lnobuk VALIDATE mtsbukidx mmts
+
+MAP(mmts)
+mtsnobuk        mtsnobuk        REPLACE
+mtsperppn	lmtsperppn	REPLACE
+mtscab		lcabkodefak	REPLACE
+mtscab		lmtscab		REPLACE
+
+/*----------------DETAIL BAIAYA OPERASIONAL---------------*/
+
+IMAGE(trans)
+|_______________|___________|________|____________|______________
+
+FIELD(trans)
+svinobuk        NOCHANGE        INPUTRI 1
+svitype         PROTECT         INPUTRI 2
+svidata         PROTECT         INPUTRI 3
+svidf1          PROTECT         INPUTRI 4
+svidf2          PROTECT         INPUTRI 5
+
+CALCS()
+cadaisi         (svidf1 != 0 || svidf2 != 0) && svitype != "BIABENSIN2"
+
+
+
+SUBFILE(trans)
+SFL_LINES(7)
+SFL_SELECT cadaisi
+SFL_TARGET svidatbuktyp gv_dtbiaya lnobuk
+
+MAP(mmap)
+ldum		ldum		REPLACE
+
+
+IMAGE(trans2)
+|_______________|_______________|
+
+FIELD(trans2)
+mtdnobuk        NOCHANGE        INPUTRI 1
+mtdbisnis       NOCHANGE        INPUTRI 2
+
+CALCS()
+cadabisnis	mtdbisnis != BLANKS
+
+SUBFILE(trans2)
+SFL_LINES(6)
+SFL_REKAP mtdbisnis
+SFL_SELECT cadabisnis
+SFL_TARGET mtdbukurtidx lnobuk
+
+
+/*----------------MAP DAN KONDISI-------------------------*/
+
+CALCS()
+cnobuk820       "GA"+THBLS(g_tgltrn)
+cnobuk301       "KK" + STRIP(lcabkodefak) + THBLS(g_tgltrn) + "-"
+cBIARUTIN	"BIARUTIN"
+cARMADA		"ARMADA"
+c820		"820"
+cAPR_BENSIN	"APR_BENSIN"
+cAPR_BIA	"APR_BIA"
+crekkas         "111.001.101"
+crekbensin	"511.011.101"
+crektol		"511.011.102"
+crekparkir	"511.011.103"
+crekmel		"511.011.203"
+crekkuli	"511.011.201"
+crekdeliver     "511.011.204"
+
+cjkbiabensin	svitype == "BIABENSIN"
+cjkbiabensindlp	svitype == "BIABENSIN" && mtdbisnis == "DLPARTS" && mtsuntuk == "DRS"
+cjkbiabensinbli	svitype == "BIABENSIN" && mtdbisnis == "BLIBLI" && mtsuntuk == "DRS"
+cjkbiabensineks	svitype == "BIABENSIN" && mtdbisnis == "EKSTERNAL" && mtsuntuk == "DRS"
+cjkbiabensinint	svitype == "BIABENSIN" && mtdbisnis == "INTERNAL" && mtsuntuk == "DRS"
+cjkbiabensinfur	svitype == "BIABENSIN" && mtdbisnis == "IFUR" && mtsuntuk == "DRS"
+cjkbiabensinxpd	svitype == "BIABENSIN" && mtdbisnis == "XPDC" && mtsuntuk == "DRS"
+
+cjkbiatol	svitype == "BIATOL"
+cjkbiaparkir	svitype == "BIAPARKIR"
+cjkbiamel	svitype == "BIAMEL"
+cjkbiakuli	svitype == "BIAKULI"
+cjkbiadeliver   svitype == "BIADELIVER"
+
+cOK             "OK"
+cBI             "BI"
+cIN             "IN"
+cXPDC           "XPDC"
+cKS             "KS"
+c301            "301"
+cdscanmtdbisnis	dscanmtdbisnis >= 0
+cdjoinbrg	djoinbrg == 1
+cdjoinsvibensin djoinsvibensin == 1
+cdjoinsvibensin2 djoinsvibensin2 == 1
+cdjoinsvitol	djoinsvitol == 1
+cdscansviallbiaya dscansviallbiaya >= 0
+ctotbensin	ltotbiabensin + ltotbiabensin2
+
+ckondlp		mtdbisnis == "DLPARTS" && mtsuntuk == "DRS"
+ckonblibli	mtdbisnis == "BLIBLI"  && mtsuntuk == "DRS"
+ckoneksternal	mtdbisnis == "EKSTERNAL" && mtsuntuk == "DRS"
+ckoninternal	mtdbisnis == "INTERNAL" && mtsuntuk == "DRS"
+ckonifur	mtdbisnis == "IFUR" && mtsuntuk == "DRS"
+ckonxpdc	mtdbisnis == "XPDC" && mtsuntuk == "DRS"
+
+/*----------------HITUNG BIAYA LAIN------------------*/
+chitungbiadlp	ltotdlparts / lmtsperppn * (svidf1 + svidf2 + svidf3)
+chitungbiabli	ltotblibli / lmtsperppn * (svidf1 + svidf2 + svidf3)
+chitungbiaeks	ltoteksternal / lmtsperppn * (svidf1 + svidf2 + svidf3)
+chitungbiaint	ltotinternal / lmtsperppn * (svidf1 + svidf2 + svidf3)
+chitungbiafur	ltotifur / lmtsperppn * (svidf1 + svidf2 + svidf3)
+chitungbiaxpd	ltotxpdc / lmtsperppn * (svidf1 + svidf2 + svidf3)
+
+/*--------------HITUNG BIAYA BENSIN------------------*/
+chitungbnsdlp	ltotdlparts / lmtsperppn * ltotalbensinall
+chitungbnsbli	ltotblibli / lmtsperppn * ltotalbensinall
+chitungbnseks	ltoteksternal / lmtsperppn * ltotalbensinall
+chitungbnsint	ltotinternal / lmtsperppn * ltotalbensinall
+chitungbnsfur	ltotifur / lmtsperppn * ltotalbensinall
+chitungbnsxpd	ltotxpdc / lmtsperppn * ltotalbensinall
+
+cketbiabensin   "BIAYA BENSIN ARMADA" + " " + STRIP(mtsgrup) + " " + STRIP(mtsnobuk)
+cketbiaya	"BIAYA OPERASIONAL" + " " + STRIP(svistr2)
+c1		1
+cnourt          lnourt + 1
+cjoinbkd1       djoinbkd == 1
+cjoinbkd0       djoinbkd == 0
+
+
+ctipepickup	mtsuntuk == "PICKUP"
+cnil1		1
+cdjoinmtdifur	djoinmtdifur == 1
+cdjoinmtdblibli	djoinmtdblibli == 1
+chitdet460	ldetifur + ldetblibli
+chitpickup	(svidf1 + svidf2) / ldet460
+
+cdjoinsgmadh	djoinsgmadh == 1
+c4hr		5
+cketabk301	"SLESIKAN SAMPAI CLSD"
+
+chariefektif    DO_LIB ap_jtpkr(ltipe,ltglawl,ljmlhr,&ltglefektif);
+
+callbiaya	lallbiaya1 + lallbiaya2 + lallbiaya3
+
+MAP(mhitbisnis)
+ltotblibli	ltotblibli	REPLACE_IF cdscanmtdbisnis
+ltotdlparts	ltotdlparts	REPLACE_IF cdscanmtdbisnis
+ltoteksternal	ltoteksternal	REPLACE_IF cdscanmtdbisnis
+ltotifur	ltotifur	REPLACE_IF cdscanmtdbisnis
+ltotinternal	ltotinternal	REPLACE_IF cdscanmtdbisnis
+ltotxpdc	ltotxpdc	REPLACE_IF cdscanmtdbisnis
+lblanks		ltotbiabensin	REPLACE
+ltotbiabensin	ltotbiabensin	REPLACE_IF cdjoinsvibensin
+lblanks		ltotbiabensin2	REPLACE
+ltotbiabensin2	ltotbiabensin2	REPLACE_IF cdjoinsvibensin2
+lblanks		lallbiaya1	REPLACE
+lallbiaya1	lallbiaya1	REPLACE_IF cdscansviallbiaya
+lblanks		lallbiaya2	REPLACE
+lallbiaya2	lallbiaya2	REPLACE_IF cdscansviallbiaya
+lblanks		lallbiaya3	REPLACE
+lallbiaya3	lallbiaya3	REPLACE_IF cdscansviallbiaya
+ctotbensin	ltotalbensinall	DO_CALC
+lblanks		lbrgkode	REPLACE
+lbrgkode	lbrgkode	REPLACE_IF cdjoinbrg
+lblanks		lbrgnama	REPLACE
+lbrgnama	lbrgnama	REPLACE_IF cdjoinbrg
+lblanks		ldetifur	REPLACE
+cnil1		ldetifur	DO_CALC_IF cdjoinmtdifur
+lblanks		ldetblibli	REPLACE
+cnil1		ldetblibli	DO_CALC_IF cdjoinmtdblibli
+lblanks		ldet460		REPLACE
+chitdet460	ldet460		DO_CALC
+lblanks		lbiatol		REPLACE
+lbiatol		lbiatol		REPLACE_IF cdjoinsvitol
+lblanks		lbiatol2	REPLACE
+lbiatol2	lbiatol2	REPLACE_IF cdjoinsvitol
+lblanks		lnobukpltol	REPLACE
+lnobukpltol	lnobukpltol	REPLACE_IF cdjoinsvitol
+lblanks		lnipadh		REPLACE
+lnipadh		lnipadh		REPLACE_IF cdjoinsgmadh
+
+MAP(mnobuk820)
+cnobuk820	lnobuk820	DO_CALC
+lnobuk820	tlmnobuk	REPLACE
+
+MAP(maddtlm820)
+tlmnobuk	tlmnobuk	REPLACE
+cARMADA		tlmgrup2	DO_CALC
+svistr2		tlmgrup		REPLACE
+mtscab		tlmcab		REPLACE
+mtdbisnis	tlmdvs		REPLACE
+gv_INPG		tlmsts		REPLACE
+g_tgltrn	tlmtgl		REPLACE
+g_tgltrn	tlmtgljtp	REPLACE
+mtsgrup		tlmplg		REPLACE
+lbrgkode	tlmdari		REPLACE
+lbrgnama	tlmket		REPLACE
+
+chitungbiadlp	tlmtotal	DO_CALC_IF ckondlp
+chitungbiabli	tlmtotal	DO_CALC_IF ckonblibli
+chitungbiaeks	tlmtotal	DO_CALC_IF ckoneksternal
+chitungbiaint	tlmtotal	DO_CALC_IF ckoninternal
+chitungbiafur	tlmtotal	DO_CALC_IF ckonifur
+chitungbiaxpd	tlmtotal	DO_CALC_IF ckonxpdc
+
+chitungbnsdlp	tlmtotal	DO_CALC_IF cjkbiabensindlp
+chitungbnsbli	tlmtotal	DO_CALC_IF cjkbiabensinbli
+chitungbnseks	tlmtotal	DO_CALC_IF cjkbiabensineks	
+chitungbnsint	tlmtotal	DO_CALC_IF cjkbiabensinint
+chitungbnsfur	tlmtotal	DO_CALC_IF cjkbiabensinfur
+chitungbnsxpd	tlmtotal	DO_CALC_IF cjkbiabensinxpd
+
+chitpickup	tlmtotal	DO_CALC_IF ctipepickup
+
+crekbensin	tlmnobbm	DO_CALC_IF cjkbiabensin
+crektol		tlmnobbm	DO_CALC_IF cjkbiatol
+crekparkir	tlmnobbm	DO_CALC_IF cjkbiaparkir
+crekmel		tlmnobbm	DO_CALC_IF cjkbiamel
+crekkuli	tlmnobbm	DO_CALC_IF cjkbiakuli
+crekdeliver     tlmnobbm        DO_CALC_IF cjkbiadeliver
+cBIARUTIN	tlmdata		DO_CALC
+c820		tlmscr		DO_CALC
+cAPR_BENSIN	tlmkodeapr	DO_CALC
+mtsnobuk	tlmbrdoto	REPLACE
+DEBUG cOK		tlmstsapr	DO_CALC
+
+MAP(mnobuk301)
+cnobuk301       lnobuk301       DO_CALC
+lnobuk301       bkmnobuk        REPLACE
+
+MAP(maddbkm301)
+bkmnobuk        bkmnobuk	REPLACE
+gv_dtkkumum     bkmdata         REPLACE
+g_tgltrn        bkmtgl          REPLACE
+cBI             bkmjns          DO_CALC
+mtscab          bkmcab          REPLACE
+cIN             bkmtype         DO_CALC
+bkmcab          bkmcab2         REPLACE
+cXPDC           bkmdvs          DO_CALC
+cKS             bkmkb           DO_CALC
+crekkas         bkmnobbm        DO_CALC
+callbiaya	bkmtotal	DO_CALC
+callbiaya	bkmjmld		DO_CALC
+c301            bkmscr          DO_CALC
+gv_OPEN         bkmsts          REPLACE
+g_usrkode       bkmkode         REPLACE
+cketbiabensin   bkmket          DO_CALC
+cAPR_BIA        bkmkodeapr      DO_CALC
+
+MAP(mmapbkd301)
+bkmnobuk	lbkmnobuk301	REPLACE
+bkmcab		lbkmcab301	REPLACE
+tlmnobuk	ltlmnobuk	REPLACE
+
+MAP(maddbkd301)
+c1              bkdurt          DO_CALC_IF cjoinbkd0
+cnourt          bkdurt         	DO_CALC_IF cjoinbkd1
+lbkmnobuk301    bkdnobuk        REPLACE
+lbkmcab301	bkdcab		REPLACE
+
+chitungbiadlp   bkdtotal        DO_CALC_IF ckondlp
+chitungbiabli   bkdtotal        DO_CALC_IF ckonblibli
+chitungbiaeks   bkdtotal        DO_CALC_IF ckoneksternal
+chitungbiaint   bkdtotal        DO_CALC_IF ckoninternal
+chitungbiafur   bkdtotal        DO_CALC_IF ckonifur
+chitungbiaxpd   bkdtotal        DO_CALC_IF ckonxpdc
+
+chitungbnsdlp   bkdtotal        DO_CALC_IF cjkbiabensindlp
+chitungbnsbli   bkdtotal        DO_CALC_IF cjkbiabensinbli
+chitungbnseks  	bkdtotal        DO_CALC_IF cjkbiabensineks
+chitungbnsint   bkdtotal        DO_CALC_IF cjkbiabensinint
+chitungbnsfur   bkdtotal        DO_CALC_IF cjkbiabensinfur
+chitungbnsxpd  	bkdtotal        DO_CALC_IF cjkbiabensinxpd
+
+chitpickup	bkdtotal	DO_CALC_IF ctipepickup
+
+g_tgltrn        bkdtgl         	REPLACE
+crekbensin      bkdnobbm       	DO_CALC_IF cjkbiabensin
+crektol         bkdnobbm       	DO_CALC_IF cjkbiatol
+crekparkir      bkdnobbm       	DO_CALC_IF cjkbiaparkir
+crekmel         bkdnobbm       	DO_CALC_IF cjkbiamel
+crekkuli        bkdnobbm       	DO_CALC_IF cjkbiakuli
+crekdeliver     bkdnobbm        DO_CALC_IF cjkbiadeliver
+cketbiaya       bkdket         	DO_CALC
+ltlmnobuk	bkdbukll       	REPLACE
+mtdbisnis	bkddvs	       	REPLACE
+
+
+MAP(mmaphariefektif)
+g_tgltrn	ltglawl         REPLACE
+c4hr		ljmlhr          DO_CALC
+chariefektif    ltglefektif     DO_CALC
+
+MAP(maddabkadh301)
+lnipadh         abkkym          REPLACE
+lkunciabsen     abkdata         REPLACE
+gv_RINP         abksts          REPLACE
+c301            abkscr          DO_CALC
+ltglefektif     abktgl          REPLACE
+bkmnobuk        abknobuk        REPLACE
+cketabk301      abkkym2         DO_CALC
+
+
+/*-------------POSTING-------------------*/
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dmaphitbisnis,DCOMMAND MAPMAP,DMAP mhitbisnis);
+DO_LIB ap_dbclc(DNAME dmapnobuk301,DCOMMAND MAPMAP,DMAP mnobuk301);
+DO_LIB ap_dbclc(DNAME daddbkm301,DCOMMAND ADD,DFILE bkm,DLTARGET bkmbukidx bkmnobuk ,DLLEN {stspjbuk},DMAP maddbkm301);
+DO_LIB ap_dbclc(DNAME dmaphariefektif, DCOMMAND MAPMAP, DMAP mmaphariefektif);
+DO_LIB ap_dbclc(DNAME daddabk301,DCOMMAND ADD,DFILE abk, DMAP maddabkadh301);
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmap,DCOMMAND MAPMAP,DMAP mmap);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME dmapnobuk820a,DCOMMAND MAPMAP,DMAP mnobuk820);
+DO_LIB ap_dbclc(DNAME dadd820tlm,DCOMMAND ADD,DFILE tlm,DLTARGET tlmbukidx tlmnobuk ,DLLEN {stspjbuk},DMAP maddtlm820);
+DO_LIB ap_dbclc(DNAME dmapbkd301,DCOMMAND MAPMAP,DMAP mmapbkd301);
+DO_LIB ap_dbclc(DNAME daddbkd301,DCOMMAND ADD,DFILE bkd,DMAP maddbkd301);
+
+POSTING(master)
+  PST_COMMAND      spmaster
+
+POSTING(trans)
+  PST_COMMAND      sptrans
+
+POSTING(trans2)
+  PST_COMMAND      sptrans2
+
+END_SCREEN

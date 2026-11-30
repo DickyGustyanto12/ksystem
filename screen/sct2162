@@ -1,0 +1,76 @@
+SCREEN 2162 APPLICATION_TYPE t.Tracking
+SCR_NO_REKAM_NOCLEAR
+SCR_NOLOGIN_OK
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		 21 
+ltomcari	STRING		21
+l2590           INT2             2
+lm2590          STRING          15
+
+IMAGE(master) 
+/---------------------------------------\
+ /-------------------------------------\
+ t.Ket2160  
+ spasi
+| t.NoResi  __________________________  | 
+ spasi
+           __________________________ 
+ \----------------------------------- -/
+ spasi
+\---------------------------------------/
+
+FIELD(master)
+lnobuk    	QRCODE               MEDIUM 2 
+ltomcari	ENDBUTTON		NONE    5
+
+
+DEFAULTS(master)
+ltomcari	INIT		"TRACK"
+l2590           INIT        	2590
+lm2590          INIT        	m2590
+
+
+EDITS(master)
+t.ValidateAwb  lnobuk VALIDATE tlmbukidx mtlm 
+
+MAP(mtlm)
+tlmnobuk 		lnobuk			REPLACE
+
+MAP(m2590)
+g_usrkode       r_string1  REPLACE
+g_scrnumstr     r_string2  REPLACE
+lnobuk          r_string3  REPLACE
+tlmcab          r_string4  REPLACE
+
+HOOKS(master)
+CLICKED     	cur_field=ltomcari      DO_LIB ap_nxpst(l2590,lm2590);   
+
+IMAGE(transt) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=3}
+/-----------------------------t---------t------\
+|    i.Ket                    | i.Tgl   |i.Jam |
+\-----------------------------.---------.------/
+
+IMAGE(trans) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=6}
+|_____________________________|_________|______|
+
+FIELD(trans)
+aktket          TEXTAREA NOCHANGE       SMALL         1
+akttgl          NOCHANGE {DD-MM-YYYY}   SMALL         1
+aktjam          PROTECT {99:99}         SMALL         2
+
+CALCS()
+cdataok          aktdata == "TRMEXP" || (aktdata=="TPENUGASAN" && aktket !="ISI_BENSIN1" && aktket!="ISI_BENSIN2") || aktdata=="POD" || aktdata=="KIRIM"
+  
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_SELECT cdataok
+SFL_LINES(15)
+SFL_NO_BLANK_LINES
+SFL_SORT_BY_FIELD aktcab
+SFL_TARGET
+aktbrgtglidx   lnobuk 
+
+
+END_SCREEN

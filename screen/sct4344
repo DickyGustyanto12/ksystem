@@ -1,0 +1,555 @@
+SCREEN 4344 APP_TYPE s.PstMutLok
+SCR_NXT_POSTING 4643 
+SCR_NXT_MAP mnext
+
+LOCAL
+PGM_FIELDS
+l4532           INT2            2
+lm4532          STRING          15
+l4966            INT2            2
+lm4966          STRING          15
+lOPEN   	STRING		5 
+lOP     	STRING		3 
+lnamamap	STRING		31 
+lnamtrnjml    	STRING		31 
+lfieldbrdmsk  	STRING		31 
+lnobuk		STRING		21 
+ljmlmtd    	DFLOAT		8	
+lfieldbrd       STRING     	20
+l0		INT2		2
+l1		INT2		2
+l2		INT2		2   
+lsat            INT2            2
+lbimsup   	STRING		21
+lmtdnourt	INT2		2
+lmtdhrg		DFLOAT		8
+l13102		STRING		21
+lRETUR		STRING		21
+ldipenuhi	DFLOAT		8
+ltothpp		DFLOAT		8
+lhrgrata	DFLOAT		8
+lmapbtf		STRING		30
+lcablok		STRING		21
+lbtmnobuk	STRING		21
+lkunciabsen	STRING		11
+lppmnobuk	STRING		21
+lscanabk	INT2		2
+lppmtgl		DATE		4
+lppmsts		STRING		5
+ladh		STRING		21
+lthbl21		STRING		21
+lnipadh		STRING		21
+lbimtotal	DFLOAT		8
+lrek_D		STRING		21
+lrek_K		STRING		21
+lmtssts		STRING		5
+ltanda		STRING		5
+lversi		STRING		21
+lscr   		STRING		 11 
+lINPG  		STRING		5
+l426   		STRING		5
+ltdksesuai	INT2		2
+lsesuai		INT2		2
+lSYSTIME	TIME		4
+lJAM16		TIME		4
+ldum		STRING		21
+
+MAP(mnext)
+lscr            r_string3       REPLACE
+lnobuk          r_string4       REPLACE
+mtdnourt        r_string5	REPLACE
+
+/*------------------djoinbrg--------------*/
+DBCALCS(djoinbrg)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	brgdatkodidx       gv_dtbarang  mtdbrg 
+
+DBCALCS(djoinbrgbks)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	brgdatkodidx       gv_dtmodel  mtdbrg
+
+/* ------------------ djoinssu -------------- */
+
+DBCALCS(djoinssu)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      ssumridx mtdnomesin mtdnorangka
+
+/* ------------------ djoinbim --------------*/
+MAP(mjoinbim)
+bimsup    lbimsup    REPLACE
+bimtotal  lbimtotal  REPLACE
+ 
+DBCALCS(djoinbim)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      bimbukurtidx   lnobuk
+        DBC_MAP         mjoinbim   
+
+CALCS()
+cnobtf		btfnobuk == lnobuk
+
+DBCALCS(djoinbtf)
+	DBC_COMMAND	JOIN
+	DBC_SELECT	cnobtf
+	DBC_TARGET	btfbrdotoidx mtdbrdoto
+
+CALCS()
+cindent         btmstsbrg == "BT8" && btmtypmtr == mtdbrg && btmthn == mtdsat && btmwrn == mtdukrwrn && btmtypjl == "K"
+
+MAP(mjoinbtm)
+btmnobuk              lbtmnobuk        REPLACE
+
+DBCALCS(djoinbtmk)
+        DBC_COMMAND     JOIN
+        DBC_SELECT      cindent
+        DBC_TARGET      btmstsposbuk    gv_INPG mtsdari
+        DBC_MAP     	mjoinbtm
+
+CALCS()
+cindent2        btmstsbrg == "BT8" && btmtypmtr == mtdbrg && btmthn == mtdsat && btmwrn == mtdukrwrn && btmtypjl == "T"
+
+DBCALCS(djoinbtmt)
+        DBC_COMMAND     JOIN
+        DBC_SELECT      cindent2
+        DBC_TARGET      btmstsposbuk    gv_INPG mtsdari
+        DBC_MAP         mjoinbtm
+
+MAP(mjoinppm)
+ppmnobuk	lppmnobuk	REPLACE
+ppmtglfak	lppmtgl		REPLACE
+ppmsts		lppmsts		REPLACE
+
+DBCALCS(djoinppm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	ppmnollidx	lbtmnobuk
+	DBC_MAP		mjoinppm
+
+CALCS()
+cabk614         abkscr == "614"
+c1		1
+cTdkSesuai      mtdket != "SESUAI"
+csesuai         mtdket  == "SESUAI"
+
+
+MAP(mscanabk)
+c1              lscanabk       DO_CALC
+
+DBCALCS(dscanabk)
+        DBC_COMMAND     SCANSCAN
+        DBC_SELECT      cabk614
+        DBC_TARGET      abkdatbukidx    lkunciabsen lppmnobuk
+        DBC_SUM_MAP     mscanabk
+
+MAP(mjoinsgmadh)
+sgmstr5         lnipadh         REPLACE
+
+DBCALCS(djoinsgmadh)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      sgmdatstrbrg    gv_dtpiccab mtsdvs ladh lthbl21 mtsdari mtsdari
+        DBC_MAP         mjoinsgmadh
+
+DBCALCS(djoinabk) 
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	abkdatstskym   lkunciabsen lINPG mtstype1 l426 g_tgltrn
+
+MAP(mscanmtdtdk)
+c1              ltdksesuai      DO_CALC_IF cTdkSesuai
+c1              lsesuai         DO_CALC_IF csesuai
+mtdhrg		lmtdhrg		REPLACE
+
+DBCALCS(dbscanmtd)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      mtdbukurtidx    mtsnobuk
+        DBC_LAST_TARGET mtdbukurtidx    mtsnobuk
+        DBC_SUM_MAP     mscanmtdtdk
+
+CALCS()
+cIN 		"INPG"
+cRCLS		"RCLS"
+cCL		"CLSD"
+/*cjoinbim1       djoinbim == 1*/ /*&& mtssts=="CLSD"*/
+
+MAP(m4532)
+lnobuk  	r_string15	REPLACE
+
+MAP(m4966)
+lnobuk		r_string1	REPLACE	
+
+IMAGE(master) 
+/-------------------------------------------------------------------------------\
+               i.Sts         : ____
+               i.Nobuk       : ______________  
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+lOPEN    ALLCAPS 		NONE	 1 
+lnobuk   ALLCAPS            	INPUTRI  2
+
+DEFAULTS(master)
+lversi		INIT		v.090223.1340
+lnobuk		INIT		{r_string1}
+lscr  		INIT		{r_string3}
+lfieldbrd	INIT		"brdklrbl"
+lfieldbrdmsk	INIT		"brdmskbl"
+lnamtrnjml	INIT		"mtdjml"
+lOPEN		INIT		OPEN
+lOP  		INIT		OP
+l4532		INIT	        4532
+lm4532		INIT	        m4532
+l4966		INIT		4966
+lm4966		INIT		m4966
+l0		INIT		0
+l1		INIT		1
+l2		INIT		2
+lsat		INIT    	1
+lRETUR		INIT		RETUR
+lmapbtf		INIT		mapbtf
+lkunciabsen	INIT		KUNCIABSEN
+ladh		INIT		ADH
+lrek_D		INIT		"123.101.601"
+lrek_K		INIT		"141.301.101"
+ltanda		INIT		BLANKS
+lINPG		INIT		INPG
+l426		INIT		426
+lSYSTIME	INIT		SYSTIME
+lJAM16		INIT		160000
+
+
+EDITS(master)
+e.ValidateMts lnobuk VALIDATE mtsbukidx mnobuk
+
+MAP(mnobuk)
+mtsnobuk	mtsnobuk REPLACE
+
+
+/***SUBFILE INFORMATION***/
+
+IMAGE(trans) 
+ ______________ ________ _________________ __________._ ________.__ ____ ____ _ 
+
+FIELD(trans)
+   mtdnobuk  	     NOCHANGE           NONE     1 
+   mtstgl 	     NOCHANGE {DD-MM-YY}	NONE	 2
+   mtdbrg            PROTECT SCROLL     NONE     3 
+   mtdjml            PROTECT          NONE       4 
+   mtdhrg	     PROTECT 	      NONE       5 
+   mtdsubtot	     PROTECT 	      NONE       6 
+   mtscab	     PROTECT SCROLL	     NONE	 7 
+   mtdlok            NOCHANGE SCROLL UNSEEN NONE 8
+
+EDITS(trans)
+No Mutasi tidak ada mtdnobuk VALIDATE mtsbukidx mmts
+
+CALCS()
+cdjoinbim  djoinbim == 1
+
+MAP(mmts)
+   mtsnobuk	mtsnobuk      REPLACE 
+   mtsdata	mtsdata       REPLACE
+   mtstotal     mtstotal      REPLACE
+   mtsnobbm     mtsnobbm      REPLACE
+   lbimsup      lbimsup       REPLACE_IF cdjoinbim
+
+CALCS()
+cML 	mtsdata == "MUTLOK"
+
+/*****/
+SUBFILE(trans)
+SFL_LINES(7)   
+SFL_SELECT cML 
+
+SFL_TARGET
+mtdbukbrgoto mtssts lnobuk
+
+SFL_SORT_BY_FIELD mtdnourt 
+
+IMAGE(trans2) 
+ _______________ _______________ ____________ _________ _______
+
+FIELD(trans2)
+   btfnobuk  	     NOCHANGE           NONE     1 
+   btfbukoto 	     NOCHANGE           NONE     2 
+   btftglbrd 	     NOCHANGE {DD-MM-YY} NONE	 3
+   btfjml    	     NOCHANGE           NONE     4 
+   btfbrg    	     NOCHANGE SCROLL    NONE     5 
+
+CALCS()
+cbaru		(mtsuntuk == "SPM " || mtsuntuk == "PARTSPM " || mtsuntuk == "BONUS " || mtsuntuk == "KSU ")
+cbekas		mtsuntuk == "SPMB " 
+cmobilbks	mtsuntuk == "MOBIL_BKS" 
+
+DEFAULTS(trans2)
+l13102          INIT            141.01.2001
+
+EDITS(trans2)
+e.Validate btfbrg VALIDATE_IF cbaru brgdatkodidx mbrg 0 {Pgv_dtbarang}
+e.Validate btfbrg VALIDATE_IF cbekas brgdatkodidx mbrg 0 {Pgv_dtmodel}
+e.Validate btfbrg VALIDATE_IF cmobilbks brdbbmbrgidx mbrd 0 {Pl13102} {Pgv_INPG} {Pmtscab}
+
+MAP(mbrd)
+brdbrg	  btfbrg   REPLACE
+
+MAP(mbrg)
+brgkode   btfbrg   REPLACE
+
+SUBFILE(trans2)
+SFL_LINES(7)   
+
+SFL_TARGET
+btfbukotobrd   mtdnobuk mtdoto 
+
+CALCS()
+cbtfhrg     btfhrg + mtdtmp1
+cdvsPARFUM  mtsdvs == "PARFUM"
+cPARFUM     "PARFUM"
+
+cTgl1           g_tgltrn + 1
+cleadtime       lSYSTIME >= lJAM16
+cmtdNot         ltdksesuai > 0
+cmtdses         lsesuai > 0
+cOk             "OK"
+cNotOk          "NOT OK"
+ctrmtgl         "TERIMA"
+ctdktrm         "PROSES TERIMA"
+
+
+MAP(mupdmtd)
+   cIN			mtdsts		DO_CALC
+
+MAP(mupdmtd2)
+   cCL			mtdsts		DO_CALC
+   mtdnourt		lmtdnourt	REPLACE
+
+MAP(mupdmts)
+   cIN			mtssts	   	DO_CALC
+   ctdktrm		mtsgrup		DO_CALC
+
+MAP(mupdmts2)
+   cCL			mtssts		DO_CALC
+   cCL			lmtssts		DO_CALC
+   cRCLS                mtssts          DO_CALC
+   g_tgltrn             mtstgl1         REPLACE
+   ctrmtgl              mtsgrup         DO_CALC
+   cTgl1                mtstgl2         DO_CALC_IF cleadtime
+
+
+MAP(mupdmts3)
+   cCL                  mtssts          DO_CALC
+   cOk                  mtspst          DO_CALC_IF cmtdses
+   cNotOk               mtspst          DO_CALC_IF cmtdNot
+
+
+CALCS()
+c2INPG    mtdgrup2=="INPG"
+c2INKN    mtdgrup2=="INKN"
+c2INKD    mtdgrup2=="INKD"
+c2INKV    mtdgrup2=="INKV"
+c2INTR    mtdgrup2=="INTR"
+c2INHO    mtdgrup2=="INHO"
+c2CLM     mtdgrup2=="CLM"
+c2INRK    mtdgrup2=="INRK"
+c2INFG    mtdgrup2=="INFG"
+c2OPE1    mtdgrup2=="OPE1"
+cINKN     "INKN"
+cINKD     "INKD"
+cINKV     "INKV"
+cINTR     "INTR"
+cINHO     "INHO"
+cCLM      "CLM"
+cINRK     "INRK"
+cINFG     "INFG"
+cOPE1     "OPE1"
+
+MAP(maddbrd)
+   gv_INPG		brdsts		REPLACE_IF c2INPG       
+   cINKN   	        brdsts		DO_CALC_IF c2INKN       
+   cINKD   	        brdsts		DO_CALC_IF c2INKD       
+   cINKV   	        brdsts		DO_CALC_IF c2INKV       
+   cINTR   	        brdsts		DO_CALC_IF c2INTR       
+   cINHO   	        brdsts		DO_CALC_IF c2INHO       
+   cCLM    	        brdsts		DO_CALC_IF c2CLM        
+   cINRK   	        brdsts		DO_CALC_IF c2INRK       
+   cINFG   	        brdsts		DO_CALC_IF c2INFG       
+   cOPE1   	        brdsts		DO_CALC_IF c2OPE1       
+   mtdscr		brdscr		REPLACE
+   btftglbrd   		brdtgl   	REPLACE
+   mtdtglfak		brdtgltrn   	REPLACE
+   mtsdata		brdsup   	REPLACE
+   
+   mtdnobuk		brdnobuk   	REPLACE
+   mtdbrg		brdbrg   	REPLACE
+   mtdukrwrn            brdukrwrn       REPLACE
+   mtdlok2              brdlok          REPLACE
+   mtdsat               brdsat          REPLACE
+   mtdsatbsr		brdjmlsat	REPLACE  /* Jumlah x satuan */
+   btfjml		brdmskbl	REPLACE  
+   brdmskbl 		brdsisa     	REPLACE
+   brdmskbl   		brdsisprc       REPLACE
+
+   cbtfhrg 		brdhrg   	DO_CALC  
+   mtdoto		brdppdoto	REPLACE
+
+   mtdkat               brdkat          REPLACE
+   cPARFUM		brdkat		DO_CALC_IF cdvsPARFUM
+   mtdnobbm             brdnobbm        REPLACE
+   mtsdari		brdcab		REPLACE
+
+   mtdnorangka         	brdnorangka     REPLACE           /* No.Rangka */
+   mtdnomesin         	brdnomesin      REPLACE           /* No.Mesin */
+   mtdnoll              brdbpkb         REPLACE           /* No.BPKB    */
+   mtdplg               brdnopol        REPLACE           /* No.Pol */
+   mtdbisnis            brdth           REPLACE           /* Tahun Motor */
+   mtdbisnis            brdthbrg        REPLACE           /* Tahun Motor */
+
+CALCS()
+cnamama	        "maddbrd"
+cmtsopen        mtssts == gv_OPEN 
+cmtsinpg        mtssts == gv_INPG
+cmtsrcls	mtssts == gv_RCLS
+cmtsclsd        mtssts == gv_CLSD && mtsuntuk != "MOBIL_BKS"
+cmtsclsdspm	mtssts == gv_CLSD && mtsuntuk == "SPM" && djoinbtf == 0
+cmtdopen	mtdsts == gv_OPEN
+cmtdinpg	mtdsts == gv_INPG
+cstsinpg	mtssts == "INPG"
+
+/*cmtdclsd	mtdsts == gv_CLSD*/
+cM4W		mtsuntuk == "MOBIL_BKS"
+
+MAP(mmap)
+cnamama 	lnamamap	DO_CALC
+ljmlmtd		ljmlmtd		REPLACE
+
+DBCALCS(dmapmap)
+DBC_COMMAND MAPMAP
+DBC_MAP     mmap
+DBC_COND    cmtsclsd
+
+CALCS()
+cbenar       mtdnobuk == lnobuk/* && CHKTG(mtdtglfak) == 1*/
+cdjoinssu    djoinssu == 1 && mtssts == gv_CLSD
+/*cmtdtmp1     mtdtmp1 > 0 && mtssts == gv_CLSD && mtdkat == "SPM"
+cjrnparf     mtssts == "CLSD" && mtdkat == "PARFUM" && djoinbim == 1 && ltanda == BLANKS
+*/
+cjoinbtm     mtssts == "CLSD" && mtsuntuk == "SPM" && (djoinbtmk == 1 || (djoinbtmk == 0 && djoinbtmt == 1)) && djoinppm == 1 && 
+	     lppmsts == "OPEN" /*&& 0*/
+cBLANKS	     BLANKS
+cjoinppm     mtssts == "CLSD" && mtsuntuk == "SPM" && lbtmnobuk != BLANKS && djoinppm == 1 && lppmsts == "OPEN" && dscanabk >= 0 && 
+	     lscanabk == 0 /*&& 0*/
+cjoinINKV    mtssts == "CLSD" && mtsuntuk == "PARTSPM" && mtdgrup2 == "INKV" 
+c614            "614"
+cBT8            "BT8"
+cselesai614     "SELESAIKAN DI 614"
+cjoinsgmadh	djoinsgmadh == 1
+cthbl		THBLS(g_tgltrn)
+c403            "403"
+cselesai403     "MUTASI BLK STS INKV KE INPG"
+cjoinabk1	djoinabk == 1 && mtdgrup2 == "INPG" && mtssts == "CLSD"
+
+MAP(mupdssu)
+mtsdari		ssucabpros	REPLACE
+
+MAP(mupdbrd)
+mtdlok2	 	brdlok		REPLACE	
+mtsdari		brdcab		REPLACE
+
+MAP(mapbtf)
+mtstgl          btftglfak       REPLACE
+
+MAP(mupdbtm)
+cBLANKS		btmstsbrg	DO_CALC
+
+MAP(mmap2)
+cBLANKS		lbtmnobuk	DO_CALC
+cBLANKS		lppmnobuk	DO_CALC
+cBLANKS		lscanabk	DO_CALC
+cthbl		lthbl21		DO_CALC
+DEBUG	ldum	ldum		REPLACE
+
+MAP(maddabk)
+lkunciabsen     abkdata         REPLACE
+lnipadh         abkkym          REPLACE_IF cjoinsgmadh
+gv_INPG         abksts          REPLACE
+lppmnobuk       abknobuk        REPLACE
+lppmtgl         abktgl          REPLACE
+c614            abkscr          DO_CALC
+cBT8            abktype         DO_CALC
+cselesai614     abkkym2         DO_CALC
+
+MAP(mmap3)
+l1		ltanda		REPLACE
+
+MAP(maddabkINKV)
+lkunciabsen     abkdata         REPLACE
+lnipadh         abkkym          REPLACE_IF cjoinsgmadh
+gv_INPG         abksts          REPLACE
+mtsnobuk        abknobuk        REPLACE
+g_tgltrn        abktgl          REPLACE
+c403            abkscr          DO_CALC
+c403            abktype         DO_CALC
+cselesai403     abkkym2         DO_CALC
+mtdlok2		abknoll		REPLACE
+
+MAP(mupdabkINKV)
+gv_CLSD	        abksts          REPLACE
+
+
+
+SPCALCS(spdetail)
+dmapmap
+DO_LIB_IF cmtsclsdspm ap_adbtf(mtdsisbrg,mtdbrdoto,mtsnobuk,mtdbrg,mtdlok,mtdoto,mtdukrwrn,mtdsat,mtdjml,&ldipenuhi,&ltothpp,&lhrgrata,g_strksg,g_strksg,lmapbtf,g_str_empty,lcablok,mtstgl);
+DO_LIB_IF cmtsclsd ap_ptbtf(mtdnobuk,mtdbrg,mtdlok,mtdoto,gv_ML,lfieldbrd,lnamtrnjml);
+DO_LIB_IF cdjoinssu ap_dbclc(DNAME dupdtssu,DCOMMAND UPDATE, DTARGET ssumridx mtdnomesin mtdnorangka,DMAP mupdssu);
+DO_LIB_IF cM4W ap_dbclc(DNAME dupdbrd,DCOMMAND UPDATE,DTARGET brdbrgstsmr mtdbrg mtdsts mtdnomesin mtdnorangka mtdbrdoto,DMAP mupdbrd);
+DO_LIB_IF cmtdinpg ap_dbclc(DNAME dupdmtd2,DCOMMAND UPDATE,DTARGET mtdprmidx mtdprm,DMAP mupdmtd2);
+DO_LIB_IF cmtdopen ap_dbclc(DNAME dupdmtd,DCOMMAND UPDATE,DTARGET mtdprmidx mtdprm,DMAP mupdmtd);   /*ubah status mtd ke INPG*/
+
+DO_LIB ap_adjrn(lsat,mtdnobbm,mtdnobuk,mtsket,gv_D,gv_PB,mtdtmp1,mtdtglfak,mtdscr,mtscab,mtsbisnis,mtsdvs,lbimsup,lmtdnourt,lnamamap);
+/*cjrnparf*/
+
+DO_LIB	ap_dbclc(DNAME dmap3,DCOMMAND MAPMAP,DMAP mmap3);
+DO_LIB_IF cjoinabk1 ap_dbclc(DNAME dupdabkINKV,DCOMMAND UPDATE_RANGE,DTARGET abkdatstskym lkunciabsen lINPG mtstype2 l426 g_tgltrn,DMAP mupdabkINKV);
+
+SPCALCS(spdetail2)
+DO_LIB_IF cmtsclsd ap_adbrd(lnamamap,lfieldbrdmsk,gv_ML);    /* g_strksg==cabang if Rata per Cab*/
+DO_LIB	ap_dbclc(DNAME dmap2,DCOMMAND MAPMAP,DMAP mmap2);
+DO_LIB_IF cjoinbtm ap_dbclc(DNAME dupdbtm,DCOMMAND UPDATE,DTARGET btmbukidx lbtmnobuk,DMAP mupdbtm);
+DO_LIB_IF cjoinppm ap_dbclc(DNAME daddabk,DCOMMAND ADD,DFILE abk,DMAP maddabk);
+DO_LIB_IF cjoinINKV ap_dbclc(DNAME daddabkINKV,DCOMMAND ADD,DFILE abk,DMAP maddabkINKV);
+
+CALCS()
+cRata           stssetsisbrg == "R"
+cCtksts		mtssts =="CLSD"
+
+MAP(mmmap)
+DEBUG	ldum	ldum	REPLACE
+
+SPCALCS(spmaster)
+DO_LIB_IF cRata ap_nxpst(l4532,lm4532);
+dbscanmtd
+DO_LIB_IF cmtsrcls ap_dbclc(DNAME dupdmts3,DCOMMAND UPDATE,DTARGET mtsbukidx mtsnobuk,DMAP mupdmts3);
+DO_LIB_IF cmtsinpg ap_dbclc(DNAME dupdmts2,DCOMMAND UPDATE,DTARGET mtsbukidx mtsnobuk,DMAP mupdmts2);
+DO_LIB_IF cmtsopen ap_dbclc(DNAME dupdmts1,DCOMMAND UPDATE,DTARGET mtsbukidx mtsnobuk,DMAP mupdmts);
+DO_LIB  ap_dbclc(DNAME dmmmap,DCOMMAND MAPMAP,DMAP mmmap);
+DO_LIB_IF cCtksts ap_adjrn(lsat,lrek_D,mtsnobuk,mtsket,gv_D,gv_KK,lmtdhrg,mtstgl,mtsscr,mtscab,mtsbisnis,mtsdvs,mtspst,l1,lnamamap);
+DO_LIB_IF cCtksts ap_adjrn(lsat,lrek_K,mtsnobuk,mtsket,gv_K,gv_KK,lmtdhrg,mtstgl,mtsscr,mtscab,mtsbisnis,mtsdvs,mtspst,l2,lnamamap);
+DO_LIB_IF cstsinpg  ap_nxpst(l4966,lm4966);
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+	PST_COMMAND spdetail
+	PST_COND    cbenar
+
+POSTING(trans2)
+	PST_COMMAND spdetail2
+	PST_COND    cbenar
+
+CALCS()
+chrgisi    (mtdnobbm != BLANKS && ((mtsuntuk == "SPM " && djoinbrg == 1) || (mtsuntuk == "SPMB " && djoinbrgbks == 1) || (mtsuntuk == "MOBIL_BKS"))) || mtsuntuk == "PARTSPM" || mtsuntuk == "BONUS" || mtsuntuk == "KSU" || mtsuntuk == "HGA" || mtsuntuk == "APAREL"
+
+MASTER_MP(trans)
+      MST_DETCOND       chrgisi
+      MST_ERMSG         Rek.Persediaan belum diisi atau Kode Barang tdk ada 
+      MST_EXE_TIME  	BEFORE_POSTING
+      
+END_SCREEN

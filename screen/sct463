@@ -1,0 +1,224 @@
+SCREEN 463 QUERY_TYPE t.TerimaDepo
+SCR_FILE mts
+SCR_LOGFLD mtsnobuk 
+SCR_NXT_POSTING 4567
+SCR_NXT_MAP mnext
+SCR_NXT_COND cmts463
+SCR_NXT_MSG  IF cmts4631 Belum Terima Barang Di 2D
+
+
+
+MAP(mnext)
+mtsnobuk        r_string1       REPLACE
+g_scrnumstr     r_string2       REPLACE
+
+CALCS()
+cmts463		mtssts == "463" && mtsytppn == "Y"
+cmts4631        mtsytppn != "Y"
+
+
+LOCAL
+PGM_FIELDS
+ltomdet_d    	STRING		20
+ltomdet_d2    	STRING		20
+lnamadriver	STRING		21
+lnamaakl	STRING		21
+lnamaadmin	STRING		21
+lblanks		STRING		5
+lenter		STRING		61
+
+IMAGE(master) 
+/---------------------------------------\
+|/-------------------------------------\|
+||t.NoBuk    : _____________           ||
+||i.Tanggal  : __________              ||
+||i.Sts      : _____                   ||
+||t.Type     : _____________           ||
+||t.Type2    : ____________            ||
+||t.Cabang   : ______                  ||
+||t.CabDepo  : ______                  ||_
+||t.TrmBrg   : ____                    ||
+|\-------------------------------------/|
+|/-------------------------------------\|
+||t.Nipadh   : ________  ______________||
+||t.NipDriver: ________  ______________||
+||t.NipAkl   : ________  ______________||
+||spasi                                ||
+|\-------------------------------------/|
+|_______________  _____________         |
+\---------------------------------------/
+
+FIELD(master)
+mtsnobuk      	PROTECT SCROLL   	INPUTRI	1 
+mtstgl		PROTECT {DD-MM-YY}	INPUTRI	2
+mtssts        	PROTECT 	   	INPUTRI	3
+mtstype1       	PROTECT QPROTECT   	INPUTRI	4
+mtsuntuk        PROTECT QPROTECT   	INPUTRI	5
+mtscab		PROTECT SCROLL		INPUTRI 6
+mtspst		PROTECT SCROLL		INPUTRI 7
+mtsdata        	PROTECT UNSEEN    	INPUTRI	8
+mtsytppn	PROTECT SCROLL		INPUTRI 9
+
+mtsdari		PROTECT SCROLL		INPUTRI 10
+lnamaadmin	PROTECT SCROLL		INPUTRI 11
+mtshcex		PROTECT SCROLL		INPUTRI 12
+lnamadriver	PROTECT SCROLL		INPUTRI 13
+mtshcin		PROTECT SCROLL		INPUTRI 14
+lnamaakl	PROTECT SCROLL		INPUTRI 15
+
+ltomdet_d	TOMBOL	      	  	INPUTRI	16
+ltomdet_d2	TOMBOL	      	  	INPUTRI	17
+
+
+DEFAULTS(master)
+ltomdet_d    	INIT   		"1d.Info Barang"
+ltomdet_d2    	INIT   		"2d.Terima Barang"
+mtsdata 	INIT_QUERY	DTTUGAS
+mtssts  	INIT_QUERY	"463"
+mtstgl    	INIT_QUERY 	{g_tgltrn} 
+mtstype1	INIT_QUERY	"TRMDEPO"
+lblanks		INIT		BLANKS
+
+EDITS(master)
+e.ValidateAdmin mtsdari VALIDATE psmdtkodidx mpsm spsm {Pgv_dtkaryawan} {Pgv_INPG}
+e.ValidateDriver mtshcex VALIDATE psmdtkodidx mpsm1 spsm {Pgv_dtkaryawan} {Pgv_INPG}
+e.ValidateAKL mtshcin VALIDATE psmdtkodidx mpsm2 spsm {Pgv_dtkaryawan} {Pgv_INPG}
+
+
+MAP(mpsm)
+psmkode         mtsdari        REPLACE
+psmnama         lnamaadmin     REPLACE
+
+MAP(mpsm1)
+psmkode         mtshcex         REPLACE
+psmnama         lnamadriver     REPLACE
+
+MAP(mpsm2)
+psmkode         mtshcin         REPLACE
+psmnama         lnamaakl        REPLACE
+
+IMAGE(master2)
+/---------------------------------------\
+|/-------------------------------------\|
+||t.NoBuk    : _____________           ||
+||i.Tanggal  : __________              ||
+||i.Sts      : _____                   ||
+||t.Type     : _____________           ||
+||t.Type2    : ____________            ||
+||t.Cabang   : ______                  ||_
+|\-------------------------------------/|
+|/-------------------------------------\|
+||t.Nipadh   : ________  ______________||
+||t.NipDriver: ________  ______________||
+||t.NipAkl   : ________  ______________||
+||spasi                                ||
+|\-------------------------------------/|
+\---------------------------------------/
+
+FIELD(master2)
+mtsnobuk        PROTECT SCROLL          INPUTRI 1
+mtstgl          PROTECT {DD-MM-YY}      INPUTRI 2
+mtssts          PROTECT SCROLL          INPUTRI 3
+mtstype1        PROTECT SCROLL          INPUTRI 4
+mtsuntuk        PROTECT SCROLL          INPUTRI 5
+mtscab          PROTECT SCROLL          INPUTRI 6
+mtsdata         PROTECT UNSEEN          INPUTRI 8
+mtsdari         PROTECT SCROLL          INPUTRI 9
+lnamaadmin      PROTECT SCROLL          INPUTRI 10
+mtshcex         PROTECT SCROLL          INPUTRI 11
+lnamadriver     PROTECT SCROLL          INPUTRI 12
+mtshcin         PROTECT SCROLL          INPUTRI 13
+lnamaakl        PROTECT SCROLL          INPUTRI 14
+
+
+/*-----------------Detail-------------------*/
+
+IMAGE(transt)
+/----t------------t----------t-------\
+|t.No|t.Awb       |t.NoFak   |i.Sts  |
+\----.------------.----------.-------/
+
+IMAGE(trans)
+|____|____________|__________|_______|
+
+FIELD(trans)
+mtdnourt	PROTECT	SCROLL	    INPUTRI	1
+mtdnoll		NOCHANGE	    INPUTRI     2
+mtdsat		NOCHANGE	    INPUTRI     3
+mtdsts		NOCHANGE	    INPUTRI     4
+
+EDITS(trans)
+e.Nobuk Kosong mtdnoll MANDATORY
+e.ValidateNobuk mtdnoll VALIDATE tlmbukidx mtlm 0
+e.ValidateFak mtdsat  VALIDATE ppmbukidx mppm 0
+
+MAP(mtlm)
+tlmnobuk	mtdnoll		REPLACE
+tlmnoasal	mtdsat		REPLACE
+
+MAP(mppm)
+ppmnobuk	mtdsat		REPLACE
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_TITLE(transt)
+SFL_TARGET mtdbukurtidx mtsnobuk
+
+/*-------------Terima Barang-----------*/
+
+IMAGE(transat)
+/---------------------------------t----\
+|t.TrmBrg                         |    |
+|_________________________________|    |
+\---------------------------------.----/
+
+IMAGE(transa)
+
+FIELD(transat)
+lenter          NOCHANGE        INPUTRI         1
+
+DEFAULTS(transat)
+lenter          INIT    "Tekan Enter Untuk Terima Barang"
+
+CALCS()
+ckontrmbrg      mtssts == "463" && mtstype1 == "TRMDEPO" && mtsytppn == BLANKS
+cY              "Y"
+
+SUBFILE(transa)
+SFL_LINES(1)
+SFL_TITLE(transat)
+SFL_APP_TYPE
+SFL_COND ckontrmbrg
+SFL_TARGET mtsbukidx mtsnobuk
+
+MAP(mupdtrmbrg)
+cY		mtsytppn		DO_CALC
+
+
+/*------------------------POSTING---------------------------*/
+
+SPCALCS(sptransa)
+DO_LIB ap_dbclc(DNAME dupdmts463,DCOMMAND UPDATE,DTARGET mtsbukidx mtsnobuk, DMAP mupdtrmbrg);
+
+POSTING(transa)
+PST_COMMAND sptransa
+
+
+/*-----------PERMIT--------------*/
+
+CALCS()
+c0	0
+
+PERMIT(master)
+	PMT_ADD_COND	c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(trans)
+	PMT_ADD_COND c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+
+END_SCREEN
+

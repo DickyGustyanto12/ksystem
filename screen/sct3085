@@ -1,0 +1,87 @@
+SCREEN 3085 APP_TYPE s.replyJsonFromGet
+
+LOCAL
+PGM_FIELDS
+   ltitlemaster         STRING                 31
+   ltitledetail         STRING                 31
+   llabelmaster               STRING                201
+   llabeldetail               STRING                201
+   linputfields               STRING                201
+   lmstoutputfields               STRING                201
+   ldetoutputfields               STRING                201
+   ldatetype             INT2                    2
+   lmapnam		  STRING		21
+   lcalcnam               STRING                21
+   lnumfail               INT2			 2
+   lrequestreply        STRING          31
+   ljenis               STRING          21
+   lnamfil		STRING		31
+   lhasil1		DFLOAT		8
+   lrmdgab		STRING		61
+   lhasil1              DFLOAT           8
+   lhasil2              DFLOAT           8
+   lhasil3              DFLOAT           8
+   lbts1                DFLOAT           8
+   lbts2                DFLOAT           8
+   lbts3                DFLOAT           8
+   lhasil1_txt          STRING           21
+   lhasil2_txt          STRING           21
+
+DBCALCS(djoinrmd1)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      rmdstsgabidx   gv_INPG   lrmdgab
+
+IMAGE(master) 
+/--------------------------------------------------------\
+| /----------------------------------------------------\ |
+| |i.NoBuk   : _______________________________________ | |
+| \----------------------------------------------------/ |
+\--------------------------------------------------------/
+
+FIELDS(master)
+   rmdkode            NONE           INPUTRI          1 
+
+DEFAULTS(master)
+  lnamfil   		INIT    {r_string1}
+  ldatetype 		INIT	1
+  lmapnam    		INIT  	BLANKS
+  lcalcnam    		INIT  	BLANKS
+  linputfields   	INIT    "junk+rmdkode+rmdkode2"
+  llabelmaster          INIT    "layanan+tarif+tarif_add+etd"
+  lmstoutputfields      INIT    "ljenis+lhasil1+lhasil1+lhasil3"
+  llabeldetail   	INIT     ""
+  ldetoutputfields   	INIT     ""
+  lrequestreply    	INIT 	 ""
+  ltitlemaster    	INIT 	 ""
+  ltitledetail    	INIT 	 ""
+  ljenis		INIT	REG
+  lbts1			INIT	1
+
+HOOKS(master)
+   BEFORE_INPUT cur_field=rmdkode DO_LIB ap_rdtab(lnamfil,linputfields,ldatetype,lmapnam,lcalcnam,&lnumfail);
+
+CALCS()
+crmdgab		STRIP(rmdkode) + STRIP(rmdkode2) + "REG"
+
+MAP(mmapmap)
+crmdgab		lrmdgab		DO_CALC
+
+DBCALCS(dmapmap)	
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmap
+
+CALCS()
+cdjoinrmd1		djoinrmd1 == 1
+
+SPCALCS(spmaster)
+   dmapmap
+   DO_LIB_IF cdjoinrmd1 ap_ambts(gv_INPG,lrmdgab,lbts1,lbts2,lbts3,&lhasil1,&lhasil2,&lhasil3,lhasil1_txt,lhasil2_txt);
+   DO_LIB ap_jsnmt(lrequestreply,ltitlemaster,llabelmaster,lmstoutputfields);
+
+POSTING(master)
+   PST_COMMAND     spmaster       
+
+END_SCREEN
+
+
+

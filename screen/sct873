@@ -1,0 +1,216 @@
+SCREEN 873 QUERY_TYPE t.UbahNotelp
+SCR_FILE tkm
+SCR_LOGFLD tkmnobuk
+SCR_UPLFLD tkmnobuk
+SCR_UPL_DIRFLD tkmtgl
+SCR_UPL_DELCOND c0
+SCR_UPLFLD_DBCALCS dupdtkmfoto
+SCR_APR capprove
+SCR_APR_COND    cblmok
+SCR_APRFLD tkmnobuk
+SCR_APR_MSG  IF cuplfoto Belum Upload Bukti Perubahan No Telpon
+             IF chslver  Belum Isi Hasil verifikasi	
+
+SCR_NXT_POSTING 4801
+SCR_NXT_MAP mnext
+SCR_NXT_COND ctkmOPEN
+SCR_NXT_MSG  IF ctkmOPEN1 t.StsTdkOpen
+             IF ctkmOPEN2 t.StgAprBlm             
+	     IF chslver Belum Isi Hasil verifikasi
+
+CALCS()
+ctkmOPEN   tkmsts=="OPEN" && tkmstsapr=="OK" && tkmdf1 != 0 && tkmket != BLANKS
+ctkmOPEN1  tkmsts!="OPEN"
+ctkmOPEN2  tkmstsapr!="OK"	
+
+MAP(mnext)
+tkmnobuk  	r_string1    	REPLACE
+
+LOCAL
+PGM_FIELDS
+lnamainput	STRING	61
+ltomboli	STRING	5
+lnamfldtot_mst  STRING  30
+lnamafldfak     STRING  30
+lnamaidxfak     STRING  30
+lyurutapr       STRING  3
+lnamafldsts     STRING  30
+ltotal          DFLOAT  8
+lKUNCIABSEN	STRING	11
+lnamacab	STRING	21
+ltlmgrup2	STRING	21
+lblanks		STRING	5
+lenter		STRING	21
+
+CALCS()
+capprove        DO_LIB ap_aprmt(tkmnobuk,gv_aprumum,tkmcab,tkmbuk1,ltotal,lnamafldsts,lnamafldfak,lnamaidxfak,tkmjmltlk,lyurutapr,g_usrstr,g_usrstr);
+cblmok          tkmkode !=BLANKS && tkmstsapr == BLANKS && tkmdf1 != 0 && tkmket != BLANKS
+cuplfoto	tkmdf1 == 0
+cisifoto        tkmdf1 + 1
+chslver		tkmket == BLANKS
+
+
+/*----------------JOIN----------------------------*/
+
+MAP(mjointlm877)
+tlmgrup2	ltlmgrup2	REPLACE
+
+DBCALCS(djointlm877)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tlmbukidx tkmnobuk2
+        DBC_MAP         mjointlm877
+
+
+/*--------Upload Foto Master----------*/
+
+MAP(mupdtkmfoto)
+cisifoto	tkmdf1          DO_CALC
+
+DBCALCS(dupdtkmfoto)
+        DBC_COMMAND     UPDATE
+        DBC_TARGET      tkmprmidx   tkmprm
+        DBC_MAP         mupdtkmfoto
+
+
+IMAGE(master)
+/------------------------------------\
+|/----------------------------------\|
+||t.NoBuk    :______________________||
+||i.Cab	     :______ _______________||
+||t.Status   :__________            ||
+||t.Tanggal  :__________            ||
+||t.Sdm      :__________            ||
+||t.Nama     :______________________||
+||t.KodeToko :______________________||
+||t.Nama     :______________________||
+||t.Type     :__________            ||
+||t.NoTelpSbl:________________      ||
+||t.NoTelp   :________________      || 
+||t.Apr      :________________ ___  ||
+||            __________ __         ||
+||t.NoBuk877 :____________________  ||
+||            ____________________ _||
+||t.HslVerif :______________________||
+||	      _______               ||
+|\----------------------------------/|
+|/------------s.UPLOAD--------------\|
+||                                  ||
+||                                  ||
+||                                  ||
+||                                  ||
+||                                  ||
+|\----------------------------------/|
+\------------------------------------/
+
+FIELD(master)
+tkmnobuk	PROTECT		 INPUTRI	1
+tkmcab		PROTECT		 INPUTRI 	2
+lnamacab	PROTECT		 INPUTRI 	3
+tkmsts		PROTECT		 INPUTRI	4
+tkmtgl		PROTECT		 INPUTRI	5
+tkmlok1		PROTECT		 INPUTRI	6
+lnamainput	PROTECT		 INPUTRI	7
+tkmplg		NOCHANGE     	 INPUTRI	8
+cmpnama         PROTECT		 INPUTRI	9
+tkmtype		PROTECT 	 INPUTRI	10
+tkmbuk2 	PROTECT 	 INPUTRI	11
+tkmkode		DIGITS SCROLL	 INPUTRI	12
+tkmbuk1		PROTECT		 INPUTRI	13
+tkmstsapr	PROTECT		 INPUTRI	14
+tkmdata		PROTECT		 INPUTRI	15
+tkmdf1		PROTECT		 INPUTRI	16
+tkmnobuk2	PROTECT		 INPUTRI 	17
+ltlmgrup2	PROTECT		 INPUTRI	18
+ltomboli        TOMBOL           INPUTRI 	19
+tkmket		TEXTAREA ALLCAPS INPUTRI 	20
+lenter		NOCHANGE	 INPUTRI	21
+
+DEFAULTS(master)
+tkmdata		INIT_ADD	UBHTELP
+tkmdata		INIT_QUERY	UBHTELP
+tkmsts		INIT_ADD	OPEN
+tkmsts		INIT_QUERY      OPEN
+tkmlok1		INIT_ADD	{g_usrkode}
+tkmlok1		INIT_QUERY	{g_usrkode}
+/*tkmlok1	INIT_UPDATE	{g_usrkode}*/
+tkmtgl		INIT_ADD	{g_tgltrn}
+tkmtgl		INIT_QUERY	{g_tgltrn}
+tkmbuk1		INIT_ADD	APR_UPDNOTELP
+tkmbuk1		INIT_UPDATE	APR_UPDNOTELP
+tkmtype         DFALT_SCAN      WA_FIN
+lenter		INIT		ENTER
+
+lnamfldtot_mst  INIT            "ltotal"
+lnamafldsts     INIT            "tkmstsapr"
+lnamafldfak     INIT            "tkmnobuk"
+lnamaidxfak     INIT            "tkmbukidx"
+lyurutapr       INIT            Y
+ltotal          INIT            1
+lKUNCIABSEN	INIT		KUNCIABSEN
+lblanks		INIT		BLANKS
+ltomboli        INIT    	"I"
+
+CALCS()
+cnomer		"TELP" + THBLS(g_tgltrn)
+cadd		g_curcmd == 1
+cdjointlm877	djointlm877 == 1
+chnyaHO         (g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD" || g_grpnam == "ADHDVH" || g_grpnam == "RI" || g_grpnam == "IT")
+
+EDITS(master)
+e.Mandatory tkmplg MANDATORY
+e.Mandatory tkmkode MANDATORY
+e.ValidateCab tkmcab VALIDATE cabstskodidx mcab 0 {Pgv_INPG}
+e.Validate tkmplg VALIDATE cmpkodidx mcmp 0
+e.ValidateNip tkmlok1 VALIDATE psikodidx mpsi 0
+
+MAP(mcab)
+cabkode		tkmcab		REPLACE
+cabnama		lnamacab	REPLACE
+lblanks		ltlmgrup2	REPLACE
+ltlmgrup2	ltlmgrup2	REPLACE_IF cdjointlm877
+
+MAP(mcmp)
+cmpkode		tkmplg     	REPLACE
+cmptelpsms      tkmbuk2    	REPLACE
+
+MAP(mpsi)
+psinama		lnamainput	REPLACE
+psicabskr	tkmlok2		REPLACE
+
+MAP(mnomer)
+cnomer		tkmnobuk	DO_CALC_IF cadd
+
+MAP(mupdtkmI)
+lblanks         tkmstspst       REPLACE
+
+SPCALCS(supdtkmI)
+DO_LIB_IF chnyaHO ap_dbclc(DNAME dupdtkmI,DCOMMAND UPDATE,DTARGET tkmbukidx tkmnobuk,DMAP mupdtkmI);
+
+
+HOOKS(master)
+AFTER_INPUT     cur_field=tkmplg       DO_MAP SHOW mnomer
+CLICKED         cur_field=ltomboli     DO_SPCALCS supdtkmI
+
+/*********************************************************/
+CALCS()
+cotY            stsotobukti == "Y"
+
+MAP(maddsub)
+tkmnobuk        tkmnobuk        REPLACE
+
+SPCALCS(saddsub)
+	DO_LIB_IF cotY	ap_dbclc(DNAME daddsub,DCOMMAND ADD_SUB,DFILE tkm,DLTARGET tkmbukidx tkmnobuk,DLLEN {stspjbuk},DMAP maddsub);
+
+POSTING(master)
+        PST_SUB_ADDCMD  saddsub
+
+CALCS()
+cOPEN		tkmsts == "OPEN" && tkmstsapr == BLANKS
+c0              0
+
+PERMIT(master)
+/*PMT_ADD_COND	c0*/
+PMT_UPDALL_COND	cOPEN
+PMT_DEL_COND	c0
+
+END_SCREEN

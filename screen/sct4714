@@ -1,0 +1,336 @@
+SCREEN 4714 APP_TYPE  t.LayarPos215
+
+LOCAL
+PGM_FIELDS
+lnobuk 			STRING		21 
+lblanks			STRING		5
+lurl			STRING		101
+lnotelp                 STRING          21
+lreturnlabel            STRING          50
+lexpectedreturnvalue    STRING          50
+lreqmstlabels           STRING          301
+lreqmstfields           STRING          301
+lmsttitle               STRING          21
+lmstlabels              STRING          301
+lmstfields              STRING          301
+lmstnamamap             STRING          21
+ldetlabels              STRING          301
+ldetfields              STRING          301
+ldetnamamap             STRING          21
+lsaveflg                INT2		2
+lErrorCode		STRING		2
+
+lusername               STRING          21
+lpassword               STRING          41
+lmsisdn                 STRING          21
+lmessage                STRING          301
+lsender                 STRING          21
+lchannel		STRING		2
+
+lpesan			STRING		160
+lotp1			STRING		3
+lotp2			STRING		3
+lotp3			STRING		3
+lkodeotp		STRING		11
+ln2			INT2		2
+ln3			INT2		2
+ln4			INT2		2
+ln5			INT2		2
+ln6			INT2		2
+ln14			INT2		2
+ln15			INT2		2
+lbayar			STRING		50
+
+lDTKONTAKPL		STRING		11
+lWA_FIN			STRING		21
+laktbrg			STRING		21
+
+ljmldet			INT2		2
+ljmldetstr		STRING		21
+
+lwaktu			TIME		4
+lswaktu			STRING		8
+lkunciabsen		STRING		11
+lbkmkode2		STRING		21
+lbkmkode		STRING		21
+lbkmjmld		DFLOAT		8
+
+lnipadh			STRING		21
+lADH                    STRING          21
+lthbl                   STRING          21
+lbkmdvs			STRING		21
+lbkmcab			STRING		21
+lversi 			STRING 		21
+lnobukabk 		STRING 		21
+lRINP			STRING		5
+
+/*--------------JOIN---------------------*/
+
+MAP(misiakt)
+aktbrg	         laktbrg        REPLACE
+
+DBCALCS(djoinaktnotlp)
+        DBC_COMMAND     JOIN_LAST_SFL
+        DBC_TARGET      aktkodtypidx bkmkode lDTKONTAKPL lWA_FIN
+        DBC_MAP         misiakt
+
+MAP(mjoinsgmadh)
+sgmstr5         lnipadh         REPLACE
+
+DBCALCS(djoinsgmadh)
+    DBC_COMMAND JOIN
+    DBC_TARGET  sgmdatstrbrg gv_dtpiccab lbkmdvs lADH lthbl lbkmcab lbkmcab
+    DBC_MAP     mjoinsgmadh
+
+
+/*--------------SCAN---------------------*/
+
+CALCS()
+cnil1		1
+cthbl		THBLS(g_tgltrn)
+
+MAP(mscanbkd)
+cnil1           ljmldet         DO_CALC
+
+DBCALCS(dscanbkd)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      bkdbukurtidx lnobuk
+        DBC_SUM_MAP     mscanbkd
+
+
+/* ------------------ djoinabkspk------------*/
+DBCALCS(djoinabkspk)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	abkdatbukidx   lkunciabsen lnobukabk
+
+
+IMAGE(master) 
+/------------------------------------------------------------------------\
+|/----------------------------------------------------------------------\|
+||            i.NoBuk    : ______________ __________     		||
+|\----------------------------------------------------------------------/|
+\------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	1
+lbkmkode2	NOCHANGE	    INPUTRI     2
+
+EDITS(master)
+e.Validate lnobuk VALIDATE bkmbukidx mbkm
+
+CALCS()
+cnobukabk 	"810" + STRIP(lnobuk)
+
+MAP(mbkm)
+bkmnobuk	bkmnobuk	REPLACE
+bkmkode2	lbkmkode2	REPLACE
+bkmkode		lbkmkode	REPLACE
+bkmjmld		lbkmjmld	REPLACE
+bkmcab		lbkmcab		REPLACE
+bkmdvs		lbkmdvs		REPLACE
+cnobukabk 	lnobukabk 	DO_CALC 
+
+DEFAULTS(master)
+lnobuk			INIT	{r_string1}
+lblanks			INIT	BLANKS
+lmsttitle       	INIT   ""
+lmstlabels      	INIT   ""
+lmstfields      	INIT   ""
+lmstnamamap     	INIT   ""
+ldetlabels      	INIT   "ErrorCode"
+ldetfields      	INIT   "lErrorCode"
+ldetnamamap     	INIT   ""
+lsaveflg		INIT    1
+lexpectedreturnvalue	INIT   "1"
+lchannel		INIT	1
+
+ln2			INIT	2
+ln3			INIT	3
+ln4			INIT	4
+ln5			INIT	5
+ln6			INIT	6
+ln14			INIT	14
+ln15			INIT	15
+
+lDTKONTAKPL		INIT	DTKONTAKPL
+lWA_FIN			INIT	WA_FIN
+lkunciabsen		INIT	KUNCIABSEN
+lADH            	INIT    ADH
+lthbl 		        INIT    {cthbl}
+lRINP			INIT	RINP
+lversi 			INIT 	v.2024.07.23 
+
+/*----------------DETAIL----------------------*/
+
+IMAGE(transt)
+/-----t---------------t-----------------------------------t--------t---------------------\
+|i.Urt|i.Rek          | i.Keterangan                      |  Dk    |    i.Jumlah         |
+\-----.---------------.-----------------------------------.--------.---------------------/
+
+IMAGE(trans)
+| ___ | _____________ |__________________________________ |   __   | ________________.__ |
+
+FIELD(trans)
+   bkdurt            NUMERIC             INPUTRI           1
+   bkdnobbm          ALLCAPS             INPUTRI           2
+   bkdket            PROTECT             NONE              3
+   bkdtype           NOCHANGE            INPUTRI           4
+   bkdtotal          NUMERIC             INPUTRI           5
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_TITLE(transt)
+SFL_TARGET bkdbukurtidx lnobuk
+
+
+/*------------MAP & KONDISI--------*/
+
+CALCS()
+
+cotp1		DO_LIB ap_amstr(lbkmkode,ln2,ln2,&lotp1);
+cotp2		DO_LIB ap_amstr(lnobuk,ln14,ln2,&lotp2);
+cotp3           DO_LIB ap_amstr(lswaktu,ln4,ln2,&lotp3);
+ckodeotp        STRIP(lotp1) + STRIP(lotp2) + STRIP(lotp3)
+cbayar	        FLD_TO_STRING(lbkmjmld)
+cjmldet	        FLD_TO_STRING(ljmldet)
+
+cpesan		"Kode OTP KLIKNSC PARTS Anda " + " " + STRIP(lkodeotp) + " untuk pembayaran" + " " + STRIP(ljmldetstr) + " Faktur" + " " + "Sebesar"  + " " + STRIP(lbayar) + " " 
+		+ ".Jangan berikan OTP ke pihak lain & Kadaluarsa Dalam 30 Menit. "
+
+
+curl2           "https://api.sahridaya.id/api/apisms"
+creqmstlabels   "username+password+msisdn+message+sender+channel"
+creqmstfields   "lusername+lpassword+lmsisdn+lmessage+lsender+lchannel"
+csender         "KLIKNSC"
+cusername       "ptnss"
+cpassword       "97c1abba032b8d3ff78ac66830ba6128"
+
+cotp215		"OTP215"
+cSAHRIDAYA      "SAHRIDAYA"
+cY		"Y"
+cT		"T"
+cberhasil       lErrorCode == "0"
+cgagal          lErrorCode != "0"
+c2              2
+cSYSTIME        SYSTIME
+cdjoinaktnotlp	djoinaktnotlp == 1
+cdscanbkd	dscanbkd >= 0
+cwaktu		SYSTIME
+cswaktu         FLD_TO_STRING(lwaktu)
+
+c215		"215"
+cketabk215	"SELESAIKAN_215"
+cabk215blmada	bkmsts == "RINP"
+
+cbtl		g_batalpst == 2
+cppmsisprc      ppmsisprc - bkdtotal
+cjkopen		bkmsts == "OPEN"
+cjkrinp		bkmsts == "RINP"
+
+cdjoinsgmadh	djoinsgmadh == 1
+cjoinabkspk 	djoinabkspk == 1 
+
+MAP(mmapmap)
+cwaktu		lwaktu		DO_CALC
+cswaktu		lswaktu		DO_CALC
+cotp1		lotp1		DO_CALC	
+cotp2		lotp2		DO_CALC	
+cotp3		lotp3		DO_CALC	
+ckodeotp	lkodeotp	DO_CALC
+cbayar		lbayar		DO_CALC
+DEBUG lblanks		ljmldet		REPLACE
+ljmldet		ljmldet		REPLACE_IF cdscanbkd
+cjmldet		ljmldetstr	DO_CALC
+lblanks		lnipadh		REPLACE
+lnipadh		lnipadh		REPLACE_IF cdjoinsgmadh
+
+MAP(mmapsms)
+cpesan          lpesan          DO_CALC
+lblanks		laktbrg		REPLACE
+laktbrg         lnotelp         REPLACE_IF cdjoinaktnotlp
+lnotelp         lmsisdn         REPLACE
+lpesan          lmessage        REPLACE
+curl2           lurl            DO_CALC
+DEBUG csender         lsender         DO_CALC
+cusername       lusername       DO_CALC
+cpassword       lpassword       DO_CALC
+creqmstlabels   lreqmstlabels   DO_CALC
+creqmstfields   lreqmstfields   DO_CALC
+
+MAP(maddakt215otp)
+gv_historisdm   aktdata         REPLACE
+cotp215         akttype         DO_CALC
+lnobuk          aktkode         REPLACE
+g_usrkode       aktkode2        REPLACE
+g_tgltrn        akttgl          REPLACE
+cSYSTIME        aktjam          DO_CALC
+lpesan          aktket          REPLACE
+lnotelp         aktcab          REPLACE
+cSAHRIDAYA      aktbrg          DO_CALC
+cY              aktdk           DO_CALC_IF cberhasil
+cT              aktdk           DO_CALC_IF cgagal
+c2              akthrg          DO_CALC
+
+MAP(mupdbkm215)
+lRINP		bkmsts		REPLACE_IF cjkopen
+lkodeotp	bkmnobs		REPLACE_IF cjkrinp
+gv_VOID         bkmsts          REPLACE_IF cbtl
+
+MAP(mupdbkd215)
+bkmsts		bkdsts		REPLACE
+gv_VOID         bkdsts          REPLACE_IF cbtl
+
+MAP(maddabk215)
+lbkmkode2       abkkym          REPLACE
+lkunciabsen     abkdata         REPLACE
+gv_INPG         abksts          REPLACE
+c215            abkscr          DO_CALC
+g_tgltrn        abktgl          REPLACE
+lnobuk	        abknobuk        REPLACE
+cketabk215      abkkym2         DO_CALC
+
+MAP(maddabk215adh)
+lnipadh         abkkym          REPLACE
+lkunciabsen     abkdata         REPLACE
+gv_INPG         abksts          REPLACE
+c215            abkscr          DO_CALC
+g_tgltrn        abktgl          REPLACE
+lnobuk          abknobuk        REPLACE
+cketabk215      abkkym2         DO_CALC
+
+MAP(mupdppm)
+cppmsisprc      ppmsisprc       DO_CALC
+gv_OPEN         ppmstsprc       REPLACE
+
+MAP(mupdabk)
+gv_VOID         abksts          REPLACE
+
+MAP(mupdabkspk)
+gv_CLSD 	abksts 		REPLACE 
+
+/*------------POSTING------------*/
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+DO_LIB ap_dbclc(DNAME dupdbkm215,DCOMMAND UPDATE,DTARGET bkmbukidx lnobuk,DMAP mupdbkm215);
+DO_LIB_IF cabk215blmada ap_dbclc(DNAME daddabk215,DCOMMAND ADD,DFILE abk, DMAP maddabk215);
+DO_LIB_IF cabk215blmada ap_dbclc(DNAME daddabk215adh,DCOMMAND ADD,DFILE abk, DMAP maddabk215adh);
+DO_LIB ap_dbclc(DNAME dmapmapsms,DCOMMAND MAPMAP,DMAP mmapsms);
+DO_LIB_IF cjkrinp ap_rqjsp(lurl,lmsttitle,lreqmstlabels,lreqmstfields,lreturnlabel,lexpectedreturnvalue,lmstlabels,lmstfields,lmstnamamap,ldetlabels,ldetfields,ldetnamamap,lsaveflg);
+DO_LIB_IF cjkrinp ap_dbclc(DNAME daddaktsms215,DCOMMAND ADD,DFILE akt,DMAP maddakt215otp);
+DO_LIB_IF cbtl ap_dbclc(DNAME dupdabk,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx   lkunciabsen btlnobuk,DMAP mupdabk);
+DO_LIB_IF cjoinabkspk ap_dbclc(DNAME dupdabkspk,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx   lkunciabsen lnobukabk,DMAP mupdabkspk);
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dupdbkd,DCOMMAND UPDATE,DTARGET bkdprmidx bkdprm,DMAP mupdbkd215);
+DO_LIB_IF cbtl ap_dbclc(DNAME dupdppm,DCOMMAND UPDATE,DTARGET ppmbukidx bkdbukll,DMAP mupdppm);
+
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+PST_COMMAND sptrans	
+
+
+END_SCREEN

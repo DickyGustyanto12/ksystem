@@ -1,0 +1,118 @@
+SCREEN 2164 APPLICATION_TYPE t.CekPembayaran
+SCR_NO_REKAM_NOCLEAR
+SCR_NOLOGIN_OK
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		21 
+ltomcari	STRING		21
+lbkmtgl		DATE		4
+lbkmsts		STRING		5
+lbkmtotal	DFLOAT		8
+lbkmnama	STRING		31
+lbkmket		STRING		60
+lbkmkode2	STRING		21
+lnamaterima	STRING		60
+ltomdet1	STRING		21
+
+/*-------------JOIN--------------------*/
+
+MAP(misibkm)
+bkmtgl		lbkmtgl		REPLACE
+bkmsts		lbkmsts		REPLACE
+bkmtotal	lbkmtotal	REPLACE
+bkmnama		lbkmnama	REPLACE
+
+DBCALCS(djoinbkm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	bkmbukidx	lnobuk
+	DBC_MAP		misibkm
+
+DBCALCS(djoinpsi)
+        DBC_COMMAND     JOIN
+        DBC_TARGET	psikodidx lbkmkode2      
+
+
+
+IMAGE(master) 
+/--------------------------------------------\
+|/------------------------------------------\|
+||t.Ket2164                                 ||
+||i.NoBuk  : ____________________           || 
+||           ____________________           ||
+|\------------------------------------------/|
+|/------------------------------------------\|
+||i.Nama   : _______________________________|| 
+||t.TglByr : _____________                  ||
+||t.Ket    : _______________________________||
+||t.Sts    : _____________                  ||
+||t.TotByr : _______________________________|| 
+||t.Terima : _________ _____________________||
+|\------------------------------------------/|
+| _____________                              |
+\--------------------------------------------/
+
+FIELD(master)
+lnobuk    	ALLCAPS              	INPUTRI 1 
+ltomcari	ENDBUTTON		NONE    2
+
+lbkmnama   	PROTECT SCROLL          MEDIUM 	3
+lbkmtgl   	PROTECT {DD-MM-YYYY}    MEDIUM 	4
+lbkmket		TEXTAREA PROTECT	MEDIUM  5
+lbkmsts   	PROTECT             	MEDIUM  6
+lbkmtotal   	PROTECT		        BIG	7
+lbkmkode2   	PROTECT		        MEDIUM  8
+lnamaterima   	PROTECT		        MEDIUM  9
+
+ltomdet1	TOMBOL			INPUTRI 10
+
+DEFAULTS(master)
+ltomcari	INIT		"CARI"
+lnobuk		INIT		{g_auto_value}
+ltomdet1	INIT		"1d.Info Faktur"
+
+CALCS()
+cdjoinbkm	djoinbkm == 1 
+cdjoinpsi	djoinpsi == 1 
+
+EDITS(master)
+t.Validatebkm  lnobuk VALIDATE_IF cdjoinbkm bkmbukidx mbkm 
+e.ValidatePsi lbkmkode2 VALIDATE_IF cdjoinpsi psikodidx mpsi 0
+
+MAP(mbkm)
+bkmtgl		lbkmtgl		REPLACE
+bkmsts		lbkmsts		REPLACE
+bkmtotal	lbkmtotal	REPLACE
+bkmnama		lbkmnama	REPLACE
+bkmket		lbkmket		REPLACE
+bkmkode2	lbkmkode2	REPLACE
+
+MAP(mpsi)
+psikode		lbkmkode2	REPLACE
+psinama		lnamaterima	REPLACE
+
+
+
+/*--------------Detail Pembayaran---------------------*/
+
+IMAGE(transt)
+/----t----------------------t----------------\
+|t.No|i.NoFak               |t.Jml           |
+\----.----------------------.----------------/
+
+IMAGE(trans) 
+|____|______________________|________________|
+
+FIELD(trans)
+bkdurt          NOCHANGE       	INPUTRI       1
+bkdbukll        NOCHANGE	INPUTRI       2
+bkdtotal        PROTECT         INPUTRI       3
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_LINES(5)
+SFL_TARGET bkdbukurtidx lnobuk
+
+
+
+END_SCREEN

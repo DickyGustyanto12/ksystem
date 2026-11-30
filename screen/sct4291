@@ -1,0 +1,59 @@
+SCREEN 4291 APP_TYPE  t.PostingSidikjari
+
+LOCAL
+PGM_FIELDS
+lnobuk	STRING		21
+
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/-------------------------------------------------------------------------------\
+               t.NoBuk      : ______________
+|-------------------------------------------------------------------------------|
+ t.NoBuk        t.Data     t.Sts                    t.Nip                  
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS             INPUTRI     1
+
+EDITS(master)
+t.ValidateHrm lnobuk  VALIDATE hrmbukidx mhrm 0
+
+
+MAP(mhrm)
+hrmnobuk	hrmnobuk	REPLACE
+hrmnip1		hrmnip1 	REPLACE
+
+
+DEFAULTS(master)
+lnobuk		INIT		{r_string1}
+
+IMAGE(trans)
+______________________ ________________
+
+FIELD(trans)
+   hrmnobuk	  NOCHANGE SCROLL	 INPUTRI	 1
+   hrmsts     	  NOCHANGE SCROLL	 INPUTRI	2
+
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_TARGET
+        hrmbukidx	lnobuk
+
+
+CALCS()
+cCLSD		"CLSD"
+
+
+MAP(mupdhrm)
+cCLSD  		hrmsts 		DO_CALC   
+
+
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dupdhrm1,DCOMMAND UPDATE,DTARGET hrmprmidx hrmprm,DMAP mupdhrm);
+
+POSTING(trans)
+PST_COMMAND sptrans  
+
+END_SCREEN                                                                                                                                                                                                                                                                                                                        

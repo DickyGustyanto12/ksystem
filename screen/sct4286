@@ -1,0 +1,157 @@
+SCREEN 4286 APP_TYPE t.prosessdm
+
+LOCAL
+PGM_FIELDS
+ldatasdm	STRING		11
+lpil		INT2		2
+ldum		STRING		2
+lKUNCIABSEN	STRING		11
+ltgmke       	INT2            2
+
+DBCALCS(djoinabk905)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatbukidx lKUNCIABSEN ftmnofak
+
+MAP(mjointgm)
+tgmke                   ltgmke      REPLACE
+
+DBCALCS(djointgm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tgmdattglidx gv_dttgl g_tgltrn
+        DBC_MAP         mjointgm
+
+IMAGE(master) 
+/-------------------------------------------------------------------------------\
+|  i.Pil  _____  ________________                                                               |
+|-------------------------------------------------------------------------------|
+|i.NoBuk                   i.Ket                    i.Sts                       |
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+   lpil       	NOCHANGE		    INPUTRI	1
+   ldatasdm	NOCHANGE		    INPUTRI	2
+
+DEFAULTS(master)
+lpil		INIT		{r_count1}
+lKUNCIABSEN	INIT		KUNCIABSEN
+
+CALCS()
+cdatacuti	"DATACUTI"
+cdata905	"DATA905"
+cdata197	"DATA197"
+cpil1		lpil==1 
+cpil2		lpil==2
+cpil3		lpil==3
+cjoinabk905	djoinabk905==0
+crinp		"RINP"
+cinpg		"INPG"
+c905		"905"
+c197		"197"
+
+MAP(misidata)
+cdatacuti	ldatasdm	DO_CALC_IF cpil1
+cdata905	ldatasdm	DO_CALC_IF cpil2
+cdata197	ldatasdm	DO_CALC_IF cpil3
+
+DEBUG	ldum	ldum		REPLACE
+
+HOOKS(master)
+AFTER_INPUT	cur_field=lpil    	DO_MAP	SHOW	misidata   
+
+EDITS(master)
+e.Mandatory	lpil	MANDATORY
+
+IMAGE(trans) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=15}
+| ______________________|___________|
+
+FIELD(trans)
+ftmnofak        NOCHANGE        INPUTRI 1
+ftmdata         PROTECT         INPUTRI 3
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_COND cpil1
+SFL_TARGET
+ftmdatbukidx   ldatasdm
+
+IMAGE(transg1) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=15}
+| ______________________|___________|
+
+FIELD(transg1)
+ftmnofak        NOCHANGE        INPUTRI 1
+ftmdata         PROTECT         INPUTRI 3
+
+SUBFILE(transg1)
+SFL_LINES(10)
+SFL_COND cpil2
+SFL_TARGET
+ftmdatbukidx   ldatasdm
+
+IMAGE(transg2) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=15}
+| ______________________|___________|
+
+FIELD(transg2)
+ftmnofak        NOCHANGE        INPUTRI 1
+ftmdata         PROTECT         INPUTRI 3
+
+SUBFILE(transg2)
+SFL_LINES(10)
+SFL_COND cpil3
+SFL_TARGET
+ftmdatbukidx   ldatasdm
+
+CALCS()
+cket197b	"197 SENIN DI KSWEB"
+cjikajumat	djointgm==1 && ltgmke==5
+clewathari	ftmtgl1 <= g_tgltrn
+
+MAP(maddabk905)
+lKUNCIABSEN     abkdata         REPLACE
+ftmno2		abkkym          REPLACE
+ftmnofak	abknobuk        REPLACE
+ftmtgl1         abktgl          REPLACE
+crinp		abksts          DO_CALC
+cinpg		abksts          DO_CALC_IF clewathari
+ftmno1		abkkym2         REPLACE
+c905      	abkscr          DO_CALC
+
+MAP(maddabk197a)
+lKUNCIABSEN     abkdata         REPLACE
+ftmno2          abkkym          REPLACE
+ftmnofak        abknobuk        REPLACE
+ftmtgl1         abktgl          REPLACE
+gv_INPG         abksts          REPLACE
+ftmno1          abkkym2         REPLACE
+c197            abkscr          DO_CALC
+
+MAP(maddabk197b)
+lKUNCIABSEN     abkdata         REPLACE
+ftmno2          abkkym          REPLACE
+ftmnofak        abknobuk        REPLACE
+ftmtgl1         abktgl          REPLACE
+gv_INPG         abksts          REPLACE
+cket197b        abkkym2         DO_CALC
+c197            abkscr          DO_CALC
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME ddelftm,DCOMMAND DELETE,DTARGET ftmprmidx ftmprm);  
+
+SPCALCS(sptransg1)
+DO_LIB_IF cjoinabk905 ap_dbclc(DNAME daddabk905,DCOMMAND ADD,DFILE abk,DMAP maddabk905);
+DO_LIB ap_dbclc(DNAME ddelftmg1,DCOMMAND DELETE,DTARGET ftmprmidx ftmprm);
+
+SPCALCS(sptransg2)
+DO_LIB ap_dbclc(DNAME daddabk197a,DCOMMAND ADD,DFILE abk,DMAP maddabk197a);
+DO_LIB_IF cjikajumat ap_dbclc(DNAME daddabk197b,DCOMMAND ADD,DFILE abk,DMAP maddabk197b);
+DO_LIB ap_dbclc(DNAME ddelftmg2,DCOMMAND DELETE,DTARGET ftmprmidx ftmprm);
+
+POSTING(trans)
+    PST_COMMAND sptrans
+
+POSTING(transg1)
+    PST_COMMAND sptransg1
+
+POSTING(transg2)
+    PST_COMMAND sptransg2
+
+END_SCREEN

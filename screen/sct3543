@@ -1,0 +1,297 @@
+SCREEN 3543 APP_TYPE t.Sqlnpbtexp
+
+LOCAL
+PGM_FIELDS
+ldata           STRING          11
+ldum            INT2            2
+lpil            STRING          21
+ltgl1           DATE            4
+ltgl2           DATE            4
+ltgl1m1         DATE            4
+ltgl2m1         DATE            4
+lthbl           STRING          21
+lthblm1         STRING          5
+leff            INT2            2
+leffm1          INT2            2
+ldtpiccab       STRING          11
+lsgmplg         STRING          21
+lsgmstr2        STRING          21
+lsgmstr1        STRING          21
+lsgmtype        STRING          21
+lDASHBOARD      STRING          21
+lADH            STRING          21
+ltmpkode        STRING          21
+lperintahdel1   STRING          1000
+lnoip           STRING          20
+lnamadb         STRING          20
+lnamamapmap     STRING          20
+lnamamapsql     STRING          20
+l2              INT2            2
+lperintahsql    STRING          5000
+lTGL            STRING          11
+lm1             INT2            2
+ljam            TIME            4
+ltgmth          STRING          5
+lversi          STRING          21
+lact1m          INT2            2
+lact1m1		INT2		2
+lact1m2         DFLOAT          8
+lact1m3         DFLOAT          8
+lact1m4         INT2            2
+lact1m5         DFLOAT          8
+lact1m6         DFLOAT          8
+lact1m7         INT2            2
+lact1m8         DFLOAT          8
+lact1m9         DFLOAT          8
+
+IMAGE(master)
+/-----------------------------------------------------\
+| /--------------------------------------------------\|
+| |i.Ket1     : ____________________________________ ||
+| |t.Tanggal  : ______________ t.sd      : _________ ||
+| |t.Tglm1    : ______________ t.sd      : _________ ||
+| |t.Thbl     : ______________ t.THBLm1  : _________ ||
+| |t.Hreffskr : ______________ t.Hreffm1 : _________ ||
+| |________ ___________ ________ _________ _________ ||
+| \--------------------------------------------------/|
+\-----------------------------------------------------/
+
+FIELD(master)
+lpil            ALLCAPS                 INPUTRI 1
+ltgl1           NONE {DD-MM-YYYY}       INPUTRI 2
+ltgl2           NONE {DD-MM-YYYY}       INPUTRI 3
+ltgl1m1         NONE {DD-MM-YYYY}       INPUTRI 4
+ltgl2m1         NONE {DD-MM-YYYY}       INPUTRI 5
+lthbl           PROTECT                 INPUTRI 6
+lthblm1         PROTECT                 INPUTRI 7
+leff            NUMERIC                 INPUTRI 8
+leffm1          NUMERIC                 INPUTRI 9
+ldtpiccab       ALLCAPS                 INPUTRI 10
+lsgmplg         ALLCAPS                 INPUTRI 11
+lsgmstr2        ALLCAPS                 INPUTRI 12
+lsgmstr1        ALLCAPS                 INPUTRI 12
+lsgmtype        ALLCAPS                 INPUTRI 14
+
+DEFAULTS(master)
+lDASHBOARD      INIT            DASHEXPNEW
+lTGL            INIT            TGL
+lm1             INIT            -1
+lpil            DFALT_SCAN      SQL
+lnoip           INIT            "198.168.2.217"
+lnamadb         INIT            "ksdbexp"
+l2              INIT            2
+ldata           INIT            EXPKONEKS
+ljam            INIT            SYSTIME
+ldtpiccab       INIT            DTPICCAB
+lsgmstr1        INIT            {r_string1}
+ltmpkode        INIT            {r_string1}
+lsgmstr2        INIT            {r_string4}
+ltgmth          INIT            {r_string4}
+lsgmplg         INIT            DLPARTS
+lversi          INIT            v.14.07.25.1341
+ltgl1           INIT            {r_date1}
+ltgl2           INIT            {r_date2}
+lnamamapsql     INIT            "mmapsql"
+lnamamapmap     INIT            "mmapmap"
+lADH            INIT            ADH
+lperintahdel1   INIT            "delete from dsb where dsbtgl1 = curdate() and dsbdata = 'EXPKONEKS' and dsbtype1 = {lsgmstr1}"
+
+IMAGE(transt)
+/---------------------t---------------------t----------------------------------\
+| t.Kode              | t.Kode              | t.Ket                            |
+\---------------------.---------------------.----------------------------------/
+
+IMAGE(trans)
+|_____________________|_____________________|__________________________________|
+
+FIELD(trans)
+tbttblkode      ALLCAPS                 INPUTRI     1
+tbtkode         ALLCAPS                 INPUTRI     2
+tbtket          ALLCAPS SCROLL          INPUTRI     3
+
+SUBFILE(trans)
+SFL_LINES(8)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(transt)
+SFL_SORT_BY_FIELD tbtnourt
+SFL_TARGET
+tbtdatkodtyp  gv_dttemplate lDASHBOARD
+
+IMAGE(trans2)   /*NASIONAL*/
+|_____________|__________________|
+
+FIELD(trans2)
+sgmbrg          NOCHANGE SCROLL         INPUTRI         1
+sgmstr2         NOCHANGE SCROLL         INPUTRI         1
+
+CALCS()
+ccondrekap      ltmpkode == "CABANG" && tbttblkode == "EKSTERNALMKTG"
+cselect         tbttblkode == "EKSTERNALMKTG" && tbtkode == "MKTG" && sgmstr2 >= "2401" 
+                && (sgmbrg == "BGN13" || sgmbrg == "KGW13"|| sgmbrg == "PWO13" || sgmbrg == "SBL13" || sgmbrg == "SLP13")
+
+
+DEFAULTS(trans2)
+IF   cselect     lperintahsql    INIT            "WITH RECURSIVE months AS (
+    SELECT DATE('2024-01-01') AS month_date
+    UNION ALL
+    SELECT DATE_ADD(month_date, INTERVAL 1 MONTH)
+    FROM months
+    WHERE DATE_ADD(month_date, INTERVAL 1 MONTH) <= LAST_DAY(CURDATE())
+), 
+valid_cab AS (
+    SELECT tbdkode as cab, month_date
+    FROM tbd e, months 
+    WHERE e.tbddata = 'DTTABEL' AND e.tbddtmkode = 'TARGET' AND e.tbdtblkode = 'CABGMX'
+),
+valid_kry AS (
+    SELECT 
+        DATE_FORMAT(m.month_date, '%y%m') AS thbl,
+        COUNT(DISTINCT CASE 
+            WHEN p.psitglawl <= LAST_DAY(m.month_date)
+             AND (p.psitglakh IS NULL OR p.psitglakh >= m.month_date)
+            THEN p.psikode 
+        END) AS jmlKry, 
+        psicabskr
+    FROM months m
+    LEFT JOIN psi p
+        ON p.psijabatan IN ('SPVMARKETING', 'SALESTAFF')
+       AND p.psists = 'INPG'
+    GROUP BY thbl, psicabskr
+),
+valid_ppm AS (
+    SELECT DISTINCT 
+        a.ppmnobuk, a.ppmplg, a.ppmcab, a.ppmtglfak, a.ppmtotdis, 
+        DATE_FORMAT(a.ppmtglfak, '%y%m') AS ppmthbl
+    FROM ppm a
+    WHERE a.ppmsts IN ('INPG','CLSD') 
+      AND a.ppmscr = '660' 
+      AND a.ppmtglfak BETWEEN STR_TO_DATE('01-01-2024', '%d-%m-%Y') AND CURDATE()
+      AND a.ppmcab IN (SELECT tbdkode FROM tbd e WHERE e.tbddata = 'DTTABEL' AND e.tbddtmkode = 'TARGET' AND e.tbdtblkode = 'CABGMX')
+      AND a.ppmplg IN (SELECT DISTINCT vk.cmpkode FROM valid_kons vk WHERE vk.jabatan IN ('ADM', 'SPVMARKETING', 'SALESSTAFF'))
+),
+valid_kons AS (
+    SELECT 
+        DATE_FORMAT(m.month_date, '%y%m') AS thbl,
+        cmp.cmpkode,
+        psi.psijabatan AS jabatan,
+        cmp.cmpcab
+    FROM months m
+    JOIN cmp 
+        ON DATE_FORMAT(cmp.cmptgl, '%y%m') <= DATE_FORMAT(m.month_date, '%y%m')
+    JOIN psi ON psi.psikode = cmp.cmpmember
+    WHERE cmpdatasup = 'EXPRESS'
+      AND cmpsts = 'INPG'
+      AND cmpdvs = 'EKSTERNAL'
+      AND cmptype2 = 'KONSAKTIF'
+      AND psi.psijabatan IN ('ADM', 'SPVMARKETING', 'SALESSTAFF')
+),
+count_kons AS (
+    SELECT 
+        thbl,
+        cmpcab,
+        COALESCE(COUNT(DISTINCT CASE WHEN jabatan IN ('SPVMARKETING', 'SALESSTAFF') THEN cmpkode END), 0) AS mktg_count,
+        COALESCE(COUNT(DISTINCT CASE WHEN jabatan = 'ADM' THEN cmpkode END), 0) AS adm_count,
+        COALESCE(COUNT(DISTINCT cmpkode), 0) AS total
+    FROM valid_kons
+    GROUP BY cmpcab, thbl
+    ORDER BY thbl, cmpcab
+)
+
+SELECT 
+    COALESCE(kry.jmlKry, 0) AS lact1m,
+    COALESCE(ck.mktg_count, 0) AS lact1m1,
+    COALESCE(ROUND(SUM(CASE WHEN k.jabatan IN ('SPVMARKETING', 'SALESSTAFF') THEN v.ppmtotdis END), 2), 0) AS lact1m2,
+    COALESCE(ROUND(
+        SUM(CASE WHEN k.jabatan IN ('SPVMARKETING', 'SALESSTAFF') THEN v.ppmtotdis END) / 
+        NULLIF(COUNT(DISTINCT CASE WHEN k.jabatan IN ('SPVMARKETING', 'SALESSTAFF') THEN k.cmpkode END), 0), 2), 0
+    ) AS lact1m3,
+    COALESCE(ck.adm_count, 0) AS lact1m4,
+    COALESCE(ROUND(SUM(CASE WHEN k.jabatan = 'ADM' THEN v.ppmtotdis END), 2), 0) AS lact1m5,
+    COALESCE(ROUND(
+        SUM(CASE WHEN k.jabatan = 'ADM' THEN v.ppmtotdis END) / 
+        NULLIF(COUNT(DISTINCT CASE WHEN k.jabatan = 'ADM' THEN k.cmpkode END), 0), 2), 0
+    ) AS lact1m6,
+    COALESCE(ck.total, 0) AS lact1m7,
+    COALESCE(ROUND(SUM(v.ppmtotdis), 2), 0) AS lact1m8,
+    COALESCE(ROUND(
+        SUM(v.ppmtotdis) / 
+        NULLIF(COUNT(DISTINCT k.cmpkode), 0), 2), 0
+    ) AS lact1m9
+FROM valid_cab m
+LEFT JOIN valid_kry kry ON kry.thbl = DATE_FORMAT(m.month_date, '%y%m') AND kry.psicabskr = m.cab
+LEFT JOIN count_kons ck ON ck.thbl = DATE_FORMAT(m.month_date, '%y%m') AND ck.cmpcab = m.cab
+LEFT JOIN valid_kons k ON k.thbl = DATE_FORMAT(m.month_date, '%y%m') AND k.cmpcab = m.cab
+LEFT JOIN valid_ppm v 
+    ON v.ppmthbl = DATE_FORMAT(m.month_date, '%y%m') AND k.cmpkode = v.ppmplg
+WHERE DATE_FORMAT(m.month_date, '%y%m') = {sgmstr2}  AND m.cab = {sgmbrg} ;"
+
+CALCS()
+cseltr2         (sgmbrg == "KGW13" || sgmbrg == "BGN13" || sgmbrg == "PWO13" || sgmbrg == "SBL13" || sgmbrg == "SLP13") && sgmstr2 >= "2401"
+
+SUBFILE(trans2)
+SFL_LINES(15)
+SFL_COND   ccondrekap
+SFL_SELECT cseltr2
+SFL_TARGET
+sgmdatstrbrg   ldtpiccab lsgmplg lADH
+
+MAP(mapmap)
+tbttype         lsgmplg         REPLACE
+
+MAP(mapmap2)
+tbttblkode      tbttblkode      REPLACE
+tbtkode         tbtkode         REPLACE
+tbttbdkode      tbttbdkode      REPLACE
+
+MAP(mapmaphasil)
+ldum		ldum		REPLACE
+
+MAP(mmapsql)
+lact1m		dsbtot1         REPLACE /*jumlah sdm mktg*/
+lact1m1	        dsbtot2         REPLACE /*jmlh kons eks mktg*/
+lact1m2         dsbtot3         REPLACE /*jmlh hrg ongkir mktg*/
+lact1m3		dsbtot4         REPLACE /*avg mktg*/
+lact1m4		dsbtot5         REPLACE /*jmlh kons eks cab*/ 
+lact1m5		dsbtot6         REPLACE /*jmlh hrg ongkir cab*/ 
+lact1m6		dsbtot7         REPLACE /*avg cab*/
+lact1m7		dsbtot8         REPLACE /*jmlh kons eks mktg+cab*/
+lact1m8		dsbtot9         REPLACE /*jmlh hrg ongkir mktg+cab*/
+lact1m9		dsbtot10        REPLACE /*avg total*/
+
+MAP(mmapmap)
+g_tgltrn        dsbtgl1         REPLACE
+ldata           dsbdata         REPLACE
+lsgmstr1        dsbtype1        REPLACE
+tbttblkode      dsbtype2        REPLACE
+tbtkode         dsbtype3        REPLACE
+lsgmstr2        dsbtype5        REPLACE
+g_usrkode       dsbusrcrt       REPLACE
+g_tgltrn        dsbtglcrt       REPLACE
+ljam            dsbjamcrt       REPLACE
+tbtnourt        dsbjml10        REPLACE
+tbtket          dsbket2         REPLACE
+sgmbrg		dsbkode1	REPLACE
+sgmstr2         dsbkode2        REPLACE
+
+SPCALCS(spmaster)
+DO_LIB ap_dsdel(lperintahdel1,lnoip,lnamadb);   /* delete */
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmaptrans,DCOMMAND MAPMAP, DMAP mapmap);
+
+SPCALCS(sptrans2)
+DO_LIB                  ap_dbclc(DNAME dmapmaptrans2,DCOMMAND MAPMAP,DMAP mapmap2);
+DO_LIB_IF ccondrekap    ap_dssql(lperintahsql,lnamamapsql,l2);
+DO_LIB_IF ccondrekap    ap_dbclc(DNAME dmapmaphasil1,   DCOMMAND MAPMAP, DMAP mapmaphasil);
+DO_LIB_IF ccondrekap    ap_dsmap(lnamamapmap);
+DO_LIB_IF ccondrekap    ap_dsadd(lnoip,lnamadb);
+
+POSTING(master)
+PST_COMMAND     spmaster
+
+POSTING(trans)
+PST_COMMAND     sptrans
+
+POSTING(trans2)
+PST_COMMAND     sptrans2
+
+END_SCREEN

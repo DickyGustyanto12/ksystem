@@ -1,0 +1,1341 @@
+SCREEN 3501 QUERY_TYPE s.VoidSesuaiNoScr
+SCR_LOGFLD btlnobuk 
+SCR_FILE btl
+/*SCR_JRNFLD btlnobuk btltgl*/
+SCR_VOIDPST  /* SCR_BATALPST-->g_batalpst = 1, SCR_VOIDPST-->g_batalpst == 2*/ 
+SCR_UPL_DIRFLD btltgl
+SCR_NXT_POSTING 3550 
+SCR_NXT_MAP mnext
+SCR_NXT_COND cbtlOPEN
+SCR_NXT_MSG  IF cbtlOPEN0 t.UplBktDl                 
+	     IF cbtlOPEN1 t.StsTdkOpen
+	     IF cbtlOPEN2 Hutang asuransi masih dalam proses
+	     IF cbtlOPEN3 Hutang ADMCETAKAN masih dalam proses
+	     IF cbtlOPEN4 Hutang ADMINNPL masih dalam proses
+	     IF cbtlOPEN5 Hutang ADMINNSC masih dalam proses
+	     IF cbtlOPEN6 Hutang ADMREWARD masih dalam proses
+	     IF cbtlOPEN7 Hutang VOUCHER masih dalam proses
+	     IF cbtlOPEN8 Hutang BBN masih dalam proses
+	     IF cbtlOPEN9 Selanjutnya diposting oleh ADHSPV
+	     IF cbtlOPEN10 Batal harus urut
+	     IF cbtlOPEN11 t.StsAprBlmOk
+	     IF cbtlOPEN12 t.BuktiSdhVoid
+	
+SCR_APR capprove
+SCR_APRFLD btlno
+SCR_APR_COND cmshopen
+SCR_APR_MSG  IF capr1 Upload terlebih dahulu
+	     IF	capr2 Isi alasan batal terlebih dahulu
+	     IF capr3 Masukan nomor HL terlebih dahulu
+	     IF capr4 Sudah di VY 
+
+LOCAL
+PGM_FIELDS 
+lpmbsts         STRING       5
+lpmbstsbrg      STRING       5
+lCLSD           STRING       5
+lOPEN           STRING       5
+ldum      	STRING	     2 
+l4222           INT2         2
+lm4222          STRING       15
+lpikke		INT2	     2
+lpikke1		INT2	     2
+lpiklama	INT2	     2
+lpiktybg	STRING		3
+ldtrstrk	STRING		11
+ldetail1	STRING		21
+ldetail2	STRING		21
+ldetail3	STRING		21
+ldetail4	STRING		21
+ldetail5	STRING		21
+ldetail6	STRING		21
+ltotal		DFLOAT		8
+lnamafldfak             STRING          30
+lnamaidxfak             STRING          30
+lyurutapr               STRING          3
+lnamafldsts             STRING          30
+lppsplg			STRING		21
+lbtlposting		STRING		11
+lDINAS     		STRING		11
+lok			STRING		3
+lbkmnomlpo		STRING		21
+lbkmkode2		STRING		21
+lbkmkebyr		INT2		2
+lstatusbrd		STRING		5
+lbrdsisprc		DFLOAT		8
+lbrdsisa  		DFLOAT		8
+lbtlscrtrn4		STRING		 4
+lbtlscrtrn		STRING		11
+lrmdgab                 STRING            61
+lKAS 			STRING		4
+lmtdotokrm		STRING		21
+lppmsts			STRING		5
+lbkmjns			STRING		21
+lpikke2			DFLOAT		8
+lppstotal		DFLOAT		8
+lppssisa		DFLOAT		8
+lppssisprc		DFLOAT		8
+l202			STRING		11
+ltcmtype		STRING		5
+ltcmdk			STRING		2
+ltglfaktur		DATE		8
+lCETAKLAP       STRING          21
+lSCT3501        STRING          21
+lpil            STRING          21
+lsubpil         STRING          21
+lketpil         STRING          61
+lketsubpil      STRING          61
+ltglawl         DATE            4
+ltglakh         DATE            4
+lxls            STRING          15
+ltotBtl		INT2		2
+lversi                   STRING                21
+ldipenuhi     	DFLOAT          8
+ltothpp       	DFLOAT          8
+lhrgrata        DFLOAT          8  /* Untuk Kondisi hookS lihat */
+lmapbtf         STRING          30   
+lnamtrnjml      STRING          21
+lsts607         STRING          5
+
+MAP(mnext)
+btlno         r_string10   REPLACE
+
+MAP(m4222)
+btlnobuk      r_string20   REPLACE
+
+MAP(misipik)
+pikke		lpikke		REPLACE
+piklama		lpiklama	REPLACE
+piktybg		lpiktybg	REPLACE
+
+DBCALCS(djoinpik)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	pikdatbukidx	gv_dtpiu bkmnobs
+	DBC_MAP		misipik
+
+DBCALCS(djoinapr)
+	DBC_COMMAND	JOIN
+	DBC_TARGET      aprbukkeurt   btlno 
+
+MAP(misipik1)
+pikke		lpikke1		REPLACE
+
+DBCALCS(djoinpik1)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	pikdatbukidx	gv_dtpiu btlnobuk2
+	DBC_MAP		misipik1
+
+MAP(misipik2)
+pikke		lpikke2		REPLACE
+
+DBCALCS(djoinpik2)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	pikdatbukidx	gv_dtpiu btlnobuk
+	DBC_MAP		misipik2
+
+CALCS()
+ctotalsisabeda	ppssisprc != ppstotal && ppsnobuk != btlnobuk2 && ppsplg != btlcab && ppsscr != "201"
+c1		1
+
+MAP(mjoinpps)
+ppsplg		lppsplg		REPLACE
+
+DBCALCS(djoinpps)
+	DBC_COMMAND	JOIN
+	DBC_SELECT	ctotalsisabeda
+	DBC_TARGET	ppsdatbuk2id gv_dthut gv_INPG btlnobuk
+	DBC_MAP		mjoinpps
+
+DBCALCS(djoinket)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	ketdatbukkod lbtlposting btlno
+
+MAP(mjoinbkm)
+bkmnomlpo	lbkmnomlpo	REPLACE
+bkmkebyr	lbkmkebyr	REPLACE
+bkmkode2	lbkmkode2	REPLACE
+
+DBCALCS(djoinbkm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	bkmbukidx ppsnomst
+	DBC_MAP		mjoinbkm
+
+MAP(mjoinbrd)
+brdsts		lstatusbrd	REPLACE
+brdsisprc	lbrdsisprc	REPLACE
+brdsisa		lbrdsisa	REPLACE
+DBCALCS(djoinbrd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	brdbukbrgidx btlnobuk 
+	DBC_MAP		mjoinbrd
+
+DBCALCS(djoinrmd)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      rmdstsgabidx gv_INPG lrmdgab
+
+CALCS()
+cmtdKR	mtdjasbrg == "KR"
+
+MAP(mjoinmtdkrm)
+mtdoto		lmtdotokrm	REPLACE
+
+DBCALCS(djoinmtdkrm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	mtdstskodbrg	gv_krmhutbrg gv_CLSD btlnobuk
+	DBC_SELECT	cmtdKR
+	DBC_MAP		mjoinmtdkrm
+
+MAP(mjoinppmjual)
+ppmsts		lppmsts		REPLACE
+DBCALCS(djoinppmjual)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	ppmnollidx btlnobuk
+	DBC_MAP		mjoinppmjual
+
+MAP(mjoinbkm651)
+bkmjns		lbkmjns		REPLACE
+
+DBCALCS(djoinbkm651)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	bkmstsbsidx gv_VOID btlnobuk
+	DBC_MAP		mjoinbkm651
+
+CALCS()
+cjnsANG		bkmjns == "ANG"
+
+DBCALCS(djoinbkm305angopen)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	bkmstsbsidx	gv_OPEN btlnobuk
+	DBC_SELECT	cjnsANG
+
+DBCALCS(djoinbkm305angclsd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	bkmstsbsidx	gv_CLSD btlnobuk
+	DBC_SELECT	cjnsANG
+
+MAP(mmapbkm313INPG)
+bkmjns			lbkmjns			REPLACE
+
+DBCALCS(djoinbkm313INPG)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	bkmstsdatno 	gv_INPG		lDINAS		 btlnobuk
+	DBC_MAP		mmapbkm313INPG
+
+DBCALCS(djoinbkm313CLSD)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	bkmstsdatno 	gv_CLSD		lDINAS		 btlnobuk
+	DBC_MAP		mmapbkm313INPG
+
+DBCALCS(djointcm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tcmststydkid   gv_OPEN ltcmtype ltcmdk btlnobuk
+
+MAP(msbtl)
+c1	ltotBtl		DO_CALC
+
+DBCALCS(dscanbtl)
+	DBC_COMMAND	SCANSCAN
+	DBC_TARGET	btlbukstsidx	btlnobuk
+	DBC_SUM_MAP	msbtl
+
+CALCS()
+cbtlOPEN	((dscanbtl==0 || dscanbtl!=0) && ltotBtl <= 1 && btlsts == "OPEN" && (btltotal > 0 || (btltotal <= 0 && btlscrtrn == "504JL")) && (btlstsapr == "OK" || (btlstsapr == BLANKS && btlscrtrn == "504JL")) && 
+		(g_grpnam=="ADHSPV" || g_grpnam=="B.M4WADHSPV" || g_grpnam=="ADHHEAD" || g_usrkode=="1027490" || g_usrkode=="1000635" || g_usrkode == "1919682" ||  g_grpnam == "FINASSCO" || g_usrkode == "1935049" || g_usrkode == "1924139" || g_usrkode == "1800060" || g_usrkode == "1819033" || g_usrkode =="1021723" || g_usrkode == "1209010" || g_usrkode == "1004315" || g_grpnam == "ADHDVH" || g_grpnam == "ARDVH" || g_grpnam == "ANSYSUAT" || g_grpnam == "SYOMAHEAD" || g_grpnam == "COLLAREASPV" || g_grpnam == "REMSPV" || g_grpnam == "RI" || g_grpnam == "IT" || g_grpnam == "ARPIC" || g_grpnam == "AHASSHEAD" || g_grpnam == "FINBANK") 
+	   	&& g_usrkode != "1080047" && ((btlscrtrn == "614" && djoinpps == 0) || btlscrtrn != "614")) || (btlsts == "OPEN" && btlscrtrn == "603LL" && (g_grpnam == "ADHHEAD" || g_grpnam == "ADHSPV" || g_grpnam == "RAS" || g_grpnam == "RI" || g_grpnam == "IT")) 
+
+cbtlOPEN0  btltotal < 1 && btlscrtrn != "504JL" 
+cbtlOPEN12 (dscanbtl==0 || dscanbtl!=0) && ltotBtl > 1
+cbtlOPEN11 btlstsapr != "OK" && btlscrtrn != "504JL"
+cbtlOPEN1  btlsts != "OPEN"
+cbtlOPEN2  btlscrtrn == "614" && djoinpps == 1 && lppsplg == "ASSACA"
+cbtlOPEN3  btlscrtrn == "614" && djoinpps == 1 && lppsplg == "ADMCETAKAN"
+cbtlOPEN4  btlscrtrn == "614" && djoinpps == 1 && lppsplg == "ADMINNPL"
+cbtlOPEN5  btlscrtrn == "614" && djoinpps == 1 && lppsplg == "ADMINNSC"
+cbtlOPEN6  btlscrtrn == "614" && djoinpps == 1 && lppsplg == "ADMREWARD"
+cbtlOPEN7  btlscrtrn == "614" && djoinpps == 1 && lppsplg == "VOUCHER"
+cbtlOPEN8  btlscrtrn == "614" && djoinpps == 1 && lppsplg == "NS-BBN"
+cbtlOPEN9  g_grpnam == "ADH"
+cbtlOPEN10  (btlscrtrn == "765" || btlscrtrn == "203" || btlscrtrn == "206") && djoinpik1 == 1 && ((djoinbkm == 1 && lpikke1 > lbkmkebyr) || lpiktybg == "M")
+cmshopen   btlsts == "OPEN" && djoinapr==0 && btltotal > 0 && djoinket == 1 && btlstsapr==BLANKS && (((btlscrtrn == "614" || btlscrtrn == "305") && ((btlnobuk2 != BLANKS && ppmtglfak != 20201130) || g_grpnam == "ADHDVH" || g_grpnam == "ADHHEAD")) || (btlscrtrn != "614" && btlscrtrn != "305"))
+capr1	   btltotal == BLANKS
+capr2	   djoinket == 0
+capr3	   (btlscrtrn == "614" || btlscrtrn == "305")  && btlnobuk2 == BLANKS && ppmtglfak != 20201130 && g_grpnam != "ADHHEAD" && g_grpnam != "ADHDVH"
+capr4	   djoinapr == 1
+
+IMAGE(master) 
+/-------------------------------------------------------------------------------------------\
+|/-----------------\/----------------------------------\/----------------------------------\|
+||i.Cab:__________ ||i.NoBtl  :________________        || i.Tgl :__________  i.Sts: _____  ||
+||i.Scr:__________ ||i.NoBuk  :________________ _______|| i.Kode:___________ i.Scr: _____  ||
+||t.Kwi:__________ ||t.StsApr1:________________ ___ ___|| t.NoHL:_______________ _________ ||
+|\-----------------/\----------------------------------/\----------------------------------/|
+| _________________ _________________ _________________ _________________ _________________ |
+| _________________                                  ____________________      ____________ |
+\-------------------------------------------------------------------------------------------/
+
+FIELD(master)
+btlcab		ALLCAPS    			INPUTRI 1
+btlno		PROTECT 			INPUTRI 2
+btltgl		PROTECT NOLIMIT {DD-MM-YY} 	INPUTRI 3
+btlsts		PROTECT 			INPUTRI 4
+
+btlscrtrn	NOCHANGE   			INPUTRI 5
+btlnobuk	ALLCAPS    			INPUTRI 6
+ppmsts 		PROTECT         		INPUTRI 7
+btlkode		PROTECT         		INPUTRI 7
+btlscr		PROTECT QPROTECT           	INPUTRI 8
+btlexp		NOCHANGE			INPUTRI	9
+btlkodeapr      PROTECT				INPUTRI 10
+btlstsapr	PROTECT				INPUTRI 10
+btldvs		PROTECT				INPUTRI	11
+btlnobuk2	ALLCAPS				INPUTRI 11
+btljml		PROTECT				INPUTRI 11
+
+ldetail1	TOMBOL				INPUTRI	10
+ldetail2	TOMBOL				INPUTRI 11
+ldetail3	TOMBOL				INPUTRI 12
+ldetail4	TOMBOL				INPUTRI 12
+ldetail5	TOMBOL				INPUTRI 12
+ldetail6	TOMBOL				INPUTRI 12
+ppmnoll  	NOCHANGE SCROLL          	INPUTRI 13
+ltglfaktur	PROTECT NOLIMIT {DD-MM-YY} 	INPUTRI 14
+
+CALCS()
+cnonass		g_grpnam != "FINASS" && g_grpnam != "FINASSCO" && g_grpnam != "SYOMAHEAD" && g_grpnam != "ARDVH" && 
+		g_grpnam != "ANSYSUAT" && g_grpnam != "COLLAREASPV" && g_grpnam !="RI" && g_grpnam != "REMSPV" && g_grpnam !="ARPIC" && 
+		g_grpnam != "ADHDVH"  && g_usrkode!="1027490" && g_grpnam != "AHASSHEAD"
+
+cass		g_grpnam == "FINASS" || g_grpnam == "FINASSCO"
+cpil738		btlscrtrn == "738" || btlscrtrn == "739" || btlscrtrn =="765"
+cpil614		btlscrtrn == "614"
+cpil305		btlscrtrn == "305"
+cpil623		btlscrtrn == "623"
+cpil618		btlscrtrn == "618"
+cpil650		btlscrtrn == "650"
+cpil651		btlscrtrn == "651"
+cpil603		btlscrtrn == "603" || btlscrtrn=="230" || btlscrtrn=="2502" || btlscrtrn=="812" || btlscrtrn == "605"
+cpil665		btlscrtrn == "665" || btlscrtrn == "630" || btlscrtrn == "640"
+cnot738		(btlscrtrn != "738" && btlscrtrn != "739" && btlscrtrn != "765" && btlscrtrn != "614" && btlscrtrn != "305" && btlscrtrn != "623" && btlscrtrn!="650" && btlscrtrn!="651") 
+chopiut		g_grpnam == "SYOMAHEAD" || g_grpnam == "ARDVH" || g_grpnam == "ANSYSUAT" || g_grpnam == "COLLAREASPV" || g_grpnam == "REMSPV" || g_grpnam == "RI"
+crem		g_usrkode == "1125441" || g_usrkode == "1023067" || g_usrkode == "1017691" || g_grpnam == "RI" || g_grpnam=="IT"
+ccabpiut	g_grpnam == "ARPIC"
+cadhdvh         g_grpnam=="ADHSPV" || g_grpnam == "ADHDVH" || g_grpnam=="ADHHEAD" || g_grpnam=="RI" || g_grpnam == "IT" || g_grpnam=="GMDIV"
+cahasshead      g_grpnam == "AHASSHEAD"
+
+cAPR_BTLPOSTING		"APR_BTLPOSTING"
+cAPR_BTLPOSTING738	"APR_BTLPOSTING738"
+cAPR_BTLPOSTING614	"APR_BTLPOSTING614"
+cAPR_BTLPOSTING305	"APR_BTLPOSTING305"
+cAPR_BTLPOSTING623	"APR_BTLPOSTING623"
+cAPR_BTLPOSTING618	"APR_BTLPOSTING618"
+cAPR_BTLPOSTING650	"APR_BTLPOSTING650"
+cAPR_BTLPOSTING651	"APR_BTLPOSTING651"
+cAPR_BTLPOSTING603	"APR_BTLPOSTING603"
+
+cnot650651		btlscrtrn!="650" && btlscrtrn!="651" && btlscrtrn != "605"
+c650651			btlscrtrn=="650" || btlscrtrn=="651" || btlscrtrn == "605"
+
+DEFAULTS(master)
+lversi     	INIT		v24062026
+lmapbtf		INIT		mapbtf
+lnamtrnjml	INIT		"ppdjml"
+btlsts   	INIT_QUERY     OPEN
+IF cadhdvh btlscrtrn	DFALT_SCAN_BLANKS    201 "Penerimaan Kas/File Bkm"
+                               	     202 "Terima Kas Piu Dagang"
+				     207 "Terima Kas Piu Dagang"
+				     211 "Mutasi Antar Kas"
+                               	     302 "Bayar Hutang HO"
+                               	     301 "Keluar Kas"
+                               	     301SB "Keluar Kas"
+				     301BA "Keluar Kas BI Armada"
+				     307 "HLPL"
+                               	     309 "Bayar Hutang Cab"
+				     308 "Mutasi Antar Bank"
+                                     303 "Type HL"
+                                     313BS "Jalan Dinas Type BS"
+                                     313PBS "Jalan Dinas Type BS"
+				     2503 "setoran salesman"
+                                     506 "Terima Invoice"
+                                     603 "Penjualan "
+                                     605 "Retur Penjualan"
+                                     607 "Penjualan Aparel"
+                                     230 "Penjualan Heps"
+                                     2502 "Penjualan Sales"
+                                     812  "Penjualan Sales"
+				     660 "Penjualan Project"
+				     661 "Penjualan Retail"
+                                     665 "Penjualan MP "
+				     215I "215 Status INPG"			
+                                     630 "Penjualan Parfum"
+                                     640 "Penjualan EFO fdr"
+                                     504JL "504 terjadi jual"
+                                     603LL "603 detil lalu"
+           			     503 "Pembelian"
+
+IF cnonass btlscrtrn	DFALT_SCAN_BLANKS    201 "Penerimaan Kas/File Bkm"
+                               	     202 "Terima Kas Piu Dagang"
+                               	     203 "Terima Kas Angsuran"
+				     208 "Mutasi Antar Kas"
+				     210 "Cair Cek Masuk"
+				     211 "Mutasi Antar Kas"
+                               	     302 "Bayar Hutang HO"
+                               	     301 "Keluar Kas"
+				     301BA "Keluar Kas BI Armada"
+				     307 "HLPL"
+				     308 "Mutasi Antar Bank"
+                               	     309 "Bayar Hutang Cab"
+				     312 "Keluar Kas Potongan md"
+                                     303 "Type HL"
+                                     603 "Penjualan "
+				     2503 "setoran salesman"
+				     660 "Penjualan Project"
+                                     661 "Penjualan Retail"
+				     215I "215 Status INPG"			
+				     506 "Terima Invoice"
+           			     605 "Retur Penjualan"
+                                     640 "Penjualan EFO fdr"
+                                     504JL "504 terjadi jual"
+                                     603LL "603 detil lalu"
+           			     503 "Pembelian"
+	
+
+IF cahasshead btlscrtrn DFALT_SCAN_BLANKS    623 "Penjualan Servis"
+					
+IF cass btlscrtrn	DFALT_SCAN_BLANKS 204 "Pencairan ass"
+
+IF chopiut btlscrtrn	DFALT_SCAN_BLANKS 738 "Tarikan"
+					  739 "Estimasi Penarikan"
+                               	     	  765 "Terima Kas kolektor"
+
+IF crem btlscrtrn	DFALT_SCAN_BLANKS 650 "Lelang Mokas"
+                                          651 "Penjualan"
+					 
+IF ccabpiut btlscrtrn	DFALT_SCAN_BLANKS 765 "Terima Kas kolektor" 
+
+btljam		INIT	      SYSTIME 
+btltgl   	INIT	      {g_tgltrn}
+btltgl   	INIT_UPDATE	{g_tgltrn}
+btlscr		INIT	      {g_scrnumstr}
+btlscr		INIT_QUERY    {g_scrnumstr}
+lDINAS		INIT		DINAS
+btlsts		INIT          OPEN 
+lCLSD           INIT          CLSD 
+lOPEN           INIT          OPEN 
+l4222           INIT          4222
+lm4222          INIT          m4222
+ldtrstrk	INIT		DTRSTRK
+ldetail1	INIT		"1d.Detail"
+ldetail2	INIT		"2d.UploadBukti"
+ldetail3	INIT		"3d.AlasanBatal"
+ldetail4	INIT		"4d.504terjual"
+ldetail5	INIT		"5d.504detilJL"
+ldetail6	INIT		"6d.603detilLL"
+ltotal		INIT		1
+lnamafldsts     INIT            "btlstsapr"
+lnamafldfak     INIT            "btlno"
+lnamaidxfak     INIT            "btlnoidx"
+lyurutapr       INIT            Y
+lbtlposting	INIT		BTLPOSTING
+IF cnot650651	btlexp		DFALT_SCAN	Y "BATAL"
+                		                T "INPG"
+
+IF c650651	btlexp		DFALT_SCAN	Y "BATAL"
+
+lKAS		INIT		KAS
+l202		INIT		202
+ltcmdk		INIT		D
+ltcmtype	INIT		HL
+
+CALCS()
+cadd	      	g_curcmd == 1
+cnomer        	"BTL" + STRIP(cabkdfak) + THBLS(btltgl) + "-"
+ctglok	      	(btlscrtrn == "614" && (THBLS(btltgl) == THBLS(ppmtglfak) || g_grpnam == "ADHDVH" || g_grpnam == "ADHHEAD" || g_usrkode == "1027490" || g_usrkode == "1000635")) || btlscrtrn != "614"
+c201		btlscrtrn == "201" || btlscrtrn == "202" || btlscrtrn == "203" || btlscrtrn == "204" || btlscrtrn == "206" || btlscrtrn=="305" || btlscrtrn == "765" || btlscrtrn == "302" || btlscrtrn =="301" || btlscrtrn=="309" || btlscrtrn == "211" || btlscrtrn=="308" || btlscrtrn=="207" || btlscrtrn=="208" || btlscrtrn=="210"
+c201a		btlscrtrn == "301SB" 
+c301ba		btlscrtrn == "301BA" 
+cbkn614		btlscrtrn!="614" && btlscrtrn!="305"
+c614		btlscrtrn=="614"
+c614kredit	((btlscrtrn=="614" && ppmtk=="K") || btlscrtrn=="305")
+c614kosong	btlscrtrn=="614" && (ppmtglfak == 20201130 || btmflag1=="ACCM" || btmflag1=="ACCO")
+c203		btlscrtrn == "203" || btlscrtrn == "765"
+c758		btlscrtrn == "758"
+c312		btlscrtrn == "312"
+c307		btlscrtrn == "307"
+c650		btlscrtrn == "650"
+c651		btlscrtrn == "651"
+c738		btlscrtrn == "738"
+c739		btlscrtrn == "739"
+c623		btlscrtrn == "623"
+c303            btlscrtrn == "303"
+c618		btlscrtrn == "618"
+c213            btlscrtrn == "213"
+c305		btlscrtrn == "305"
+c506		btlscrtrn == "506"
+c503		btlscrtrn == "503"
+c504JL		btlscrtrn == "504JL"
+c603LL		btlscrtrn == "603LL"
+c603		btlscrtrn == "603" || btlscrtrn=="230" || btlscrtrn=="2502" || btlscrtrn=="812" || btlscrtrn == "605"
+c665		btlscrtrn == "665"  || btlscrtrn == "630" || btlscrtrn == "640"
+c2503		btlscrtrn == "2503" || btlscrtrn == "215I"
+cbtlexp		btlscrtrn == "660" || btlscrtrn=="661"
+c10rb		10000
+c607      btlscrtrn == "607"
+c0		0
+
+capprove        DO_LIB ap_aprmt(btlno,gv_aprumum,btlcab,btlkodeapr,ltotal,lnamafldsts,lnamafldfak,lnamaidxfak,biajmltlk,lyurutapr,g_usrstr,g_usrstr);
+c614a		(btlscrtrn == "614" || btlscrtrn == "305") && g_grpnam != "ADHHEAD" && g_grpnam != "ADHDVH" 
+
+EDITS(master)
+e.MandatoryCab btlcab 	  MANDATORY
+e.MandatoryNoBuk btlnobuk MANDATORY
+e.MandatoryDrScr btlscrtrn MANDATORY
+e.ValidateCab btlcab 	  VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+e.ValidatePps btlnobuk2	  VALIDATE_IF c614a ppsstsplgdat mppshl spps4 {Pgv_INPG} {Pbtlcab} {Pgv_dthut}
+e.ValidateNoBuk1a  btlnobuk VALIDATE_IF c201 bkmscrcabsts mbkm sbkmblnini {Pbtlscrtrn} {Pbtlcab} {Pgv_CLSD}
+e.ValidateNoBuk2a  btlnobuk VALIDATE_IF c201a bkmscrcabsts mbkm sbkmblnini {Plbtlscrtrn} {Pbtlcab} {Pgv_INPG}
+e.ValidateNoBuk3a  btlnobuk VALIDATE_IF c301ba bkmscrcabsts mbkm301BA sbkmblnini {Plbtlscrtrn} {Pbtlcab} {Pgv_OPEN}
+e.ValidateNoBuk1b  btlnobuk VALIDATE_IF c203 bkmbukidx mbkm203 0 
+e.ValidateNoBuk1c  btlnobuk VALIDATE_IF c614 ppmbukidx mppm 0
+e.ValidateNoBuk2b  ppmnoll  VALIDATE_IF c614 btmbukidx mbtm 0
+e.ValidateNoBuk1d  btlnobuk VALIDATE_IF c614kredit pikdatbukidx mpik 0 {Pgv_dtpiu}
+e.ValidateNoBuk1e  btlnobuk VALIDATE_IF c758 tlmdatstsbuk mtlm stlm {Pldtrstrk} {Pgv_CLSD} 
+e.ValidateNoBuk1f  btlnobuk VALIDATE_IF c312 bkmscrcabsts mbkm312 sbkm {Pbtlscrtrn} {Pbtlcab} {Pgv_CLSD}
+e.ValidateNoBuk1g  btlnobuk VALIDATE_IF c307 bkmscrcabsts mbkm312 sbkm {Pbtlscrtrn} {Pbtlcab} {Pgv_CLSD}
+e.ValidateNoBuk1h  btlnobuk VALIDATE_IF c303 bkmscrcabsts mbkm312 sbkm {Pbtlscrtrn} {Pbtlcab} {Pgv_CLSD}
+e.ValidateNoBuk1i  btlnobuk VALIDATE_IF c738 tlmbukidx mtlm738 0
+e.ValidateNoBuk1j  btlnobuk VALIDATE_IF c739 tlmbukidx mtlm739 0
+e.ValidateNoBuk1k  btlnobuk VALIDATE_IF c623 ppmbukidx mppm1 0
+e.ValidateNoBuk1l  btlnobuk VALIDATE_IF c618 ppmbukidx mppm2 0
+e.ValidateNoBuk1m  btlnobuk VALIDATE_IF c650 tlmbukidx mtlm650 0
+e.ValidateNoBuk1n  btlnobuk VALIDATE_IF c651 ppmbukidx mppm651 0
+e.ValidateNoBuk1o  btlnobuk VALIDATE_IF c213 ppmbukidx mppm 0
+e.ValidateNoBuk1p  btlnobuk VALIDATE_IF c305 bkmbukidx mbkm305
+e.ValidateNoBuk1q  btlnobuk VALIDATE_IF c506 pmbbukidx mpmb 0
+e.ValidateNoBuk1r  btlnobuk VALIDATE_IF c603 ppmbukidx mppm1 0
+e.ValidateNoBuk1s  btlnobuk VALIDATE_IF c665 ppmbukidx mppm1 0
+e.ValidateNoBuk1t  btlnobuk VALIDATE_IF c2503 bkmscrcabsts mbkm2503 sbkm {Pl202} {Pbtlcab} {Pgv_INPG}
+e.ValidateNoBuk1u  btlnobuk VALIDATE_IF cbtlexp ppmbukidx mppmexp 0
+e.ValidateNoBuk1v  btlnobuk VALIDATE_IF c503 pmbbukidx mpmb503 0
+e.ValidateNoBuk1w  btlnobuk VALIDATE_IF c504JL ppmbukidx mppm504 0
+e.ValidateNoBuk1x  btlnobuk VALIDATE_IF c603LL ppmbukidx mppm603 sppmopen
+e.ValidateNoBuk1y  btlnobuk VALIDATE_IF c607   ppmbukidx mppm607 0
+
+MAP(mppm603)
+ppmnobuk	btlnobuk	REPLACE
+ppmtglfak	ltglfaktur	REPLACE
+
+MAP(mppm607)
+ppmsts    lsts607   REPLACE
+
+MAP(mppm504)
+ppmnobuk	btlnobuk	REPLACE
+ppmtglfak	ltglfaktur	REPLACE
+
+MAP(mppmexp)
+ppmnobuk	btlnobuk	REPLACE
+ppmtk		ppmtk		REPLACE
+ppmsts		ppmsts		REPLACE
+ppmtglfak	ltglfaktur	REPLACE
+
+MAP(mppm1)
+ppmnobuk        btlnobuk        REPLACE
+ppmtk           ppmtk           REPLACE
+ppmtglfak	ltglfaktur	REPLACE
+
+MAP(mpmb)
+pmbnobuk        btlnobuk        REPLACE
+pmbtglfak	ltglfaktur	REPLACE
+
+MAP(mpmb503)
+pmbnobuk        btlnobuk        REPLACE
+pmbtglfak	ltglfaktur	REPLACE
+pmbsts		lpmbsts		REPLACE
+pmbstsbrg	lpmbstsbrg	REPLACE
+
+MAP(mppshl)
+ppsnobuk	btlnobuk2	REPLACE
+ppsnomst	ppsnomst	REPLACE
+
+CALCS()
+crmdgab		STRIP(lKAS) + STRIP(bkmkode2) 
+
+MAP(mbkm203)
+bkmnobuk	btlnobuk	REPLACE
+bkmnobs		btlnobuk2	REPLACE
+crmdgab		lrmdgab		DO_CALC
+bkmtgl		ltglfaktur	REPLACE
+
+MAP(mbkm2503)
+bkmnobuk	btlnobuk	REPLACE
+bkmtgl		ltglfaktur	REPLACE
+
+MAP(mppm)
+ppmnobuk	btlnobuk	REPLACE
+ppmnoll 	ppmnoll 	REPLACE
+ppmtk		ppmtk		REPLACE
+ppmtglfak	ltglfaktur	REPLACE
+
+MAP(mbtm)
+btmnobuk        ppmnoll 	REPLACE
+
+MAP(mpik)
+piknobuk	btlnobuk	REPLACE
+pikke		pikke		REPLACE
+piktglfak	ltglfaktur	REPLACE
+
+CALCS()
+cpscr		btlscrtrn == "204" && (g_grpnam == "FINASS" || g_grpnam == "FINASSCO" || g_usrkode == "1000635")
+cOK		"OK"
+
+MAP(mbkm)
+bkmnobuk	btlnobuk	REPLACE
+bkmnobs		bkmnobs		REPLACE
+bkmtgl		bkmtgl		REPLACE
+bkmtgl		ltglfaktur	REPLACE
+lpikke		lpikke		REPLACE
+cOK		btlstsapr	DO_CALC_IF cpscr
+bkmjns		bkmjns		REPLACE
+
+MAP(mbkm301BA)
+bkmnobuk        btlnobuk        REPLACE
+bkmtgl          ltglfaktur      REPLACE
+
+
+MAP(mbkm312)
+bkmnobuk	btlnobuk	REPLACE
+bkmnobs		bkmnobs		REPLACE
+bkmtgl		bkmtgl		REPLACE
+bkmjns		bkmjns		REPLACE
+bkmtgl		ltglfaktur	REPLACE
+
+CALCS()
+cjoinmtdkrm1	djoinmtdkrm == 1
+
+MAP(mppm2)
+ppmnobuk	btlnobuk	REPLACE
+lmtdotokrm	btlnobuk2	REPLACE_IF cjoinmtdkrm1
+ppmstskrm	ppmstskrm	REPLACE
+ppmtglfak	ltglfaktur	REPLACE
+
+MAP(mbkm305)
+bkmnobuk	btlnobuk	REPLACE
+bkmtgl		ltglfaktur	REPLACE
+
+CALCS()
+cT		"T"
+/* c1000635	g_usrkode == "1919682" || g_usrkode == "1935049" */
+c1000635a	g_usrkode == "1000635" || g_usrkode == "1919682" || g_usrkode == "1819033" || g_usrkode == "1935049" || g_usrkode == "1924139" || g_usrkode == "1800060" || g_usrkode == "1064349"
+cisi1		1
+c9		9
+cpil614305	btlscrtrn == "614" || btlscrtrn == "305"
+cpilnot614305	btlscrtrn != "614" && btlscrtrn != "305"
+
+MAP(mcab)
+cabkode			btlcab		REPLACE
+c9			ltotal		DO_CALC_IF cpil614305
+cisi1                   ltotal		DO_CALC_IF cpilnot614305
+cAPR_BTLPOSTING		btlkodeapr	DO_CALC_IF cnot738
+cAPR_BTLPOSTING738	btlkodeapr	DO_CALC_IF cpil738
+cAPR_BTLPOSTING614	btlkodeapr	DO_CALC_IF cpil614
+cAPR_BTLPOSTING305	btlkodeapr	DO_CALC_IF cpil305
+cAPR_BTLPOSTING623	btlkodeapr	DO_CALC_IF cpil623
+cAPR_BTLPOSTING618	btlkodeapr	DO_CALC_IF cpil618
+cAPR_BTLPOSTING650	btlkodeapr	DO_CALC_IF cpil650
+cAPR_BTLPOSTING651	btlkodeapr	DO_CALC_IF cpil651
+cAPR_BTLPOSTING603	btlkodeapr	DO_CALC_IF cpil603
+cAPR_BTLPOSTING603	btlkodeapr	DO_CALC_IF cpil665
+
+btlscrtrn       lbtlscrtrn4      REPLACE
+lbtlscrtrn4     lbtlscrtrn      REPLACE
+cT		btlexp		DO_CALC_IF c1000635a
+cisi1		btltotal	DO_CALC_IF c1000635a
+cOK		btlstsapr	DO_CALC_IF c1000635a
+
+MAP(mscr)
+btlscrtrn       lbtlscrtrn4      REPLACE
+lbtlscrtrn4     lbtlscrtrn      REPLACE
+
+MAP(mtlm)
+tlmnobuk	btlnobuk	REPLACE
+tlmtgl		ltglfaktur	REPLACE
+
+MAP(mtlm738)
+tlmnobuk	btlnobuk	REPLACE
+tlmtgl		ltglfaktur	REPLACE
+
+MAP(mtlm739)
+tlmnobuk	btlnobuk	REPLACE
+tlmtgl		ltglfaktur	REPLACE
+
+MAP(mnomer)
+cnomer		btlno		DO_CALC_IF cadd	
+  
+MAP(mdum)
+ldum   	ldum  	REPLACE
+  
+MAP(m10rb)
+c10rb		btljml		DO_CALC_IF c614
+c10rb		btljml		DO_CALC_IF c305
+c0		btljml		DO_CALC_IF c614kosong
+
+MAP(mtlm650)
+tlmnobuk	btlnobuk	REPLACE
+tlmdvs		btldvs		REPLACE
+tlmtgl		ltglfaktur	REPLACE
+
+MAP(mppm651)
+ppmnobuk	btlnobuk	REPLACE
+ppmdvs		btldvs		REPLACE
+ppmsts		ppmsts		REPLACE
+ppmtglfak	ltglfaktur	REPLACE
+
+MAP(mscanpps201)
+ppstotal       lppstotal        REPLACE
+ppssisa		lppssisa	REPLACE
+ppssisprc	lppssisprc	REPLACE
+
+DBCALCS(dbscanpps201)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      ppsmstbukidx    btlnobuk
+        DBC_SUM_MAP     mscanpps201
+
+
+CALCS()
+c203204		btlscrtrn == "203" || btlscrtrn == "204" || btlscrtrn == "206" || btlscrtrn == "765" || btlscrtrn == "302" || btlscrtrn=="301" || btlscrtrn=="309"
+cfakturok	(btlscrtrn != "614" && btlscrtrn!="603") || (btlscrtrn == "605" && ppmsts == "INPG") || ((btlscrtrn == "614"|| btlscrtrn=="603") && ((ppmtk == "K" && ppmsisa == ppmtotfak && ppmsisa==ppmsisprc) || (ppmtk == "T" && ppmsisa == ppmsisprc )))
+cfakturinpg	(btlscrtrn != "605" && btlscrtrn != "506") || (btlscrtrn == "605" && ppmsts == "INPG") || (btlscrtrn == "506" && pmbsts == "INPG")
+clompat		
+((btlscrtrn == "203" || btlscrtrn == "765" || btlscrtrn == "206") && djoinpik == 1 && ((bkmkebyr + bkmjmlbyr) - 1) == lpikke && bkmjns == "ANG" && lpiktybg != "M") ||
+((btlscrtrn=="203" || btlscrtrn == "765") && djoinpik==1 && bkmjns=="ANG" && lpiktybg == "M") ||
+(btlscrtrn=="203" && djoinpik==1 && bkmjns=="DD" && lpikke == lpiklama)||
+((btlscrtrn=="203" || btlscrtrn=="206") &&bkmjns=="UM" ) ||
+(btlscrtrn=="203" && bkmjns=="BKL" ) ||
+((btlscrtrn=="203" || btlscrtrn=="206") && bkmjns=="TN" ) ||
+(btlscrtrn=="203" && bkmjns=="PMKS" ) ||
+(btlscrtrn=="203" && bkmjns=="BP" ) ||
+(btlscrtrn=="203" && bkmjns=="PROG" ) ||
+(btlscrtrn != "203" && btlscrtrn != "765" && btlscrtrn != "206")
+
+c301ok     ((bkmjns == "GA" || bkmjns == "BI" || bkmjns =="EVENT " || bkmjns=="HB" || bkmjns == "TR" || bkmjns=="PBS" || bkmjns=="BBM")  && btlscrtrn == "301") || (bkmjns=="SB" && (g_grpnam=="ADHDVH" || g_usrkode=="1027490") && btlscrtrn =="301") || (bkmjns == "TSB" && (g_usrkode == "1819033" || g_usrkode == "1924139" || g_usrkode == "1935049") && btlscrtrn == "301") || btlscrtrn != "301"
+
+
+c203ok     (((g_usrkode == "1004315" && bkmnobuk == "PG") || g_usrkode != "1004315") && btlscrtrn == "203") || btlscrtrn != "203"
+cpotmd	   (btlscrtrn == "312" && bkmjns == "POTONGANMD") || btlscrtrn != "312"
+chl614	   (btlscrtrn == "614" && ppsnobuk2 == btlnobuk && btlnobuk2 != BLANKS) || btlscrtrn != "614" || btlnobuk2 == BLANKS
+csisacukup (btlscrtrn == "614" && ppssisprc >= btljml && btlnobuk2 != BLANKS && btlnobuk2 != ~btlnobuk2) || btlscrtrn != "614" || 
+	   btlnobuk2 == ~btlnobuk2 || btlnobuk2 == BLANKS
+cjoinbkm   (djoinbkm == 1 && lbkmnomlpo == "BTL" && ((btlscrtrn == "614" || btlscrtrn == "305") || g_usrkode == "1000635" || g_grpnam == "ADHHEAD" || g_grpnam == "ADHDVH")) || (btlscrtrn != "614" && btlscrtrn != "305")
+c307hlpl   (btlscrtrn == "307" && bkmjns == "HLPL") || btlscrtrn != "307"
+
+c739brd	  (djoinbrd == 1 && lstatusbrd == "INPG" && lbrdsisa == lbrdsisprc) || djoinbrd == 0
+c203btlok	((btlscrtrn == "203" && djoinrmd == 0) || (btlscrtrn == "203" && (g_usrkode == "1000635" || g_usrkode == "1919682" || g_usrkode == "1935049" || g_usrkode == "1924139")) || btlscrtrn != "203")
+/*c202btlok	btlscrtrn != "202" || g_usrkode == "1000635" */
+c303HL    (btlscrtrn == "303" && bkmjns == "HL") || btlscrtrn != "303"
+c618KR    ((btlscrtrn == "618" && ppmstskrm == "KR") || btlscrtrn != "618")
+c614blk   ((btlscrtrn == "614" && ppmstskrm != "KR") || btlscrtrn != "614")
+c614blk2  ((btlscrtrn == "614" && ppmstskrm != "PKR" && ppmstskrm != "IN") || btlscrtrn != "614")
+c618ang   ((btlscrtrn == "618" && djoinpik2 == 1 && lpikke2 == 0) || btlscrtrn != "618")
+c650jual  (((btlscrtrn == "650" && tlmsts!="CLSD" && djoinppmjual==0) || ( btlscrtrn == "650" && tlmsts=="CLSD" && djoinppmjual==1 && lppmsts=="VOID")) || btlscrtrn != "650")
+c651byr   (((btlscrtrn == "651" && djoinbkm651==0 && ppmsts !="CLSD" && ppmsts !="VOID") || (btlscrtrn == "651" && ppmsts=="CLSD" && djoinbkm651==1 && lbkmjns=="PMKS")) || btlscrtrn != "651")
+
+c230VOID  (((btlscrtrn == "230" || btlscrtrn == "603" || btlscrtrn == "2502" || btlscrtrn == "665" || btlscrtrn == "630" || btlscrtrn == "640" || btlscrtrn == "812") && ppmsts != "VOID") || (btlscrtrn != "230" && btlscrtrn != "603" && btlscrtrn != "2502" && btlscrtrn != "665" && btlscrtrn != "630" && btlscrtrn != "640" && btlscrtrn != "812"))
+c2503VOID (((btlscrtrn == "2503" || btlscrtrn == "215I" || btlscrtrn == "303" || btlscrtrn == "307" || btlscrtrn == "312" || btlscrtrn == "203" || btlscrtrn == "201" || btlscrtrn == "202" || btlscrtrn == "204" || btlscrtrn == "206" || btlscrtrn == "305" || btlscrtrn == "765" || btlscrtrn == "302" || btlscrtrn == "301" || btlscrtrn == "309" || btlscrtrn == "211") && bkmsts != "VOID") || (btlscrtrn != "2503" && btlscrtrn != "303" && btlscrtrn != "307" && btlscrtrn != "312" && btlscrtrn != "203" && btlscrtrn != "201" && btlscrtrn != "202" && btlscrtrn != "204" && btlscrtrn != "206" && btlscrtrn != "305" && btlscrtrn != "765" && btlscrtrn != "302" && btlscrtrn != "301" && btlscrtrn != "309" && btlscrtrn != "211"))
+c506VOID  (((btlscrtrn == "506") && pmbsts != "VOID") || (btlscrtrn != "506"))
+c650VOID  (((btlscrtrn == "650" || btlscrtrn == "738" || btlscrtrn == "739" || btlscrtrn == "758") && tlmsts != "VOID") || (btlscrtrn != "650" && btlscrtrn != "738" && btlscrtrn != "739" && btlscrtrn != "758"))
+
+
+c213clsd  (btlscrtrn == "213" && ppmsts == "CLSD")  || btlscrtrn != "213"
+c201HL		btlscrtrn == "201" && bkmjns == "HL"
+c201HLok1	btlscrtrn != "201" || (btlscrtrn == "201" && bkmjns != "HL") || (btlscrtrn == "201" && bkmjns == "HL" && lppstotal == lppssisa && lppstotal == lppssisprc)
+c305angopen	((btlscrtrn == "305" && djoinbkm305angopen == 0) || btlscrtrn != "305")
+c305angclsd	((btlscrtrn == "305" && djoinbkm305angclsd == 0) || btlscrtrn != "305")
+
+c313BS    ((btlscrtrn == "313BS" && djoinbkm313INPG ==1 && lbkmjns =="BS" ) || btlscrtrn != "313BS")
+c313PBS   ((btlscrtrn == "313PBS" && djoinbkm313CLSD ==1 && lbkmjns =="PBS" ) || btlscrtrn != "313PBS")
+c308ok          (btlscrtrn == "308" && (g_grpnam == "RI" || g_usrkode == "1935049" || g_usrkode == "1819033" || g_usrkode == "1919682" || g_usrkode == "1924139" || g_usrkode == "1064349") && 
+		bkmsts == "CLSD") || (btlscrtrn != "308")
+
+c207ok		(btlscrtrn == "207" && bkmsts == "CLSD" && (g_grpnam == "ADHHEAD" || g_grpnam == "ADH" || g_grpnam == "ADHSPV" || g_grpnam == "RI")) || btlscrtrn != "207"
+cambilunit	(btlscrtrn == "2503" && bkmkode2 != "BYRNS") || btlscrtrn != "2503"
+cambilhl	(btlscrtrn == "2503" && djointcm == 0) || btlscrtrn != "2503"
+ctglblnini      ltglfaktur > ststglprjgl || g_usrkode=="1027490" || g_usrkode == "1000635" || btlscrtrn == "603LL"
+cjikabtlexp	((btlscrtrn == "660" || btlscrtrn == "661") && ((ppmsts == "CLSD" && ppmtk == "T") || ppmsts == "INPG"))
+		|| (btlscrtrn != "660" && btlscrtrn != "661")
+c607ok    	(btlscrtrn == "607" && lsts607 == "CLSD") || btlscrtrn != "607"
+
+ckon301BA	((btlscrtrn == "301BA" && bkmjns == "BI") || btlscrtrn != "301BA")
+cinpgclsd	btlscrtrn != "503" || (btlscrtrn == "503" && ((lpmbsts != "INPG" && lpmbstsbrg != "CLSD") || (lpmbsts == "INPG" && lpmbstsbrg == "PIUB")))
+
+HOOKS(master)
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW mnomer    
+AFTER_INPUT  cur_field=btlnobuk    DO_LIB_IF c203204 ap_nxpst(l4222,lm4222);
+AFTER_INPUT  cur_field=btlnobuk    DO_SCAN_IF c201HL dbscanpps201
+BEFORE_INPUT cur_field=btlnobuk2   DO_SKIP_IF cbkn614
+BEFORE_INPUT  cur_field=btlscrtrn   DO_MAP SHOW mscr
+AFTER_INPUT  cur_field=btlscrtrn   DO_MAP SHOW mscr
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF cinpgclsd   mdum
+             ELSE HKCURSOR STAY
+                  HKMSG Status 503 sudah INPG CLSD
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF cfakturinpg mdum
+             ELSE HKCURSOR STAY
+                  HKMSG t.NoIniTdkBisaVoid
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF cfakturok mdum
+             ELSE HKCURSOR STAY
+                  HKMSG t.BtlDhlByrKnsmn
+AFTER_INPUT  cur_field=btlnobuk    	DO_MAP SHOW
+             IF ctglok mdum
+             ELSE HKCURSOR STAY
+                  HKMSG Tahun Bulan(dari Bukti) harus = Tahun Bulan (saat ini), Jadi No.ini tidak bisa di Void
+AFTER_INPUT  cur_field=btlnobuk    	DO_MAP SHOW
+             IF clompat mdum
+             ELSE HKCURSOR STAY
+                  HKMSG Batal 203 harus urut ang terbaru
+AFTER_INPUT  cur_keybd=EN		DO_MAP	SHOW
+             IF c203btlok mdum
+             ELSE HKCURSOR STAY
+                  HKMSG hubungi Ary Cahyadi 1000635
+
+AFTER_INPUT  cur_keybd=EN               DO_MAP  SHOW
+             IF cjikabtlexp mdum
+             ELSE HKCURSOR STAY
+                  HKMSG Faktur express tidak bisa dibatalkan sudah dibayarkan
+/*
+AFTER_INPUT  cur_keybd=EN		DO_MAP	SHOW
+             IF c202btlok mdum
+             ELSE HKCURSOR STAY
+                  HKMSG hubungi Ary Cahyadi 1000635
+*/
+AFTER_INPUT  cur_keybd=EN		DO_MAP	SHOW
+             IF clompat mdum
+             ELSE HKCURSOR STAY
+                  HKMSG Batal 203 harus urut ang terbaru
+AFTER_INPUT  cur_field=btlnobuk    	DO_MAP SHOW
+             IF c301ok  mdum
+             ELSE HKCURSOR STAY
+                  HKMSG t.Btl301BiEvHbTr
+AFTER_INPUT  cur_field=btlnobuk    	DO_MAP SHOW
+             IF c203ok  mdum
+             ELSE HKCURSOR STAY
+                  HKMSG Batal 301  BI dan EVENT      
+AFTER_INPUT  cur_field=btlnobuk		DO_MAP SHOW
+	     IF cpotmd	mdum
+	     ELSE HKCURSOR STAY
+		  HKMSG Hanya bisa tipe POTONGANMD  
+AFTER_INPUT  cur_field=btlnobuk2	DO_MAP SHOW
+	     IF chl614 m10rb
+	     ELSE HKCURSOR STAY
+		  HKMSG No faktur HL harus sama dengan nobuk batal 3501
+AFTER_INPUT  cur_field=btlnobuk2	DO_MAP SHOW
+	     IF csisacukup mdum
+	     ELSE HKCURSOR STAY
+		  HKMSG Sisa tidak cukup
+AFTER_INPUT  cur_field=btlnobuk2	DO_MAP SHOW
+	     IF cjoinbkm mdum
+	     ELSE HKCURSOR STAY
+		  HKMSG Hanya bisa HL dengan tipe BTL, cek 201
+AFTER_INPUT  cur_field=btlnobuk		DO_MAP SHOW
+	     IF c307hlpl mdum
+	     ELSE HKCURSOR STAY
+		  HKMSG Hanya bisa tipe HLPL
+
+AFTER_INPUT  cur_field=btlnobuk		DO_MAP SHOW
+	     IF c739brd mdum
+	     ELSE HKCURSOR STAY
+		  HKMSG stok sudah CLSD
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF c203btlok mdum
+             ELSE HKCURSOR STAY
+                  HKMSG Hanya boleh 1000635 Ary Cahyadi
+/*
+AFTER_INPUT  cur_field=btlscrtrn    DO_MAP SHOW
+             IF c202btlok mdum
+             ELSE HKCURSOR STAY
+                  HKMSG Sementara hub 1000635 Ary Cahyadi
+*/
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+              IF c303HL mdum
+              ELSE HKCURSOR STAY
+                   HKMSG Hanya Bisa Tipe HL
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF c618KR mdum
+             ELSE HKCURSOR STAY
+                  HKMSG Nomor Faktur ini status kirimnya bukan KR
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF c313BS mdum
+             ELSE HKCURSOR STAY
+                  HKMSG Nomor Bukti ini Sdh CLSD, Batal kan 313 Type PBS nya
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF c313PBS mdum
+             ELSE HKCURSOR STAY
+                  HKMSG Nomor Bukti Tidak ada / Tidak CLSD
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF c614blk mdum
+             ELSE HKCURSOR STAY
+                  HKMSG Faktur ini sudah kirim. Harus dibatalkan 618 terlebih dahulu
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF c614blk2 mdum
+             ELSE HKCURSOR STAY
+                  HKMSG Faktur ini sedang dalam pengiriman
+
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF c650jual mdum
+             ELSE HKCURSOR STAY
+                  HKMSG 650 CLSD BATAL 651 DAHULU
+
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF c651byr mdum
+             ELSE HKCURSOR STAY
+                  HKMSG 651 CLSD Void Pembayaran dahulu ke ADH PUSAT
+
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF c213clsd mdum
+             ELSE HKCURSOR STAY
+                  HKMSG No Bukti 213 Harus CLSD
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF c618ang mdum
+             ELSE HKCURSOR STAY
+                  HKMSG Faktur ini sudah membayar angsuran. Batalkan dulu pembayaran angsurannya.
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF c201HLok1 mdum
+             ELSE HKCURSOR STAY
+                  HKMSG Cek HL (titipan) sisa atau sisa rencana sudah diambil.
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF c305angclsd mdum
+             ELSE HKCURSOR STAY
+                  HKMSG Faktur ini sudah membayar angsuran. Batalkan dulu pembayaran angsurannya.
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF c305angopen mdum
+             ELSE HKCURSOR STAY
+                  HKMSG Angsuran Faktur ini ada yang OPEN
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF c308ok mdum                                                                                                            
+             ELSE HKCURSOR STAY
+                  HKMSG 308 Harus CLSD
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF cambilunit mdum
+             ELSE HKCURSOR STAY
+                  HKMSG sudah di ambil 202 di web nusantara.. hub 1000635 ary cahyadi 08122686000
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF cambilhl mdum
+             ELSE HKCURSOR STAY
+                  HKMSG 202 ambil hl. harap hapus 2d dan ubah jadi tunai
+AFTER_INPUT  cur_keybd=EN		DO_MAP	SHOW
+             IF ctglblnini  mdum
+             ELSE HKCURSOR STAY
+                  HKMSG Ini Bukan Faktur Bulan Sekarang,Tidak Bisa di Void"
+
+AFTER_INPUT   cur_field=btlnobuk    DO_MAP SHOW
+             IF c607ok mdum
+             ELSE HKCURSOR  STAY
+                  HKMSG 607 Harus CLSD
+/*
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF cfaktur603ok mdum
+             ELSE HKCURSOR STAY
+                  HKMSG 603Batalkan dahulu pembayaran konsumen*/
+
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF c230VOID mdum
+             ELSE HKCURSOR STAY
+                  HKMSG 1Nomor Faktur ini sudah VOID
+
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF c2503VOID mdum
+             ELSE HKCURSOR STAY
+                  HKMSG 2Nomor Faktur ini sudah VOID
+
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF c506VOID mdum
+             ELSE HKCURSOR STAY
+                  HKMSG 3Nomor Faktur ini sudah VOID
+
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF c650VOID mdum
+             ELSE HKCURSOR STAY
+                  HKMSG 4Nomor Faktur ini sudah VOID
+
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF ckon301BA mdum
+             ELSE HKCURSOR STAY
+                  HKMSG Hanya Boleh Type BI 
+
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF c207ok mdum
+             ELSE HKCURSOR STAY
+                  HKMSG 207 Harus CLSD
+
+
+IMAGE(transt) 
+/----t------t----t-------------t----t---------------t------------t---------------------------------\
+|i.No|i.CabT|i.FL|i.NoFak      |i.Ty|i.Jumlah       |i.RekDeb    |i.Keterangan                     |
+\----.------.----.-------------.----.---------------.------------.---------------------------------/
+
+IMAGE(trans) 
+|____|______| __ |_____________| __ |____________.__|____________|_________________________________|
+
+FIELD(trans)
+   bkdurt         PROTECT            INPUTRI       1 /* Kode Rekening */
+   bkdcabat       PROTECT  SCROLL     INPUTRI      2 /* Kode Rekening */
+   bkdfl          PROTECT  SCROLL    INPUTRI       3 /* Kode Rekening */
+   bkdbukll       PROTECT  SCROLL     INPUTRI      4 /* Kode Rekening */
+   bkdtype        PROTECT            INPUTRI       5
+   bkdtotal       NOCHANGE            INPUTRI      6 /* jumlah */
+   bkdnobbm       NOCHANGE SCROLL     INPUTRI      7 /* Kode Rekening */
+   bkdket         NOCHANGE  SCROLL    INPUTRI      10
+
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_APP_TYPE
+SFL_COND c201 
+SFL_LINES(11)   
+
+SFL_TARGET
+bkdbukurtidx   btlnobuk 
+
+IMAGE(transat)
+/--------------------------------------\
+|/----UPLOAD--------------------------\|
+||                                    ||
+||                                    ||
+||                                    ||
+||                                    ||
+||                                    ||
+||                                    ||
+||                                    ||
+|\------------------------------------/|
+\--------------------------------------/
+
+IMAGE(transa)
+
+CALCS()
+ctransa         btlsts == "OPEN"
+chapusfoto	g_usrkode == ""
+
+MAP(mupdfoto)
+ltotal          btltotal       REPLACE
+
+DBCALCS(dupdfoto)
+DCOMMAND        UPDATE
+DTARGET         btlnoidx btlno
+DMAP            mupdfoto
+
+SUBFILE(transa)
+SFL_TITLE(transat)
+SFL_LINES(1)
+SFL_UPLFLD btlno
+SFL_UPLFLD_DBCALCS dupdfoto
+SFL_UPL_COND    ctransa
+SFL_UPL_DELCOND chapusfoto
+SFL_UPL_DIRFLD btltgl
+SFL_TARGET	btlnoidx btlno 
+
+IMAGE(transbt)
+/-----------------------------------\
+|/---------------------------------\|
+||t.Ket	: ________________________ ||
+|| ___				   ||
+|\---------------------------------/|
+\-----------------------------------/
+
+IMAGE(transb)
+
+FIELDS(transbt)
+ketisi		TEXTAREA ALLCAPS	INPUTRI 1
+lok		NOCHANGE		INPUTRI 2
+
+DEFAULTS(transbt)
+lok		INIT		OK
+
+EDITS(transbt)
+e.Mandatory	ketisi	MANDATORY
+
+SUBFILE(transb)
+SFL_TITLE(transbt)
+SFL_LINES(1)
+SFL_TARGET ketdatbukkod lbtlposting btlno
+SFL_MAP
+lbtlposting		ketdata
+btlno			ketnobuk
+
+IMAGE(transct) 
+/----------------t----------------t------------------------------t----------t------t---------------\
+|i.NoBuk         |i.NoFak         |i.Brg                         |i.Lokasi  |i.Jml |i.Harga        |
+\----------------.----------------.------------------------------.----------.------.---------------/
+
+IMAGE(transc) 
+_________________|________________|______________________________|__________|______|_______________|
+
+FIELD(transc)
+   btfnobuk       PROTECT            INPUTRI       1 /* Kode Rekening */
+   btfbukoto      PROTECT  SCROLL     INPUTRI      2 /* Kode Rekening */
+   btfbrg         PROTECT  SCROLL    INPUTRI       3 /* Kode Rekening */
+   btflok         PROTECT  SCROLL     INPUTRI      4 /* Kode Rekening */
+   btfjml         PROTECT            INPUTRI       5
+   btfhrg         NOCHANGE            INPUTRI      6 /* jumlah */
+
+
+SUBFILE(transc)
+SFL_TITLE(transct)
+SFL_APP_TYPE
+SFL_COND c504JL
+SFL_LINES(11)   
+
+SFL_TARGET
+btfbukstsidx   btlnobuk 
+
+IMAGE(transdt)
+/-----------------------------------t-----------------------------------\
+|/---------------------------------\|/---------------------------------\|
+||t.Faktur1 : ____________________ |||t.Faktur2 : ____________________ ||
+||t.KdDet1  : ____________________ |||t.KdDet2  : ____________________ ||
+||t.KdBrd1  : ____________________ |||t.KdBrd2  : ____________________ ||
+||t.Lokasi1 : ____________________ |||t.Lokasi2 : ____________________ ||
+||t.Jml1    : ____________________ |||t.Jml2    : ____________________ ||
+||t.Hrg1    : _______________.____ |||t.Hrg2    : _______________.____ ||
+||t.HrgJl1  : _______________.____ |||t.HrgJl2  : _______________.____ ||
+||t.Tgl1    : _______________.____ |||t.Tgl2    : _______________.____ ||
+||                                 |||t.Ubah    : ______               ||
+|\---------------------------------/|\---------------------------------/|
+\-----------------------------------.-----------------------------------/
+
+IMAGE(transd)
+
+FIELDS(transdt)
+tldnoll		PROTECT			INPUTRI 1
+tldcab 		NOCHANGE		INPUTRI 2
+tldplg 		PROTECT			INPUTRI 3
+tlddvs 		NOCHANGE      		INPUTRI 4
+tldbrg 		PROTECT			INPUTRI 5
+tldsat 		ALLCAPS SCROLL		INPUTRI 6
+tldlok 		PROTECT			INPUTRI 7
+tldkat 		ALLCAPS SCROLL		INPUTRI 8
+tldjml 		PROTECT			INPUTRI 9
+tldperdis1	NUMERIC       		INPUTRI 10
+tldjml2		PROTECT			INPUTRI 11
+tldperdis2	NUMERIC       		INPUTRI 12
+tldjml3		PROTECT			INPUTRI 13
+tldperdis3	NUMERIC       		INPUTRI 14
+tldtglfak	PROTECT {DD-MM-YY}	INPUTRI 15
+tldtgl2  	NONE NOLIMIT {DD-MM-YY}	INPUTRI 16
+tldtydis	NOCHANGE      		INPUTRI 17
+
+DEFAULT(transdt)
+tldtydis	DFALT_LIST	BLANKS UBAH TDK
+
+
+MAP(misikan)
+tldnoll		tldcab		REPLACE
+tldplg		tlddvs		REPLACE
+tldbrg		tldsat		REPLACE
+tldlok		tldkat		REPLACE
+tldjml		tldperdis1	REPLACE
+tldjml2		tldperdis2	REPLACE
+tldjml3		tldperdis3	REPLACE
+tldtglfak	tldtgl2		REPLACE
+
+EDITS(transdt)
+e.Mandatorynobrd tldsat	MANDATORY
+e.MandatorynoYT  tldtydis MANDATORY
+
+HOOKS(transdt)
+AFTER_INPUT  cur_field=tldcab		DO_MAP SHOW misikan   
+
+SUBFILE(transd)
+SFL_TITLE(transdt)
+SFL_COND c504JL
+SFL_LINES(11)   
+
+SFL_TARGET
+tldbukurtidx   btlno 
+
+SFL_MAP
+tldnoll		tldcab
+
+IMAGE(transet) 
+/----------------t------------------------------t------t---------------\
+|i.NoBuk         |i.Brg                         |i.Jml |i.Harga        |
+\----------------.------------------------------.------.---------------/
+
+IMAGE(transe) 
+_________________|______________________________|______|_______________|
+
+FIELD(transe)
+   ppdnobuk       NOCHANGE           INPUTRI       1 /* Kode Rekening */
+   ppdbrg         PROTECT  SCROLL    INPUTRI       3 /* Kode Rekening */
+   ppdjml         PROTECT  SCROLL     INPUTRI      4 /* Kode Rekening */
+   ppdtotfak      PROTECT  SCROLL     INPUTRI      4 /* Kode Rekening */
+
+
+SUBFILE(transe)
+SFL_TITLE(transet)
+SFL_COND c603LL
+SFL_LINES(11)   
+
+SFL_TARGET
+ppdbukurtidx   btlnobuk 
+
+/********************PENAMBAHAN NOMOR OTOMATIS ****************/
+MAP(maddbuk)
+btlno    btlno   REPLACE
+
+CALCS()
+cppssisprc0     ppssisprc==0
+cppssisprc1	ppssisprc>0
+cppssisprc      ppssisprc - btljml
+cppssisprcu     ppssisprc + btljml
+cppssisprcd     ppssisprc + btljml
+c504jl		"504JL"
+cOPEN		"OPEN"
+
+MAP(mupdppsa)
+cppssisprc    ppssisprc  DO_CALC
+gv_RCLS       ppsstsprc  REPLACE_IF cppssisprc0
+
+MAP(mupdppsu)
+cppssisprcu   ppssisprc  DO_CALC
+gv_RCLS       ppsstsprc  REPLACE_IF cppssisprc0
+gv_INPG	      ppsstsprc	 REPLACE_IF cppssisprc1
+
+MAP(mupdppsd)
+cppssisprcd   ppssisprc  DO_CALC
+gv_INPG       ppsstsprc  REPLACE
+
+MAP(maddtld504JL)
+btlno   	tldnobuk	REPLACE
+btfnobuk 	tldnoll  	REPLACE
+btfbukoto	tldplg   	REPLACE
+btfbrdoto	tldbrg   	REPLACE
+btflok   	tldlok   	REPLACE
+btfjml   	tldjml   	REPLACE
+btfhrg   	tldjml2  	REPLACE
+btfhrgjl 	tldjml3  	REPLACE
+btftglbrd	tldtglfak	REPLACE
+c504jl		tlddata		DO_CALC
+cOPEN		tldsts		DO_CALC
+
+MAP(mapbtf)
+ppmplg		btfplg		REPLACE
+ppmtglfak	btftglfak	REPLACE
+ppdhrgnet	btfhrgjl	REPLACE
+
+SPCALCS(sadd)
+DO_LIB ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE btl,DLTARGET btlnoidx btlno,DLLEN {stspjbuk},DMAP maddbuk);
+
+SPCALCS(spcaladd)
+DO_LIB_IF c614 ap_dbclc(DNAME dupdppsa,DCOMMAND UPDATE,DTARGET ppsbukidx btlnobuk2,DMAP mupdppsa);
+
+SPCALCS(spcalupd)
+DO_LIB_IF c614 ap_dbclc(DNAME dupdppsa2,DCOMMAND UPDATE,DTARGET ppsbukidx btlnobuk2,DMAP mupdppsa);
+DO_LIB_IF c614 ap_dbclc(DNAME dupdppsu,DCOMMAND UPDATE,DTARGET ppsbukidx ~btlnobuk2,DMAP mupdppsu);
+
+SPCALCS(spcaldel)
+DO_LIB_IF c614 ap_dbclc(DNAME dupdppsd,DCOMMAND UPDATE,DTARGET ppsbukidx ~btlnobuk2,DMAP mupdppsd);
+
+SPCALCS(sptransc)
+DO_LIB ap_dbclc(DNAME daddtld504JL,DCOMMAND ADD,DFILE tld,DMAP maddtld504JL);
+
+SPCALCS(sptranse)
+DO_LIB ap_dlbtf(ppdsisbrg,ppdbrdoto,ppdnobuk,ppdbrg,g_strksg,ppdoto,ppdukrwrn,ppdsat,ppdjml,&ldipenuhi,&ltothpp,&lhrgrata,ppdnokrm,ppdpsnoto2,lmapbtf,g_str_empty,lnamtrnjml);
+
+/*------------------POSTING-------------------*/
+POSTING(master)
+   PST_SUB_ADDCMD 	sadd
+   PST_ADDCMD	  	spcaladd
+   PST_UPDCMD	  	spcalupd
+   PST_DELCMD	  	spcaldel
+
+POSTING(transc)
+   PST_COMMAND 		sptransc
+
+POSTING(transe)
+   PST_DELCMD 		sptranse
+
+CALCS()
+cstsOPEN   btlsts == "OPEN" && (btlstsapr == BLANKS || g_usrkode=="1027490")
+csatu	   1
+ctambah    (g_grpnam=="ADHSPV" || g_grpnam=="B.M4WADHSPV" || g_grpnam=="ADHHEAD" || g_grpnam == "GMDIV" || g_usrkode=="1027490" || g_usrkode=="1000635" || g_grpnam=="ADHDVH" || g_grpnam == "FINASSCO" || g_usrkode == "1004315" || g_usrkode == "1919682" || g_usrkode == "1935049" || g_usrkode == "1924139" || g_usrkode == "1800060" || g_usrkode == "1819033" || g_usrkode =="1021723" || g_usrkode == "1209010" || 
+	    g_grpnam == "ADH" || g_grpnam == "SYOMAHEAD" || g_grpnam == "ARDVH" || g_grpnam == "ANSYSUAT" || g_grpnam == "COLLAREASPV" || g_grpnam == "REMSPV" || g_grpnam == "RI" || g_grpnam == "IT" || 
+	    g_grpnam == "ARPIC" || g_grpnam == "AHASSHEAD" || g_grpnam == "FINBANK") && 
+	   g_usrkode != "1080047" 
+cblh603ll	g_grpnam == "ADHHEAD" || g_grpnam == "ADHSPV" || g_grpnam == "RAS" || g_grpnam == "RI" || g_grpnam == "IT"
+ctdk		ltglfaktur > ststglprjgl 
+
+PERMIT(master)
+PMT_ADD_COND   ctambah 
+PMT_UPDALL_COND cstsOPEN
+PMT_DEL_COND cstsOPEN
+PMT_IGNDET_COND csatu      
+
+PERMIT(transe)
+	PMT_ADD_COND	ctdk
+	PMT_UPDALL_COND	ctdk
+	PMT_DEL_COND	cblh603ll
+
+IMAGE(report)
+/------------------------------------------------------------------------------\
+
+        i.Pil       : ___  ______________________
+        t.Spil      : ___  ______________________
+    spasi
+        i.Tgl       : ________  i.Sd _________
+        t.Xls       : _______
+        spasi
+\------------------------------------------------------------------------------/
+
+FIELD(report)
+        lpil            ALLCAPS                 NONE            1
+        lketpil         PROTECT                 NONE            1
+        lsubpil         ALLCAPS                 NONE            2
+        lketsubpil      PROTECT                 NONE            2
+        ltglawl         NONE NOLIMIT {DD-MM-YY} INPUTRI         4
+        ltglakh         NONE NOLIMIT {DD-MM-YY} INPUTRI         4
+        lxls            NONE                    INPUTRI         5
+
+CALCS()
+ctglawlbln      ststglprjgl+1
+
+DEFAULTS(report)
+ltglawl         INIT            {ctglawlbln}
+ltglakh         INIT            {g_tgltrn}
+lxls            DFALT_LIST      TIDAK YA
+lCETAKLAP       INIT            CETAKLAP
+lSCT3501        INIT            SCT3501
+
+EDITS(report)
+e.Validate      lpil            VALIDATE tbddatkodidx mtbd stbd {Pgv_dttabel} {PlCETAKLAP} {PlSCT3501}
+e.Validate      lsubpil         VALIDATE tbtdattypkod mtbt stbt {Pgv_dttabel} {Pgv_dttabel21} {PlCETAKLAP} {PlSCT3501} {Plpil}
+
+MAP(mtbd)
+tbdkode         lpil            REPLACE
+tbdket          lketpil         REPLACE
+
+MAP(mtbt)
+tbtkode         lsubpil         REPLACE
+tbtket          lketsubpil      REPLACE
+
+MAP(mparam1)
+ltglawl         ltglawl         REPLACE
+ltglakh         ltglakh         REPLACE
+
+CALCS()
+cpil1sub1       lpil == "01" && lsubpil == "01" && lxls == "TIDAK"
+cpil1sub1x      lpil == "01" && lsubpil == "01" && lxls == "YA"
+/************ PIL 1 ****************/
+RTREE(reportp1s1)
+USES_SCRIPT(scr35011-p1s1.rptdesign)
+RT_COND cpil1sub1
+RT_MAP   mparam1
+RT_HTML
+
+RTREE(reportp1s1x)
+USES_SCRIPT(scr35011-p1s1.rptdesign)
+RT_COND cpil1sub1x
+RT_MAP   mparam1
+RT_XLSX
+
+ 
+END_SCREEN

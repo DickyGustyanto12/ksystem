@@ -1,0 +1,137 @@
+SCREEN 3076 APP_TYPE api_jsondlpapk
+
+LOCAL
+PGM_FIELDS
+   lerror    		STRING		51
+   lnamfil               STRING                 31
+   lrequestreply         STRING                 31
+   lmsttitle         STRING                 31
+   ldettitle         STRING                 31
+   lmstlabelsfaktur               STRING                201
+   lmstfieldsfaktur               STRING                201
+   lmstlabelsktp               STRING                201
+   lmstfieldsktp               STRING                201
+
+   ldatetype             INT2                    2
+   lmapnam		  STRING		21
+   lcalcnam               STRING                21
+   lNobuk                 STRING                21
+   lsavedata		  INT2			2
+   lerr1		STRING			50
+   lDATA150		STRING			11
+   lKUNCIABSEN		STRING			11
+   lDATAABK 	STRING			11
+   lY			STRING			2
+   lmap1		STRING			11
+   lreturnlabel                 STRING                  50
+   lexpectedreturnvalue         STRING                  50
+   lrequestreplyktp                STRING                  31
+
+IMAGE(master) 
+/-----------------------------------------\
+| /--------------------------------------\|
+| |i.Pil     : _______________________   ||
+| \--------------------------------------/|
+\-----------------------------------------/
+
+FIELDS(master)
+   lNobuk              ALLCAPS        INPUTRI          1 
+
+DEFAULTS(master)
+  lnamfil   INIT     {r_string1}
+  ldatetype INIT	1
+  lmapnam    INIT  BLANKS
+  lcalcnam    INIT  BLANKS
+ lmap1		INIT		mmapftm
+
+
+/* "TipeData":"NOBUKDLP","NoFaktur":"ABS1234567890","Status":"INPG","Ketkunci":"","Noscr":"","Nip":"1021723","Tanggal":"2023-01-30"} */
+lmstlabelsfaktur         INIT    "TipeData+NoFaktur+Status+Ketkunci+Noscr+Nip+Tanggal"
+
+lmstfieldsfaktur        INIT    "ftmdata+ftmnofak+ftmsts+ftmnama1+ftmsts1+ftmkode1+ftmtgl1"
+
+  lrequestreply    INIT    "reply"
+  lmsttitle    INIT 	   "" 
+  ldettitle    INIT 	   "detail"
+  lsavedata	INIT		1
+
+  lDATA150	INIT		DATA150
+  lDATAABK 	INIT		DATAABK 
+  lY		INIT		Y
+
+  lmstlabelsktp	INIT	"noKTP"
+  lmstfieldsktp	INIT	"ftmnofak"
+  lreturnlabel          INIT     "error"
+  lexpectedreturnvalue  INIT     "false"
+  lrequestreplyktp         INIT     "request"
+
+ lKUNCIABSEN		INIT		KUNCIABSEN
+
+
+MAP(mmapftm)
+lDATAABK 	ftmdata		REPLACE
+
+HOOKS(master)
+BEFORE_INPUT cur_field=lNobuk     DO_LIB ap_rdjsn(lnamfil,lmstlabelsfaktur,lmstfieldsfaktur,lmap1,g_strksg,g_strksg,g_strksg,lsavedata);
+
+CALCS()
+cok	g_jsonerrmsg == BLANKS 
+cTok	g_jsonerrmsg != BLANKS 
+
+cfalse	"false"
+ctrue	"true"
+
+cerr1	"sdm tidak di temukan"
+/*---------------------------------------------------------------*/
+MAP(mmapmap)
+   cfalse	lerror	DO_CALC_IF cok
+   ctrue	lerror	DO_CALC_IF cTok
+   cerr1	lerr1	DO_CALC_IF cTok
+
+DBCALCS(djoinabk)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	abkdatbukidx		lKUNCIABSEN	ftmnofak
+
+
+MAP(maddabk)
+lKUNCIABSEN		abkdata			REPLACE
+ftmnofak		abknobuk		REPLACE
+gv_RINP			abksts			REPLACE
+ftmnama1		abkkym2			REPLACE
+ftmkode1		abkkym			REPLACE
+ftmtgl1			abktgl			REPLACE
+ftmsts1			abkscr			REPLACE
+
+MAP(mupdabk2)
+ftmsts1			abkscr			REPLACE
+
+CALCS()
+c0_joinabk		djoinabk ==0 && ftmsts =="KNCI"
+c1_joinabk		djoinabk ==1 && ftmsts =="KNCI"
+
+cjoinabk		djoinabk ==1 && ftmsts =="BUKA"
+
+
+MAP(mupdabk)
+gv_CLSD		abksts		REPLACE
+   
+DBCALCS(dmapmap)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmap
+
+SPCALCS(spmaster)
+   dmapmap
+   DO_LIB_IF c0_joinabk    ap_dbclc(DNAME daddabk,DCOMMAND ADD,DFILE abk,DMAP maddabk);
+   DO_LIB_IF c1_joinabk    ap_dbclc(DNAME dupdabk2,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lKUNCIABSEN ftmnofak,DMAP mupdabk2);
+
+   DO_LIB_IF cjoinabk ap_dbclc(DNAME dupdabk,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lKUNCIABSEN ftmnofak,DMAP mupdabk);
+   DO_LIB ap_jspok();  
+
+POSTING(master)
+   PST_COMMAND     spmaster       
+
+ 
+END_SCREEN
+
+
+

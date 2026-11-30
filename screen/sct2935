@@ -1,0 +1,335 @@
+SCREEN 2935 APP_TYPE t.1800175Proses
+
+LOCAL
+PGM_FIELDS
+lpil		INT2  		2
+llabel		STRING		11
+lenter		STRING		21
+lnobuk		STRING		21
+lnom  		DFLOAT		8 
+lsts     	STRING		5 
+lsts2     	STRING		5 
+ltglawl   	DATE  		4 
+ltglakh   	DATE  		4 
+lkonversi	STRING		21
+lkonversicabang	STRING		21
+lcab           	STRING		21
+ltbdket        	STRING		21
+ltbdkettype    	STRING		21
+l8  		INT2  		2
+l3  		INT2  		2
+l1  		INT2  		2
+l6  		INT2  		2
+lrek           	STRING		21
+ljtp30         	DATE  		4 
+lakhblwo       	DATE  		4 
+
+MAP(mjointbdcab)
+tbdket		ltbdket		REPLACE
+tbdkettype	ltbdkettype	REPLACE
+DBCALCS(djointbdcab)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tbddatkodidx gv_dttabel lkonversi lkonversicabang lcab
+	DBC_MAP		mjointbdcab
+	
+
+IMAGE(master)
+/-----------------------------------------------\
+|/---------------------------------------------\|
+||i.Pil     : _____________                    ||
+||t.NoBuk   : _____________                    ||
+||t.Nom     : _____________                    ||
+||t.Sts     : _____________                    ||
+||t.Sts2    : _____________                    ||
+||t.TglAwl  : ____________                     ||
+||t.TglAkh  : ____________                     ||
+||                                 ___________ ||
+|\---------------------------------------------/|
+\-----------------------------------------------/
+
+FIELD(master)
+lpil		NOCHANGE			INPUTRI		1
+lnobuk		ALLCAPS 			INPUTRI		2
+lnom		NUMERIC 			INPUTRI		3
+lsts		ALLCAPS 			INPUTRI		4
+lsts2		ALLCAPS 			INPUTRI		4
+ltglawl		NONE {DD-MM-YYYY} NOLIMIT	INPUTRI		5
+ltglakh		NONE {DD-MM-YYYY} NOLIMIT	INPUTRI		6
+lenter		NOCHANGE			INPUTRI		50
+
+
+DEFAULT(master)
+lpil		DFALT_SCAN_BLANKS	1 "tlm609"
+					2 "svi609"
+					3 "updtot609"
+					4 "brgaktiva"
+					5 "hapusapr"
+					6 "ubhakt"       
+					7 "ubh tgl wo faktur lama"
+llabel		INIT			LABEL
+lkonversi 	INIT			KONVERSI
+lkonversicabang	INIT			KONVERSICABANG
+lenter         	INIT			ENTER         
+l8             	INIT			8
+l3             	INIT			3
+l1             	INIT			1
+l6             	INIT			6
+
+
+IMAGE(trans)
+|__________________|____________|__________|___________|
+
+
+FIELD(trans)
+tlmnobuk	NOCHANGE	INPUTRI		1
+tlmsts  	NOCHANGE	INPUTRI		1
+tlmsts2  	NOCHANGE	INPUTRI		1
+tlmbrdoto	NOCHANGE	INPUTRI		1
+
+CALCS()
+cpil1		lpil == 1
+csel1		tlmbrdoto == "AWAL" 
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_COND        cpil1
+SFL_SELECT      csel1
+SFL_TARGET
+tlmdatstsbuk    llabel 
+
+IMAGE(transg1)
+|__________________|____________|__________|___________|
+
+FIELD(transg1)
+svinobuk	NOCHANGE	INPUTRI		1
+svitype 	NOCHANGE	INPUTRI		1
+svistr1 	NOCHANGE	INPUTRI		1
+svists 		NOCHANGE	INPUTRI		1
+
+CALCS()
+cpil2           lpil == 2
+csel2           svists != BLANKS    
+
+SUBFILE(transg1)
+SFL_LINES(10)
+SFL_COND        cpil2
+SFL_SELECT      csel2
+SFL_TARGET
+svidatbuktyp    llabel 
+
+IMAGE(transg2)
+|________________|____________|_____________|
+
+FIELDS(transg2)
+tlmnobuk	NOCHANGE	INPUTRI		1
+tlmtotppn	NOCHANGE	INPUTRI		2
+tlmsts2  	NOCHANGE	INPUTRI		2
+
+CALCS()
+cpil3		lpil == 3
+
+SUBFILE(transg2)
+SFL_LINES(1)
+SFL_COND        cpil3
+SFL_TARGET
+tlmbukidx	lnobuk
+
+IMAGE(transg3)
+|________________|____________|
+
+FIELDS(transg3)
+brgkode         NOCHANGE        INPUTRI         1
+brgsts          NOCHANGE        INPUTRI         2
+
+CALCS()
+cpil4           lpil == 4 
+
+SUBFILE(transg3)
+SFL_LINES(1)
+SFL_COND        cpil4
+SFL_TARGET
+brgdatstskat    gv_dtaktiva
+
+IMAGE(transg4)
+|________________|____________|
+
+FIELDS(transg4)
+aprnobuk        NOCHANGE        INPUTRI         1
+aprsts          NOCHANGE        INPUTRI         2
+
+CALCS()
+cpil5           lpil == 5
+
+SUBFILE(transg4)
+SFL_LINES(1)
+SFL_COND        cpil5
+SFL_TARGET
+aprotoidx       lnobuk     
+
+IMAGE(transg5)
+|________________|____________|
+
+FIELDS(transg5)
+aktkode         NOCHANGE        INPUTRI         1
+akttype         NOCHANGE        INPUTRI         2
+
+CALCS()
+cpil6           lpil == 6
+csel6		aktdata == "PICKING" && (akttype == "450" || akttype == "451")
+
+SUBFILE(transg5)
+SFL_LINES(10)
+SFL_COND        cpil6
+SFL_SELECT      csel6
+SFL_TARGET_GTE
+akttgltypidx    ltglawl {ltglakh}
+
+IMAGE(transg6)
+|________________|____________|___________|____|
+
+FIELDS(transg6)
+ppmnobuk        NOCHANGE        INPUTRI         1
+ppmtglbyrsbl    NOCHANGE        INPUTRI         2
+ppmtgljtp       NOCHANGE        INPUTRI         2
+ppmfinexin      NOCHANGE        INPUTRI         2
+
+
+CALCS()
+cpil7           lpil == 7
+csel7           ppmfinexin == "WO" && ppmtgljtp < 20201130 && ppmtglbyrsbl >= 20210101 
+
+SUBFILE(transg6)
+SFL_LINES(10)
+SFL_COND        cpil7
+SFL_SELECT      csel7
+SFL_TARGET
+ppmdatstsbuk    gv_dtpiu gv_F    
+
+
+CALCS()
+cgud		"GUD"
+cok		"OK"
+cblanks		BLANKS
+cacc		svists == "ACC"
+cnonacc		svists != "ACC"
+csts2mgr	tlmsts2 == "MGR"
+
+MAP(mupdtlm)
+cgud   		tlmsts2		DO_CALC_IF csts2mgr 
+tlmperppn	tlmperpph	REPLACE
+cblanks		tlmperppn	DO_CALC
+
+MAP(mupdsvi)
+cok		svists		DO_CALC_IF cacc
+cblanks		svists		DO_CALC_IF cnonacc
+
+CALCS()
+cisipph         ((tlmtotppn * tlmperpph) / 100)
+cclaimex        tlmtotppn - tlmtotpph
+cnomisi		lnom != BLANKS
+cstsisi		lsts != BLANKS
+csts2isi	lsts2 != BLANKS
+
+
+MAP(mupdtlm2)
+lnom		tlmtotppn	REPLACE_IF cnomisi
+cisipph		tlmtotpph	DO_CALC
+cclaimex        tlmtotdis       DO_CALC
+lsts		tlmsts		REPLACE_IF cstsisi
+lsts2		tlmsts2		REPLACE_IF csts2isi
+
+CALCS()
+cstsopen	brgsts == "OPEN"
+cTSST		"TSST"
+ctipetdk	brgtypesst == "TDK"
+cambilcab	DO_LIB ap_amstr(brgbbmprs,l8,l3,&lcab);
+ckonversicab1	djointbdcab == 1
+cambilrek	DO_LIB ap_amstr(brgbbmprs,l1,l6,&lrek);
+cbrgsat40	brgsat4 == BLANKS
+
+MAP(mapmapaktiva)
+cambilcab	lcab		DO_CALC
+lcab		ltbdket		REPLACE_IF ckonversicab1
+cambilrek	lrek		DO_CALC
+DEBUG lcab	lcab		REPLACE
+
+MAP(mupdbrgaktiva)
+brgcab		brgsat4		REPLACE_IF cbrgsat40
+gv_INPG		brgsts		REPLACE_IF cstsopen
+cTSST		brgtypesst	DO_CALC_IF ctipetdk
+ltbdket		brgcab		REPLACE_IF ckonversicab1
+ltbdkettype	brgkat2		REPLACE_IF ckonversicab1
+
+CALCS()
+cpickmul	"PICKMUL"
+cpicksls	"PICKSLS"
+cket450 	"PICKING MULAI"
+cket451		"PICKING SELESAI"
+c450		akttype == "450"
+c451		akttype == "451"
+cjtp30		ppmtgljtp + 30
+cakhblwo	DO_LIB ap_akhbl(ljtp30,&lakhblwo);
+
+MAP(mupdakt)
+cpickmul	aktdata 	DO_CALC_IF c450
+cket450		aktket		DO_CALC_IF c450
+cpicksls	aktdata 	DO_CALC_IF c451
+cket451		aktket		DO_CALC_IF c451
+
+
+MAP(mmapppm)
+cjtp30		ljtp30		DO_CALC
+cakhblwo	lakhblwo	DO_CALC
+
+MAP(mupdppm)
+ppmtglbyrsbl	ppmcabon	REPLACE
+gv_U		ppmblttype	REPLACE
+lakhblwo	ppmtglbyrsbl	REPLACE
+
+SPCALCS(sptrans)
+DO_LIB		ap_dbclc(DNAME dupdtlm, DCOMMAND UPDATE, DTARGET tlmprmidx tlmprm, DMAP mupdtlm);
+
+SPCALCS(sptransg1)
+DO_LIB		ap_dbclc(DNAME dupdsvi, DCOMMAND UPDATE, DTARGET sviprmidx sviprm, DMAP mupdsvi);
+
+SPCALCS(sptransg2)
+DO_LIB		ap_dbclc(DNAME dupdtlm2, DCOMMAND UPDATE, DTARGET tlmbukidx lnobuk, DMAP mupdtlm2);
+
+SPCALCS(sptransg3)
+DO_LIB		ap_dbclc(DNAME dmapmapaktiva, DCOMMAND MAPMAP, DMAP mapmapaktiva);
+DO_LIB		ap_dbclc(DNAME dupdbrgaktiva, DCOMMAND UPDATE, DTARGET brgprmidx brgprm, DMAP mupdbrgaktiva);
+
+SPCALCS(sptransg4)
+DO_LIB		ap_dbclc(DNAME ddelapr, DCOMMAND DELETE, DTARGET aprotoidx aproto);
+
+SPCALCS(sptransg5)
+DO_LIB		ap_dbclc(DNAME dupdakt, DCOMMAND UPDATE, DTARGET aktprmidx aktprm, DMAP mupdakt);
+
+SPCALCS(sptransg6)
+DO_LIB		ap_dbclc(DNAME dmapppm, DCOMMAND MAPMAP, DMAP mmapppm);
+DO_LIB		ap_dbclc(DNAME dupdppm, DCOMMAND UPDATE, DTARGET ppmbukidx ppmnobuk, DMAP mupdppm);
+
+
+POSTING(trans)
+	PST_COMMAND	sptrans
+
+POSTING(transg1)
+	PST_COMMAND	sptransg1
+
+POSTING(transg2)
+	PST_COMMAND	sptransg2
+
+POSTING(transg3)
+	PST_COMMAND	sptransg3
+
+POSTING(transg4)
+	PST_COMMAND	sptransg4
+
+POSTING(transg5)
+	PST_COMMAND	sptransg5
+
+POSTING(transg6)
+	PST_COMMAND	sptransg6
+
+
+END_SCREEN

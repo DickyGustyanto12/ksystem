@@ -1,0 +1,329 @@
+SCREEN 3232 QUERY_TYPE t.MasterOffline	
+SCR_FILE cmp 
+SCR_LOGFLD cmpkode
+SCR_GRPMENU t.MasterGA
+SCR_NXT_POSTING 4425
+SCR_NXT_MAP mnext
+SCR_NXT_COND coke
+SCR_NXT_MSG     IF ckondisi01 	t.longlattoko		
+		IF ckondisi02	t.FotoKwiDanSurat
+		IF ckondisi03	t.KlikTombolSelesai
+
+SCR_UPLFLD cmpkode 
+/*SCR_UPLFLD_DBCALCS dupdfoto*/
+SCR_UPL_DELCOND c0
+SCR_UPL_DIRFLD cmptgl
+/*SCR_UPL_CAMERAONLY
+*/
+SCR_JOIN_FILE1  almotodatidx    cmpkode gv_alamat
+
+LOCAL
+PGM_FIELDS
+lenter		STRING	21
+luplok		STRING	21
+ltomselesai	STRING	21
+/*ltomdet   	STRING	31
+*/
+lTMPTOKOPARFUM	STRING	21
+lSEWA		STRING	21
+lKWITANSI	STRING	21
+lSURATSEWA	STRING	21
+l1		INT2	2
+lurut		INT2	2
+ldum		STRING	21
+lOK		STRING	3
+lY		STRING	2
+lfotokwi	STRING	21
+lfotosurat	STRING	21
+lselesai	STRING	21
+lurut1		STRING	3		
+lstslokasi	STRING	21
+lKUNCIABSEN	STRING	11
+ltglinput	STRING	21
+ltglinput1	DATE	8
+ltglinput2	DATE	8
+ltglinput3	DATE	8
+ltombol1	STRING	21
+
+lkon01		STRING	21
+lkon02		STRING	21
+lkon03		STRING	21
+lversi		STRING	21
+
+/*-----------------------JOIN-------------------------*/
+
+MAP(mjointldsewa)
+tldnourt	lurut		REPLACE
+tldsisbrg	lfotokwi	REPLACE
+tldtydis	lfotosurat	REPLACE
+tlddk		lselesai	REPLACE
+tldkat		lstslokasi	REPLACE
+tldstr1		ltglinput	REPLACE
+DBCALCS(djointldsewa)
+	DBC_COMMAND	JOIN_LAST_SFL
+	DBC_TARGET	tldbukurtidx	cmpkode
+	DBC_MAP		mjointldsewa
+
+
+
+CALCS()
+c0		0
+chanyaT		g_curcmd == 1 
+cskip		g_curcmd == 1 || g_curcmd == 2
+cBLANKS		BLANKS
+cstatus01	(cmpdf1 != BLANKS || cmpdf1 != 0) && (cmpdf2 != BLANKS || cmpdf2 != 0)
+cstatus02	djointldsewa == 1 && ((lstslokasi=="AKTIF" && lfotokwi == "OK" && lfotosurat == "OK") || (lstslokasi != "AKTIF"))
+cstatus03	djointldsewa == 1 && lselesai == "Y"
+
+ckondisi01	lkon01 != "OK"
+ckondisi02	lkon02 != "OK"
+ckondisi03	lkon03 != "OK"
+ctglinputh	THBLS_DD(ltglinput)
+ctglinputm	THBLS_MM(ltglinput)
+ctglinputy	THBLS_YYYY(ltglinput)
+
+MAP(mnext)
+cmpkode         r_string1       REPLACE
+DEBUG		ldum	ldum	REPLACE
+
+MAP(mjoinusr)
+cBLANKS         lkon01                  DO_CALC
+cBLANKS		lkon02			DO_CALC
+cBLANKS		lkon03			DO_CALC
+lOK             lkon01                  REPLACE_IF cstatus01
+lOK		lkon02			REPLACE_IF cstatus02
+lOK		lkon03			REPLACE_IF cstatus03
+ctglinputh	ltglinput1		DO_CALC
+ctglinputm	ltglinput2		DO_CALC
+ctglinputy	ltglinput3		DO_CALC
+DBCALCS(djoinusr)
+	DBC_COMMAND	JOIN
+	DBC_TARGET      usrkodidx g_usrkode
+	DBC_MAP		mjoinusr
+
+
+IMAGE(master) 
+/----------------------------------------------\
+|/--------------------------------------------\|
+||t.GPSSaya  :		   	              ||
+|\--------------------------------------------/|
+|| _______ 	  		   	      ||
+|/--------------------------------------------\|
+|| t.Kode         : ________________  _______ || 
+|| t.Tanggal      : ____________              || 
+|| t.TglUpd	  : ____________	      ||
+|| t.Lokasi       : ____________ ____________ ||
+|| t.StsLok	  : ____________	      ||
+|| t.Kepemilikan  : ____________	      ||
+|| t.TipeLok 	  : ____________	      ||
+|| t.DetLok	  : _________________________ ||
+|\--------------------------------------------/| 
+|/--------------------------------------------\| 
+|| t.Kelurahan    : ________________________  || 
+|| t.Kecamatan    : ________________________  || 
+|| t.Kota         : ________________________  || 
+|| t.Propinsi     : ________________________  || 
+|| t.Alamat       : ________________________  || 
+|\--------------------------------------------/| 
+|/--------------------------------------------\|
+|| t.Longitude   : ________.__	      	      ||
+|| t.Latitude    : ________.__	     	      ||
+||					      ||
+|| t.Tglbuka	 : ___________		      ||
+|| t.TglTutup	 : ___________		      ||
+|/----------------UPLOAD----------------------\|
+||					      ||
+||					      ||
+||					      ||
+||					      ||
+||					      ||
+||					      ||
+|\--------------------------------------------/|
+||		________________      _______ ||
+|\--------------------------------------------/|
+\----------------------------------------------/
+  ____________				       
+
+FIELD(master)
+	cmpdatasup		UNSEEN		INPUTRI 	1
+	cmpkode			PROTECT		INPUTRI 	2
+	cmpsts			PROTECT		INPUTRI 	3
+	cmptgl			NOCHANGE NOLIMIT {DD-MM-YYYY}	INPUTRI 4
+	cmptgllhr		PROTECT	NOLIMIT	{DD-MM-YYYY}	INPUTRI 5
+	cmpnegara		ALLCAPS		INPUTRI 	6
+	cmpnama			ALLCAPS		INPUTRI 	7
+	cmpcab			NOCHANGE	INPUTRI 	8
+	cmpnobia		NOCHANGE	INPUTRI 	9
+	cmpmtuang		NOCHANGE	INPUTRI 	10
+	cmptelp2		ALLCAPS		INPUTRI 	11
+	
+	almkel_1	ALLCAPS 	INPUTRI		15				
+	almkec_1	PROTECT		INPUTRI 	16
+	almkota_1	PROTECT		INPUTRI		17
+	almprop_1	PROTECT		INPUTRI 	18		
+	almjalan_1	ALLCAPS		INPUTRI 	19
+	
+	cmpdf1			PROTECT		INPUTRI 	16	
+	cmpdf2			PROTECT		INPUTRI 	17 
+
+	cmptgl1		PROTECT NOLIMIT {DD-MM-YYYY}	INPUTRI  18
+	cmptglakhpj	PROTECT NOLIMIT {DD-MM-YYYY}	INPUTRI	 19
+
+	luplok		TOMBOL		INPUTRI		21
+	lenter		NOCHANGE	INPUTRI 	22
+	ltombol1	TOMBOL		INPUTRI 	23
+
+DEFAULT(master)
+lenter			INIT		ENTER
+luplok			INIT		"UPLOAD OK"
+ltomselesai		INIT		SELESAI
+cmpdatasup		INIT_ADD	TOKOPARFUM
+cmpdatasup		INIT_QUERY      TOKOPARFUM	
+cmpsts			INIT_ADD	OPEN
+cmptgl			INIT_ADD	{g_tgltrn}
+lTMPTOKOPARFUM		INIT		TMPTOKOPARFUM
+lSEWA			INIT		SEWA
+lKWITANSI		INIT		KWITANSI
+lSURATSEWA		INIT		SURATSEWA
+l1			INIT		1
+lOK			INIT		OK
+lY			INIT		Y
+lKUNCIABSEN		INIT		KUNCIABSEN
+ltombol1		INIT		1d.Informasi
+
+cmpnegara	  	INIT_LABEL   	"Kota"
+cmpnama			INIT_LABEL	"Nama Gedung/ Tempat"
+cmptelp2		INIT_LABEL 	"No Lantai, Ukuran Booth, dll"
+lversi			INIT		24062026
+
+
+EDITS(master)
+e.ValidateKel1          almkel_1 VALIDATE_SEARCH tbtkodeidx mtbtkel stbtKEL
+e.Mandatory		cmpnegara	MANDATORY
+e.Mandatory		cmpnama		MANDATORY
+e.Mandatory		cmptelp2	MANDATORY
+/*e.Mandatory		almkel_1	MANDATORY
+e.Mandatory		almkec_1	MANDATORY
+e.Mandatory		almkota_1	MANDATORY
+e.Mandatory		almprop_1	MANDATORY
+*/
+e.Mandatory		almjalan_1	MANDATORY	
+
+MAP(mtbtkel)
+tbtkode                 almkel_1                REPLACE
+tbttbdkode              almkec_1                REPLACE
+tbttblkode              almkota_1               REPLACE
+tbtdtmkode              almprop_1               REPLACE	
+
+
+CALCS()
+/*cnomorbukti     	"TKPR" +THBLS_YY(g_tgltrn) + THBLS_MM(g_tgltrn)*/
+cbuktiY         	stsotobukti == "Y"
+ckodetoko		"MP"
+cfotolon1		g_fotolon1
+cfotolat1		g_fotolat1
+cjoinsewa_1urt		djointldsewa==1 && g_curcmd == 1 
+cjoinsewa_0urt		djointldsewa==0 && g_curcmd == 1 
+curut			lurut + 1
+
+MAP(mnobuk)
+ckodetoko		cmpkode		DO_CALC_IF chanyaT
+
+MAP(maddsub)
+cmpkode			cmpkode		REPLACE_IF chanyaT
+
+MAP(mupdfotoged)
+cfotolon1	cmpdf1		DO_CALC
+cfotolat1	cmpdf2		DO_CALC
+
+
+SPCALCS(spupdfotoged)
+DO_LIB       ap_dbclc(DNAME dupdfotoged,DCOMMAND UPDATE, DTARGET cmpkodidx cmpkode,DMAP mupdfotoged);
+
+
+HOOKS(master)
+AFTER_INPUT             cur_field=cmpkode       DO_MAP SHOW mnobuk
+BEFORE_INPUT		cur_field=cmpcab	DO_SKIP_IF cskip
+BEFORE_INPUT		cur_field=cmpnobia	DO_SKIP_IF cskip
+BEFORE_INPUT		cur_field=cmpmtuang	DO_SKIP_IF cskip
+CLICKED         	cur_field=luplok        DO_SPCALCS spupdfotoged
+
+IMAGE(master2)
+/----------------------------------------------\
+|/--------------------------------------------\|
+|| t.Kode         : ________________  _______ || 
+|| t.Tanggal      : ____________              || 
+|\--------------------------------------------/| 
+\----------------------------------------------/
+
+FIELDS(master2)
+cmpkode		PROTECT 	INPUTRI		2	
+cmpsts		PROTECT		INPUTRI		3
+cmptgl		PROTECT 	INPUTRI 	4	
+
+IMAGE(transt)
+/----t------------------------------------------\
+|i.No| i.Keterangan                             |
+\----.------------------------------------------/
+
+IMAGE(trans)
+| ___|_______________________________________   |
+
+FIELD(trans)
+tmpnourt                PROTECT         INPUTRI 1
+tmpket                  PROTECT SCROLL  INPUTRI 2
+
+SUBFILE(trans)
+SFL_LINES(7)
+SFL_TITLE(transt)
+SFL_SORT_BY_FIELD tmpnourt
+SFL_TRANS2_FIELD tmpisistr1
+SFL_TRANS2_FIELD2 tmpisistr2
+SFL_TARGET
+        tmpdatdvskod   gv_dttemplate lTMPTOKOPARFUM
+
+SUBFILE(trans2)
+SFL_TEMPLATE(tmp_toko_sewa)
+
+
+
+
+
+
+CALCS()
+cri		g_grpnam == "RI" || g_grpnam=="IT" || g_grpnam=="RAS"
+cboleh1		(cmpsts=="OPEN" || cmpsts=="INPG") && (g_grpnam == "RI" || g_grpnam=="IT" || g_grpnam=="RAS")
+cboleh2		tldsts == "OPEN" && (g_grpnam == "IT" || g_grpnam=="RI" || g_grpnam=="RAS")
+coke		djoinusr==1 && djointldsewa==1 && /*ltglinput1 >= g_tgltrn &&*/
+		((cmpsts == "OPEN" || cmpsts=="INPG") && lkon01 == "OK" && lkon02 == "OK" && lkon03 =="OK")
+
+
+SPCALCS(saddbuk)
+DO_LIB_IF cbuktiY ap_dbclc(DNAME daddsub,DCOMMAND ADD_SUB,DFILE cmp,DLTARGET cmpkodidx cmpkode,DLLEN 8,DMAP maddsub);
+
+
+POSTING(master)
+PST_SUB_ADDCMD  saddbuk
+
+
+PERMIT(master)
+PMT_ADD_COND	cri
+PMT_UPDALL_COND cri
+PMT_DEL_COND	c0
+
+PERMIT(trans)
+PMT_ADD_COND 	c0
+PMT_UPDALL_COND	c0
+PMT_DEL_COND	c0
+
+PERMIT(trans2)
+PMT_ADD_COND	cboleh1
+PMT_UPDALL_COND cboleh2
+PMT_DEL_COND	c0
+
+
+
+/* --------------- REPORT ---------------- */
+
+
+END_SCREEN

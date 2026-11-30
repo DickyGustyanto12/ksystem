@@ -1,0 +1,175 @@
+SCREEN 3518 APP_TYPE s.Prosesbentuktkd
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		 21 
+lDTTABEL		STRING		11
+lDTTABEL21		STRING		21
+lINFOEXP		STRING		21
+lRUTESRUTE		STRING		21
+lokmix			INT2		2
+lrutemix		STRING		21
+lDTPIU			STRING		11
+lDTRUTE			STRING		11
+l3517				INT2		2
+lm3517				STRING		15
+lLISTLOAD		STRING		11
+
+
+IMAGE(master) 
+/-----------------------------------------------------\
+| /--------------------------------------------------\|
+| |            i.NoBuk    : ______________           ||
+| \--------------------------------------------------/|
+\-----------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	3 
+
+DEFAULTS(master)
+lLISTLOAD	INIT		LISTLOAD
+lnobuk		DFALT_SCAN		1 "BENTUK TKD UNTUK SUB RUTE"
+					2 "PROSES ISI TLDHRGNET UNTUK 471"
+lDTTABEL	INIT		DTTABEL
+lINFOEXP	INIT		INFOEXP
+lRUTESRUTE	INIT		RUTESUBRUTE
+lDTTABEL21	INIT		DTTABEL
+lDTPIU		INIT		DTPIU
+lDTRUTE		INIT		DTRUTE
+l3517		INIT		3517
+lm3517		INIT		m3517
+
+
+MAP(m3517)
+tbdkode		r_string1	REPLACE
+ppmnobuk	r_string2	REPLACE
+
+
+IMAGE(trans) 
+|___________________________|
+    
+FIELD(trans)
+tbdkode			NOCHANGE	INPUTRI 1
+
+CALCS()
+ckgw13			tbdkode2 == "KGW13" || tbdkode2 == "KGI13"
+cpilihan01		lnobuk == "1"
+
+SUBFILE(trans)
+SFL_SELECT ckgw13
+SFL_COND 	cpilihan01
+SFL_LINES(10)
+
+SFL_TARGET
+tbddatkodidx   lDTTABEL lINFOEXP lRUTESRUTE
+
+
+IMAGE(transg1)
+|__________________________|_____________________|____________|
+
+FIELD(transg1)
+tldnobuk		NOCHANGE		INPUTRI 1
+tldbrg			PROTECT SCROLL		INPUTRI 2
+tldhrgnet		PROTECT 		INPUTRI 3
+
+EDITS(transg1)
+e.No AWBamt tidak ada tldbrg VALIDATE amtdatotoidx mamt {Pgv_dtpiu} 
+
+MAP(mamt)
+ppmnobuk		tldbrg		REPLACE
+
+CALCS()
+cblmadaharga		tldthbl == "2512" && tldhrgnet == 0 && tldbrg != "PULANG" 
+cpilihan02		lnobuk == "2"
+
+SUBFILE(transg1)
+SFL_SELECT cblmadaharga
+SFL_COND 		cpilihan02
+SFL_LINES(10)
+
+SFL_TARGET
+tldstskodbrg		lLISTLOAD
+
+
+IMAGE(trans2) 
+|___________________________|________|
+    
+FIELD(trans2)
+ppmnobuk                 NOCHANGE        INPUTRI 1
+ppmstskrm		NOCHANGE	INPUTRI 2
+
+CALCS()
+csiaploading		ppmtglfak >= 01082025 && (ppmcabon == "KGW13" || ppmcabon == "KGI13") && ppmgrup2 == BLANKS && (ppmsts == "INPG" || ppmsts == "CLSD") && (ppmstskrm == "459" || ppmstskrm == "471") 
+
+SUBFILE(trans2)
+SFL_SELECT csiaploading
+SFL_COND 	cpilihan01
+SFL_LINES(10)
+
+
+SFL_TARGET
+ppmdatindsts   lDTPIU 	tbdkode 
+
+
+CALCS()
+cDTRUTE		"DTRUTE"
+
+MAP(maddtkdruteutama)
+cDTRUTE		tkddata		DO_CALC
+tbdkode		tkdnobuk	REPLACE
+ppmnobuk	tkdnoll		REPLACE
+ppmtglfak	tkdtgl		REPLACE
+ppmcabinduk	tkdjenisaw	REPLACE
+ppmsts		tkdsts		REPLACE
+g_tgltrn	tkdtgl2		REPLACE
+
+
+DBCALCS(djointbt)
+	DBC_COMMAND		JOIN	
+	DBC_TARGET		tbtdattypkod   lDTTABEL lDTTABEL21 lINFOEXP lRUTESRUTE tbdkode
+
+
+CALCS()
+c0		0
+cdjointbt1	djointbt == 1
+cBLANKS		BLANKS
+
+
+MAP(mmapmaptrans2)
+c0		lokmix		DO_CALC
+cBLANKS		lrutemix	DO_CALC
+
+DBCALCS(djointkd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tkddatbukll   lDTRUTE tbdkode ppmnobuk
+
+CALCS()
+cdjointkd0	djointkd == 0
+
+MAP(mupdtldg1)
+amtdf9		tldhrgnet		REPLACE
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmaptrans,DCOMMAND MAPMAP,DMAP mmapmaptrans2);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME dmapmaptrans2,DCOMMAND MAPMAP,DMAP mmapmaptrans2);
+DO_LIB_IF cdjointkd0 ap_dbclc(DNAME daddruteutama,DCOMMAND ADD,DFILE tkd,DMAP maddtkdruteutama);
+DO_LIB_IF cdjointbt1 ap_nxpst(l3517,lm3517);
+
+
+SPCALCS(sptransg1)
+DO_LIB	ap_dbclc(DNAME dupdtldg1,DCOMMAND UPDATE,DTARGET tldprmidx tldprm,DMAP mupdtldg1);
+
+
+POSTING(trans2)
+	PST_COMMAND sptrans2
+
+POSTING(trans)
+	PST_COMMAND sptrans
+
+POSTING(transg1)
+	PST_COMMAND	sptransg1
+
+
+END_SCREEN

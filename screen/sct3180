@@ -1,0 +1,954 @@
+SCREEN 3180 QUERY_TYPE t.MasterProg
+SCR_FILE vcr
+SCR_LOGFLD vcrno   
+SCR_UPL_DIRFLD vcrtglcrt
+SCR_UPLFLD vcrno
+SCR_NXT_POSTING_IF cbkn4d 4669 ckl4d 4689 
+SCR_NXT_MAP mnext
+/*SCR_NXT_COND cvcrOPEN*/
+
+
+MAP(mnext)
+vcrno      	r_string1    REPLACE
+vcrbisnis      	r_string2    REPLACE
+vcrver2      	r_string3    REPLACE
+vcrnilai      	r_float1     REPLACE
+
+
+LOCAL
+PGM_FIELDS
+lbulan    	INT2		2
+lbulanm1    	INT2		2
+ltgl2		DATE		4
+lOPEN           STRING          5 
+lnamabrg        STRING          51 
+lINPG           STRING          5 
+ldum            STRING          11
+lpsinama 	STRING		61
+lcmpnama 	STRING		61
+lcabnama 	STRING		61
+lbrgnama 	STRING		61
+ltombol1d	STRING		21
+ltombol2d	STRING		21
+ltombol3d	STRING		21
+ltombol4d	STRING		21
+ltombol5d	STRING		21
+ltombol6d	STRING		21
+ltombol7d	STRING		21
+ltombol8d	STRING		21
+lpelanggan	STRING		21
+lcabang   	STRING		21
+ltarget   	STRING		21
+lubrbrg   	STRING		21
+lpromoplg	STRING		11
+lpromocab	STRING		11
+lpromobrg	STRING		11
+ltomdet2_d      STRING          31
+lDTBARANG       STRING          11
+lversi          STRING          21
+ldata           STRING          11
+ltkdjenis       STRING          21
+lt		DFLOAT		8
+lPROMO          STRING          11
+
+CALCS()
+c1		1
+c0		0
+cblanks		BLANKS
+/*cvcrOPEN	(vcrsts == "OPEN" || (vcrsts == "INPG" && vcrei == "A"))*/
+cbkn4d		vcrsts == "OPEN"
+ckl4d		vcrsts == "INPG" && vcrei == "A"
+
+DBCALCS(djointkd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET      tkdbukllsts vcrno ubrbrg lOPEN
+
+IMAGE(master)
+/--------------------------------------------------------------------\
+ /------------------------------------------------------------------\
+ |t.NoBuk     : _________________               t.Sts _ : _________ |  _
+ |t.NoSurat   : _________________               t.Tgl   : _________ |
+ |t.Jns       : _________________                                   |   
+ |t.Kategori  : _________________                                   |   
+ |t.Nilai     : ___.__                                              |   
+ |t.Userinput : _______ ____________________                        |
+ |t.Ket       : ___________________________________________________ |
+ |t.Lamabl    : ______                                              |
+ |t.Periode   : ___________ t.sd : _________                        |
+ \------------------------------------------------------------------/
+  ____________ ____________ ____________ ____________ ____________ 
+  ____________ ____________ ____________
+ /--UPLOAD-----------------------\
+ |                               |
+ |                               |
+ |                               |
+ |                               |
+ |                               |
+ |                               |
+ |                               |
+ |                               |
+ \-------------------------------/
+\--------------------------------------------------------------------/
+
+FIELD(master)
+vcrno		PROTECT SCROLL			INPUTRI		1
+vcrei 		PROTECT				INPUTRI		2
+vcrsts		PROTECT				INPUTRI		2
+vcrdata		PROTECT QPROTECT UNSEEN 	INPUTRI		2
+vcrnobuk 	ALLCAPS SCROLL			INPUTRI		3
+vcrtglcrt	PROTECT {DD-MM-YYYY}		INPUTRI		4
+vcrbisnis	NOCHANGE      			INPUTRI		5
+vcrver2  	ALLCAPS SCROLL			INPUTRI		5
+vcrnilai 	NUMERIC       			INPUTRI		5
+vcrver1		PROTECT 			INPUTRI		6
+lpsinama	PROTECT SCROLL			INPUTRI		7
+vcrket          ALLCAPS SCROLL			INPUTRI		8
+vcrtk     	NOCHANGE      			INPUTRI		8
+vcrtgljtp	NONE NOLIMIT {DD-MM-YYYY}	INPUTRI		9
+vcrtglklr	NONE NOLIMIT {DD-MM-YYYY}	INPUTRI		10
+
+
+ltombol1d	TOMBOL			INPUTRI		20
+ltombol2d	TOMBOL			INPUTRI		21
+ltombol3d	TOMBOL			INPUTRI		21
+ltombol4d	TOMBOL			INPUTRI		21
+ltombol5d	TOMBOL			INPUTRI		21
+ltombol6d	TOMBOL			INPUTRI		21
+ltombol7d	TOMBOL			INPUTRI		21
+ltombol8d	TOMBOL			INPUTRI		21
+
+DEFAULT(master)
+lversi		INIT			v.23.02.26.0920
+lDTBARANG	INIT			DTBARANG
+lOPEN		INIT			OPEN
+lINPG		INIT			INPG
+vcrsts		INIT_ADD		OPEN
+vcrdata		INIT_ADD  		PROMO
+vcrver1		INIT_ADD		{g_usrkode}
+vcrtglcrt	INIT_ADD		{g_tgltrn}
+vcrsts		INIT_QUERY		INPG
+vcrdata		INIT_QUERY		PROMO
+ltombol1d	INIT			"1d.GrupToko"
+ltombol2d	INIT			"2d.Cabang"
+ltombol3d	INIT			"3d.Target"
+ltombol4d	INIT			"4d.Susulan"
+ltombol5d	INIT			"5d.TgtAct"
+ltombol6d	INIT			"6d.ProgramPartns"
+ltombol7d	INIT			"7d.PeriodeProgram"
+ltombol8d	INIT			"8d.TebusMurah"
+lpelanggan	INIT			PELANGGAN
+lcabang   	INIT			CABANG    
+ltarget   	INIT			TARGET    
+lpromoplg	INIT			PROMOPLG  
+lpromocab	INIT			PROMOCAB  
+lpromobrg	INIT			PROMOBRG
+lPROMO		INIT			PROMO 
+vcrtk	 	DFALT_SCAN		BLANKS 1 2 3 4 5 6 7 8 9 10 11 12
+vcrbisnis	DFALT_SCAN		BLANKS
+					LABEL
+					PIUTANG
+					FG
+					PK
+					TIRE
+					TOKOKTGR 
+					PTMN     
+					2PTMN     
+					MDPTMN     
+					AKI 
+					HC       
+					BRIO     
+					APPAREL
+					TOKOPEDIA
+					SHOPEE
+					CASTROL
+
+ltomdet2_d      INIT            	"d.UntukMelihatDetil"
+
+CALCS()
+ctokoktgr	vcrbisnis == "TOKOKTGR"
+cbkntokoktgr	vcrbisnis != "TOKOKTGR" 
+copen		vcrsts=="OPEN"
+EDIT(master)
+e.Mandatory1	vcrnobuk 	MANDATORY
+e.Mandatory2	vcrbisnis	MANDATORY
+e.Mandatory3	vcrtgljtp	MANDATORY
+e.Mandatory4	vcrtglklr	MANDATORY
+e.Mandatory5	vcrket   	MANDATORY
+e.Mandatory6	vcrver2  	MANDATORY_IF ctokoktgr
+e.Mandatory7	vcrnilai 	MANDATORY_IF ctokoktgr
+e.Mandatory8	vcrtk     	MANDATORY_IF copen
+e.Validate1	vcrver1		VALIDATE psikodidx mpsi
+
+
+MAP(mpsi)
+psikode		vcrver1		REPLACE
+psinama		lpsinama	REPLACE
+
+CALCS()
+cnomor		"PROG"+THBLS(g_tgltrn)+"-"
+cadd            g_curcmd == 1
+cbulanm1	lbulan - 1
+ctambl		DO_LIB ap_tambl(vcrtgljtp,lbulanm1,&ltgl2);
+ctglakh		DO_LIB ap_akhbl(ltgl2,&vcrtglklr);
+
+MAP(mnomor)
+cnomor		vcrno		DO_CALC_IF cadd
+
+MAP(mbulan)
+vcrtk   	lbulan    		REPLACE
+cbulanm1	lbulanm1		DO_CALC
+
+MAP(mtambl)
+ctambl		ltgl2			DO_CALC
+ctglakh		vcrtglklr		DO_CALC
+
+HOOKS(master)
+AFTER_INPUT	cur_field=vcrbisnis	DO_MAP SHOW mnomor
+AFTER_INPUT	cur_field=vcrtk    	DO_MAP SHOW mbulan
+AFTER_INPUT	cur_field=vcrtgljtp	DO_MAP SHOW mtambl
+BEFORE_INPUT	cur_field=vcrver2  	DO_SKIP_IF cbkntokoktgr
+BEFORE_INPUT	cur_field=vcrnilai 	DO_SKIP_IF cbkntokoktgr
+
+
+IMAGE(transt)
+/---------------------------------------------------------------------------------------------------------------------------\
+|_____________________                                                                                                      |
+/------------t-------------t---t-----t-------t-------t-------t-------t-------t-------t-----------t------------t-------t-----\
+|t.GrTk      |t.NamaToko   |t.c|t.Sts|t.Grd4T|t.Grd2T|t.GrdPC|t.Tgt4T|t.Tgt2T|t.TgtPC|t.LokEnduro|t.LokFastron|t.perHL|t.Ors|
+\------------.-------------.---.-----.-------.-------.-------.-------.-------.-------.-----------.------------.-------.-----/
+IMAGE(trans)
+|____________|_____________|___|_____|_______|_______|_______|_______|_______|_______|___________|____________|____.__|_____|
+
+
+FIELD(transt)
+ltomdet2_d      TOMBOL                  INPUTRI 	1
+
+
+FIELD(trans)
+tkdnoll 	ALLCAPS SCROLL		INPUTRI		1
+lcmpnama	PROTECT SCROLL		INPUTRI		2
+tkdtype2	NOCHANGE       		INPUTRI		2
+tkdsts   	PROTECT SCROLL		INPUTRI		3
+tkdjenis	ALLCAPS SCROLL		INPUTRI		4
+tkdtmp1 	ALLCAPS SCROLL		INPUTRI		5
+tkdtmp2 	ALLCAPS SCROLL		INPUTRI		6
+tkdnil    	NUMERIC       		INPUTRI		7
+tkdnil2    	NUMERIC       		INPUTRI		8
+tkdnil3    	NUMERIC       		INPUTRI		9
+tkdjwbstr2	ALLCAPS SCROLL		INPUTRI		10
+tkdrek    	ALLCAPS SCROLL		INPUTRI		11
+tkdjml4   	NUMERIC       		INPUTRI		12
+tkdstr3   	NOCHANGE      		INPUTRI		13
+
+CALCS()
+c2ptmn		vcrbisnis == "2PTMN" || vcrbisnis == "MDPTMN"
+
+EDITS(trans)
+e.Mandatory	tkdnoll 	MANDATORY
+e.Dupkey	tkdnoll		DUPKEY tkddatbukll {Plpromoplg} {Pvcrno}
+e.Validate	tkdnoll 	VALIDATE cmpplgkodidx mcmp scmp {Pgv_dtplg} 
+e.ValidateLok   tkdjwbstr2      VALIDATE_IF c2ptmn tbddatkodidx mtbdLK stbdLokAsl {Pgv_dttabel} {Pgv_barang} {Pgv_lokasi}
+
+MAP(mtbdLK)
+tbdkode        	tkdjwbstr2   	REPLACE
+
+MAP(mcmp)
+cmpkode		tkdnoll		REPLACE
+cmpnama		lcmpnama	REPLACE
+
+CALCS()
+csdhCLSD	tkdsts == "CLSD"
+
+DEFAULT(trans)
+tkdtgl		INIT_ADD	{g_tgltrn}
+tkdjwbstr1	INIT_ADD	{g_usrkode}
+tkdstr3		DFALT_SCAN	BLANKS
+				ORS
+				NON
+tkdtype2	DFALT_SCAN	IS
+				IG
+				WS
+				BP
+
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_LINES(10)
+SFL_SELECT csdhCLSD
+SFL_TARGET
+tkddatbukll     vcrdata vcrno 
+
+SFL_MAP
+vcrno           tkdnobuk        REPLACE
+vcrdata		tkddata		REPLACE
+
+IMAGE(trans2t)
+/---------------t--------------------t----------t--------t---------------t---------t------------t---------t--------\
+|t.Brg2         |t.nama              |t.Kategori|t.persen|t.Rp           |t.SdhClm |t.SisaKuota |t.SisRen |t.Kode  |
+\---------------.--------------------.----------.--------.---------------.---------.------------.---------.--------/
+IMAGE(trans2)
+|_______________|____________________|__________|_____.__|_______________|_________|____________|_________|________|
+
+FIELD(trans2)
+ubrkode         ALLCAPS SCROLL          INPUTRI         1
+lbrgnama        PROTECT SCROLL          INPUTRI         2
+ubrket          NOCHANGE                INPUTRI         3
+ubrnilai	NUMERIC			INPUTRI		4
+ubrhrg		NUMERIC			INPUTRI		5
+ubrklr		PROTECT			INPUTRI		6
+ubrakh		PROTECT			INPUTRI		7
+ubrawl		PROTECT			INPUTRI		8
+ubrbrg 		PROTECT			INPUTRI		9
+
+EDITS(trans2)
+e.Mandatory     ubrkode         MANDATORY
+e.Mandatory     ubrhrg          MANDATORY
+e.Dupkey        ubrkode         DUPKEY ubrbrgdatkod {Svcrdata} {Slubrbrg}
+e.Validate      ubrkode         VALIDATE brgdatkodidx mbrg sbrg {Pgv_dtbarang}
+
+
+DEFAULT(trans2)
+ubrket 		DFALT_SCAN	BLANKS
+				PAKET1
+				PAKET2
+				PAKET3
+				PAKET4
+				PAKET5
+
+
+CALCS()
+cubrbrg 	STRIP(vcrno)+STRIP(tkdnoll)
+ctkdok		ubrnobbm2 == tkdnoll
+cno2ptmn	vcrbisnis != "2PTMN" && vcrbisnis != "MDPTMN"
+
+MAP(mbrg)
+brgkode         ubrkode         REPLACE
+brgnama         lbrgnama        REPLACE
+cubrbrg 	lubrbrg 	DO_CALC
+lubrbrg 	ubrbrg 		REPLACE
+
+SUBFILE(trans2)
+SFL_TITLE(trans2t)
+SFL_LINES(10)
+SFL_SELECT ctkdok
+SFL_COND   cno2ptmn
+SFL_TARGET
+ubrdatbbmidx    vcrdata vcrno   
+
+SFL_MAP
+vcrdata         ubrdata         REPLACE
+vcrno           ubrnobbm        REPLACE
+tkdnoll 	ubrnobbm2	REPLACE
+
+IMAGE(trans2g1t)
+/---------------t--------------------t----------t--------t---------------t---------t---------t---------t---------t------\
+|t.Brg2         |t.nama              |t.Kategori|t.persen|t.Rp           |t.RNCSI  |t.RNCSO  |t.Booster|t.Multi  |t.Kode|
+\---------------.--------------------.----------.--------.---------------.---------.---------.---------.---------.------/
+IMAGE(trans2g1)
+|_______________|____________________|__________|_____.__|_______________|______.__|______.__|______.__|______.__|______|
+
+FIELD(trans2g1)
+ubrkode         ALLCAPS SCROLL          INPUTRI         1
+lbrgnama        PROTECT SCROLL          INPUTRI         2
+ubrket          ALLCAPS SCROLL          INPUTRI         3
+ubrnilai	NUMERIC			INPUTRI		4
+ubrhrg		NUMERIC			INPUTRI		5
+ubrklr		NUMERIC			INPUTRI		6
+ubrakh		NUMERIC			INPUTRI		7
+ubrawl		NUMERIC			INPUTRI		8
+ubrmsk		NUMERIC			INPUTRI		9
+ubrbrg 		PROTECT			INPUTRI		10
+
+EDITS(trans2g1)
+e.Mandatory     ubrkode         MANDATORY
+e.Mandatory     ubrhrg          MANDATORY
+e.Dupkey        ubrkode         DUPKEY ubrbrgdatkod {Svcrdata} {Slubrbrg}
+e.Validate      ubrkode         VALIDATE brgdatkodidx mbrg2 sbrg {Pgv_dtbarang}
+
+CALCS()
+cubrbrg2 	STRIP(vcrno)+STRIP(tkdnoll)
+ctkdok2		ubrnobbm2 == tkdnoll
+
+MAP(mbrg2)
+brgkode         ubrkode         REPLACE
+brgnama         lbrgnama        REPLACE
+cubrbrg2 	lubrbrg 	DO_CALC
+lubrbrg 	ubrbrg 		REPLACE
+
+SUBFILE(trans2g1)
+SFL_TITLE(trans2g1t)
+SFL_LINES(10)
+SFL_SELECT ctkdok2
+SFL_COND   c2ptmn
+SFL_TARGET
+ubrdatbbmidx    vcrdata vcrno   
+
+SFL_MAP
+vcrdata         ubrdata         REPLACE
+vcrno           ubrnobbm        REPLACE
+tkdnoll 	ubrnobbm2	REPLACE
+
+IMAGE(transat)
+/---------------t----------------------------------------\
+|t.Cab          |t.nama                                  |
+\---------------.----------------------------------------/
+IMAGE(transa)
+|_______________|________________________________________|
+
+FIELD(transa)
+ubrbrg          ALLCAPS SCROLL          INPUTRI         1
+lcabnama        PROTECT SCROLL          INPUTRI         2
+
+EDITS(transa)
+e.Mandatory     ubrbrg          MANDATORY
+e.Dupkey        ubrbrg          DUPKEY ubrdatbbmidx {Pvcrdata} {Plcabang} {Pvcrno}
+e.Validate      ubrbrg          VALIDATE cabstskodidx mcab scab {Pgv_INPG} 
+
+MAP(mcab)
+cabkode         ubrbrg          REPLACE
+cabnama         lcabnama        REPLACE
+
+SUBFILE(transa)
+SFL_TITLE(transat)
+SFL_LINES(10)
+SFL_TARGET
+ubrdatbbmidx    vcrdata lcabang vcrno
+
+SFL_MAP
+vcrdata         ubrdata         REPLACE
+lcabang         ubrnobbm        REPLACE
+vcrno           ubrkode         REPLACE
+ubrbrg          ubrnobbm2       REPLACE
+
+IMAGE(transbt)
+/---------------t----------------------------------------t---------t---------t---------t---------t---------\
+|t.GrTk         |t.nama                                  |t.mtc    |t.nmtc   |t.racing |t.Total  |t.Kondisi|
+\---------------.----------------------------------------.---------.---------.---------.---------.---------/
+IMAGE(transb)
+|_______________|________________________________________|_________|_________|_________|_________|_________|
+
+FIELD(transb)
+ubrbrg          ALLCAPS SCROLL          INPUTRI         1
+lcmpnama        PROTECT SCROLL          INPUTRI         2
+ubrawl		NUMERIC			INPUTRI		3
+ubrmsk		NUMERIC			INPUTRI		4
+ubrklr		NUMERIC			INPUTRI		5
+ubrhrg		PROTECT			INPUTRI		6
+ubrket		ALLCAPS SCROLL		INPUTRI		7
+
+DEFAULTS(transb)
+ubrket		DFALT_LIST	1 2 3
+
+EDITS(transb)
+e.Mandatory     ubrbrg          MANDATORY
+e.Dupkey        ubrbrg          DUPKEY ubrdatbbmidx {Pvcrdata} {Pltarget} {Pvcrno}
+e.Validate	ubrbrg  	VALIDATE cmpplgkodidx mcmpt scmp {Pgv_dtplg} 
+
+MAP(mcmpt)
+cmpkode		ubrbrg 		REPLACE
+cmpnama		lcmpnama	REPLACE
+
+SUBFILE(transb)
+SFL_TITLE(transbt)
+SFL_LINES(10)
+SFL_TARGET
+ubrdatbbmidx    vcrdata ltarget vcrno
+
+SFL_MAP
+vcrdata         ubrdata         REPLACE
+ltarget         ubrnobbm        REPLACE
+vcrno           ubrkode         REPLACE
+ubrbrg          ubrnobbm2       REPLACE
+
+IMAGE(transb2t)
+/---------------t--------------------t----------t--------t--------t-----------------------------\
+|t.Fak          |t.TotProgrm         |t.jtpCair |t.Sts   |t.sts3d |t.No                         |
+\---------------.--------------------.----------.--------.--------.-----------------------------/
+IMAGE(transb2)
+|_______________|____________________|__________|________|________|_____________________________|
+
+FIELD(transb2)
+tkdjenis	ALLCAPS SCROLL		INPUTRI		1
+tkdjml  	NUMERIC       		INPUTRI		2
+tkdtgl2 	NONE NOLIMIT {DD-MM-YYYY} INPUTRI	3
+ppmsts  	PROTECT       		INPUTRI		4
+tkdsts  	NOCHANGE      		INPUTRI		5
+tkdoto  	PROTECT       		INPUTRI		6
+
+DEFAULTS(transb2)
+tkdsts		DFALT_SCAN_BLANKS	INPG CLSD 
+ldata  		INIT		{vcrbisnis}
+
+EDITS(transb2)
+e.Mandatory     tkdjenis        MANDATORY
+e.Mandatory     tkdjml          MANDATORY
+e.Mandatory     tkdtgl2         MANDATORY
+e.Mandatory     tkdsts          MANDATORY
+e.Validate      tkdjenis        VALIDATE ppmbukidx mppm 0 
+
+MAP(mppm)
+ppmnobuk	tkdjenis	REPLACE
+ppmsts		ppmsts		REPLACE
+tkdjenis	ltkdjenis	REPLACE
+
+MAP(mdum)
+ldum		ldum		REPLACE
+
+SUBFILE(transb2)
+SFL_TITLE(transb2t)
+SFL_LINES(10)
+SFL_TARGET
+tkddatbukll     ldata ubrkode ubrbrg
+
+SFL_MAP
+vcrbisnis	tkddata		REPLACE
+ubrkode         tkdnobuk        REPLACE
+ubrbrg		tkdnoll		REPLACE
+
+IMAGE(transb2at)
+/---------------t---------------t----------t--------t---------------t---------------t----------t---------\
+|t.Fak2         |t.TotProgrm    |t.jtpCair |t.sts3d |t.Fak2         |t.TotProgrm    |t.Nip     |t.Tgl    |
+\---------------.---------------.----------.--------.---------------.---------------.----------.---------/
+IMAGE(transb2a)
+|_______________|_______________|__________|________|_______________|_______________|__________|_________|
+
+FIELD(transb2a)
+tldlok  	NOCHANGE SCROLL		INPUTRI		1
+tldjml  	PROTECT       		INPUTRI		2
+tldtglfak 	PROTECT NOLIMIT {DD-MM-YYYY} INPUTRI	3
+tldsts    	PROTECT      		INPUTRI		4
+tldnobuk  	PROTECT      		INPUTRI		5
+tldbrg    	PROTECT      		INPUTRI		6
+tldstr2   	PROTECT      		INPUTRI		7
+tldtgl2   	PROTECT NOLIMIT {DD-MM-YYYY} INPUTRI	8
+
+SUBFILE(transb2a)
+SFL_TITLE(transb2at)
+SFL_LINES(10)
+SFL_TARGET
+tldbukbrglok    ubrkode ubrbrg
+
+SFL_MAP
+vcrbisnis	tlddata		REPLACE
+
+CALCS()
+cgrupOk		ubrbrg == ppmcabpos
+cstsOk		ppmsts == gv_INPG && ppmfr == "F"
+ctndOk		ppmkdpiu != "TIRE" && ppmkdpiu != "AKI" && ppmkdpiu != "IRP" && ppmkdpiu!="KLAIM" && ppmkdpiu!="LABEL" && ppmkdpiu!="KASUS" && ppmkdpiu!="MSLH"
+ctkdj1		tkdjenis != BLANKS 
+csdhAda		tkdjenis == ltkdjenis
+clt1		lt == 0 || (lt == 1 && g_curcmd == 2)
+
+MAP(mstkd)
+c1		lt		DO_CALC_IF csdhAda
+
+DBCALCS(dbscantkd)
+	DBC_COMMAND	SCANSCAN
+	DBC_TARGET	tkddatbukll	ldata ubrkode ubrbrg
+	DBC_SUM_MAP	mstkd
+
+HOOKS(transb2)
+BEFORE_INPUT	cur_field=tkdjenis	DO_SKIP_IF ctkdj1
+AFTER_INPUT	cur_field=tkdjenis	DO_SCAN_IF ctkdj1 dbscantkd
+AFTER_INPUT	cur_field=tkdjenis	DO_MAP SHOW
+		IF cgrupOk	mdum 
+		ELSE HKCURSOR	STAY
+		HKMSG t.GrpTokoTdkSama
+AFTER_INPUT	cur_field=tkdjenis	DO_MAP SHOW
+		IF cstsOk	mdum 
+		ELSE HKCURSOR	STAY
+		HKMSG t.HnyStsInpg    
+AFTER_INPUT	cur_field=tkdjenis	DO_MAP SHOW
+		IF ctndOk	mdum 
+		ELSE HKCURSOR	STAY
+		HKMSG t.TdkBlhAdaTnd  
+AFTER_INPUT	cur_keybd=EN		DO_MAP SHOW 
+		IF clt1 	mdum 
+		ELSE HKCURSOR	STAY 
+		HKMSG t.FakSdhInpt
+
+
+IMAGE(transct)
+/---------------------------------------------------------------------------------------------------------------------------\
+|_____________________                                                                                                      |
+/------------t-----------------t-----t-------t-------t-------t-------t-------t-------t-----------t------------t-------t-----\
+|t.GrTk      |t.NamaToko       |t.c  |t.Grd4T|t.Grd2T|t.GrdPC|t.Tgt4T|t.Tgt2T|t.TgtPC|t.LokEnduro|t.LokFastron|t.perHL|t.Ors|
+\------------.-----------------.-----.-------.-------.-------.-------.-------.-------.-----------.------------.-------.-----/
+IMAGE(transc)
+|____________|_________________|_____|_______|_______|_______|_______|_______|_______|___________|____________|____.__|_____|
+
+
+FIELD(transct)
+ltomdet2_d      TOMBOL                  INPUTRI 	1
+
+
+FIELD(transc)
+tkdnoll 	ALLCAPS SCROLL		INPUTRI		1
+lcmpnama	PROTECT SCROLL		INPUTRI		2
+tkdtype2	NOCHANGE       		INPUTRI		2
+tkdjenis	ALLCAPS SCROLL		INPUTRI		4
+tkdtmp1 	ALLCAPS SCROLL		INPUTRI		5
+tkdtmp2 	ALLCAPS SCROLL		INPUTRI		6
+tkdnil    	NUMERIC       		INPUTRI		7
+tkdnil2    	NUMERIC       		INPUTRI		8
+tkdnil3    	NUMERIC       		INPUTRI		9
+tkdjwbstr2	ALLCAPS SCROLL		INPUTRI		10
+tkdrek    	ALLCAPS SCROLL		INPUTRI		11
+tkdjml4   	NUMERIC       		INPUTRI		12
+tkdstr3   	NOCHANGE      		INPUTRI		13
+
+CALCS()
+cbknCLSD	tkdsts != "CLSD"
+
+EDITS(transc)
+e.Mandatoryc	tkdnoll 	MANDATORY
+e.Dupkey	tkdnoll		DUPKEY tkddatbukll {Plpromoplg} {Pvcrno}
+e.Validatec	tkdnoll 	VALIDATE cmpplgkodidx mcmpc scmp {Pgv_dtplg} 
+
+MAP(mcmpc)
+cmpkode		tkdnoll		REPLACE
+cmpnama		lcmpnama	REPLACE
+
+DEFAULT(transc)
+tkdtgl		INIT_ADD	{g_tgltrn}
+tkdjwbstr1	INIT_ADD	{g_usrkode}
+tkdstr3		DFALT_SCAN	BLANKS
+				ORS
+				NON
+tkdtype2	DFALT_SCAN	IS
+				IG
+				WS
+				BP
+
+
+SUBFILE(transc)
+SFL_TITLE(transct)
+SFL_LINES(10)
+SFL_SELECT cbknCLSD
+SFL_TARGET
+tkddatbukll     vcrdata vcrno 
+
+SFL_MAP
+vcrno           tkdnobuk        REPLACE
+vcrdata		tkddata		REPLACE
+
+IMAGE(transdt)
+/---------------t---------------------t------t------t------t------t------t------t------t------t-------------\
+|t.GrTk         |t.Nama               |t.TgtM|t.TgtN|t.TGTR|t.Tgt |t.ActM|t.ActN|t.ActR|t.act |t.Rupiah     |
+\---------------.---------------------.------.------.------.------.------.------.------.------.-------------/
+IMAGE(transd)
+|_______________|_____________________|______|______|______|______|______|______|______|______|_____________|
+
+
+FIELD(transd)
+mtdbrg  	ALLCAPS SCROLL		INPUTRI		1
+lcmpnama	PROTECT SCROLL		INPUTRI		2
+mtdperdis1	NUMERIC SCROLL		INPUTRI		3
+mtdperdis2	NUMERIC SCROLL		INPUTRI		4
+mtdperdis3	NUMERIC SCROLL		INPUTRI		5
+mtdperdis 	PROTECT SCROLL		INPUTRI		6
+mtdperdis4	PROTECT SCROLL		INPUTRI		7
+mtdperdis5	PROTECT SCROLL		INPUTRI		8
+mtdperdis6	PROTECT SCROLL		INPUTRI		9
+mtdtotdis 	PROTECT SCROLL		INPUTRI		10
+mtdjml    	PROTECT SCROLL		INPUTRI		11
+
+
+CALCS()
+cttlT		mtdperdis1 + mtdperdis2 + mtdperdis3
+cttlA		mtdperdis4 + mtdperdis5 + mtdperdis6
+
+EDITS(transd)
+e.Validatec	mtdbrg  	VALIDATE cmpplgkodidx mcmpd scmp {Pgv_dtplg} 
+
+MAP(mcmpd)
+cmpkode		mtdbrg 		REPLACE
+cmpnama		lcmpnama	REPLACE
+cttlT		mtdperdis	DO_CALC
+cttlA		mtdtotdis	DO_CALC
+
+DEFAULT(transd)
+mtdtglfak	INIT    	{g_tgltrn}
+
+SUBFILE(transd)
+SFL_TITLE(transdt)
+SFL_LINES(10)
+SFL_SELECT cbknCLSD
+SFL_TARGET
+mtdbukurtidx    vcrno 
+
+SFL_MAP
+vcrno           mtdnobuk        REPLACE
+vcrdata		mtddata		REPLACE
+
+/************************************************/
+IMAGE(transet)
+/---------------t----------------------------------------t-------------------\
+|t.KdBrg        |t.NamaBrg                               |t.HET              |
+\---------------.----------------------------------------.-------------------/ 
+IMAGE(transe)
+|_______________|________________________________________|___________________|
+
+FIELD(transe)
+ubrbrg          ALLCAPS SCROLL          INPUTRI         1
+ubrket          PROTECT SCROLL          INPUTRI         2
+ubrhrg          NUMERIC                 INPUTRI         3
+
+EDITS(transe)
+e.Mandatory     ubrbrg          MANDATORY
+e.Mandatory     ubrhrg          MANDATORY
+e.Dupkey        ubrbrg          DUPKEY ubrbrgdatkod {Svcrdata} {Svcrbisnis}
+
+SUBFILE(transe)
+SFL_TITLE(transet)
+SFL_LINES(10)
+SFL_TARGET
+ubrdatbbmidx    vcrdata vcrno vcrbisnis
+
+SFL_MAP
+vcrdata         ubrdata         REPLACE
+vcrno           ubrnobbm        REPLACE
+vcrbisnis	ubrkode		REPLACE
+ubrbrg		ubrnobbm2	REPLACE
+
+/************************************************/
+IMAGE(transft)
+/------------t------------t---------t---------\
+|t.Kode      |t.Kode      |t.PerAwl |t.PerAkh |
+\------------.------------.---------.---------/
+IMAGE(transf)
+|____________|____________|_________|_________|
+
+FIELD(transf)
+tldukrwrn       NOCHANGE SCROLL         INPUTRI         1
+tldsat          NOCHANGE SCROLL         INPUTRI         2
+tldtglfak       NOLIMIT {DD-MM-YYYY}       INPUTRI         3
+tldtgl2         NOLIMIT {DD-MM-YYYY}       INPUTRI         4
+
+DEFAULTS(transf)
+tldukrwrn	DFALT_SCAN BLANKS BR TB
+tldsat		DFALT_SCAN BLANKS 4T 2T PCO
+
+SUBFILE(transf)
+SFL_TITLE(transft)
+SFL_LINES(10)
+SFL_TARGET
+tldstsbrgukr   vcrdata gv_INPG vcrno 
+
+SFL_MAP
+vcrdata		tlddata		REPLACE
+gv_INPG		tldsts		REPLACE
+vcrno		tldbrg		REPLACE
+
+vcrno		tldnobuk	REPLACE
+
+
+/*************************************************/
+
+IMAGE(transgt)
+/---------------t-------t----------------------------------------t-------------------\
+|t.KdBrg        |t.Jenis|t.NamaBrg                               |t.HET              |
+\---------------.-------.----------------------------------------.-------------------/ 
+IMAGE(transg)
+|_______________|_______|________________________________________|___________________|
+
+FIELD(transg)
+cadkode         ALLCAPS SCROLL          INPUTRI         1
+cadtype         ALLCAPS SCROLL          INPUTRI         1
+lnamabrg        PROTECT SCROLL          INPUTRI         2
+cadtot1         NUMERIC                 INPUTRI         3
+
+EDITS(transg)
+e.Mandatory     cadkode         MANDATORY
+e.Mandatory     cadtot1         MANDATORY
+e.Validate1     cadkode         VALIDATE brgdatkodidx mbrgg sbrg {Pgv_dtbarang}
+
+MAP(mbrgg)
+brgkode		cadkode		REPLACE
+brgnama		lnamabrg	REPLACE
+
+SUBFILE(transg)
+SFL_TITLE(transgt)
+SFL_LINES(10)
+SFL_TARGET
+cadcabdtidx vcrno vcrdata
+
+SFL_MAP
+vcrdata         caddata         REPLACE
+vcrno           cadkdcab        REPLACE
+vcrbisnis	cadarea		REPLACE
+
+
+/************************************************/
+CALCS()
+ctotal		ubrawl + ubrmsk + ubrklr
+
+MAP(mtotal)
+ctotal		ubrhrg		DO_CALC
+
+HOOKS(transb)
+AFTER_INPUT	cur_keybd=EN	DO_MAP SHOW mtotal
+
+CALCS()
+cblh		(g_grpnam == "RI" || g_grpnam == "IT" || g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD" || g_grpnam == "DVHADH" || g_grpnam == "RAS")
+cblhA		vcrsts == "OPEN" && (g_grpnam == "RI" || g_grpnam == "IT" || g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD" || g_grpnam == "DVHADH" || g_grpnam == "RAS")
+cblhupd		/*vcrsts == "OPEN" &&*/ (g_grpnam == "RI" || g_grpnam == "IT" || g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD" || g_grpnam == "DVHADH" || g_grpnam == "RAS")
+ckhs		(g_grpnam == "RAS" || g_grpnam == "ADHHEAD" || g_grpnam == "RI" || g_grpnam == "IT")
+ckhsu		tkdsts == "INPG" && (g_grpnam == "RAS" || g_grpnam == "ADHHEAD")
+cri		(tkdsts == "CLSD" || tkdsts == "INPG") && (g_grpnam == "RAS" || g_grpnam == "ADHHEAD" || g_grpnam == "RI" || g_grpnam == "IT")
+
+cotY            stsotobukti == "Y"
+cisiA		"A"
+ctada		"TADA"
+cakiA		"AKI"
+csinpg		tkdsts == "INPG"
+csinpgT		tkdsts == "INPG" && vcrbisnis == "PK"
+csinpgA		tkdsts == "INPG" && vcrbisnis == "AKI"
+csclsd		tkdsts == "CLSD" && g_curcmd == 2 
+ccmd1		g_curcmd == 1
+cjointkd0	djointkd == 0
+cOPEN		"OPEN"
+cnolin		0
+
+MAP(maddsub)
+vcrno           vcrno           REPLACE
+
+MAP(mupdvcr)
+cisiA		vcrei		DO_CALC
+
+MAP(mupdvcru)
+cblanks		vcrei		DO_CALC
+
+MAP(mupdppm)
+ppmkdpiu	tkdsisstr	REPLACE_IF ccmd1 
+ppmtothutll	tkdjml2		REPLACE_IF ccmd1 
+ctada		ppmkdpiu	DO_CALC_IF csinpgT
+cakiA		ppmkdpiu	DO_CALC_IF csinpgA
+tkdjml		ppmtothutll	REPLACE_IF csinpg
+tkdsisstr	ppmkdpiu	REPLACE_IF csclsd
+tkdjml2		ppmtothutll	REPLACE_IF csclsd
+
+MAP(mupdppmd)
+cblanks		ppmkdpiu	DO_CALC
+cnolin		ppmtothutll	DO_CALC
+
+MAP(maddtkd)
+ubrbrg		tkdnoll		REPLACE
+g_tgltrn	tkdtgl		REPLACE
+g_usrkode	tkdjwbstr1	REPLACE
+cOPEN		tkdsts		DO_CALC
+vcrno           tkdnobuk        REPLACE
+vcrdata		tkddata		REPLACE
+
+/*
+MAP(mupdtkd)
+tldlok		tkdjenis	REPLACE
+tldjml 		tkdjml		REPLACE
+tldtglfak	tkdtgl2		REPLACE
+tldsts		tkdsts		REPLACE
+*/
+
+MAP(maddtld)
+tkdjml		tldjml		REPLACE
+tkdjenis	tldlok		REPLACE
+tkdtgl2		tldtglfak	REPLACE
+tkdsts		tldsts		REPLACE
+
+vcrdata  	tlddata		REPLACE
+ubrkode         tldnobuk        REPLACE
+ubrbrg		tldbrg 		REPLACE
+
+tkdoto		tldstr1		REPLACE
+g_usrkode	tldstr2		REPLACE
+g_tgltrn 	tldtgl2		REPLACE
+
+/**************************************************************************************************/
+
+SPCALCS(saddsub)
+DO_LIB_IF cotY  ap_dbclc(DNAME daddsub,DCOMMAND ADD_SUB,DFILE vcr,DLTARGET vcrnoidx vcrno,DLLEN {stspjbuk},DMAP maddsub);
+
+SPCALCS(saddtransc)
+DO_LIB ap_dbclc(DNAME dupdvcrc,DCOMMAND UPDATE DTARGET vcrnoidx tkdnobuk ,DMAP mupdvcr);	
+
+SPCALCS(supdtransc)
+DO_LIB ap_dbclc(DNAME dupdvcrcu,DCOMMAND UPDATE DTARGET vcrnoidx tkdnobuk ,DMAP mupdvcru);	
+
+SPCALCS(saddtransb)
+DO_LIB_IF cjointkd0 ap_dbclc(DNAME daddtkdb,DCOMMAND ADD,DFILE tkd,DMAP maddtkd);
+
+SPCALCS(saddtransb2)
+DO_LIB ap_dbclc(DNAME dupdppm,DCOMMAND UPDATE,DTARGET ppmbukidx tkdjenis,DMAP mupdppm);
+
+SPCALCS(supdtransb2)
+DO_LIB ap_dbclc(DNAME dupdppm2,DCOMMAND UPDATE,DTARGET ppmbukidx tkdjenis,DMAP mupdppm);
+
+SPCALCS(supdtransb2d)
+DO_LIB ap_dbclc(DNAME daddtld,DCOMMAND ADD,DFILE tld,DMAP maddtld);
+DO_LIB ap_dbclc(DNAME dupdppmd,DCOMMAND UPDATE,DTARGET ppmbukidx tkdjenis,DMAP mupdppmd);
+/*DO_LIB ap_dbclc(DNAME ddeltkd,DCOMMAND DELETE,DTARGET tkdprmidx tkdprm);*/
+
+/*
+SPCALCS(saddtransb2a)
+DO_LIB ap_dbclc(DNAME dupdtkd,DCOMMAND UPDATE,DTARGET tkdotoidx tldnobbm,DMAP mupdtkd);
+*/
+
+POSTING(master)
+        PST_SUB_ADDCMD saddsub
+
+POSTING(transb)
+	PST_ADDCMD saddtransb
+
+POSTING(transb2)
+	PST_ADDCMD saddtransb2
+	PST_UPDCMD supdtransb2
+	PST_DELCMD supdtransb2d
+/*
+POSTING(transb2a)
+	PST_ADDCMD saddtransb2a
+*/
+POSTING(transc)
+	PST_ADDCMD saddtransc
+	PST_DELCMD supdtransc
+
+/************************************************/
+PERMIT(master)
+      	PMT_ADD_COND          cblh
+        PMT_UPDALL_COND       cblhupd
+        PMT_DEL_COND          cblh
+
+PERMIT(trans)
+      	PMT_ADD_COND          cblhA
+        PMT_UPDALL_COND       cblhupd
+        PMT_DEL_COND          cblh
+
+PERMIT(trans2)
+      	PMT_ADD_COND          cblh
+        PMT_UPDALL_COND       cblhupd
+        PMT_DEL_COND          cblh
+
+PERMIT(transa)
+      	PMT_ADD_COND          cblh
+        PMT_UPDALL_COND       cblh
+        PMT_DEL_COND          cblh
+
+PERMIT(transb)
+      	PMT_ADD_COND          cblh
+        PMT_UPDALL_COND       c1  
+        PMT_DEL_COND          cblh
+
+PERMIT(transb2)
+      	PMT_ADD_COND          ckhs
+        PMT_UPDALL_COND       ckhsu
+        PMT_DEL_COND          cri 
+
+PERMIT(transc)
+      	PMT_ADD_COND          cblh
+        PMT_UPDALL_COND       c1  
+        PMT_DEL_COND          cblh
+
+PERMIT(transf)
+      	PMT_ADD_COND          c0  
+        PMT_DEL_COND          c0  
+
+END_SCREEN
+

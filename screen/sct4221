@@ -1,0 +1,77 @@
+SCREEN  4221  APP_TYPE s.absensi
+
+LOCAL
+PGM_FIELDS
+   lurl  			STRING		   101
+   lreturnlabel 		STRING		   50
+   lexpectedreturnvalue 	STRING		   50
+   lrequestreply                STRING                  31
+   lmsttitle           STRING                  21
+   lmstlabel           STRING                 400
+   lmstfields           STRING                 400
+   lsaveflg		INT2			2
+   labdoto		STRING			21
+
+IMAGE(master) 
+/-------------------------------------------------------------------\ 
+|  /-------------------------------------------------------------\  |
+|  |  Url : _________________________________________________    |  |
+|  |                                                             |  |
+|  |        ________________________                             |  |
+|  |                                                             |  |
+|  |                                                             |  |
+|  \-------------------------------------------------------------/  |
+\-------------------------------------------------------------------/
+
+FIELD(master)
+   lurl             PROTECT              NONE     1 
+   labdoto          NONE              NONE     2 
+
+DEFAULTS(master)
+   lurl				INIT   "https://172.16.1.40/ksapisvr"
+   labdoto			INIT	{r_string1} 
+   lreturnlabel          	INIT   ""
+   lexpectedreturnvalue  	INIT   ""
+   lrequestreply         	INIT   "request"
+   lmsttitle             	INIT   "api_absendlp"
+   lmstlabel  		 	INIT   "nip+tanggal+type+keterangan+jumlah+nilai+hari+status+cabang+thbl+ipawal+ipakhir+nobukti+th+bl+tanggal2+shift+jam1+jam2+nourt+jabatan+lat+long+jarak+cabang2+bukti2+nooto+kettlb"
+   lmstfields   	 	INIT   "abdkym+abdtgl+abdtype+abdket+abdjml+abdnil+abdhari+abdsts+abdcab+abdthbl+abdipawl+abdipakh+abdnobuk+abdth+abdbl+abdtgl2+abdshift+abdjam1+abdjam2+abdnourt+abdjabatan+abdlat+abdlon+abdjarak+abdcab2+abdnobuk2+abdoto+abdkettlb"
+   lsaveflg		 	INIT	1
+/*   labdoto			INIT	ABD210611124001-0001 */
+
+EDITS(master)
+e.MandatoryAbd labdoto	MANDATORY
+
+IMAGE(transt)
+/--------------------t----------------------t-----------\
+|i.NoBukti           |i.Nip                 |i.Tgl      |
+\--------------------.----------------------.-----------/
+
+IMAGE(trans)
+|___________________ |______________________|___________|
+
+FIELD(trans)
+   abdoto          NOCHANGE             INPUTRI           1
+   abdkym          PROTECT              INPUTRI           2
+   abdtgl          PROTECT              INPUTRI           2
+
+EDITS(trans)
+No Bukti tidak ada abdoto VALIDATE abdotoidx mabdok 0
+
+MAP(mabdok)
+   abdoto     abdoto        REPLACE
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_TITLE(transt)
+SFL_TARGET
+abdotoidx   labdoto
+
+SPCALCS(spcal1)
+   DO_LIB ap_snjsp(lurl,lreturnlabel,lexpectedreturnvalue);
+   DO_LIB ap_jsnmt(lrequestreply,lmsttitle,lmstlabel,lmstfields);
+
+POSTING(trans)
+	PST_COMMAND spcal1
+
+END_SCREEN

@@ -1,0 +1,183 @@
+SCREEN 168 QUERY_TYPE t.SJmasalah      
+SCR_FILE hrm
+SCR_LOGFLD hrmnobuk
+SCR_NXT_POSTING 4291
+SCR_NXT_MAP mnext
+SCR_NXT_COND cposting
+
+
+LOCAL
+PGM_FIELDS
+lUBAHAPR	STRING		11
+l1		INT2		2
+l31		INT2		2
+lSIDIKJARI   STRING		11
+lJDWREV   STRING		11
+lnamaSdm	STRING		31
+lnamaCbg	STRING		31
+ldum		STRING		2
+lHMC            STRING  21
+lM2W            STRING  21
+lBMM            STRING  21
+lDVHMKT         STRING  21
+lBUH            STRING  21
+lthbl21           STRING  21
+lthbl11		STRING	11
+labdcabxx	STRING	21
+
+lnamafldsts             STRING          30
+lnamafldfak             STRING          30
+lnamaidxfak             STRING          30
+lyurutapr              STRING          3
+ltotal		DFLOAT		8
+lnamfldtot_mst	STRING		30
+lblanks  	STRING	21
+
+MAP(mjoinabdxx)
+abdcab			labdcabxx		REPLACE
+
+DBCALCS(djoinabdxx)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	abdkymtglidx	hrmnip1	 g_tgltrn
+	DBC_MAP		mjoinabdxx
+
+
+
+CALCS()
+cposting		hrmsts=="OPEN"
+
+IMAGE(master) {BASE_ROW=2} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/--------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------\ |
+| |t.NoBukx    : _______________________                       ______________  | |
+| |t.TglInp    : ____________                                  ______________  | |      
+| |t.Sts       : ____________                                  t.Acc1 _______  | |
+| |t.Tipe      : ____________                                                  | |
+| |t.Nip       : ____________ _______________________                          | |
+| |t.Jabatan   : ____________ _______________________                          | |
+| |t.Cab       : ____________ _______________________                          | |
+| |t.Periode   : ____________ t.s/d _________      t.Thbl      _____           | |
+| |t.Ket       : _________________________________________________             | |
+| \----------------------------------------------------------------------------/ | 
+|                                                                                |
+\--------------------------------------------------------------------------------/
+
+FIELD(master)
+hrmnobuk	PROTECT SCROLL			INPUTRI 1
+hrmdata		PROTECT QPROTECT		INPUTRI 2
+hrmtgl 		PROTECT NOLIMIT {DD-MM-YY}      INPUTRI 3
+hrmstsapr	PROTECT SCROLL			INPUTRI 4
+hrmsts		PROTECT SCROLL			INPUTRI 5
+hrmusrapr	 PROTECT SCROLL			INPUTRI 6 
+hrmdvs2		NOCHANGE SCROLL			INPUTRI 7
+hrmnip1		ALLCAPS SCROLL			INPUTRI 8
+lnamaSdm	PROTECT SCROLL			INPUTRI 9
+hrmdvs  	 PROTECT SCROLL			INPUTRI 10
+hrmkodeapr	PROTECT SCROLL			INPUTRI 11
+hrmcab		PROTECT SCROLL			INPUTRI 12
+lnamaCbg	PROTECT SCROLL			INPUTRI 13
+hrmtgl1		NOLIMIT {DD-MM-YY}		INPUTRI 14
+hrmtgl2		NOLIMIT {DD-MM-YY}		INPUTRI 15
+hrmkep 		PROTECT             		INPUTRI 16
+hrmket1		TEXTAREA ALLCAPS		INPUTRI 17
+
+DEFAULTS(master)
+hrmsts          INIT_ADD        OPEN
+hrmtgl          INIT_ADD        {g_tgltrn}
+hrmdata         INIT_ADD        SIDIKJARI
+hrmdata         INIT_QUERY      SIDIKJARI
+hrmnip2		INIT_ADD	USER 
+hrmscr          INIT            {g_scrnumstr}
+lSIDIKJARI   	INIT		SIDIKJARI   
+lJDWREV		INIT		JDWREV
+lHMC            INIT            HMC
+lM2W            INIT            M2W
+lBMM            INIT            BMM
+lDVHMKT         INIT            DVHMKT
+lBUH            INIT            BUH
+l1		INIT		1
+l31		INIT		31
+lUBAHAPR	INIT		UBAHAPR
+lnamfldtot_mst	INIT		"ltotal"
+lnamafldsts     INIT            "hrmstsapr"
+lnamafldfak     INIT            "hrmnobuk"
+lnamaidxfak     INIT            "hrmbukidx"
+lyurutapr       INIT            Y
+hrmdf1		INIT_ADD	1
+ltotal		INIT		1
+lblanks		INIT		BLANKS
+hrmdvs2		DFALT_LIST	SIDIKJARI ABS2GEDUNG
+
+
+CALCS()
+cnomer          "SJR" + STRIP(hrmnip1) + THBLS(hrmtgl1)
+cnomer2         "SJS" + STRIP(hrmnip1) + THBLS(hrmtgl1)
+cadd_otY        g_curcmd == 1
+cadd_otY2       g_curcmd == 1 && hrmdvs2 == "ABS2GEDUNG"
+cbukanopen	hrmsts!="OPEN"
+cjabd0		djoinabdxx==0 
+cjabd1		djoinabdxx==1
+cthbl		"1912"
+
+EDITS(master)
+t.ValidatePsi hrmnip1  VALIDATE psikodidx mpsix 0
+t.ValidateCab hrmcab   VALIDATE cabkodidx mcabz 0 
+e.ValidateTbd2 hrmdvs  VALIDATE tbddatkodidx mtbd2  {Pgv_dttabel} {Pgv_personal} {Pgv_jabatan} 
+t.MandatoryNip hrmnip1 MANDATORY
+t.MandatoryTipe hrmdvs2 MANDATORY
+t.MandatoryThbl hrmtgl1 MANDATORY
+t.MandatoryKet hrmket1 MANDATORY
+t.DataSdhAda hrmnobuk DUPKEY hrmbukidx
+
+MAP(mtbd2)
+tbdrekbrg       hrmkodeapr      REPLACE
+	
+MAP(mpsix)
+psikode		hrmnip1		REPLACE
+psinama		lnamaSdm	REPLACE
+labdcabxx	hrmcab		REPLACE_IF cjabd1
+psicabskr	hrmcab		REPLACE_IF cjabd0
+cthbl		lthbl21		DO_CALC
+cthbl		lthbl11		DO_CALC
+psijabatan	hrmdvs  	REPLACE
+
+
+MAP(mcabz)
+cabkode		hrmcab		REPLACE
+cabnama		lnamaCbg	REPLACE
+
+MAP(mnext)
+hrmnobuk	r_string1	REPLACE
+
+MAP(mkode)
+cnomer          hrmnobuk        DO_CALC_IF cadd_otY
+cnomer2         hrmnobuk        DO_CALC_IF cadd_otY2
+
+MAP(mdum)
+ldum		ldum		REPLACE
+
+CALCS()
+ctgl2ok		hrmtgl2 >= hrmtgl1
+
+HOOKS(master)
+AFTER_INPUT	cur_field=hrmtgl1	DO_MAP SHOW mkode
+BEFORE_INPUT	cur_field=hrmnip1	DO_SKIP_IF cbukanopen
+BEFORE_INPUT	cur_field=hrmtgl1 	DO_SKIP_IF cbukanopen
+BEFORE_INPUT	cur_field=hrmket1	 DO_SKIP_IF cbukanopen
+AFTER_INPUT	cur_field=hrmtgl2	DO_MAP SHOW
+		IF ctgl2ok mdum
+		ELSE HKCURSOR STAY
+		HKMSG t.Tglbesar
+
+CALCS()
+copen		hrmsts=="OPEN" 
+cHRD		g_grpnam == "RI"|| g_grpnam=="IT" || g_grpnam=="HRDSPV"
+
+PERMIT(master)
+	PMT_ADD_COND	cHRD
+	PMT_UPDALL_COND	copen
+	PMT_DEL_COND	copen
+
+
+
+END_SCREEN

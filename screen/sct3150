@@ -1,0 +1,839 @@
+SCREEN 3150 QUERY_TYPE t.DataPelanggan
+SCR_FILE cmp
+SCR_LOGFLD cmpkode
+SCR_QRYCMD_IGNORE_CABDVS
+SCR_UPL_DIRFLD cmptgl 
+SCR_APR capprove
+SCR_APRFLD cmpkode
+SCR_APR_COND ckonapr
+SCR_APR_MSG  IF c3150a t.Belum Upload Berkas FORM Di 2D
+	     IF c3150b t.Belum Upload Berkas KTP & NPWP DI 2D
+	     IF c3150c t.Data Di Master Belum Lengkap
+
+
+LOCAL
+PGM_FIELDS
+labkspv		STRING		21
+lRINP		STRING		5
+lxpdc		STRING		11
+l12		INT2		2
+llimit          DFLOAT          8
+lyturutapr      STRING          3
+lnamafldsts     STRING          30
+lnamafldfak     STRING          30
+lnamaidxfak     STRING          30
+ltombol		STRING		21
+lpanjangktp	INT2		2
+lpanjangnpwp	INT2		2
+ln1             INT2            2
+ln15		INT2		2
+ln16            INT2            2
+ld1ktp 	        STRING          21
+ld16ktp         STRING          21
+ld1npwp		STRING		21
+ld15npwp	STRING		21
+ldum		STRING		5
+lkunciabsen	STRING		11
+ltomdet_d	STRING		30
+ltomdet2_d	STRING		30
+ltomdet3_d	STRING		30
+ltomdet4_d	STRING		30
+ltomdeta_d	STRING		30
+ltomdetb_d	STRING		30
+lTMPDETAIL3150  STRING	  	21
+lTMPFOTO3150  	STRING	  	21
+lversi		STRING		21
+lbidusaha	STRING		21
+l3150form	STRING		11
+l3150ktp	STRING		11
+l3150mou	STRING		11
+lhistpb 	STRING		11
+lnipbexpmng	STRING		21
+lnipadhhead	STRING		21
+lB.EXPMNG	STRING		21
+lADHHEAD	STRING		21
+lthbl		STRING		21
+lthbl1		STRING		11
+lXPDC		STRING		21
+lblanks		STRING		5
+labkfotomou	STRING		21
+lenter		STRING		61
+lDVOLBRGEXP	STRING		11
+lINFOEXP2	STRING		21
+lJENISBARANG	STRING		21
+lTIPEPACKING	STRING		21
+lKONSUMEN	STRING		11
+lrptjml1	DFLOAT		8
+ltmp3150	STRING		21
+ltombold	STRING		21
+lDTMKLREXP	STRING		11
+lEXPRESS	STRING		21
+lkodetoko       STRING		21
+
+lUPLBB          STRING          11
+lmtsnobuk       STRING          21
+
+
+/*-------------JOIN-------------------*/
+
+MAP(mrpt)
+rptjml1		lrptjml1	REPLACE
+
+DBCALCS(djoinrpt)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      rptdttypkod   lKONSUMEN lthbl1 cmpmember
+	DBC_MAP		mrpt
+
+CALCS()
+cupload		tkdsts == "Y"
+
+DBCALCS(djoinabk)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatbukidx   lkunciabsen cmpkode
+
+
+DBCALCS(djoinabkfotomou)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatbukidx   lkunciabsen labkfotomou
+
+DBCALCS(djointkdform)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tkddatbukll l3150form cmpkode
+	DBC_SELECT	cupload
+
+DBCALCS(djointkdktp)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tkddatbukll l3150ktp cmpkode
+        DBC_SELECT      cupload
+
+
+MAP(mjoinsgmbexpmng)
+sgmstr5         lnipbexpmng         REPLACE
+
+DBCALCS(djoinsgmbexpmng)
+    DBC_COMMAND JOIN
+    DBC_TARGET  sgmdatstrbrg gv_dtpiccab lXPDC lB.EXPMNG lthbl cmpcab cmpcab
+    DBC_MAP     mjoinsgmbexpmng
+
+MAP(mjoinsgmadhhead)
+sgmstr5         lnipadhhead         REPLACE
+
+DBCALCS(djoinsgmadhhead)
+    DBC_COMMAND JOIN
+    DBC_TARGET  sgmdatstrbrg gv_dtpiccab lXPDC lADHHEAD lthbl cmpcab cmpcab
+    DBC_MAP     mjoinsgmadhhead
+
+
+DBCALCS(djoinaktmklr)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      aktkodtypidx  cmpkode lDTMKLREXP lEXPRESS
+
+
+CALCS()
+capprove        DO_LIB ap_aprmt(cmpkode,gv_aprumum,cmpcab,cmpkode2,llimit,lnamafldsts,lnamafldfak,lnamaidxfak,cmpjmltlk,lyturutapr,g_usrstr,g_usrstr);
+ckonapr		cmptype2 == "KONSAKTIF" && cmpstsapr == BLANKS && ((cmpktp != BLANKS && djointkdform == 1 && djointkdktp == 1) || (cmptype != "PRNG" && cmparea == "RUTIN" && cmpktp != BLANKS && djointkdform == 1 && djointkdktp == 1) || (cmptype != "PRNG" && cmparea == "NONRUTIN") || cmptype == "PRNG")
+c3150a		djointkdform == 0 && cmptype2 == "KONSAKTIF" && cmparea == "RUTIN"
+c3150b		djointkdktp == 0 && cmptype2 == "KONSAKTIF" && cmparea == "RUTIN"
+c3150c		cmpktp == BLANKS && cmptype2 == "KONSAKTIF" && cmparea == "RUTIN"
+
+
+IMAGE(master)
+/---------------------------------------\
+|/-------------------------------------\|
+||t.Tgl	         : __________ _____    ||
+||t.Userinput    : ________            ||
+||t.KodePlngn    : ___________________ ||
+||t.TipeKnsmn    : __________          ||
+||t.TpFu         : ___________________ ||
+||t.Tipe         : __________          ||
+||t.FrekKrm      : __________          ||
+||i.Cab          : _____    	       ||
+||t.JenisPlngn   : __________ 	       ||
+||t.NamaPlngn    : ___________________ ||
+||t.AlamatPlngn  : ___________________ ||
+||t.PenangguJwb  : ___________________ ||
+||t.NoTelp       : ___________________ ||
+||t.NPWP         : ___________________ ||
+||t.NoKtp        : ___________________ ||
+||t.BidUsh       : __________________  ||
+||t.Email        : ___________________ ||
+||t.TypByr       : _______             ||
+||t.TgKontrak    : __________          ||
+||t.PlafonPiutang: _________________   ||
+||t.SrtJlnBlk	 : ___                 ||
+||t.Makelar	 : ___ ___.__ t.%      ||
+||t.Rupiah/Koli	 : __________          ||
+||spasi            _______             ||_ _
+|\-------------------------------------/|
+|/-------------------------------------\|
+||i.KdApr        : ____ ______ ________||
+|\-------------------------------------/|
+|________________ ________________      |
+|________________ ________________      |
+|t.KlikTombolAktf                       |
+\---------------------------------------/
+
+FIELD(master)
+cmptgl		PROTECT {DD-MM-YY}	INPUTRI 1
+cmpsts		PROTECT SCROLL		INPUTRI	2
+cmpmember	PROTECT SCROLL		INPUTRI	2
+cmpkode		PROTECT SCROLL		INPUTRI	2
+cmptype2	NOCHANGE		INPUTRI 3
+cmpdisd         PROTECT                 INPUTRI 3
+cmptype		NOCHANGE		INPUTRI 4
+cmparea  	NOCHANGE		INPUTRI 5
+cmpcab		ALLCAPS	SCROLL		INPUTRI	6
+cmpdvs		NOCHANGE		INPUTRI	7
+cmpnama		ALLCAPS SCROLL		INPUTRI 8
+cmpnama2	TEXTAREA ALLCAPS 	INPUTRI 9
+cmpmtuang	ALLCAPS SCROLL		INPUTRI 10
+cmptelpsms	DIGITS			INPUTRI 11
+cmpnpwp		ALLCAPS SCROLL		INPUTRI 12
+cmpktp		DIGITS			INPUTRI 13
+cmpbu		ALLCAPS			INPUTRI 14
+cmpemail	ALLCAPS SCROLL		INPUTRI 15
+cmpnegara	NOCHANGE		INPUTRI 16
+cmptglakhpj	ALLCAPS {DD-MM-YY} NOLIMIT INPUTRI 17
+cmpdf3		NUMERIC			INPUTRI 18
+cmpytpo		PROTECT SCROLL		INPUTRI 19
+cmpytppn	PROTECT SCROLL		INPUTRI 19
+cmpperppn	PROTECT SCROLL		INPUTRI 19
+cmpdf6	        PROTECT SCROLL		INPUTRI 19
+
+ltombol		TOMBOL			INPUTRI 20
+cmpdataplg	PROTECT UNSEEN		INPUTRI	21
+cmpdatasup	PROTECT UNSEEN		INPUTRI 22
+
+cmpstsapr	PROTECT QPROTECT	INPUTRI	23
+cmpusrapr	PROTECT QPROTECT	INPUTRI	24
+cmpkode2	PROTECT QPROTECT	INPUTRI	25
+
+ltomdet_d       TOMBOL	       		INPUTRI 26
+ltomdet2_d      TOMBOL	       		INPUTRI 27
+ltomdet3_d      TOMBOL	       		INPUTRI 28
+ltomdet4_d      TOMBOL	       		INPUTRI 29
+
+CALCS()
+cjkopen		cmpsts == "OPEN"
+cjkrinp		cmpsts == "RINP"
+ctdkopen	cmpsts != "OPEN"
+cthbl           THBLS(g_tgltrn)
+cjkcalonkons	cmptype2 == "CALONKONS"
+cjkkonsaktif	cmptype2 == "KONSAKTIF"
+cP4		"P4"
+
+DEFAULTS(master)
+lKONSUMEN	INIT		KONSUMEN
+lRINP		INIT		RINP
+lversi		INIT		v.24062026.1649
+cmptgl		INIT_ADD	{g_tgltrn}
+cmptgl		INIT_QUERY	{g_tgltrn}
+cmpmember	INIT		{g_usrkode}
+lkodetoko       INIT            {cmpkode}
+cmpsts		INIT		OPEN
+cmpsts		INIT_QUERY	OPEN
+cmpdataplg	INIT		DTPLG
+cmpdataplg	INIT_QUERY	DTPLG
+cmpdatasup	INIT		EXPRESS
+cmpdatasup	INIT_QUERY	EXPRESS
+lTMPDETAIL3150	INIT		TMPDETAIL3150
+lTMPFOTO3150	INIT		TMPFOTO3150
+lxpdc		INIT		XPDC
+l12		INIT		12
+llimit		INIT		2
+cmpkode2	INIT		APR_PLGN
+lnamafldsts     INIT            "cmpstsapr"
+lnamafldfak     INIT            "cmpkode"
+lnamaidxfak     INIT            "cmpkodidx"
+lyturutapr      INIT            Y
+ltombol		INIT		"AKTIF"
+ltomdet_d    	INIT   	     	"1d.Historis Konsumen"       
+ltomdet2_d    	INIT   	     	"2d.Upload Berkas"       
+ltomdet3_d    	INIT   	     	"3d.Koreksi & Informasi"       
+ltomdet4_d    	INIT   	     	"4d.Volume Barang"   
+
+lUPLBB          INIT            UPLBB
+
+IF cjkopen cmptype2 DFALT_SCAN	BLANKS " "
+				KONSAKTIF " "
+				CALONKONS " "
+
+IF ctdkopen cmptype2 DFALT_SCAN BLANKS " "
+                                KONSAKTIF " "
+
+IF cjkcalonkons cmptype DFALT_SCAN	BLANKS " "
+					CORP " "
+					PROJ " "
+
+IF cjkkonsaktif cmptype DFALT_SCAN	BLANKS " "
+					CORP " "
+					PROJ " "
+					PRNG "PERORANGAN"
+
+cmpnegara	DFALT_SCAN	BLANKS " "
+				CASH " "
+				CREDIT " "
+
+cmpdvs		DFALT_SCAN	BLANKS " "
+				BLIBLI " "
+				DLPARTS " "
+				EKSTERNAL " "
+				INTERNAL " "
+				IFUR " "
+
+cmparea  	DFALT_SCAN	BLANKS " " 
+				RUTIN "Pengiriman >=12 kali dalam 1 bulan"
+				NONRUTIN "Pengiriman <12 kali dalam 1 bulan – Maksimal 11 kali"
+
+
+ln1             INIT            1
+ln15            INIT            15
+ln16            INIT            16
+
+lkunciabsen	INIT		KUNCIABSEN
+lbidusaha	INIT		BIDANG_USAHA
+l3150form	INIT		3150FORM
+l3150ktp	INIT		3150KTP
+l3150mou	INIT		3150MOU
+lB.EXPMNG       INIT    	B.EXPMNG
+lADHHEAD	INIT		ADHHEAD
+lthbl           INIT    	{cthbl}
+lthbl1          INIT    	{cthbl}
+lXPDC		INIT		XPDC
+lblanks		INIT		BLANKS
+lhistpb		INIT		HISTPB
+lDVOLBRGEXP	INIT		DVOLBRGEXP
+lINFOEXP2	INIT		INFOEXP
+lJENISBARANG	INIT		JENISBARANG
+lTIPEPACKING	INIT		TIPEPACKING
+ltmp3150	INIT		TMP3150
+lDTMKLREXP	INIT		DTMKLREXP
+lEXPRESS	INIT		EXPRESS
+
+CALCS()
+cjkperorangan	cmptype2 == "KONSAKTIF" && cmptype == "PRNG"
+cjktperorangan	cmptype2 == "KONSAKTIF" && cmptype != "PRNG"
+cjkkonsaktif2	cmptype2 == "KONSAKTIF" && cmpsts == "OPEN"
+cjkkonsaktif3	cmptype2 == "KONSAKTIF" && cmpsts == "RINP" && cmpstsapr == "OK" && cmpmtuang != BLANKS && cmpnpwp != BLANKS && cmpktp != BLANKS 
+cjkkonsaktifR	cmptype2 == "KONSAKTIF" && cmptype != "PRNG" && cmparea == "RUTIN"
+cjkkonsaktifTR	cmptype2 == "KONSAKTIF" && cmptype != "PRNG" && cmparea == "NONRUTIN"
+
+ckredit		cmptype2 == "KONSAKTIF" && cmpsts == "OPEN" && cmpnegara == "CREDIT"
+ckredit2	cmptype2 == "KONSAKTIF" && cmpsts == "RINP" && cmpnegara == "CREDIT" && cmpstsapr == "OK" && cmpmtuang != BLANKS && cmpnpwp != BLANKS && cmpktp != BLANKS
+cdjoinsgmbexpmng djoinsgmbexpmng == 1
+cdjoinsgmadhhead djoinsgmadhhead == 1
+
+EDITS(master)
+e.Mandatory cmptype2 MANDATORY
+e.Mandatory cmptype MANDATORY
+e.Mandatory cmpcab MANDATORY
+e.Mandatory cmpdvs MANDATORY
+e.Mandatory cmpnama MANDATORY
+e.Mandatory cmpnama2 MANDATORY
+e.Mandatory cmparea MANDATORY_IF cjktperorangan
+e.Mandatory cmpmtuang MANDATORY_IF cjkkonsaktifR 
+e.Mandatory cmptelpsms MANDATORY
+e.Mandatory cmpnegara MANDATORY_IF cjkkonsaktifR
+e.Mandatory cmpnpwp MANDATORY_IF cjkkonsaktifR
+e.Mandatory cmpktp MANDATORY_IF cjkkonsaktifR
+e.Mandatory cmpemail MANDATORY_IF cjkkonsaktifR
+e.Mandatory cmpbu MANDATORY
+e.Mandatory cmptglakhpj MANDATORY_IF cjkkonsaktifR
+e.ValidateCabang cmpcab VALIDATE cabstsushkod mcab scab {Pgv_INPG} {Plxpdc}
+e.ValidateBidangUsaha cmpbu VALIDATE tbddatkodidx mtbdbu stbd {Pgv_dttabel} {Pgv_barang} {Plbidusaha}
+
+MAP(mtbdbu)
+tbdkode		cmpbu		REPLACE
+
+MAP(mcab)
+cabkode         cmpcab          REPLACE
+lblanks         lnipbexpmng     REPLACE
+lnipbexpmng     lnipbexpmng     REPLACE_IF cdjoinsgmbexpmng
+lblanks		lnipadhhead	REPLACE
+lnipadhhead	lnipadhhead	REPLACE_IF cdjoinsgmadhhead
+
+CALCS()
+cnomer          STRIP(cmptype) + THBLS(cmptgl)
+cbuktiY         stsotobukti == "Y"
+chanyaT         g_curcmd == 1
+chanyaT2        g_curcmd == 1 && cmptype != "PRNG" && cmparea == "RUTIN"
+csdhacc		(cmpstsapr == "OK" && cmptype2 == "KONSAKTIF") || cmptype2 == "CALONKONS"
+cpanjangktp     DO_LIB ap_strln(cmpktp,&lpanjangktp);
+cktpawal        DO_LIB ap_amstr(cmpktp,ln1,ln1,&ld1ktp);
+cktpakhir       DO_LIB ap_amstr(cmpktp,ln16,ln16,&ld16ktp);
+cpjgktp         (cmpktp != BLANKS && lpanjangktp == 16) || cmpktp == BLANKS 
+
+cpanjangnpwp    DO_LIB ap_strln(cmpnpwp,&lpanjangnpwp);
+cnpwpawal       DO_LIB ap_amstr(cmpnpwp,ln1,ln1,&ld1npwp);
+cnpwpakhir      DO_LIB ap_amstr(cmpnpwp,ln15,ln15,&ld15npwp);
+cpjgnpwp        (cmpnpwp != BLANKS && lpanjangnpwp == 15 ) || cmpnpwp == BLANKS 
+cbknopen	cmpsts != "OPEN"
+cadaabk		djoinabk == 1 && cmpstsapr == "OK" && cmptype2 == "KONSAKTIF" && cmpsts == "INPG"
+c10juta		10000000
+ctdkrutin	"NONRUTIN"
+ccash		"CASH"
+ckondcash 	cmptype2 == "KONSAKTIF" && cmparea == "NONRUTIN"
+
+MAP(mnomor)
+cnomer          cmpkode        DO_CALC_IF chanyaT
+ctdkrutin	cmparea      DO_CALC_IF cjkperorangan
+ccash		cmpnegara      DO_CALC_IF cjkperorangan
+
+MAP(mdum)
+ldum		ldum		REPLACE
+
+MAP(mpanjangktp)
+cpanjangktp     lpanjangktp    DO_CALC
+
+MAP(maturanktp)
+cktpawal        ld1ktp         DO_CALC
+cktpakhir       ld16ktp        DO_CALC
+
+MAP(mpanjangnpwp)
+cpanjangnpwp    lpanjangnpwp    DO_CALC
+
+MAP(maturannpwp)
+cnpwpawal       ld1npwp         DO_CALC
+cnpwpakhir      ld15npwp        DO_CALC
+
+MAP(misi)
+cmpmtuang	cmpbbmhl	REPLACE
+
+MAP(mtypebayar)
+ccash 		cmpnegara 	DO_CALC_IF ckondcash 
+
+
+HOOKS(master)
+AFTER_INPUT cur_field=cmptype DO_MAP SHOW mnomor
+AFTER_INPUT cur_field=cmpnpwp DO_MAP SHOW maturannpwp
+AFTER_INPUT cur_field=cmpnpwp DO_MAP SHOW mpanjangnpwp
+AFTER_INPUT cur_field=cmpktp DO_MAP SHOW maturanktp
+AFTER_INPUT cur_field=cmpktp DO_MAP SHOW mpanjangktp
+
+BEFORE_INPUT cur_field=cmparea DO_SKIP_IF cjkperorangan
+BEFORE_INPUT cur_field=cmpmtuang DO_SKIP_IF cjkperorangan
+BEFORE_INPUT cur_field=cmpnpwp   DO_SKIP_IF cjkperorangan
+BEFORE_INPUT cur_field=cmpktp    DO_SKIP_IF cjkperorangan
+BEFORE_INPUT cur_field=cmpemail  DO_SKIP_IF cjkperorangan
+BEFORE_INPUT cur_field=cmpnegara DO_SKIP_IF cjkperorangan
+BEFORE_INPUT cur_field=cmptglakhpj DO_SKIP_IF cjkperorangan
+
+BEFORE_INPUT cur_field=cmpmtuang DO_SKIP_IF cjkkonsaktifTR
+BEFORE_INPUT cur_field=cmpnpwp   DO_SKIP_IF cjkkonsaktifTR
+BEFORE_INPUT cur_field=cmpktp    DO_SKIP_IF cjkkonsaktifTR
+BEFORE_INPUT cur_field=cmpemail  DO_SKIP_IF cjkkonsaktifTR
+BEFORE_INPUT cur_field=cmpnegara DO_SKIP_IF cjkkonsaktifTR
+BEFORE_INPUT cur_field=cmptglakhpj DO_SKIP_IF cjkkonsaktifTR
+
+BEFORE_INPUT cur_field=cmpmtuang DO_SKIP_IF cjkcalonkons
+BEFORE_INPUT cur_field=cmpnpwp   DO_SKIP_IF cjkcalonkons
+BEFORE_INPUT cur_field=cmpktp    DO_SKIP_IF cjkcalonkons
+BEFORE_INPUT cur_field=cmpemail  DO_SKIP_IF cjkcalonkons
+BEFORE_INPUT cur_field=cmpnegara DO_SKIP_IF cjkcalonkons
+BEFORE_INPUT cur_field=cmptglakhpj DO_SKIP_IF cjkcalonkons
+
+/*BEFORE_INPUT cur_field=cmptype2 DO_SKIP_IF cbknopen*/
+BEFORE_INPUT cur_field=cmptype  DO_SKIP_IF cbknopen
+BEFORE_INPUT cur_field=cmpcab   DO_SKIP_IF cbknopen
+BEFORE_INPUT cur_field=cmpdvs   DO_SKIP_IF cbknopen
+BEFORE_INPUT cur_field=cmpnama  DO_SKIP_IF cbknopen
+BEFORE_INPUT cur_field=cmpnama2 DO_SKIP_IF cbknopen
+BEFORE_INPUT cur_field=cmpdf3   DO_SKIP_IF cjkopen
+BEFORE_INPUT cur_field=cmpdf3   DO_SKIP_IF cjkrinp
+
+AFTER_INPUT cur_keybd=EN DO_MAP SHOW misi
+AFTER_INPUT cur_field=cmparea DO_MAP SHOW mtypebayar
+AFTER_INPUT cur_keybd=EN DO_MAP SHOW mtypebayar
+
+AFTER_INPUT cur_field=cmpnpwp DO_MAP SHOW
+            IF cpjgnpwp mdum
+            ELSE HKCURSOR STAY
+            HKMSG t.NpwpLimit15Digits
+
+AFTER_INPUT cur_field=cmpktp DO_MAP SHOW
+            IF cpjgktp mdum
+            ELSE HKCURSOR STAY
+            HKMSG t.KtpLimit16Digits
+
+CLICKED    cur_field=ltombol DO_SPCALCS IF
+           csdhacc spaktif
+           ELSE HKCURSOR STAY
+           HKMSG Belum ACC
+
+
+IMAGE(master2)
+/---------------------------------------\
+|/-------------------------------------\|
+||t.Tgl          : __________ _____    ||
+||t.KodePlngn    : ___________________ ||
+||t.TipeKnsmn    : __________          ||
+||t.Tipe         : _____               ||
+||i.Cab          : _____               ||
+||t.JenisPlngn   : __________          ||
+||t.NamaPlngn    : ___________________ ||
+||t.AlamatPlngn  : ___________________ ||
+||spasi           	               ||
+|\-------------------------------------/|
+\---------------------------------------/
+
+FIELD(master2)
+cmptgl          PROTECT {DD-MM-YY}      INPUTRI 1
+cmpsts          PROTECT 	        INPUTRI 2
+cmpkode         PROTECT 	        INPUTRI 2
+cmptype2        PROTECT                 INPUTRI 3
+cmptype         PROTECT                 INPUTRI 4
+cmpcab          PROTECT	                INPUTRI 5
+cmpdvs          PROTECT                 INPUTRI 6
+cmpnama         PROTECT                 INPUTRI 7
+cmpnama2        PROTECT		        INPUTRI 8
+
+
+IMAGE(transt)
+/----------------------------------\
+|____________________              |
+|--------------------------------t-|
+| i.Keterangan                   | |
+\--------------------------------.-/
+FIELD(transt)
+ltomdeta_d		TOMBOL		INPUTRI 1
+
+DEFAULTS(transt)
+ltomdeta_d              INIT            "d.UntukMelihatDetil"
+
+
+IMAGE(trans)
+|__________________________________|
+
+FIELD(trans)
+tmpket                  PROTECT SCROLL                  INPUTRI 4
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_TITLE(transt)
+SFL_TRANS2_FIELD tmpisistr1
+SFL_TRANS2_FIELD2 tmpisistr2
+
+SFL_TARGET
+tmpdatkodurt   gv_dttemplate lTMPDETAIL3150
+
+SUBFILE(trans2)
+SFL_TEMPLATE(tmp_3150historisFU)
+
+SUBFILE(trans2g1)
+SFL_TEMPLATE(tmp_3150historisJL)
+
+SUBFILE(trans2g2)
+SFL_TEMPLATE(tmp_3150historisTPB)
+
+
+IMAGE(transat)
+/----------------------------------\
+|____________________              |
+|--------------------------------t-|
+| i.Keterangan                   | |
+\--------------------------------.-/
+FIELD(transat)
+ltomdetb_d               TOMBOL                          INPUTRI 1
+
+DEFAULTS(transat)
+ltomdetb_d              INIT            "d.UntukMelihatDetil"
+
+
+IMAGE(transa)
+|__________________________________|
+
+FIELD(transa)
+tmpket                  PROTECT SCROLL                  INPUTRI 4
+
+SUBFILE(transa)
+SFL_LINES(3)
+SFL_TITLE(transat)
+SFL_COND cjkkonsaktifR
+SFL_TRANS2_FIELD tmpisistr1
+SFL_TRANS2_FIELD2 tmpisistr2
+SFL_TARGET
+tmpdatkodurt   gv_dttemplate lTMPFOTO3150
+
+SUBFILE(transa2)
+SFL_TEMPLATE(tmp_3150fotoform)
+
+SUBFILE(transa2g1)
+SFL_TEMPLATE(tmp_3150fotoktpnpwp)
+
+SUBFILE(transa2g2)
+SFL_TEMPLATE(tmp_3150fotomou)
+
+
+/*---------------KOREKSI DAN INFORMASI-----------------*/
+IMAGE(transbt)
+/----------------------------------\
+|____________________              |
+|--------------------------------t-|
+| i.Keterangan                   | |
+\--------------------------------.-/
+FIELD(transbt)
+ltombold              TOMBOL          INPUTRI 1
+
+DEFAULTS(transbt)
+ltombold              INIT            "d.UntukMelihatDetil"
+
+
+IMAGE(transb)
+|__________________________________|
+
+FIELD(transb)
+tmpket                  PROTECT SCROLL                  INPUTRI 4
+
+SUBFILE(transb)
+SFL_LINES(5)
+SFL_TITLE(transbt)
+SFL_TRANS2_FIELD tmpisistr1
+SFL_TRANS2_FIELD2 tmpisistr2
+SFL_TARGET tmpdatdvskod   gv_dttemplate ltmp3150
+
+SUBFILE(transb2)
+SFL_TEMPLATE(tmp_hpsapr3150)
+
+SUBFILE(transb2g1)
+SFL_TEMPLATE(tmp_srtjlnblk3150)
+
+SUBFILE(transb2g2)
+SFL_TEMPLATE(tmp_fimakelar3150)
+
+/*-----------------VOLUME BARANG---------------------------*/
+
+IMAGE(transct)
+/---------------t---------------t----------t----------t----------\
+|t.JnsBrg       |t.TipePck      |t.Panjang |t.Lebar   |t.Tinggi  |
+\---------------.---------------.----------.----------.----------/
+
+IMAGE(transc)
+|_______________|_______________|__________|__________|__________|
+
+FIELD(transc)
+tkdnoll		ALLCAPS SCROLL     INPUTRI     1
+tkdjenis        ALLCAPS SCROLL     INPUTRI     2
+tkdjml          ALLCAPS SCROLL     INPUTRI     3
+tkdjml2         ALLCAPS SCROLL     INPUTRI     4
+tkdjml3         ALLCAPS SCROLL     INPUTRI     5
+
+CALCS()
+ckon1		tkdnoll != "CUSTOM"
+ckon2		tkdnoll == "CUSTOM"
+
+EDITS(transc)
+e.Jenis Barang Tidak Boleh Kosong tkdnoll MANDATORY
+e.Tipe Packing Tidak Boleh Kosong tkdjenis MANDATORY
+e.Isian Panjang Tidak Boleh Kosong tkdjml MANDATORY_IF ckon1
+e.Isian Lebar Tidak Boleh Kosong tkdjml2 MANDATORY_IF ckon1
+e.Isian Tinggi Tidak Boleh Kosong tkdjml3 MANDATORY_IF ckon1
+e.Validate Jenis Barang tkdnoll VALIDATE tbddatkodidx mtbd stbd {Pgv_dttabel} {PlINFOEXP2} {PlJENISBARANG}
+e.Validate Tipe Packing tkdjenis VALIDATE tbddatkodidx mtbd2 stbd {Pgv_dttabel} {PlINFOEXP2} {PlTIPEPACKING}
+
+
+MAP(mtbd)
+tbdkode		tkdnoll		REPLACE
+
+MAP(mtbd2)
+tbdkode		tkdjenis	REPLACE
+
+HOOKS(transc)
+BEFORE_INPUT    cur_field=tkdjml DO_SKIP_IF ckon2
+BEFORE_INPUT    cur_field=tkdjml2 DO_SKIP_IF ckon2
+BEFORE_INPUT    cur_field=tkdjml3 DO_SKIP_IF ckon2
+
+SUBFILE(transc)
+SFL_LINES(5)
+SFL_TITLE(transct)
+SFL_TARGET tkddatbukll lDVOLBRGEXP cmpkode
+
+SFL_MAP
+cmpkode         tkdnobuk       	REPLACE
+lDVOLBRGEXP	tkddata        	REPLACE
+
+
+/*-------------MAP-------------------*/
+
+CALCS()
+cform		"FORM"
+cktp		"KTP & NPWP"
+cmou		"MOU"
+cnoabkupl	"MOU-" + STRIP(cmpkode)
+cnoabkacc	"ACC-" + STRIP(cmpkode)
+c3150		"3150"
+chistpb		"HISTORIS TIPE BYR 3150"
+cketfotomou	"UPLOAD BEKRAS MOU 2D"
+cketaccfotomou	"ACC BEKRAS MOU 2D"
+ctgluplmou	g_tgltrn + 10
+csystime	SYSTIME
+ctipebeda	cmpnegara != ~cmpnegara
+csdhacc2        cmpsts == "INPG" && cmpstsapr == "OK" && cmptype2 == "KONSAKTIF" && cmptype != "PRNG" && cmparea == "RUTIN" && djoinabkfotomou == 0
+cnobukabkspv	"TMBH5" + STRIP(cmpmember)
+csudah5		djoinrpt == 1 && lrptjml1 >= 5
+cdjoinrpt	djoinrpt == 0
+cdjoinrpt1	djoinrpt == 1
+ctam1		rptjml1 + 1
+csatu		"1"
+cjkeksternal	cmpdvs == "EKSTERNAL"
+
+MAP(maddsub)
+cmpkode        cmpkode        REPLACE
+
+MAP(mupdcmpstatus)
+c10juta         cmpdf3          DO_CALC_IF ckredit
+c10juta         cmpdf3          DO_CALC_IF ckredit2
+gv_INPG		cmpsts		REPLACE_IF cjkkonsaktif2
+gv_INPG		cmpsts		REPLACE_IF cjkkonsaktif3
+lRINP		cmpsts		REPLACE_IF cjkcalonkons
+cP4		cmpbisnis	DO_CALC_IF cjkeksternal 
+
+MAP(mupdabk)
+gv_CLSD		abksts		REPLACE
+
+MAP(maddtkdfotoform)
+cmpkode		tkdnobuk	REPLACE
+l3150form	tkddata		REPLACE
+cform		tkdket		DO_CALC
+
+MAP(maddtkdfotoktp)
+cmpkode         tkdnobuk        REPLACE
+l3150ktp        tkddata         REPLACE
+cktp		tkdket		DO_CALC
+
+MAP(maddtkdfotomou)
+cmpkode         tkdnobuk        REPLACE
+l3150mou        tkddata         REPLACE
+cmou		tkdket		DO_CALC
+
+MAP(mmap)
+lblanks         labkfotomou   REPLACE
+cnoabkupl       labkfotomou   DO_CALC
+cnobukabkspv	labkspv	      DO_CALC
+
+MAP(maddabkfotomou)
+lkunciabsen     abkdata         REPLACE
+cnoabkupl       abknobuk        DO_CALC
+cmpkode		abknoll		REPLACE
+c3150           abkscr          DO_CALC
+lnipbexpmng     abkkym          REPLACE
+lRINP         abksts          REPLACE
+cketfotomou     abkkym2         DO_CALC
+ctgluplmou      abktgl          DO_CALC
+
+MAP(maddftmtpb)
+cmpkode         ftmnofak        REPLACE
+lhistpb         ftmdata         REPLACE
+chistpb         ftmket1         DO_CALC
+g_usrkode	ftmbrg 		REPLACE
+g_tgltrn	ftmtgl1		REPLACE
+csystime	ftmjam1    	DO_CALC
+~cmpnegara	ftmkode1  	REPLACE
+cmpnegara	ftmkode2  	REPLACE
+
+MAP(maddrpt)
+lKONSUMEN	rptdata		REPLACE
+lthbl1		rptth		REPLACE
+cmpmember	rpttype1	REPLACE
+csatu		rptjml1		DO_CALC
+
+MAP(mupdrpt)
+ctam1		rptjml1		DO_CALC
+
+/*----------------POSTING--------------------------*/
+
+SPCALCS(saddsub)
+DO_LIB_IF cbuktiY     ap_dbclc(DNAME daddsub,DCOMMAND ADD_SUB,DFILE cmp,DLTARGET cmpkodidx cmpkode,DLLEN {l12},DMAP maddsub);
+
+SPCALCS(spadd)
+DO_LIB ap_dbclc(DNAME dmap1,DCOMMAND MAPMAP,DMAP mmap);
+DO_LIB_IF chanyaT2 ap_dbclc(DNAME daddtkdform,DCOMMAND ADD,DFILE tkd, DMAP maddtkdfotoform);
+DO_LIB_IF chanyaT2 ap_dbclc(DNAME daddtkdktp,DCOMMAND ADD,DFILE tkd, DMAP maddtkdfotoktp);
+DO_LIB_IF chanyaT2 ap_dbclc(DNAME daddtkdmou,DCOMMAND ADD,DFILE tkd, DMAP maddtkdfotomou);
+DO_LIB_IF ctipebeda ap_dbclc(DNAME daddtkdtpb,DCOMMAND ADD,DFILE ftm,DMAP maddftmtpb); 
+DO_LIB_IF cdjoinrpt ap_dbclc(DNAME daddrpt,DCOMMAND ADD,DFILE rpt,DMAP maddrpt); 
+DO_LIB_IF cdjoinrpt1  ap_dbclc(DNAME dupdrpt5kons,DCOMMAND UPDATE_RANGE,DTARGET rptdttypkod   lKONSUMEN lthbl1 cmpmember, DMAP mupdrpt);
+DO_LIB_IF csudah5  ap_dbclc(DNAME dupdabk5kons,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen labkspv, DMAP mupdabk);
+
+
+SPCALCS(spupd)
+DO_LIB_IF ctipebeda ap_dbclc(DNAME daddtkdtpb2,DCOMMAND ADD,DFILE ftm,DMAP maddftmtpb); 
+
+SPCALCS(spaktif)
+DO_LIB_IF csdhacc ap_dbclc(DNAME dupdcmp,DCOMMAND UPDATE,DTARGET cmpotoidx cmpoto ,DMAP mupdcmpstatus);
+DO_LIB_IF cadaabk ap_dbclc(DNAME dupdabk,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen cmpkode, DMAP mupdabk);
+DO_LIB ap_dbclc(DNAME dmap,DCOMMAND MAPMAP,DMAP mmap);
+DO_LIB_IF csdhacc2 ap_dbclc(DNAME daddabkfotomou,DCOMMAND ADD,DFILE abk, DMAP maddabkfotomou);
+
+
+POSTING(master)
+        PST_SUB_ADDCMD  saddsub
+	PST_ADDCMD      spadd
+	PST_UPDCMD      spupd
+
+
+/*--------------PERMIT------------------------*/
+CALCS()
+cboleh          ((cmpsts == "OPEN" || cmpsts == "RINP") && cmpstsapr == BLANKS) ||
+                (cmpsts == "INPG" && (g_grpnam == "ADHHEAD" || g_grpnam == "ADHSPV" ||  g_grpnam == "RI"))
+cboleh2         cmpsts == "OPEN" && cmpstsapr == BLANKS
+c0		0
+
+cboleh3		g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD" || g_grpnam == "RI"
+cboleh4		djoinaktmklr == 0 && (g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD" || g_grpnam == "RI" || g_grpnam == "B.EXPMNG" || g_grpnam == "ADMALLEXPRESS")
+cboleh5         g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD" || g_grpnam == "RI" || g_grpnam == "B.EXPMNG" || g_grpnam == "ADMALLEXPRESS"
+
+PERMIT(master)
+        PMT_UPDALL_COND cboleh
+        PMT_DEL_COND    cboleh2
+
+PERMIT(trans)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(trans2g1)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(trans2g2)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(transa)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(transa2)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(transa2g1)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(transa2g2)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(transb)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(transb2g1)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND cboleh3
+        PMT_DEL_COND    c0
+
+PERMIT(transb2g2)
+        PMT_ADD_COND    cboleh4
+        PMT_UPDALL_COND cboleh5
+        PMT_DEL_COND    cboleh5
+
+END_SCREEN

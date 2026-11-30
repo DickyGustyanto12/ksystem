@@ -1,0 +1,220 @@
+SCREEN 4821 APP_TYPE t.BentukMasterKrmKwiBbia
+SCR_TGLTRN_PASS_OK
+
+LOCAL
+PGM_FIELDS
+lnobuk		STRING		21
+l858		STRING		11
+lKWIBIA		STRING		11
+lkwitansi	STRING		11
+lbukti_bia	STRING		11
+ldum		STRING		11
+lkerjakan858	STRING		21
+lproses		STRING		21
+lkunciabsen	STRING		11
+lnipadh		STRING		21
+lthbl		STRING		11
+ladh		STRING		21
+lversi		STRING		21
+/*
+MAP(mnext)
+lnobuk		r_string1	REPLACE*/
+
+CALCS()
+c858kwi		tlmcab == bkmcab && tlmdari == bkmkode2 && tlmbrdoto == bkmnobbm && tlmtype1 == lkwitansi && tlmtgl == bkmtgl
+c858bia		tlmcab == bkmcab && tlmtype1 == lbukti_bia && tlmtgl == bkmtgl
+
+DBCALCS(djointlmkwi)
+	DBC_COMMAND	JOIN
+	DBC_SELECT	c858kwi
+	DBC_TARGET	tlmdatstsbuk lKWIBIA gv_OPEN
+
+DBCALCS(djointlmbia)
+	DBC_COMMAND	JOIN
+	DBC_SELECT	c858bia
+	DBC_TARGET	tlmdatstsbuk lKWIBIA gv_OPEN
+
+DBCALCS(djoinabk)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	abkdatbukidx lkunciabsen tlmnobuk
+
+MAP(mjoinsgmadh)
+sgmstr5		lnipadh		REPLACE
+
+DBCALCS(djoinsgmadh)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	sgmdatplgth  gv_dtpiccab bkmdvs bkmcab lthbl ladh
+	DBC_MAP		mjoinsgmadh
+
+DBCALCS(djointgm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	pgmbukidx bkmnobuk
+
+/********************Master***************************/
+IMAGE(master)
+/---------------------------------\
+ t.NoBuk  : ______________________
+\---------------------------------/
+
+FIELD(master)
+lnobuk       ALLCAPS        INPUTRI         1
+
+CALCS()
+cthbl		THBLS(g_tgltrn)
+
+DEFAULTS(master)
+lthbl		INIT		{cthbl}
+lnobuk       	INIT            {r_string1}
+l858		INIT		858
+lKWIBIA		INIT		KWIBIA
+lkwitansi	INIT		KWITANSI
+lbukti_bia	INIT		BUKTI_BIA
+lkerjakan858	INIT		Kerjakan 858
+lkunciabsen	INIT		KUNCIABSEN
+ladh		INIT		ADH
+lversi		INIT		v.15.02.24.1634
+
+/*
+EDITS(master)
+e.Validate      lnobuk       VALIDATE bkmbukidx mbkm
+
+MAP(mbkm)
+DEBUG bkmnobuk  	lnobuk       REPLACE
+*/
+
+
+/********************trans***************************/
+IMAGE(trans)
+|_____________________|_______________|___________|
+
+FIELD(trans)
+bkmnobuk	NOCHANGE	INPUTRI		1
+bkmnobbm	PROTECT		INPUTRI		2
+bkmkode2	PROTECT		INPUTRI		3
+
+CALCS()
+c301303         bkmscr == "301" || bkmscr=="303"
+cdetail		((bkmscr == "301" && ((bkmjns != "PBS" && bkmjns != "TSB" && bkmjns != "BS") || bkmkb == "KC")) || (bkmscr == "303" && (bkmjns == "PL" || bkmjns == "HL" || bkmjns == "PK"))) && bkmsts == "CLSD" && djointgm == 0 && bkmtcm != "TERM" 
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_COND      	c301303
+SFL_SELECT	cdetail
+SFL_TARGET	bkmbukidx lnobuk      
+
+/********************transg1*************************/
+IMAGE(transg1)
+|_____________________|_______________|___________|
+
+FIELD(transg1)
+ppmnobuk	NOCHANGE	INPUTRI		1
+ppmplg  	PROTECT		INPUTRI		2
+ppmcab  	PROTECT		INPUTRI		3
+
+CALCS()
+c230603         ppmscr == "230" || ppmscr == "603" || ppmscr == "2502" || ppmscr == "812"
+
+SUBFILE(transg1)
+SFL_LINES(5)
+SFL_COND      	c230603
+SFL_TARGET	ppmbukidx lnobuk      
+
+/********************transg2*************************/
+IMAGE(transg2)
+|_____________________|_______________|___________|
+
+FIELD(transg2)
+bkmnobuk	NOCHANGE	INPUTRI		1
+bkmnobbm	PROTECT		INPUTRI		2
+bkmkode2	PROTECT		INPUTRI		3
+
+CALCS()
+clain301303     bkmscr != "301" && bkmscr != "303" && bkmscr != "230" && bkmscr != "603" && bkmscr != "812"
+
+SUBFILE(transg2)
+SFL_LINES(5)
+SFL_COND	clain301303
+SFL_TARGET	bkmbukidx lnobuk      
+
+CALCS()
+/*ckodebukti      DO_LIB ap_amdvs(bkmdvs,l858,lkodebukti);*/
+cnomer          "KC" + STRIP(bkmcab) + THBLS(bkmtgl)
+cBLANKS		BLANKS
+ckwitansi	(bkmscr == "203" || bkmscr == "765" || bkmscr == "201" || bkmscr == "204" || bkmscr == "205" || bkmscr == "206") || 
+((bkmscr == "301" || bkmscr == "302" || bkmscr == "303" || bkmscr == "305") && bkmcab == "SMG21")
+cbukti_bia	bkmscr == "301" || bkmscr == "302" || bkmscr == "303" || bkmscr == "305"
+cjointlm0	((bkmscr == "203" || bkmscr == "765" || bkmscr == "201" || bkmscr == "204" || bkmscr == "205" || bkmscr == "206") && 
+		djointlmkwi == 0) || ((bkmscr == "301" || bkmscr == "302" || bkmscr == "303" || bkmscr == "305") && djointlmbia == 0)
+cjoinabk0	lproses != BLANKS && djoinabk == 0
+cjoinsgmadh	djoinsgmadh == 1 && (bkmscr == "301" || bkmscr == "302" || bkmscr == "303" || bkmscr == "305") && bkmcab != "SMG21"
+c765		bkmscr == "765" || (g_grpnam != "ADH" && g_grpnam != "ADM01" && g_grpnam != "ADM02" && g_grpnam != "ADM03" && 
+		g_grpnam != "ADM04" && g_grpnam != "ADM05" && g_grpnam != "ADM06")
+
+MAP(mmap)
+ldum		ldum		REPLACE
+
+MAP(mmap1)
+cnomer		tlmnobuk	DO_CALC
+cBLANKS		lproses		DO_CALC
+
+MAP(mmap0)
+lnobuk		lnobuk		REPLACE
+
+MAP(maddtlm)
+tlmnobuk	tlmnobuk	REPLACE
+gv_OPEN		tlmsts		REPLACE
+bkmtgl		tlmtgl		REPLACE
+lKWIBIA		tlmdata		REPLACE
+bkmdvs		tlmdvs		REPLACE
+lnipadh		tlmkode		REPLACE_IF cjoinsgmadh
+bkmkode2	tlmkode		REPLACE_IF ckwitansi
+l858		tlmscr		REPLACE
+lkwitansi	tlmtype1	REPLACE_IF ckwitansi
+lbukti_bia	tlmtype1	REPLACE_IF cbukti_bia
+bkmtgl		tlmtgl2		REPLACE
+bkmtgl		tlmtgljtp	REPLACE
+bkmcab		tlmcab		REPLACE
+bkmnobbm	tlmbrdoto	REPLACE
+bkmkode2	tlmdari		REPLACE_IF ckwitansi
+DEBUG bkmcab	lproses		REPLACE
+
+MAP(maddabk)
+tlmnobuk	abknobuk	REPLACE
+lkunciabsen	abkdata		REPLACE
+tlmtgl		abktgl		REPLACE
+gv_INPG		abksts		REPLACE
+l858		abkscr		REPLACE
+lkerjakan858	abkkym2		REPLACE
+lnipadh		abkkym		REPLACE_IF cjoinsgmadh
+bkmkode2	abkkym		REPLACE_IF ckwitansi
+cBLANKS		abkkym		DO_CALC_IF c765
+gv_CLSD		abksts		REPLACE_IF c765
+
+/********************************************/
+SPCALCS(spmaster)
+DO_LIB			ap_dbclc(DNAME dmap,DCOMMAND MAPMAP,DMAP mmap);	
+
+SPCALCS(sptrans)
+DO_LIB			ap_dbclc(DNAME dmap1,DCOMMAND MAPMAP,DMAP mmap1);
+DO_LIB_IF cjointlm0     ap_dbclc(DNAME daddtlm,DCOMMAND ADD,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {stspjbuk},DMAP maddtlm);
+DO_LIB_IF cjoinabk0     ap_dbclc(DNAME daddabk,DCOMMAND ADD,DFILE abk,DMAP maddabk);
+
+SPCALCS(sptransg1)
+DO_LIB			ap_dbclc(DNAME dmap2,DCOMMAND MAPMAP,DMAP mmap1);
+
+SPCALCS(sptransg2)
+DO_LIB			ap_dbclc(DNAME dmapg2,DCOMMAND MAPMAP,DMAP mmap0);
+
+POSTING(master)
+        PST_COMMAND spmaster
+
+POSTING(trans)
+        PST_COMMAND sptrans
+
+POSTING(transg1)
+        PST_COMMAND sptransg1
+
+POSTING(transg2)
+        PST_COMMAND sptransg2
+
+END_SCREEN

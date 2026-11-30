@@ -1,0 +1,77 @@
+SCREEN 4695 APP_TYPE  s.PostDataOrs
+
+LOCAL
+PGM_FIELDS
+lversi		STRING		21
+lnobuk 		STRING		21 
+lOPEN  		STRING		5  
+lCASTROL	STRING		11 
+
+
+IMAGE(master) 
+/--SCT4670----------------s.PostingJual------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |           i.NoBuk     : ____________________                                                 | |
+| \----------------------------------------------------------------------------------------------/ |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+   lnobuk    ALLCAPS             INPUTRI  	3 
+
+
+DEFAULTS(master)
+lversi 		INIT	v.10.12.25.1408 
+lnobuk		INIT	 {r_string1}
+lOPEN		INIT	OPEN
+lCASTROL	INIT	CASTROL
+
+IMAGE(trans) 
+ ______________ _____________
+
+FIELD(trans)
+   mtdnobuk	NOCHANGE	NONE    1
+   mtdbrg       NOCHANGE   	NONE    1
+
+SUBFILE(trans)
+SFL_LINES(11) 
+
+SFL_TARGET
+mtdstsbrgukr lCASTROL lOPEN lnobuk
+
+MAP(mupdtld)
+mtdkat		tldsts		REPLACE
+
+MAP(mupdmtd)
+gv_CLSD		mtdsts		REPLACE
+
+MAP(mupdmts)
+gv_CLSD		mtssts		REPLACE
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dupdtld,DCOMMAND UPDATE,DTARGET tldotoidx mtdnobuk,DMAP mupdtld);
+DO_LIB ap_dbclc(DNAME dupdmtd,DCOMMAND UPDATE,DTARGET mtdprmidx mtdprm,DMAP mupdmtd);
+DO_LIB ap_dbclc(DNAME dupdmts,DCOMMAND UPDATE,DTARGET mtsbukidx mtdbrg,DMAP mupdmts);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+
+END_SCREEN

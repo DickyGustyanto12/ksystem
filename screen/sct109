@@ -1,0 +1,279 @@
+SCREEN 109 QUERY_TYPE t.JawabPica
+SCR_FILE abk
+SCR_LOGFLD abknobuk 
+SCR_JOIN_FILE1	ketdatbukkod gv_DTPS abknobuk NOCHANGE
+SCR_JOIN_FILE2	ketdatbukkod gv_DTPS abkoto 
+SCR_NXT_POSTING 4518
+SCR_NXT_MAP mnext
+SCR_NXT_COND ctkmpost
+SCR_NXT_MSG	IF ctkmpost1 t.StsTidakInpg
+		IF ctkmpost2 t.IsiCorrection
+		IF ctkmpost3 t.PembukaPosting
+
+MAP(mnext)
+abkoto		r_string1	REPLACE
+
+LOCAL
+PGM_FIELDS
+lnamapembuat	STRING		61
+lnamapic	STRING		61
+lcug		STRING		21
+lhp		STRING		21
+lpsicab3        STRING          4
+lgrup           STRING          21
+lthbl           STRING          11
+lsaldo          DFLOAT          8
+lkwi            DFLOAT          8
+ldum            INT2            2
+ldtkwi          STRING          11
+ljam            TIME            4 
+ltbdjam2        TIME            4 
+labdshift	STRING		21
+lharike	        INT2		2
+ljam0           TIME            4
+lmax2hr		DATE		4
+lversi		STRING		21
+
+CALCS()
+ccug		bianip == abkkym2
+c1              1
+
+MAP(mjoinbia)
+biakode		lcug		REPLACE
+
+DBCALCS(djoinbia)
+DBC_COMMAND	JOIN
+DBC_SELECT	ccug
+DBC_TARGET	biadatstskod gv_biaya11 lhp gv_INPG
+DBC_MAP		mjoinbia
+
+
+MAP(mscanbbc)
+bbcsdakhbl      lsaldo          REPLACE
+
+DBCALCS(dbscanbbc)
+	DBC_COMMAND	SCANSCAN
+        DBC_TARGET	bbcthgrupidx   lthbl lgrup abknobuk
+	DBC_SUM_MAP	mscanbbc
+
+MAP(mscankwi)
+c1              lkwi            DO_CALC
+
+DBCALCS(dbscankwi)
+	DBC_COMMAND	SCANSCAN
+        DBC_TARGET	kwistsnipidx   ldtkwi gv_INPG abkkym 
+	DBC_SUM_MAP	mscankwi
+
+MAP(mjoinabd)
+abdshift        labdshift       REPLACE
+
+DBCALCS(djoinabd)
+	DBC_COMMAND	JOIN
+        DBC_TARGET	abdkymtglidx   abkkym g_tgltrn 
+	DBC_MAP	        mjoinabd
+
+CALCS()
+charike6	lharike == 6
+
+MAP(mjointbd)
+tbdjam2		ltbdjam2	REPLACE
+tbdjam3		ltbdjam2	REPLACE_IF charike6
+
+DBCALCS(djointbd)
+      DBC_COMMAND     JOIN
+      DBC_TARGET      tbddatkodidx    gv_dttabel gv_infoumum gv_shift labdshift
+      DBC_MAP	      mjointbd
+
+
+DBCALCS(djoinssubbn)
+      DBC_COMMAND     JOIN
+      DBC_TARGET      ssubuk2idx abknoll
+
+
+
+
+IMAGE(master)
+/------------------------------------\
+|/----------------------------------\|
+||t.NoOto       :__________________ ||_ _
+||t.Tanggal     :__________         ||
+||t.Status      :______ _______     ||
+||t.NoBuk	:__________________ ||
+||t.Nip         :_______ __________ ||
+||t.Problem     :__________________ ||
+||t.Identify    :__________________ ||
+||t.Corection   :__________________ ||
+||t.Action      :__________________ ||
+||t.NipPembuka	:_______ __________ ||
+||t.Cug		:__________________ ||
+||              :__________________ ||
+|\----------------------------------/|
+|/----------------------------------\|
+||t.Shift       :__________________ ||
+||t.ShPlg       :__________________ ||
+||t.JamSkr      :__________________ ||
+||t.TglClsd	:__________________ ||
+||t.Userclsd	:__________________ ||
+|\----------------------------------/|
+\------------------------------------/
+
+FIELD(master)
+abkoto		PROTECT			INPUTRI 1  /*nomor bukti*/
+abkdata		PROTECT	UNSEEN		INPUTRI 2  /*data*/
+abknoll		PROTECT	UNSEEN		INPUTRI 2  /*data*/
+abktgl		PROTECT {DD-MM-YYYY}	INPUTRI 3  /*tanggal*/
+abksts		PROTECT			INPUTRI 4  /*status*/
+abktype		PROTECT			INPUTRI 4  /*status 2*/
+abknobuk	PROTECT			INPUTRI 5  /*nobuk asal*/
+abkkym		ALLCAPS NOCHANGE 	INPUTRI 7  /*Nip PIC*/
+lnamapic	PROTECT			INPUTRI 8  /*nama pic*/
+ketisi_1	TEXTAREA ALLCAPS 	INPUTRI 8  /*permasalahan*/
+ketisi_2	TEXTAREA ALLCAPS 	INPUTRI 10 /*jawaban*/
+ketisi2_2	TEXTAREA ALLCAPS 	INPUTRI 11 /*jawaban*/
+kettgl1_2	NONE {DD-MM-}		INPUTRI 12 /*jawaban*/
+abkkym2		ALLCAPS			INPUTRI 13  /*nip pembuat*/
+lnamapembuat	PROTECT			INPUTRI 13  /*nama pembuat*/
+lcug		PROTECT			INPUTRI 13 /*nomor cug*/
+abkscr		PROTECT	QPROTECT        INPUTRI 14 /*screen*/
+labdshift       PROTECT	                INPUTRI 14 /*screen*/
+ltbdjam2        PROTECT	                INPUTRI 14 /*screen*/
+ljam  		PROTECT	                INPUTRI 14 /*screen*/
+kettgl2_2	PROTECT NOLIMIT {DD-MM-YYYY} INPUTRI 15 /*tanggal clsd*/
+ketkode_2	PROTECT			INPUTRI 15 /*nip clsd*/
+
+CALCS()
+ctkmpost	abksts == "INPG" && ketisi2_2 != BLANKS && (abkkym2 != BLANKS && (abkkym == g_usrkode && abktype == BLANKS) || 
+		(abkkym2 == g_usrkode ) || (abktype == "Kas0" || abktype=="Kwi0") || (abkkym2 == BLANKS && abkkym == g_usrkode && ketisi2_2 != BLANKS) || 
+		(abkkym == g_usrkode && ketisi2_2 != BLANKS && abktype == "DFAKTUR" && ssutglmhnfk  != BLANKS) ||
+		(abkkym == g_usrkode && ketisi2_2 != BLANKS && abktype == "FAKTUR"  && ssutgltrmfk  != BLANKS) ||
+		(abkkym == g_usrkode && ketisi2_2 != BLANKS && abktype == "NOTI"    && ssutglinvdl  != BLANKS) ||
+		(abkkym == g_usrkode && ketisi2_2 != BLANKS && abktype == "DSTNK"   && ssutglfak2   != BLANKS) ||
+		(abkkym == g_usrkode && ketisi2_2 != BLANKS && abktype == "STNK"    && ssutglstnkbj != BLANKS) ||
+		(abkkym == g_usrkode && ketisi2_2 != BLANKS && abktype == "DBPKB"   && ssutglctk    != BLANKS) ||
+		(abkkym == g_usrkode && ketisi2_2 != BLANKS && abktype == "BPKB"    && ssutglbpkbbj != BLANKS) ||
+		(abktype == "459" && ketisi2_2 != BLANKS && (abkkym2 == g_usrkode || g_grpnam == "RI" || g_grpnam == "ADHHEAD" || g_grpnam == "ADHSPV" || g_grpnam == "B.EXPMNG"))) 
+
+
+ctkmpost1	abksts != "INPG"
+ctkmpost2	ketisi2_2 == BLANKS && abksts == "INPG"
+ctkmpost3	abksts == "INPG" && abkkym2 != g_usrkode && abkkym != BLANKS && abktype != "Kas0"
+
+
+ckym2		abktype != "Kas0" && abkkym2 != BLANKS && (djoinbia == 1 || djoinbia == 0) && abktype !="Kwi0" && abktype !="KWI0"
+cjoinbia0	djoinbia == 0
+ckym2blanks	abkkym2 == BLANKS
+cdjoinssubbn	djoinssubbn == 1
+cjk459		abktype == "459"
+
+/*cfldbtn_ksg     r_string1 == BLANKS
+*/
+
+DEFAULTS(master)
+ljam            INIT            SYSTIME
+abkdata         INIT_QUERY_F11  abkdata=="KUNCIABSEN" || abkdata=="KUNCITGT"
+abksts          INIT_QUERY      INPG
+abktgl           INIT_QUERY      {g_tgltrn}
+abkscr          INIT_QUERY      109
+abkscr          INIT_UPDATE     109
+abkkym 		INIT_QUERY	{g_usrkode}
+lhp		INIT		HP
+ldtkwi          INIT            DTKWI
+ljam0           INIT            000000
+lversi		INIT		v20250903.1342
+
+EDITS(master)
+e.Tgl Action / Tgl Plan Kirim Wajib Di Isi kettgl1_2 MANDATORY_IF cjk459
+e.ValidatePsm1 abkkym2 VALIDATE_IF ckym2 psmkodidx mpsm 0 
+e.ValidatePsm2 abkkym  VALIDATE psmkodidx mpsm2 0
+e.ValidatePsi  abkkym  VALIDATE psikodidx mpsi 0
+e.ValidateSsu  abknoll  VALIDATE_IF cdjoinssubbn ssubuk2idx  mssubbn 0
+
+CALCS()
+cthbl		THBLS(abktgl)
+cBLANKS         BLANKS
+cmax2hr		g_tgltrn + 2
+
+MAP(mpsi)
+psicab		lpsicab3	REPLACE
+lpsicab3 	lgrup      	REPLACE
+cthbl    	lthbl      	DO_CALC
+
+MAP(mpsm)
+psmkode		abkkym2		REPLACE
+cBLANKS  	lnamapembuat	DO_CALC
+psmnama		lnamapembuat	REPLACE
+lcug		lcug		REPLACE
+cBLANKS		lcug		DO_CALC_IF cjoinbia0
+
+MAP(mpsm2)
+psmkode		abkkym		REPLACE
+psmnama		lnamapic	REPLACE
+cBLANKS		lcug		DO_CALC_IF ckym2blanks
+
+MAP(mssubbn)
+ssunobuk2	ssunobuk2	REPLACE
+
+MAP(mdum)
+ldum            ldum            REPLACE
+
+MAP(mtgl)
+cmax2hr		lmax2hr		DO_CALC
+
+CALCS()
+c0		0
+cuser	       (((abkkym == g_usrkode || abkkym2 == g_usrkode || g_usrkode=="1027490" || g_grpnam == "FINARSIP" || g_grpnam == "FINARSIPCO") && 
+		(abksts == "OPEN" || abksts == "INPG")) || (abktype == "459" && abksts == "INPG"))
+
+cbknblank      ketisi_1 != BLANKS
+
+ckas0          (lsaldo  <= 1 && djoinabd==1 && djointbd ==1 && ltbdjam2 > ljam0 && ljam >= (ltbdjam2 - 15)) || psidep !="ACCOUNTING" || 
+	       abktype != "DFAKTUR" || abktype != "FAKTUR" || abktype != "NOTI" || abktype != "DSTNK" || abktype != "STNK" || abktype != "DBPKB" || abktype != "BPKB" 
+
+ckwi0          (lkwi == 0 && psijabatan=="A/RCOLLECTIONSTAFF" && (abktype =="Kwi0" || abktype =="KWI0")) || psijabatan!="A/RCOLLECTIONSTAFF" 
+		|| (abktype != "Kwi0" && abktype != "KWI0")
+cbknarsip	g_grpnam != "FINARSIP" && g_grpnam != "FINARSIPCO"
+
+cbts2hr		(kettgl1_2 <= lmax2hr && abktype == "459") || abktype != "459"
+cbts2hr2	(kettgl1_2 > g_tgltrn && abktype == "459") || abktype != "459"
+
+HOOKS(master)
+BEFORE_INPUT	cur_field=abkkym   DO_LIB ap_hrike(abktgl,&lharike);
+BEFORE_INPUT	cur_field=ketisi_1 DO_SKIP_IF cbknblank
+BEFORE_INPUT	cur_field=abkkym2  DO_SKIP_IF cbknarsip
+BEFORE_INPUT	cur_field=ketisi_2 DO_SKIP_IF cjk459
+AFTER_INPUT 	cur_field=abkkym   DO_SCAN dbscanbbc
+AFTER_INPUT 	cur_field=abkkym   DO_SCAN dbscankwi
+AFTER_INPUT     cur_field=abkkym   DO_MAP SHOW mtgl
+AFTER_INPUT     cur_field=abkkym   DO_MAP SHOW
+  		IF ckas0   mdum
+		ELSE HKCURSOR STAY
+		HKMSG h.KasHrs0      
+
+AFTER_INPUT     cur_keybd=EN       DO_MAP SHOW
+  		IF ckas0   mdum
+		ELSE HKCURSOR STAY
+		HKMSG h.KasHrs0      
+
+AFTER_INPUT     cur_keybd=EN   DO_MAP SHOW
+  		IF ckwi0   mdum
+		ELSE HKCURSOR STAY
+		HKMSG h.kwiHrs0KembalikanKeAdh836      
+
+
+AFTER_INPUT     cur_keybd=EN   DO_MAP SHOW
+                IF cbts2hr   mdum
+                ELSE HKCURSOR STAY
+                HKMSG Input Tanggal Plan Kirim Max 2 Hari Dari Tgl Hari Ini
+
+AFTER_INPUT     cur_keybd=EN   DO_MAP SHOW
+                IF cbts2hr2  mdum
+                ELSE HKCURSOR STAY
+                HKMSG Input Tanggal Plan Kirim Tidak Boleh Sebelum Atau Tgl Hari Ini 
+
+
+PERMIT(master)
+PMT_ADD_COND c0
+PMT_UPDALL_COND cuser
+PMT_DEL_COND c0
+
+END_SCREEN

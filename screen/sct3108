@@ -1,0 +1,308 @@
+SCREEN 3108 QUERY_TYPE s.DataKota
+SCR_FILE tbl
+SCR_LOGFLD tblkode  
+SCR_QRY_SCAN dbscantbd 
+SCR_QRY_SCAN2 dbscantbt 
+
+LOCAL
+PGM_FIELDS
+ ltomdet_d    	STRING		30
+ ltomdet_3d    	STRING		30
+ ltomdet_4d	STRING		30
+ lpulau		STRING		21
+ lcetak		STRING		11
+ lpil		INT2		2
+ ldivisi	STRING		21
+ lversi 	STRING		21
+
+CALCS()
+csatu		1
+
+MAP(mscantbd)
+  csatu		tbljml		DO_CALC
+
+DBCALCS(dbscantbd)
+   	DBC_COMMAND     SCANSCAN  
+	DBC_TARGET 	tbddatkodidx		tbldata tbldtmkode tblkode
+        DBC_SUM_MAP     mscantbd 
+
+MAP(mscantbt)
+  csatu		tbljml2		DO_CALC
+
+DBCALCS(dbscantbt)
+   	DBC_COMMAND     SCANSCAN  
+	DBC_TARGET 	tbtdattypkod		tbldata gv_dtkota21 tbldtmkode tblkode
+        DBC_SUM_MAP     mscantbt 
+
+IMAGE(master) 
+/-----------s.DataKota----------------------------------------------------------------------------\
+| /---------------------------------------------------------------\ /------------\ /------------\ |
+| |i.Prop     : ____________________       i.Data : ___________   | |i.Kec       | |i.Kel       | | 
+| |i.Kota     : ____________________       t.Tlc  : ___________   | |____________| |____________| |
+| |i.NamaKota : ______________________________                    | |            | |            | |
+| |t.Khl      : ___________________.__                            | |            | |            | |
+| |t.Wil      : ___________________.__                            | |            | |            | |
+| |t.Pulau    : ___________________				  | | 		 | |		| |
+| |t.Dati2    : ___________________				  | | 		 | |		| |
+| \---------------------------------------------------------------/ \------------/ \------------/ |
+| _____________________   _____________________  ____________________                             |
+|                                                                                                 |
+|                                                                                                 |
+|                                                                                                 |
+|                                                                                                 |
+|                                                                                                 |
+|                                                                                                 |
+|                                                                                                 |
+|                                                                                                 |
+|                                                                                                 |
+|                                                                                                 |
+|                                                                                                 |
+|                                                                                                 |
+\-------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+tbldtmkode		ALLCAPS				INPUTRI 1
+tbldata			PROTECT QPROTECT UNSEEN		INPUTRI	2
+tblkode			ALLCAPS SCROLL			INPUTRI 3
+tbldvs			ALLCAPS SCROLL			INPUTRI 3
+tbljml			PROTECT 			INPUTRI 4
+tbljml2			PROTECT				INPUTRI	5
+tblket			ALLCAPS SCROLL			INPUTRI 8
+tbljml4			NUMERIC				INPUTRI	9
+tblbisnis		NONE				INPUTRI 10
+tbllv2			ALLCAPS SCROLL			INPUTRI	11
+tbllv3			ALLCAPS SCROLL			INPUTRI	12
+ltomdet_d  	     	TOMBOL	      	      		INPUTRI	   16 /* Tombol Detil d*/
+ltomdet_3d  	     	TOMBOL	      	      		INPUTRI	   16 /* Tombol Detil d*/
+ltomdet_4d		TOMBOL				INPUTRI	   16
+
+DEFAULTS(master)
+lpulau		INIT	PULAU
+ltomdet_d    	INIT   "1d.Daftar Kecamatan"
+ltomdet_3d    	INIT   "3d.Harga Express"
+ltomdet_4d	INIT   "4d.POTENSI"
+tbldata			INIT_ADD		DTKOTA
+tbldata			INIT_QUERY		DTKOTA
+tbldata			INIT_UPDATE		DTKOTA
+lversi		INIT	v.29.07.24.1721
+
+EDITS(master)
+Tombol d tidak ltomdet_d SHOW_SFL trans
+Tombol 4d tidak ltomdet_4d SHOW_SFL transc
+e.MandatoryKota		tblkode  	MANDATORY
+e.MandatoryNamaKota     tblket   	MANDATORY
+
+e.Validate		tbllv2		VALIDATE	tbddatkodidx   mtbdkota stbd {Pgv_dttabel}	{Pgv_infoumum}	 {Plpulau}  
+
+MAP(mtbdkota)
+tbdkode		tbllv2		REPLACE
+
+ /* 
+e.Validate		tbldtmkode	VALIDATE	dtmdtkodidx	mdtm	sdtm	{Ptbldata}	
+
+MAP(mdtm)
+dtmkode			tbldtmkode	REPLACE
+dtmket			tblkettype	REPLACE
+*/
+
+
+IMAGE(transt) 
+/----------t----------------------------t--------t-----------------t---------t---------------------\
+|i.KodeKec |i.Kec                       |i.Kota  |i.NamaKota       |i.Prop   |i.NamaProp           |
+\----------.----------------------------.--------.-----------------.---------.---------------------/
+
+IMAGE(trans) 
+|__________|____________________________|________|_________________|_________|_____________________|
+    
+FIELD(trans)
+tbdkode       		ALLCAPS 		INPUTRI     1 
+tbdket        		ALLCAPS SCROLL	INPUTRI     2 
+tbdtblkode   		PROTECT SCROLL		INPUTRI     3 
+tbdtblket      		PROTECT SCROLL		INPUTRI     4 
+tbddtmkode    		PROTECT SCROLL		INPUTRI     5 
+tbdkettype       	PROTECT SCROLL		INPUTRI     6 
+
+EDITS(trans)
+Harus Masukkan Kode Kecamatan     tbdkode MANDATORY
+Harus Masukkan Nama Kecamatan     tbdket MANDATORY
+
+SUBFILE(trans)
+SFL_LINES(5)       /* Rumusnya : 22 - base_row trans */
+SFL_TITLE(transt)
+
+SFL_TARGET
+tbddatkodidx		tbldata tbldtmkode tblkode
+
+SFL_MAP
+tblket			tbdtblket		REPLACE
+dtmket			tbdkettype		REPLACE
+tbldata			tbddata			REPLACE
+tbldata			tbdtype			REPLACE
+tbldtmkode		tbddtmkode		REPLACE
+tblkode			tbdtblkode		REPLACE
+
+IMAGE(transat) 
+/----------t----------------------------\
+|i.Prop    |i.Keterangan                |
+\----------.----------------------------/
+
+IMAGE(transa) 
+|__________|____________________________|
+    
+FIELD(transa)
+dtmkode       		ALLCAPS 		INPUTRI     1 
+dtmket        		ALLCAPS SCROLL	INPUTRI     2 
+
+EDITS(transa)
+Harus Masukkan Kode Kecamatan     dtmkode MANDATORY
+Harus Masukkan Nama Kecamatan     dtmket MANDATORY
+Kecamatan sudah ada dtmkode DUPKEY dtmdtkodidx {Pgv_dtkota} 
+
+SUBFILE(transa)
+SFL_LINES(5)       /* Rumusnya : 22 - base_row trans */
+SFL_TITLE(transat)
+
+SFL_TARGET
+dtmdtkodidx   gv_dtkota tbldtmkode
+
+SFL_MAP
+tbldtmkode	dtmkode		REPLACE
+
+IMAGE(trans2t) 
+/----------t------------------------------t----------t------------t---------------t----------------\
+| i.Kel    |i.Kel                         |i.KdPos   |i.Kec       |i.Kota         |i.Prop          |
+\----------.------------------------------.----------.------------.---------------.----------------/
+
+
+IMAGE(trans2) 
+|__________|______________________________|__________|____________|_______________|________________|
+
+
+
+FIELD(trans2)
+tbtkode           	ALLCAPS           INPUTRI          	1 	/* Kelurahan */
+tbtket			ALLCAPS SCROLL	  INPUTRI		2	/* Nama Kelurahan */
+tbtkat            	ALLCAPS           INPUTRI          	3 	/* Kode Pos */
+tbttbdket        	PROTECT           NONE          	3 	/* Kecamatan */
+tbttblket        	PROTECT           NONE          	5 	/* Kota */
+tbtkettype          	PROTECT           NONE          	6 	/* Propinsi */
+
+
+
+EDITS(trans2)
+Kelurahan Harus di isi	 	tbtkode MANDATORY
+Kelurahan Sudah ada     	tbtkode DUPKEY tbtdattypkod {Ptbtdata} {Ptbttype} {Ptbtdtmkode} {Ptbttblkode} {Ptbttbdkode} 
+
+SUBFILE(trans2)
+SFL_LINES(5)       
+SFL_TITLE(trans2t)
+
+SFL_TARGET
+tbtdattypkod			tbddata gv_dtkota21 tbddtmkode tbdtblkode tbdkode
+
+
+SFL_MAP
+tbddata				tbtdata			REPLACE
+tbldata				tbttype			REPLACE
+tbddtmkode			tbtdtmkode		REPLACE
+tbdtblkode			tbttblkode		REPLACE
+tbdkode				tbttbdkode		REPLACE
+
+IMAGE(transbt)
+/----------t-----------t--------t---------t---------t---------\
+|t.TlcAsal |t.TlcTujuan|t.Jenis |t.Nilai1 |t.Nilai2 |t.Nilai3 |
+\----------.-----------.--------.---------.---------.---------/
+
+IMAGE(transb)
+|__________|___________|________|_________|_________|_________|
+
+FIELD(transb)
+rmdkode		ALLCAPS SCROLL		INPUTRI		1
+rmdkode2	ALLCAPS SCROLL          INPUTRI         1
+rmdkode3	ALLCAPS SCROLL          INPUTRI         1
+rmdtotal1	ALLCAPS SCROLL		INPUTRI		2
+rmdtotal2	ALLCAPS SCROLL		INPUTRI		3
+rmdtotal3	ALLCAPS SCROLL		INPUTRI		4
+
+SUBFILE(transb)
+SFL_LINES(5)
+SFL_TITLE(transbt)
+SFL_TARGET
+rmdstskodgab   gv_INPG tbldvs
+
+IMAGE(transct) 
+/---------------t---------------t-------------t------------t------------------\
+|i.Kota         |i.Bisnis       |i.Cabang     |t.DLP       |i.Potensi         |
+\---------------.-----------------------------.------------.------------------/
+
+IMAGE(transc) 
+|_______________|_______________|_____________|____________|_______________.__|
+    
+FIELD(transc)
+mtdnobuk       	NOCHANGE		INPUTRI     1 
+mtdbrg        	PROTECT 	 	INPUTRI     2 
+mtdkat   	PROTECT 		INPUTRI     3 
+mtdsat   	PROTECT 		INPUTRI     3 
+mtdperdis1      PROTECT			INPUTRI     4 
+
+DEFAULT(transc)
+ldivisi		INIT    	 DIVISI
+
+SUBFILE(transc)
+SFL_LINES(6)       /* Rumusnya : 22 - base_row trans */
+SFL_TITLE(transct)
+
+SFL_TARGET
+mtdbukbrglok   tblkode
+
+SFL_MAP
+tblkode mtdnobuk REPLACE
+
+IMAGE(report)
+/-------------------------------------------\
+        i.Kode        : _________________
+        t.Pil         : _____
+        t.Cetak       : _____
+\-------------------------------------------/
+
+FIELD(report)
+    tblkode           NOCHANGE          INPUTRI 1
+    lpil	      NOCHANGE		INPUTRI	2
+    lcetak            NOCHANGE          INPUTRI 3
+
+CALCS()
+cpil1           lpil==1 && lcetak == "HTML"
+cpil1x          lpil==1 && lcetak == "XLSX"
+cpil2           lpil==2 && lcetak == "HTML"
+cpil2x          lpil==2 && lcetak == "XLSX"
+
+DEFAULTS(report)
+r_time8         INIT    SYSTIME
+lpil            DFALT_LIST      1 2            
+lcetak          DFALT_LIST      HTML XLSX
+
+RTREE(report1)
+RT_COND cpil1
+USES_SCRIPT(scr31081-p1.rptdesign)
+RT_PRINT_BACKUP
+RT_HTML
+
+RTREE(report1x)
+RT_COND cpil1x
+USES_SCRIPT(scr31081-p1.rptdesign)
+RT_PRINT_BACKUP
+RT_XLSX
+
+RTREE(report2)
+RT_COND cpil2 
+USES_SCRIPT(scr3108.rptdesign)
+RT_PRINT_BACKUP
+RT_XLSX
+
+RTREE(report2x)
+RT_COND cpil2x
+USES_SCRIPT(scr3108.rptdesign)
+RT_PRINT_BACKUP
+RT_XLSX
+
+END_SCREEN

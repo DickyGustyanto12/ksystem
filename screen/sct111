@@ -1,0 +1,264 @@
+SCREEN 111 APP_TYPE s.TutupBulan
+SCR_TGLTRN_PASS_OK
+/*
+SCR_NXT_POSTING 4231
+SCR_NXT_MAP  mnext  
+SCR_G_POSTING
+
+SCR_NXT_COND  c0  
+Keterangan:
+scr4241  --> add bbc Laba Rugi , ap_nxpst dari scr111
+scr4231  --> add abr = awal barang 		--> brd
+scr4232  --> add atc = awal Tunai Cek 		--> tcm
+scr4233  --> add aph = awal piutang per Faktur 	--> ppm
+scr4234  --> add aph = awal Hutang per Faktur	--> pmb		
+scr4235  --> add aph = awal piutang/Hutang lain per Faktur	--> pps
+scr4236  --> add atc = awal Valuta Asing --> ubr --> ubrdata gv_dtvaluta
+scr4237  --> add abr = awal Inventaris	-->brg-->brgdata= dtaktiva 
+scr4245  --> add abr = awal Inventaris	-->brg-->brgdata= dtbiaya 
+*/
+
+LOCAL
+PGM_FIELDS
+l4241           		INT2            2
+l3355           		INT2            2
+ltgl      			DATE  		4
+ltgldepan  			DATE  		4
+lbbcprm    			INT4  		4
+lket     			STRING		500
+lthbl        			STRING		11
+lthbldepan 			STRING		11
+lenter    			STRING		11
+lgol01       			STRING		21
+lgol03       			STRING		21
+lY       			STRING		2
+lksg     			STRING		21
+l1       			INT2  		2
+lmnext    	STRING		21
+
+MAP(mnext)
+ltgl  				r_date1		REPLACE
+ltgldepan			r_date2		REPLACE
+lthbl    			r_string1	REPLACE
+lthbldepan			r_string2	REPLACE
+cabkode				r_string3	REPLACE
+bbcno				r_string4	REPLACE
+
+
+
+
+IMAGE(master) 
+/------------------------------------------------------------------------------------------------\
+|   /----------------------------------------------------------------------------------------\   | 
+|   |i.Fungsi                                                                                |   |
+|   |i.BlnKet1                                                                               |   |
+|   | ______________________________________________________________________________________ |   |
+|   |                                                                                        |   |
+|   |                                                                                        |   |
+|   \----------------------------------------------------------------------------------------/   |
+|   /----------------------------------------------------------------------------------------\   | 
+|   |      i.TglPrmj    : __________                                                         |   |
+|   |      i.ThBl       : __________                                                         |   |
+|   |      i.ThBlDepan  : __________                                                         |   |
+|   \----------------------------------------------------------------------------------------/   |
+|   /----------------------------------------------------------------------------------------\   | 
+|   |      i.Enter      : __________                                                         |   |
+|   \----------------------------------------------------------------------------------------/   |
+|                                                                                                |
+\------------------------------------------------------------------------------------------------/
+		
+FIELD(master)
+lket           PROTECT                        INPUTRI            1 
+ltgl           NONE {DD-MM-YY}                INPUTRI            2 
+lthbl          PROTECT                        INPUTRI            4 
+lthbldepan     PROTECT                        INPUTRI            4 
+lenter         NOCHANGE                       INPUTRI            6 
+
+CALCS()
+ctglprmj	ststglprjgl + 1
+ctglprmj0	DO_LIB ap_akhbl(g_tgltrn,&ltgl);
+cprmj0		ststglprjgl == BLANKS
+cprmj1		ststglprjgl != BLANKS
+
+DEFAULTS(master)
+l4241           INIT            4241
+l3355           INIT            3355
+lY		INIT		Y
+l1		INIT		1
+lgol01		INIT		01
+lgol03		INIT		03
+lksg		INIT		BLANKS
+IF cprmj0 ltgl	INIT		{ctglprmj0}
+IF cprmj1 ltgl	INIT		{ctglprmj}
+lmnext		INIT		mnext
+
+EDITS(master)
+Tanggal peremajaan harus diisi ltgl MANDATORY
+Tanggal Akhir Bulan Harus diisi lthbl MANDATORY
+
+CALCS()
+cthbl		THBLS(ltgl)
+cthbldepan	THBLS(ltgldepan)
+ctgldepan	ltgl + 5
+ctgljtp         DO_LIB ap_tambl(ststglprjgl,l1,&ltgl);
+ctglok		g_tgltrn >= ltgl || g_usrkode == "ROOT" || g_usrkode == "RI"
+
+MAP(mtgl)
+ltgl		ltgl		REPLACE
+cthbl          	lthbl    	DO_CALC	
+ctgldepan	ltgldepan	DO_CALC
+cthbldepan      lthbldepan    	DO_CALC	
+
+MAP(mtglawl)
+ctgljtp     	ltgl		DO_CALC
+
+MAP(mdum)
+lY		lY		REPLACE
+
+HOOKS(master)
+BEFORE_INPUT    cur_field=ltgl    DO_MAP SHOW mtglawl
+AFTER_INPUT     cur_field=ltgl    DO_MAP SHOW mtgl
+AFTER_INPUT	cur_field=ltgl	  DO_MAP SHOW
+		IF ctglok mdum
+		HKCURSOR STAY
+		HKMSG Data Blm Saatnya di Remajakan
+
+IMAGE(transt) 
+/--------------t-------------t-----------------\
+|i.Cab         |i.Bis        | i.RlThnBerjalan |
+\--------------.-------------.-----------------/
+
+IMAGE(trans) 
+|______________|_____________|_________________|
+    
+FIELD(trans)
+   cabkode         NOCHANGE		INPUTRI     1 
+   cabnama         NOCHANGE SCROLL	INPUTRI     2 
+   cabrlbl         PROTECT  SCROLL	INPUTRI     3 
+
+/*
+CALCS()
+cAF		cabkode == "AF"
+SFL_SELECT  cAF*/
+
+SUBFILE(trans)
+SFL_LINES(6)       /* Rumusnya : 22 - base_row trans */
+SFL_TITLE(transt)
+
+SFL_TARGET
+cabstskodidx   gv_INPG 
+
+IMAGE(trans2t) 
+/--------------t-------------t------------t--------------t-----------------t---------------\
+|i.Rek         |i.ThBl       |i.Cab       |i.Dvs         |i.Saldo          | i.Ket         |
+\--------------.-------------.------------.--------------.-----------------.---------------/
+
+IMAGE(trans2) 
+|______________|_____________|___________ |______________|______________.__|________________|
+    
+FIELD(trans2)
+   bbcno           ALLCAPS 		INPUTRI     1 
+   bbcthbl         ALLCAPS SCROLL	INPUTRI     2 
+   bbccab          ALLCAPS SCROLL	INPUTRI     2 
+   bbcdvs          ALLCAPS SCROLL	INPUTRI     2 
+   bbcsdawlbl      PROTECT        	INPUTRI     3 
+   bbcsdakhbl      PROTECT        	INPUTRI     4 
+
+EDITS(trans2)
+e.ValidateBbm bbcno VALIDATE bbgnoidx mbbg 0
+
+MAP(mbbg)
+bbgbbmno	bbgbbmno	REPLACE
+bbggol1		bbggol1		REPLACE
+bbggol2		bbggol2		REPLACE
+bbgbbantu	bbgbbantu	REPLACE
+bbgdk    	bbgdk    	REPLACE
+
+SUBFILE(trans2)
+SFL_LINES(6)       /* Rumusnya : 22 - base_row trans */
+SFL_TITLE(trans2t)
+
+SFL_TARGET_GTE
+bbcdtcabgol1   gv_dtbln lthbl cabkode lgol01 {gv_dtbln} {lthbl} {cabkode} {lgol03}  
+
+MAP(mupdsts)
+   ltgl   		ststglprjgl	   REPLACE
+
+CALCS()
+c0		0
+/*c1		1*/
+cbknLB 		cabrlbl != bbcno 
+cakhblD		bbcsdawlbl + bbcmtdebbl - bbcmtkrebl
+cakhblK		bbcsdawlbl - bbcmtdebbl + bbcmtkrebl
+cLBdkD		cabrlbl == bbcno && bbcdk == "D"
+cLBdkK		cabrlbl == bbcno && bbcdk == "K"
+/*
+cLB   		cabrlbl == bbcno 
+*/
+
+MAP(maddbbc)
+gv_dtbln	bbcdata		REPLACE
+lthbldepan	bbcthbl		REPLACE
+ltgl    	bbctglawl	REPLACE
+g_tgltrn	bbctgltrn	REPLACE
+bbgbbantu	bbcbbantu	REPLACE
+bbggol1		bbcgol1		REPLACE
+bbggol2		bbcgol2		REPLACE
+bbgdk    	bbcdk    	REPLACE
+bbgbbmno 	bbcbbmno    	REPLACE
+cabpst		bbcpst		REPLACE
+bbcsdakhbl	bbcsdawlbl	REPLACE_IF cbknLB
+DEBUG c0	bbcmtdebbl	DO_CALC
+c0		bbcmtkrebl	DO_CALC
+cakhblD		bbcsdakhbl 	DO_CALC_IF cLBdkD
+cakhblK		bbcsdakhbl 	DO_CALC_IF cLBdkK
+
+/*
+cLBmin		cabrlbl == bbcno && llaba < 0
+cLBplus		cabrlbl == bbcno && llaba > 0
+llaba		bbcmtkrebl	REPLACE_IF cLB
+llaba		bbcmtdebbl	REPLACE_IF cLBmin
+llaba		bbcmtkrebl	REPLACE_IF cLBplus
+*/
+
+
+MAP(mupdbbc)
+bbcno		bbcno		REPLACE
+
+MAP(mmapbbc)
+bbcprm		lbbcprm		REPLACE
+
+MAP(mmapcab)
+cabkode	cabkode		REPLACE
+
+CALCS()
+cks		stssistem == "KSYSTEM"
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dupdsts,DCOMMAND UPDATE,DTARGET stskodidx lY,DMAP mupdsts);
+DO_LIB_IF cks  ap_nxpst(l3355,lmnext);  /* Update data KS */
+
+SPCALCS(sptrans1)
+DO_LIB ap_dbclc(DNAME dmapcab,DCOMMAND MAPMAP,DMAP mmapcab);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME dmapbbc,DCOMMAND MAPMAP,DMAP mmapbbc);
+DO_LIB ap_dbclc(DNAME daddbbc,DCOMMAND ADD_NO_CLEAR,DFILE bbc ,DMAP maddbbc);
+DO_LIB ap_dbclc(DNAME dupdbbc,DCOMMAND UPDATE,DTARGET bbcprmidx lbbcprm,DMAP mupdbbc);
+/*
+DO_LIB_IF cLB  ap_nxpst(l4241,lmnext);  Add bbc Laba Rugi Per Divisi
+*/
+
+POSTING(master)
+     PST_COMMAND spmaster
+     PST_COND    ctglok
+
+POSTING(trans)
+     PST_COMMAND sptrans1
+     PST_COND    ctglok
+
+POSTING(trans2)
+     PST_COMMAND sptrans2
+     PST_COND    ctglok
+
+END_SCREEN

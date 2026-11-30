@@ -1,0 +1,257 @@
+SCREEN 522 QUERY_TYPE t.orderproduksi
+SCR_FILE tlm
+SCR_JRNFLD tlmnobuk tlmtgl
+SCR_LOGFLD tlmnobuk 
+SCR_NXT_POSTING 4683 
+SCR_NXT_MAP mnext
+SCR_NXT_COND ctlmOPEN
+
+LOCAL
+PGM_FIELDS
+lnamaparfum 		STRING 		61
+lJENISPARFUM 		STRING 		21
+ltomdet_d       	STRING          20
+ltomdet_2d       	STRING          20
+l4682 			INT2 		2
+lm4682 			STRING 		15
+lDTPARFUM 		STRING 		11
+lversi 			STRING 		21
+
+CALCS()
+ctlmOPEN 	tlmsts == "OPEN"
+
+MAP(mnext)
+tlmnobuk 	r_string1	REPLACE
+
+MAP(m4682)
+tlmnobuk 	r_string1	REPLACE
+tlmkode 	r_string2	REPLACE
+
+IMAGE(master) 
+/--------------------------------------\
+|/------------------------------------\|
+||i.Tgl    _________ i.Sts _____ _____||
+||i.NoBuk  __________________________ ||
+||i.Cab    _________   i.Bis ________ ||
+||i.Dvs    _________________________  ||
+||t.No521  _________________________  ||
+||t.Prokod _________________________  ||
+||         __________________________ ||
+||t.Jmlord __________ t.Botol         ||
+|\------------------------------------/|
+|/------------t.Total-----------------\|
+|| _______________________________.__ ||
+||                                    ||
+||                                    ||
+|\------------------------------------/|
+|/------------------------------------\|
+|| _________________ ________________ ||
+|\------------------------------------/|
+|  ___________ _________  ___________  |
+\--------------------------------------/
+
+FIELD(master)
+tlmtgl     	PROTECT {DD-MM-YY}   		INPUTRI     1
+tlmsts         	PROTECT              		INPUTRI     2
+tlmsts2        	PROTECT              		INPUTRI     2
+tlmnobuk 	PROTECT 	   		INPUTRI     3
+tlmcab         	ALLCAPS              		INPUTRI     4
+tlmbisnis	PROTECT SCROLL 			INPUTRI     5
+tlmdvs         	ALLCAPS              		INPUTRI     6
+tlmnoasal 	ALLCAPS 			INPUTRI     7
+tlmkode 	ALLCAPS 			INPUTRI     8
+lnamaparfum	PROTECT SCROLL 			INPUTRI     9
+tlmjml 		NUMERIC 			INPUTRI     10
+
+tlmtotal       	PROTECT BIG            		INPUTRI     11
+ltomdet_d	TOMBOL 				INPUTRI     12
+ltomdet_2d	TOMBOL 				INPUTRI     12
+lversi 		PROTECT SCROLL 			INPUTRI     15
+tlmscr         	PROTECT UNSEEN QPROTECT      	INPUTRI     13   
+tlmdata        	PROTECT UNSEEN QPROTECT 	INPUTRI     14   
+
+DEFAULTS(master)
+tlmdata	      	INIT_ADD      	DTPO  
+tlmdata       	INIT_QUERY      DTPO  
+tlmtgl	     	INIT		{g_tgltrn}
+tlmsts 		INIT		OPEN
+tlmscr 		INIT_QUERY 	522
+lJENISPARFUM	INIT 		JENISPARFUM 
+lDTPARFUM 	INIT 		DTPARFUM
+ltomdet_d       INIT            "1d.Isi Barang"
+ltomdet_2d      INIT            "2d.Piutang Vendor"
+l4682 		INIT 		4682 
+lm4682 		INIT 		m4682
+
+lversi 		INIT 		v.24.06.04
+
+EDITS(master)
+e.MandatoryCab 		tlmcab MANDATORY
+e.MandatoryDvs 		tlmdvs MANDATORY
+e.MandatoryPar 		tlmkode MANDATORY
+e.MandatoryJml 		tlmjml MANDATORY
+e.ValidateCab		tlmcab VALIDATE cabstskodidx mcab scab  {Pgv_INPG}  
+e.ValidateDvs 		tlmdvs VALIDATE cadcabdtidx mcadDV scad {Ptlmcab} {Pgv_cabbis} {Ptlmcab}
+e.ValidateBis 		tlmdvs VALIDATE dtmkodidx mdtmDV 0 
+e.validate521 		tlmnoasal VALIDATE tkmdatbukidx mtkm521 stkm {PlDTPARFUM} {Pgv_INPG}
+e.ValidatePar		tlmkode VALIDATE tbldtdtmkod mparfum stbl {Pgv_dttabel} {PlJENISPARFUM}
+
+MAP(mcab)
+cabkode 	tlmcab		REPLACE
+
+MAP(mcadDV)
+cadkode         tlmdvs          REPLACE
+
+MAP(mdtmDV)
+dtmcab          tlmbisnis       REPLACE
+
+MAP(mtkm521)
+tkmnobuk 	tlmnoasal 	REPLACE
+tkmkode 	tlmkode 	REPLACE 
+
+MAP(mparfum)
+tblkode 	tlmkode 	REPLACE
+tblket 		lnamaparfum	REPLACE
+
+
+CALCS()
+cotY            stsotobeli == "Y"
+cnomer          "PO" + THBLS(tlmtgl) + "-"
+ctypadd         g_curcmd == 1
+
+MAP(mnomer)
+cnomer          tlmnobuk        DO_CALC_IF ctypadd
+
+
+HOOKS(master)
+BEFORE_INPUT   	cur_field=tlmnobuk       DO_SKIP_IF cotY
+AFTER_INPUT   	cur_field=tlmdvs         DO_MAP SHOW IF cotY mnomer
+BEFORE_INPUT   	cur_keybd=EN             DO_MAP SHOW IF cotY mnomer
+
+
+IMAGE(master2)
+/--------------------------------------\
+|/------------------------------------\|
+||i.Tgl    __________  i.Sts ________ ||
+||i.NoBuk  __________________________ ||
+||i.Cab    _________   i.Bis ________ ||
+||i.Dvs    _________________________  ||
+||t.No521  _________________________  ||
+||t.Prokod _________________________  ||
+||         __________________________ ||
+||t.Jmlord __________ t.Botol         ||
+||t.deskrip1                          ||
+||t.deskrip2                          ||
+|\------------------------------------/|
+\--------------------------------------/
+
+FIELD(master2)
+tlmtgl          PROTECT {DD-MM-YY}              INPUTRI     1
+tlmsts          PROTECT                         INPUTRI     2
+tlmnobuk        PROTECT                         INPUTRI     3
+tlmcab          ALLCAPS                         INPUTRI     4
+tlmbisnis       PROTECT SCROLL                  INPUTRI     5
+tlmdvs          ALLCAPS                         INPUTRI     6
+tlmnoasal       ALLCAPS                         INPUTRI     7
+tlmkode         ALLCAPS                         INPUTRI     8
+lnamaparfum     PROTECT SCROLL                  INPUTRI     9
+tlmjml          NUMERIC                         INPUTRI     10
+
+
+IMAGE(transt) 
+/----t-----t-----------t-------------t-----t-------t------t-------t------t-------------t------t--------t--------t-----t-----\
+|Urt |t.Kat|i.KodeBrg  |i.NamaBrg    |i.Sat|t.RncPO|t.Stok|t.JmlPO|i.Hrg |i.Total      |t.Ppn |t.TtlPpn|t.Vendor|t.PO |t.Sat|
+\----.-----.-----------.-------------.-----.-------.------.-------.------.-------------.------.--------.--------.-----.-----/
+
+IMAGE(trans) 
+|____|_____|___________|_____________|_____|_______|______|_______|__.__ |__________.__|___.__|_____.__|________|_____|_____|
+    
+FIELD(trans)
+tldnourt		NUMERIC 		INPUTRI 1
+tldkat			ALLCAPS 		INPUTRI 2
+tldbrg			ALLCAPS 		INPUTRI 3
+brgnama			PROTECT SCROLL 		INPUTRI 4 
+brgsat 			ALLCAPS 		INPUTRI 5
+tldperdis  		PROTECT 		INPUTRI 6 
+tldjmlren		PROTECT 		INPUTRI 7
+tldjml			NUMERIC 		INPUTRI 6
+tldhrg			PROTECT 		INPUTRI 9 
+tldsubtot		NOCHANGE 		INPUTRI 8 
+tldsisbrg		PROTECT 		INPUTRI 9
+tldtotdis		PROTECT 		INPUTRI 11
+tldplg 			PROTECT 		INPUTRI 12
+tldperdis5  		PROTECT 		INPUTRI 13
+brgsat3			ALLCAPS 		INPUTRI 14
+
+EDIT(trans)
+e.Validatebrg tldbrg VALIDATE brgdatkodidx  mbrg 0 {Pgv_dtbarang}
+
+MAP(mbrg)
+brgnama         brgnama         REPLACE
+
+SUBFILE(trans)
+SFL_LINES(5)      
+SFL_TITLE(transt)
+SFL_TARGET
+	tldbukurtidx          tlmnobuk
+
+SFL_MAP
+tlmnobuk        tldnobuk
+tlmtgl          tldtglfak
+tlmsts          tldsts
+tlmplg          tldplg
+tlmscr          tldscr
+tlmdata         tlddata
+
+
+IMAGE(transat)
+/---------------------t---------------------t-----t---------------------t---------------------t---------------------\
+|i.NoBuk              |t.Vendor             |i.Kat|i.Total              |t.Sisa               |i.Sts                |
+\---------------------.---------------------.-----.---------------------.---------------------.---------------------/
+
+IMAGE(transa)
+|_____________________|_____________________|_____|__________________.__|__________________.__| __________          |
+
+FIELD(transa)
+pmbnobuk                NOCHANGE                INPUTRI 1
+pmbsup                  PROTECT                 INPUTRI 2
+pmbstsbrg 		PROTECT 		INPUTRI 3
+pmbtotfak               PROTECT                 INPUTRI 4
+pmbsisa 		PROTECT 		INPUTRI 5
+pmbsts 			PROTECT 		INPUTRI 6
+
+SUBFILE(transa)
+SFL_LINES(10)
+SFL_TITLE(transat)
+SFL_TARGET
+        pmbnollidx	tlmnobuk
+
+
+CALCS()
+cisi0 		0 
+
+MAP(maddbuk)
+tlmnobuk 	tlmnobuk 	REPLACE
+
+MAP(mupdtlm)
+cisi0 		tlmtotal 	DO_CALC
+
+SPCALCS(sbukoto)
+DO_LIB ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {stspjbuk},DMAP maddbuk);
+
+SPCALCS(spmasteradd)
+DO_LIB ap_nxpst(l4682,lm4682); 
+
+SPCALCS(spmasterupd)
+DO_LIB ap_dbclc(DNAME ddeltld,DCOMMAND DELETE_RANGE,DTARGET tldbukurtidx tlmnobuk );
+DO_LIB ap_dbclc(DNAME ddelpmb,DCOMMAND DELETE_RANGE,DTARGET pmbnollidx tlmnobuk );
+DO_LIB ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmprmidx tlmprm,DMAP mupdtlm);
+DO_LIB ap_nxpst(l4682,lm4682); 
+
+POSTING(master)
+   PST_SUB_ADDCMD sbukoto
+   PST_ADDCMD   spmasteradd
+   PST_UPDCMD   spmasterupd
+				
+
+END_SCREEN

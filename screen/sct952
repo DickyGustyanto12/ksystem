@@ -1,0 +1,238 @@
+SCREEN 952 QUERY_TYPE t.PengerjaanTugas
+
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk
+SCR_JOIN_FILE1 tldbukurtidx  tlmnobuk
+SCR_JOIN_FILE2 ketbukurtidx  gv_dttabel  tlmnobuk
+SCR_NXT_POSTING 4549
+SCR_NXT_MAP mnext
+
+SCR_DOCUPLFLD tlmnobuk
+SCR_UPL_DIRFLD tlmtgl
+SCR_DOCUPLFLD_DBCALCS dupdtlm
+
+SCR_NXT_COND cposting
+SCR_NXT_MSG  IF ckondisi01	t.UploadDocumentJikaTugasSls
+             IF ckondisi02	t.ButuhPersetujuanSPV
+             IF ckondisi03	t.TolongJawabAccAtauTACC
+             IF ckondisi04	t.CLSD
+             IF ckondisi05	t.GantiTanggal
+             IF ckondisi06	t.RescheduleSudah2Kali
+             IF ckondisi07	t.AccPengerjaan
+             IF ckondisi08	"U enter terlebih dahulu"
+             IF ckondisi09	"Tidak Bisa Mengerjakan"
+             
+
+LOCAL
+PGM_FIELDS
+lnamapengaju 	    STRING      21
+lnamapenerima       STRING      21
+ltanggal            STRING	21
+lparfum             STRING      21
+lOK                 STRING      21
+lBLANKS             STRING      21
+lpkata              INT2        2
+lGAGAL              STRING      21
+lversi              STRING      21
+lposting            STRING    	21
+lenter              STRING      11
+
+MAP(mnext)
+tlmnobuk            r_string1       REPLACE
+
+MAP(mdjoinpsinip)
+psinama         lnamapengaju    REPLACE
+DBCALCS(djoinpsinip)
+	DBC_COMMAND	JOIN	
+	DBC_TARGET  psikodidx  tlmdari 
+    DBC_MAP     mdjoinpsinip
+CALCS()
+ctlmgrupy               tlmgrup == "Y"
+ctlmgrupt               tlmgrup == "T" || tlmgrup == BLANKS
+MAP(mupdtlmok)
+lOK        tlmnobbm       REPLACE_IF ctlmgrupy
+lGAGAL     tlmnobbm       REPLACE_IF ctlmgrupt
+
+DBCALCS(dupdtlm)
+    DBC_COMMAND  UPDATE
+    DBC_TARGET   tlmbukidx tlmnobuk 
+    DBC_MAP mupdtlmok
+IMAGE(master)
+/-------------------------------------------\
+    t.NoBuk         _____________ _______  
+    t.Pengaju       _______ _____________   
+    t.Penerima      _______ _____________   
+    t.Tanggal       _____________________   
+    t.TglMulai      _____________________   
+    t.TglSelesai    _____________________   
+    t.JudulTugas    _____________________   
+    t.InfoTugas     _____________________   
+
+    t.TugasDone     _____________ ______   
+    t.TglResch      _____________________   
+    t.AlsnTerlambat _____________________   
+    
+    t.StatusResch   _____________________  
+
+    t.ReviewPIC     _____________________   
+    t.AlasanTacc    _____________________  
+                                 ________ 
+ /--------------DOCUPLOAD------------------\
+                                                                                                    
+                                                                                                    
+                                                                                                    
+ 
+ 
+ 
+ \-----------------------------------------/
+\-------------------------------------------/
+
+FIELD(master)
+tlmnobuk            PROTECT                         INPUTRI 1
+tlmsts              PROTECT                         INPUTRI 1
+tlmdari             PROTECT                         INPUTRI 2
+lnamapengaju        PROTECT                         INPUTRI 3
+tlmplg              PROTECT                         INPUTRI 4
+lnamapenerima       PROTECT                         INPUTRI 5
+tlmtgl              PROTECT NOLIMIT {DD-MM-YY}      INPUTRI 6
+tlmtgljtp           PROTECT NOLIMIT {DD-MM-YY}      INPUTRI 7
+tlmtgljtp2          PROTECT NOLIMIT {DD-MM-YY}      INPUTRI 8
+tldket_1            PROTECT                         INPUTRI 9
+tldket2_1           TEXTAREA PROTECT                INPUTRI 10
+
+tlmgrup             ALLCAPS                         INPUTRI 11
+tlmnobbm            PROTECT                         INPUTRI 11
+tlmtgl2             NONE    NOLIMIT {DD-MM-YY}      INPUTRI 12
+tlmket              TEXTAREA                        INPUTRI 13
+
+tlmgrup2            ALLCAPS                         INPUTRI 14
+tlmytppn            ALLCAPS                         INPUTRI 15
+ketstr1_2           TEXTAREA 2                         INPUTRI 16
+lenter              NOCHANGE                        INPUTRI 17
+
+CALCS()
+cposting            (tlmgrup == "Y" && tlmsts == "INPG" && tlmnobbm == "OK" && g_usrkode == tlmplg && (tlmytppn == BLANKS || lposting != BLANKS)) || 
+                    (tlmgrup == "Y" && tlmsts == "RCLS" && tlmnobbm == "OK" && g_usrkode == tlmdari && tlmytppn != BLANKS && lposting != BLANKS) || 
+                    (tlmgrup == "T" && tlmsts == "INPG" && g_usrkode == tlmplg && tlmtgl2 > g_tgltrn  /*blommtes*/ && tlmjml < 2) || 
+                    (tlmgrup == "T" && (tlmsts == "INP1" || tlmsts == "INP2") && tlmgrup2 != BLANKS && g_usrkode == tlmdari)
+ckondisi01	    tlmgrup == "Y" && tlmsts == "INPG" && tlmnobbm != "OK"
+ckondisi02          tlmsts != "INPG" && g_usrkode == tlmplg &&  tlmsts != "CLSD" && tlmgrup == "T"
+ckondisi03          (tlmsts == "INP1" || tlmsts == "INP2") && g_usrkode == tlmdari
+ckondisi04          tlmsts == "CLSD" 
+ckondisi05          tlmtgl2 <= g_tgltrn && tlmgrup == "T"
+ckondisi06          tlmgrup == "T" && tlmsts == "INPG" && g_usrkode == tlmplg && tlmjml >= 2 /*blommtes*/
+ckondisi06          tlmgrup == "T" && tlmsts == "INPG" && g_usrkode == tlmplg && tlmjml >= 2 /*blommtes*/
+ckondisi07          tlmgrup == "Y" && tlmsts == "RCLS" && tlmnobbm == "OK" && g_usrkode == tlmdari && tlmytppn == BLANKS
+ckondisi08	    tlmgrup == "Y" && ((tlmsts == "RCLS" && g_usrkode == tlmdari) || (tlmsts == "INPG" && g_usrkode == tlmplg)) 
+ckondisi09	    lposting == BLANKS
+cdjoinpsinip        djoinpsinip == 1
+c0                  0
+cBLANKS		    BLANKS
+ctidakdone          tlmgrup == "Y"
+ctidakacc           tlmytppn == "Y"
+ctidakaccspv        (g_usrkode == tlmdari && tlmytppn != "Y") || g_usrkode == tlmplg
+cresch              tlmgrup == "T"
+cresch2             tlmytppn == "T"
+ctidakdonespv       (g_usrkode == tlmdari && tlmgrup == "T") || g_usrkode == tlmplg
+cadakdonespv        (g_usrkode == tlmdari && tlmgrup == "Y") || g_usrkode == tlmplg
+cytcek              (tlmgrup == "T" && tlmjml < 2) || tlmgrup == "Y" || tlmgrup == BLANKS
+cytcek2             (tlmgrup2 == "ACC" || tlmgrup2 == BLANKS) || tlmgrup == "Y"
+c10kata             lpkata > 10 || tlmgrup == "Y"
+chitpkata           DO_LIB ap_strln(tlmket,&lpkata);
+cbisau              (g_usrkode == tlmplg || g_usrkode == tlmdari) && tlmsts != "CLSD"
+cpengerja           g_usrkode != tlmplg
+cisiY               tlmgrup == "Y"
+ctgl1               tlmtgl2 > g_tgltrn || tlmgrup == "Y"
+
+
+DEFAULTS(master)
+lversi              INIT        "20260225v2"
+lparfum             INIT        "PARFUM"
+lGAGAL              INIT        ""
+lenter              INIT        "ENTER"
+tlmsts              INIT_QUERY  ""
+tlmnobuk            INIT_QUERY  "TPF*"
+tlmgrup		    DFALT_SCAN	BLANKS
+				Y
+                                T
+tlmgrup2            DFALT_SCAN  BLANKS
+                                ACC
+                                TACC
+
+tlmytppn            DFALT_SCAN  BLANKS
+                                Y
+                                T
+
+lOK                 INIT        "OK"
+lBLANKS             INIT        BLANKS
+
+EDITS(master)
+t.KryNull           tlmplg     VALIDATE psistsdepkod mpsiuntuk spsiJab {Pgv_INPG} {Plparfum}
+e.Mandatory         tlmplg     MANDATORY
+e.Mandatory         tlmgrup    MANDATORY
+
+e.Mandatory         tlmtgl2    MANDATORY_IF cresch
+e.Mandatory         tlmket     MANDATORY_IF cresch
+e.Mandatory         ketstr1_2  MANDATORY_IF cresch2
+
+
+MAP(mpsiuntuk)
+psinama         lnamapenerima     REPLACE
+lnamapengaju    lnamapengaju      REPLACE_IF cdjoinpsinip
+
+MAP(mnobuktpf)
+g_tgltrn      ltanggal       REPLACE
+lnamapengaju  lnamapengaju   REPLACE_IF cdjoinpsinip
+
+MAP(mresetket)
+cBLANKS		ketstr1_2	DO_CALC_IF ctidakacc
+MAP(mdum)
+
+MAP(mposting)
+lOK		lposting	REPLACE
+
+MAP(mblank2)
+lBLANKS         tlmtgl2      REPLACE
+lBLANKS         tlmket       REPLACE
+
+MAP(misipket)
+chitpkata       lpkata       DO_CALC
+
+HOOKS(master)
+AFTER_INPUT 	    cur_field=tlmnobuk     	DO_MAP SHOW 	        mnobuktpf
+BEFORE_INPUT	    cur_field=tlmtgl2		DO_SKIP_IF 		cpengerja		
+BEFORE_INPUT	    cur_field=tlmket		DO_SKIP_IF 		cpengerja
+BEFORE_INPUT	    cur_field=tlmgrup		DO_SKIP_IF 		cpengerja
+BEFORE_INPUT	    cur_field=tlmtgl2		DO_SKIP_IF 		ctidakdone		
+BEFORE_INPUT	    cur_field=tlmket		DO_SKIP_IF 		ctidakdone		
+BEFORE_INPUT	    cur_field=tlmytppn		DO_SKIP_IF 		ctidakdonespv		
+BEFORE_INPUT	    cur_field=ketstr1_2		DO_SKIP_IF 		ctidakdone		
+AFTER_INPUT 	    cur_field=tlmytppn     	DO_MAP SHOW 	        mresetket
+BEFORE_INPUT	    cur_field=ketstr1_2		DO_SKIP_IF 		ctidakaccspv		
+
+BEFORE_INPUT	    cur_field=tlmgrup2		DO_SKIP_IF 		cadakdonespv
+AFTER_INPUT	    cur_field=tlmgrup		DO_MAP SHOW 	        IF cytcek mdum
+								            ELSE HKCURSOR tlmgrup
+								            HKMSG t.RescheduleSudah2Kali 
+AFTER_INPUT	    cur_field=tlmgrup		DO_MAP SHOW 	        IF cytcek2 mdum
+								            ELSE HKCURSOR tlmgrup
+								            HKMSG t.RescheduleDitolakHarapSelesaikan
+BEFORE_INPUT        cur_field=tlmket		DO_MAP SHOW 		misipket
+AFTER_INPUT	    cur_field=tlmket		DO_MAP SHOW 		misipket
+AFTER_INPUT	    cur_field=tlmket		DO_MAP SHOW 	        IF c10kata mdum
+								            ELSE HKCURSOR tlmket
+								            HKMSG t.HarusLebih10Kata                                                                         	
+AFTER_INPUT         cur_field=tlmgrup           DO_MAP SHOW             IF cisiY mblank2
+AFTER_INPUT	    cur_field=tlmtgl2		DO_MAP SHOW 	        IF ctgl1 mdum
+								            ELSE HKCURSOR tlmtgl2
+								            HKMSG t.TanggalHarusLebih                                                                        
+AFTER_INPUT 	    cur_field=lenter     	DO_MAP SHOW 	        mposting
+                                                                
+
+PERMIT(master)
+PMT_ADD_COND c0
+PMT_UPDALL_COND cbisau
+/*PMT_DEL_COND c0*/
+
+END_SCREEN
+

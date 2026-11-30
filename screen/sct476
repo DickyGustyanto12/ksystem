@@ -1,0 +1,1368 @@
+SCREEN 476 QUERY_TYPE t.PodBlk
+SCR_FILE tlm
+SCR_CHECK_GPS
+SCR_LOGFLD tlmnobuk 
+SCR_QRYCMD_IGNORE_CABDVS
+/*SCR_AUTO_ADD_ENTER
+SCR_AUTO_DET_AFTADDMST*/
+SCR_NXT_POSTING 4898
+SCR_NXT_MAP mnext
+/*SCR_AUTO_SAVE*/
+
+SCR_UPLFLD tlmnobuk
+SCR_UPL_CAMERAONLY    
+SCR_UPL_DIRFLD tlmtgl
+SCR_UPL_DELCOND c0
+SCR_UPLFLD_DBCALCS dupdtlmupl
+SCR_NXT_COND ctlm473
+SCR_NXT_MSG  IF ctlm4734        Upload Bukti POD 
+             IF cblmupldrv      UPLOAD FOTO BELUM LENGKAP
+             IF cbknkdhspv      BUKAN KDHSPV
+             IF ckolidrv        DRIVER BELUM INPUT KOLI
+             IF ckolikdh        KDHSPV BELUM INPUT KOLI
+             IF cblty           KDHSPV BELUM REVIEW FOTO
+             IF cblmuplkdh      KDHSPV BELUM PINDAHKAN BARANG BALIK 476 KE RUTE EXPRESS
+
+
+/*
+SCR_AUTO_QRYFLD tlmnobuk
+SCR_AUTO_EQLFLD r_string7
+SCR_AUTO_QRYFLD_FLYONLY*/
+
+
+LOCAL
+PGM_FIELDS
+lkolidrv                DFLOAT          8
+lkolikdh                DFLOAT          8
+lNIPGUDANG              STRING          21
+lINFOEXP                STRING          21
+lkettacc                STRING          251
+lyt1                    STRING          3
+lyt2                    STRING          3
+lupl1kdh                STRING          21
+lupl2kdh                STRING          21
+lupl3kdh                STRING          21
+lupl4kdh                STRING          21
+lupl5kdh                STRING          21
+lupl1drv                STRING          21
+lupl2drv                STRING          21
+lupl3drv                STRING          21
+lupl4drv                STRING          21
+lupl5drv                STRING          21
+lTMP476VIEW             STRING          21      
+ltombold                STRING          21
+llokgudang              STRING          21
+lKDHSPV476              STRING          11
+lDRV476                 STRING          11
+lFOTO476                STRING          11
+lstspng                 STRING          5
+ltomdet_d    		STRING		20
+ltomdet2_d    		STRING		20
+ltomdet3_d              STRING          20
+/*ltomdet4_d              STRING          20*/
+lXPDC                   STRING          11
+lcab			STRING		4
+lkunciabsen		STRING		11
+lblanks			STRING		5
+lREKAPPOD       	STRING          11
+lREKAP          	STRING          21
+lmtdoto			STRING		21
+ldum			STRING		5
+lALASAN         	STRING          21
+lALASANBALIKXPDC        STRING          21
+ljml1d			INT2		2
+lppmstskrm		STRING		5
+lKOLI           	STRING          11
+lkoliawb		DFLOAT		8
+lnopenugasan		STRING		21
+lkodetoko		STRING		21
+lDTPOD			STRING		11
+lnamaplg		STRING		21
+lnofakdlp		STRING		21
+lkoliawbppm             INT2            2
+/*
+ltlmjam1                TIME		2
+*/
+lSPOD                   STRING          11
+lPOD                    STRING          11
+lfaktur                 STRING          21
+l476                    STRING          21
+lREVIEWPOD              STRING          11
+lQR471                  STRING          21
+lnobukabk               STRING          21
+l2911                   INT2            2
+lm2911dtpod             STRING          21
+lpil41                  STRING          21
+lnofaktur               STRING          21
+lversi			STRING		21
+lenter			STRING		30
+
+MAP(mnext)
+tlmnobuk  	r_string1    	REPLACE
+tlmscr	        r_string2    	REPLACE
+
+
+/*-------------UPLOAD FOTO POD---------*/
+
+CALCS()
+cnil1           tlmjml + 1
+
+MAP(mupdtlmupl)
+cnil1          	tlmjml             DO_CALC
+g_lat		tlmtothrg	   REPLACE
+g_lon		tlmtotdis	   REPLACE
+
+DBCALCS(dupdtlmupl)
+        DBC_COMMAND     UPDATE
+        DBC_TARGET      tlmprmidx       tlmprm
+        DBC_MAP         mupdtlmupl
+
+
+/*----------------JOIN----------------*/
+
+
+DBCALCS(djointldpod)
+DBC_COMMAND     JOIN
+DBC_TARGET      tldbukurtidx tlmnobuk
+
+MAP(mjoinppm)
+ppmstskrm       lppmstskrm      REPLACE
+
+DBCALCS(djoinppm)
+DBC_COMMAND     JOIN
+DBC_TARGET      ppmbukidx lnofakdlp
+DBC_MAP         mjoinppm
+
+MAP(mjointkddetpod)
+tkdstr1		lnopenugasan	REPLACE
+tkdstr4		lmtdoto		REPLACE
+tkdstr3		lkodetoko	REPLACE
+tkdjml		lkoliawb	REPLACE
+tkdjwbstr1	lnamaplg	REPLACE
+tkdstr2         lfaktur	        REPLACE
+
+DBCALCS(djointkddetpod)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tkddatbukll lDTPOD tlmkode
+        DBC_MAP         mjointkddetpod
+
+MAP(mjointlmppm)
+ppmjmlctk2	lkoliawbppm	REPLACE
+
+
+DBCALCS(djointlmppm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      ppmbukidx tlmkode
+        DBC_MAP         mjointlmppm     
+
+MAP(mjointlm)
+tlmnoasal	lnofakdlp	REPLACE
+
+DBCALCS(djointlm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tlmbukidx tlmkode
+        DBC_MAP         mjointlm
+
+MAP(mscantldcekawb)
+tldjml          ljml1d          REPLACE
+
+DBCALCS(dscantldcekawb)
+DBC_COMMAND     SCANSCAN
+DBC_TARGET      tldbukurtidx    tlmnobuk
+DBC_SUM_MAP     mscantldcekawb
+
+DBCALCS(djointlmakt)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      aktbrgtglidx   tlmkode lSPOD
+
+MAP(mjointlmvoid)
+tlmnobuk        lnobukabk       REPLACE
+DEBUG   ldum    ldum            REPLACE
+
+DBCALCS(djointlmvoid)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tlmdataslsts   lREVIEWPOD tlmnobuk
+        DBC_MAP         mjointlmvoid
+
+MAP(mjointlmtkdvoid)
+tldnoll         lnofaktur       REPLACE
+
+DBCALCS(djointlmtkdvoid)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tldbukurtidx   tlmnobuk
+        DBC_MAP         mjointlmtkdvoid
+
+MAP(mmtspng)
+mtssts          lstspng         REPLACE
+
+DBCALCS(djoinmts)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      mtsbukidx tlmnoasal
+        DBC_MAP         mmtspng
+
+MAP(msvigdg)
+svistr1         lupl1drv        REPLACE
+svistr2         lupl2drv        REPLACE
+svistr3         lupl3drv        REPLACE
+svistr4         lupl4drv        REPLACE
+svistr5         lupl5drv        REPLACE
+sviyt1          lyt1            REPLACE
+sviyt2          lyt2            REPLACE
+sviket          lkettacc        REPLACE
+svidf1          lkolidrv        REPLACE
+svidf2          lkolikdh        REPLACE
+
+DBCALCS(djoinsvigdg)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      svidatbuktyp lFOTO476 tlmnobuk lDRV476
+        DBC_MAP         msvigdg
+
+MAP(msvigdgkdh)
+svistr1         lupl1kdh   REPLACE
+svistr2         lupl2kdh   REPLACE
+svistr3         lupl3kdh   REPLACE
+svistr4         lupl4kdh   REPLACE
+svistr5         lupl5kdh   REPLACE
+
+DBCALCS(djoinsvigdgkdh)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      svidatbuktyp lFOTO476 tlmnobuk lKDHSPV476
+        DBC_MAP         msvigdgkdh
+
+MAP(mtlmgudang)
+#tlmbrdoto      llokgudang      REPLACE
+
+DBCALCS(djointlmgdg)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tlmbukidx tlmkode
+        DBC_MAP         mtlmgudang
+
+DBCALCS(djoinkdhspv)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tbddatkodidx gv_dttabel lINFOEXP lNIPGUDANG g_usrkode
+
+/*---------------KONDISI POSTING-----------------*/
+
+CALCS()
+ctlm473         (tlmsts == "473" && tlmjml > 0) || (tlmsts == "INP1" && tlmjml > 0 && lupl1drv != BLANKS && lupl2drv != BLANKS && lupl3drv != BLANKS && lupl4drv != BLANKS && lupl5drv != BLANKS && lkolidrv > 0) || (tlmsts == "INP2" && lyt1 != BLANKS && lyt2 != BLANKS && djoinkdhspv == 1) || (tlmsts == "INPG" && lupl1kdh != BLANKS && lkolikdh > 0)
+
+ctlm4734        tlmjml == 0
+cbknkdhspv      tlmsts == "INP2" && djoinkdhspv == 0
+cblmupldrv      tlmsts == "INP1" && (lupl1drv == BLANKS || lupl2drv == BLANKS || lupl3drv == BLANKS || lupl4drv == BLANKS || lupl5drv == BLANKS)
+cblmuplkdh      tlmsts == "INPG" && lupl1kdh == BLANKS
+cblty           lyt1 == BLANKS || lyt2 == BLANKS
+ckolidrv	lkolidrv == 0
+ckolikdh	lkolikdh == 0
+
+IMAGE(master) 
+/--------------------------------------------\
+|/------------------------------------------\|
+||t.NoBuk    : _____________ _________ _____||_ _
+||t.NipDriver: ________ t.Upl __ 	    ||_ _ _
+||t.Awb      : ________________             ||
+||t.AlasanBlk: ___  ________________________|| 
+||t.Toko     : ________ ____________________||_ _
+||t.TtlKol   : __ __                        ||
+||t.Tipe     : ________                     ||
+|\------------------------------------------/|
+|/------------------------------------------\|
+||t.JAwl     : _________ t.JAkh   _________ ||
+|\------------------------------------------/|
+| _______________  ______________            |
+| _______________                            |
+|/--------------s.UPLOAD----------------\    |
+||                                      |    |
+||                                      |    |
+||                                      |    |
+||                                      |    |
+||                                      |    |
+|\--------------------------------------/    |
+\--------------------------------------------/
+
+FIELD(master)
+   tlmnobuk      PROTECT SCROLL      	INPUTRI		1
+   tlmtgl        PROTECT {DD-MM-YY}  	INPUTRI       	2 
+   tlmsts        PROTECT SCROLL   	INPUTRI         3
+   tlmscr	 PROTECT UNSEEN	  	INPUTRI	   	4
+   tlmdata       PROTECT UNSEEN   	INPUTRI 	5
+ 
+   tlmdari       NOCHANGE SCROLL   	INPUTRI         6 
+   tlmjml        PROTECT SCROLL   	INPUTRI         7
+   tlmcab        PROTECT UNSEEN   	INPUTRI         8 
+   tlmnoasal	 PROTECT UNSEEN		INPUTRI		9   
+   tlmtype1	 PROTECT UNSEEN         INPUTRI         9   
+
+   tlmkode	 QRCODEAUTO		INPUTRI		10
+   tlmgrup	 NOCHANGE		INPUTRI		11
+   tlmket	 PROTECT SCROLL		INPUTRI		12
+
+   tlmplg	 PROTECT 	  	INPUTRI	   	11
+   tlmpst	 PROTECT SCROLL   	INPUTRI         12
+   tlmtotdis     PROTECT UNSEEN         INPUTRI         13
+   tlmperdis     PROTECT UNSEEN         INPUTRI         14  
+
+   tlmtotal      PROTECT SCROLL         INPUTRI         15
+   ljml1d        PROTECT SCROLL         INPUTRI         16
+   tlmgrup2      PROTECT                INPUTRI         17
+
+   tlmjam1       PROTECT SCROLL         INPUTRI         17
+   tlmjam2       PROTECT SCROLL         INPUTRI         18
+
+   ltomdet_d  	 TOMBOL	      	  	INPUTRI	   	19
+   ltomdet2_d  	 TOMBOL	      	  	INPUTRI	   	20
+   ltomdet3_d    TOMBOL                 INPUTRI         21
+ /*  ltomdet4_d    TOMBOL                 INPUTRI         22 */
+
+CALCS()
+cscantld	dscantldcekawb >= 0
+ckoncari        r_string7 == BLANKS
+ckoncari2       r_string7 != BLANKS
+
+
+DEFAULTS(master)
+ltomdet_d	      	INIT            "1d.Scan Koli"
+ltomdet2_d	      	INIT            "2d.VOID"
+ltomdet3_d              INIT            "3d.Upload Foto"
+/*ltomdet4_d              INIT            "4d.KOREKSI"*/
+tlmdata         	INIT_ADD        PODEXP
+tlmdata         	INIT_QUERY      PODEXP
+tlmsts          	INIT_ADD        473
+IF ckoncari tlmsts      INIT_QUERY      473
+tlmtgl          	INIT_ADD        {g_tgltrn}
+IF ckoncari tlmtgl      INIT_QUERY      {g_tgltrn}
+tlmdari         	INIT_ADD        {g_usrkode}
+IF ckoncari tlmdari     INIT_QUERY      {g_usrkode}
+IF ckoncari2 tlmnobuk   INIT_QUERY      {g_usrkode}
+tlmtype1		INIT_ADD	BALIK
+tlmtype1		INIT_QUERY	BALIK
+lXPDC           	INIT            XPDC
+lkunciabsen     	INIT            KUNCIABSEN
+lREKAPPOD       	INIT            REKAPPOD
+lREKAP          	INIT            REKAP
+lALASAN        		INIT            ALASAN
+lALASANBALIKXPDC	INIT    	ALASANBALIKXPDC
+lKOLI           	INIT            KOLI
+lDTPOD			INIT		DTPOD
+lSPOD                   INIT		SPOD
+lPOD                    INIT            POD
+lREVIEWPOD              INIT            REVIEWPOD
+l476                    INIT            "476"
+lQR471                  INIT            QR471
+l2911                   INIT            2911
+lm2911dtpod             INIT            m2911dtpod
+lpil41                  INIT            41
+lFOTO476                INIT            FOTO476
+lDRV476                 INIT            DRV476
+lKDHSPV476              INIT            KDHSPV476
+lTMP476VIEW             INIT            TMP476VIEW
+lINFOEXP                INIT            INFOEXP
+lNIPGUDANG              INIT            NIPGUDANG
+lversi			INIT		v04.08.2026.1057
+
+CALCS()
+cdjoinppm	djoinppm == 1
+cdjointkddetpod djointkddetpod == 1
+cdjointlmppm    djointlmppm == 1
+cdjointlm	djointlm == 1
+cSYSTIME        SYSTIME
+cgdgsvi0        djoinsvigdg == 0
+cdjointlmgdg    djointlmgdg == 1
+cgdgsvi1        djoinsvigdg == 1
+cgdgsvikdh      djoinsvigdgkdh == 0
+cgdgsvi2        djoinsvigdgkdh == 1
+
+EDITS(master)
+e.No AWB Masih Kosong tlmkode MANDATORY
+e.No Alasan Balik Masih Kosong tlmgrup MANDATORY
+e.ValidatePsi tlmdari VALIDATE psikodidx mpsi
+e.ValidateCab tlmcab VALIDATE cabstsushkod mcab  scab {Pgv_INPG} {PlXPDC}
+e.ValidateNo AWB tlmkode VALIDATE ppmbukidx mppm
+e.ValidateToko  tlmplg  VALIDATE cmpkodidx mcmp 0
+e.ValidateNobuk Penugasan  tlmnoasal  VALIDATE mtsbukidx mmts 0
+e.Validatetbd tlmgrup VALIDATE  tbddatkodidx mtbd stbd {Pgv_dttabel} {PlALASAN} {PlALASANBALIKXPDC}
+
+
+MAP(mpsi)
+psikode		tlmdari		REPLACE
+psicabskr       tlmcab          REPLACE
+lblanks		ljml1d		REPLACE
+ljml1d		ljml1d		REPLACE_IF cscantld
+
+MAP(mcab)
+cabkode         tlmcab          REPLACE
+cabkode         lcab            REPLACE
+lblanks         lupl1drv        REPLACE
+lupl1drv        lupl1drv        REPLACE_IF cgdgsvi1
+lblanks         lupl2drv        REPLACE
+lupl2drv        lupl2drv        REPLACE_IF cgdgsvi1
+lblanks         lupl3drv        REPLACE
+lupl3drv        lupl3drv        REPLACE_IF cgdgsvi1
+lblanks         lupl4drv        REPLACE
+lupl4drv        lupl4drv        REPLACE_IF cgdgsvi1
+lblanks         lupl5drv        REPLACE
+lupl5drv        lupl5drv        REPLACE_IF cgdgsvi1
+lblanks         lyt1            REPLACE
+lyt1            lyt1            REPLACE_IF cgdgsvi1
+lblanks         lyt2            REPLACE
+lyt2            lyt2            REPLACE_IF cgdgsvi1
+lblanks         lkettacc        REPLACE
+lkettacc        lkettacc        REPLACE_IF cgdgsvi1
+lblanks		lkolidrv	REPLACE
+lkolidrv	lkolidrv	REPLACE_IF cgdgsvi1
+lblanks		lkolikdh	REPLACE
+lkolikdh	lkolikdh	REPLACE_IF cgdgsvi1
+lblanks         lupl1kdh        REPLACE
+lupl1kdh        lupl1kdh        REPLACE_IF cgdgsvi2
+lblanks         lupl2kdh        REPLACE
+lupl2kdh        lupl2kdh        REPLACE_IF cgdgsvi2
+lblanks         lupl3kdh        REPLACE
+lupl3kdh        lupl3kdh        REPLACE_IF cgdgsvi2
+lblanks         lupl4kdh        REPLACE
+lupl4kdh        lupl4kdh        REPLACE_IF cgdgsvi2
+lblanks         lupl5kdh        REPLACE
+lupl5kdh        lupl5kdh        REPLACE_IF cgdgsvi2
+
+MAP(mppm)
+ppmnobuk	tlmkode		REPLACE
+lblanks         lnopenugasan    REPLACE
+lnopenugasan    tlmnoasal       REPLACE_IF cdjointkddetpod
+/*
+lblanks         lkoliawb        REPLACE
+lkoliawb        tlmtotal        REPLACE_IF cdjointkddetpod
+*/
+lblanks         lkoliawbppm     REPLACE
+lkoliawbppm     tlmtotal        REPLACE_IF cdjointlmppm
+lblanks         lkodetoko       REPLACE
+lkodetoko       tlmplg          REPLACE_IF cdjointkddetpod
+lblanks         lnamaplg        REPLACE
+lnamaplg        tlmpst	        REPLACE_IF cdjointkddetpod
+lblanks		lnofakdlp	REPLACE
+lnofakdlp	tlmnobbm	REPLACE_IF cdjointlm
+lblanks         lppmstskrm      REPLACE
+lppmstskrm      lppmstskrm      REPLACE_IF cdjoinppm
+cSYSTIME        tlmjam1         DO_CALC
+lblanks         llokgudang      REPLACE
+llokgudang      llokgudang      REPLACE_IF cdjointlmgdg
+
+MAP(mtbd)
+tbdkode         tlmgrup         REPLACE
+tbdket          tlmket          REPLACE
+
+MAP(mcmp)
+cmpkode		tlmplg		REPLACE
+
+MAP(mmts)
+mtsnobuk	tlmnoasal	REPLACE
+mtsuntuk	tlmuntuk	REPLACE
+
+CALCS()
+cnomer     	"POD" + THBLS(g_tgltrn) + "-"
+cadd_otY	g_curcmd == 1 && stsotobukti == "Y"
+cblhinput       lppmstskrm == "473" 
+ctdkadaakt      djointlmakt == 0
+
+cvoidauto476    tlmtype2 == "AUTO"
+cdjointlmvoid   djointlmvoid == 1
+cdjointlmtld    djointlmtkdvoid == 1    
+/*
+cdjointlmtkd    djointlmtkd == 1
+cadaakt         djointlmakt == 1
+*/
+
+MAP(mnomer)
+cnomer    	 tlmnobuk   	DO_CALC_IF cadd_otY
+
+MAP(misilatlon)
+g_lat		tlmjml2  	REPLACE
+g_lon		tlmperdisd	REPLACE
+
+MAP(mdum)
+ldum		ldum		REPLACE
+
+HOOKS(master)
+AFTER_INPUT    cur_field=tlmdari     DO_MAP SHOW mnomer
+AFTER_INPUT    cur_keybd=EN          DO_MAP SHOW misilatlon
+
+AFTER_INPUT     cur_keybd=EN DO_MAP SHOW
+                IF cblhinput mdum
+                ELSE HKCURSOR STAY
+                HKMSG Status Kirim Belum POD / Sudah Input POD Kirim
+
+IMAGE(master2)
+/---------------------------------------------\
+|/-------------------------------------------\|
+||t.NipDriver : ________ t.Koli__ __ t.Upl__ ||_ _
+||t.Toko      : ________ ____________________||
+|\-------------------------------------------/|
+\---------------------------------------------/
+
+FIELD(master2)
+   tlmdari       PROTECT SCROLL         INPUTRI         1
+   tlmtotal      PROTECT SCROLL         INPUTRI         2
+   ljml1d        PROTECT SCROLL         INPUTRI         3
+   tlmjml        PROTECT SCROLL         INPUTRI         4
+   tlmnoasal     PROTECT UNSEEN         INPUTRI         5
+   tlmcab        PROTECT UNSEEN         INPUTRI         6
+   tlmplg        ALLCAPS SCROLL         INPUTRI         7
+   tlmpst        PROTECT SCROLL         INPUTRI         8
+
+
+
+/*---------------------------------DETAIL 1D-------------------------------------*/
+
+IMAGE(transt) 
+/---------------t------t-----------t--------------t------------\
+|t.BrcdKoli     |t.Koli|t.Awb      |t.NoFak       | i.Plg      |
+\---------------.------.-----------.--------------.------------/
+
+IMAGE(trans) 
+|_______________|______|___________|______________|____________|
+
+FIELD(trans)
+   tldbrg            ALLCAPS			INPUTRI     1
+   tldjml	     ALLCAPS SCROLL		INPUTRI	    3
+   tldukrwrn         NOCHANGE SCROLL      	INPUTRI     4 
+   tldnoll           PROTECT SCROLL      	INPUTRI     5
+   tldplg            PROTECT SCROLL      	INPUTRI     6 
+
+EDITS(trans)
+e.No Barcode Masih Kosong tldbrg MANDATORY
+e.Validate  tldbrg  VALIDATE_DUP tkdbukidx mtkd 0
+
+MAP(mtkd)
+tkdnobuk        tldbrg          REPLACE
+
+SUBFILE(trans)
+SFL_LINES(6)
+SFL_TITLE(transt)
+SFL_TARGET
+tldbukurtidx   tlmnobuk
+
+/*-------------------------------BATAL POD BALIK--------------------------------*/
+
+IMAGE(transat)
+/--------------------------------t----\
+|t.Batal                         |    |
+|________________________________|    |
+\--------------------------------.----/
+
+IMAGE(transa)
+
+FIELD(transat)
+lenter          NOCHANGE                INPUTRI         1
+
+DEFAULTS(transat)
+lenter          INIT            "Tekan ENTER Untuk VOID"
+
+CALCS()
+cblhvoid        (tlmsts == "473" && (g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD" || g_grpnam == "ADHDVH" || g_grpnam == "RI" || g_grpnam == "IT" || g_grpnam == "ADH")) || (tlmsts == "CLSD" && tlmtype2 == "AUTO" && tlmtgl == g_tgltrn && (g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD" || g_grpnam == "ADHDVH" || g_grpnam == "RI" || g_grpnam == "IT" || g_grpnam == "ADH"))
+
+SUBFILE(transa)
+SFL_LINES(1)
+SFL_TITLE(transat)
+SFL_APP_TYPE
+SFL_COND cblhvoid
+SFL_TARGET tlmbukidx tlmnobuk
+
+MAP(mupdtlmbatal)
+gv_VOID         tlmsts          REPLACE
+
+/*-------------UPLOAD FOTO DRIVER LETAK BARANG RETUR-------------*/
+
+IMAGE(transbt)
+/---------------------------------------\
+|/----------------------------------\   |
+||t.LkGdg       :   ___________     |   |
+||t.Rute        :   ___________     |   |
+||t.KoliBlk     :   ____ ____       |   |
+|\----------------------------------/   |
+\---------------------------------------/
+
+/--------------------------\    /--------------------------\    /--------------------------\
+|t.FotoDrDepan             |    |t.FotoDrBelakang          |    |t.FotoDrAtas              |
+|/-------s.UPLOAD---------\|    |/-------s.UPLOAD2--------\|    |/-------s.UPLOAD3--------\|
+||                        ||    ||                        ||    ||                        ||
+||                        ||    ||                        ||    ||                        ||
+||                        ||    ||                        ||    ||                        ||
+||                        ||    ||                        ||    ||                        ||
+||                        ||    ||                        ||    ||                        ||
+||                        ||    ||                        ||    ||                        ||
+|\------------------------/|    |\------------------------/|    |\------------------------/|
+\--------------------------/    \--------------------------/    \--------------------------/
+
+/--------------------------\    /--------------------------\
+|t.FotoDrKiri              |    |t.FotoDrKanan             |
+|/-------s.UPLOAD4--------\|    |/-------s.UPLOAD5--------\|
+||                        ||    ||                        ||
+||                        ||    ||                        ||
+||                        ||    ||                        ||
+||                        ||    ||                        ||
+||                        ||    ||                        ||
+||                        ||    ||                        ||
+|\------------------------/|    |\------------------------/|
+\--------------------------/    \--------------------------/
+
+IMAGE(transb)
+
+FIELD(transbt)
+svidtmkode      PROTECT                 INPUTRI   1
+svitblkode      PROTECT                 INPUTRI   1
+svidf1          NUMERIC                 INPUTRI   2
+svidf2          PROTECT                 INPUTRI   2
+
+EDITS(transbt)
+wajib isi koli  svidf1  MANDATORY
+
+CALCS()
+cbknmobile      g_mobile == 0 && djoinmts == 1 && (lstspng == "INPG" || lstspng == "CLSD") && tlmsts == "INP1"
+cmobile         g_mobile == 1 && djoinmts == 1 && (lstspng == "INPG" || lstspng == "CLSD") && tlmsts == "INP1"
+cdelcond        tlmsts == "INP1"
+cupl1           svitype + "FOTO01"
+cupl2           svitype + "FOTO02"
+cupl3           svitype + "FOTO03"
+cupl4           svitype + "FOTO04"
+cupl5           svitype + "FOTO05"
+
+MAP(mupdsviupl1)
+cupl1           svistr1         DO_CALC
+
+DBCALCS(dupdsviupl1)
+        DBC_COMMAND     UPDATE
+        DBC_TARGET      sviprmidx       sviprm
+        DBC_MAP         mupdsviupl1
+
+MAP(mupdsviupl2)
+cupl2           svistr2         DO_CALC
+
+DBCALCS(dupdsviupl2)
+        DBC_COMMAND     UPDATE
+        DBC_TARGET      sviprmidx       sviprm
+        DBC_MAP         mupdsviupl2
+
+MAP(mupdsviupl3)
+cupl3           svistr3         DO_CALC
+
+DBCALCS(dupdsviupl3)
+        DBC_COMMAND     UPDATE
+        DBC_TARGET      sviprmidx       sviprm
+        DBC_MAP         mupdsviupl3
+
+MAP(mupdsviupl4)
+cupl4           svistr4         DO_CALC
+
+DBCALCS(dupdsviupl4)
+        DBC_COMMAND     UPDATE
+        DBC_TARGET      sviprmidx       sviprm
+        DBC_MAP         mupdsviupl4
+
+MAP(mupdsviupl5)
+cupl5           svistr5         DO_CALC
+
+DBCALCS(dupdsviupl5)
+        DBC_COMMAND     UPDATE
+        DBC_TARGET      sviprmidx       sviprm
+        DBC_MAP         mupdsviupl5
+
+
+
+SUBFILE(transb)
+SFL_LINES(1)
+SFL_TITLE(transbt)
+SFL_UPL_DIRFLD tlmtgl
+SFL_UPLFLD svioto svistr1
+SFL_UPLFLD2 svioto svistr2 
+SFL_UPLFLD3 svioto svistr3 
+SFL_UPLFLD4 svioto svistr4 
+SFL_UPLFLD5 svioto svistr5
+SFL_UPL_DELCOND cdelcond
+SFL_UPLFLD_DBCALCS dupdsviupl1
+SFL_UPLFLD2_DBCALCS dupdsviupl2
+SFL_UPLFLD3_DBCALCS dupdsviupl3
+SFL_UPLFLD4_DBCALCS dupdsviupl4
+SFL_UPLFLD5_DBCALCS dupdsviupl5
+SFL_UPL_CAMERAONLY
+SFL_COND cbknmobile
+SFL_TARGET svidatbuktyp   lFOTO476 tlmnobuk lDRV476        
+
+/*-------------UPLOAD FOTO DRIVER LETAK BARANG RETUR MOBILE-------------*/
+
+IMAGE(transbg1t)
+/---------------------------------------\
+|/----------------------------------\   |
+||t.LkGdg       :   ___________     |   |
+||t.Rute        :   ___________     |   |
+||t.KoliBlk     :   ____ ____       |   |
+|\----------------------------------/   |
+|                                       |
+|/--------------------------\           |
+||t.FotoDrDepan             |           |
+||/-------s.UPLOAD---------\|           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+||\------------------------/|           |
+|\--------------------------/           |
+|/--------------------------\           |
+||t.FotoDrBelakang          |           |
+||/-------s.UPLOAD2--------\|           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+||\------------------------/|           |
+|\--------------------------/           |
+|/--------------------------\           |
+||t.FotoDrAtas              |           |
+||/-------s.UPLOAD3--------\|           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+||\------------------------/|           |
+|\--------------------------/           |
+|/--------------------------\           |
+||t.FotoDrKiri              |           |
+||/-------s.UPLOAD4--------\|           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+||\------------------------/|           |
+|\--------------------------/           |
+|/--------------------------\           |
+||t.FotoDrKanan             |           |
+||/-------s.UPLOAD5--------\|           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+||\------------------------/|           |
+|\--------------------------/           |
+\---------------------------------------/
+IMAGE(transbg1)
+
+FIELD(transbg1t)
+svidtmkode      PROTECT                 INPUTRI   1
+svitblkode      PROTECT                 INPUTRI   1
+svidf1          NUMERIC                 INPUTRI   2
+svidf2          PROTECT                 INPUTRI   2
+
+EDITS(transbg1t)
+wajib isi koli  svidf1  MANDATORY
+
+SUBFILE(transbg1)
+SFL_LINES(1)
+SFL_TITLE(transbg1t)
+SFL_UPL_DIRFLD tlmtgl
+SFL_UPLFLD svioto svistr1
+SFL_UPLFLD2 svioto svistr2 
+SFL_UPLFLD3 svioto svistr3 
+SFL_UPLFLD4 svioto svistr4 
+SFL_UPLFLD5 svioto svistr5
+SFL_UPL_DELCOND cdelcond
+SFL_UPLFLD_DBCALCS dupdsviupl1
+SFL_UPLFLD2_DBCALCS dupdsviupl2
+SFL_UPLFLD3_DBCALCS dupdsviupl3
+SFL_UPLFLD4_DBCALCS dupdsviupl4
+SFL_UPLFLD5_DBCALCS dupdsviupl5
+SFL_UPL_CAMERAONLY
+SFL_COND cmobile
+SFL_TARGET svidatbuktyp   lFOTO476 tlmnobuk lDRV476 
+
+/*-------------REVIEW FOTO DRIVER LETAK BARANG RETUR KDHSPV-------------*/
+
+IMAGE(transbg2t)
+/---------------------------------------\
+|/----------------------------------\   |
+||t.LkGdg       :   ___________     |   |
+||t.Rute        :   ___________     |   |
+||t.rvwfoto     :   ___             |   |
+||t.rvwbrg      :   ___             |   |
+||t.KoliBlk     :   ___  ___        |   |
+||t.KetTacc     :   _______________ |   |
+||                  __              |   |
+||spasi                             |   |   
+|\----------------------------------/   |
+\---------------------------------------/
+
+/--------------------------\    /--------------------------\    /--------------------------\
+|t.FotoDrDepan             |    |t.FotoDrBelakang          |    |t.FotoDrAtas              |
+|/-------s.UPLOAD---------\|    |/-------s.UPLOAD2--------\|    |/-------s.UPLOAD3--------\|
+||                        ||    ||                        ||    ||                        ||
+||                        ||    ||                        ||    ||                        ||
+||                        ||    ||                        ||    ||                        ||
+||                        ||    ||                        ||    ||                        ||
+||                        ||    ||                        ||    ||                        ||
+||                        ||    ||                        ||    ||                        ||
+|\------------------------/|    |\------------------------/|    |\------------------------/|
+\--------------------------/    \--------------------------/    \--------------------------/
+
+/--------------------------\    /--------------------------\
+|t.FotoDrKiri              |    |t.FotoDrKanan             |
+|/-------s.UPLOAD4--------\|    |/-------s.UPLOAD5--------\|
+||                        ||    ||                        ||
+||                        ||    ||                        ||
+||                        ||    ||                        ||
+||                        ||    ||                        ||
+||                        ||    ||                        ||
+||                        ||    ||                        ||
+|\------------------------/|    |\------------------------/|
+\--------------------------/    \--------------------------/
+
+IMAGE(transbg2)
+
+FIELD(transbg2t)
+svidtmkode      PROTECT         INPUTRI 1
+svitblkode      PROTECT         INPUTRI 1
+sviyt1          ALLCAPS         INPUTRI 1
+sviyt2          ALLCAPS         INPUTRI 2     
+svidf1          PROTECT         INPUTRI 3
+svidf2          NUMERIC         INPUTRI 3   
+sviket          TEXTAREA        INPUTRI 3
+lenter          NOCHANGE        INPUTRI 4
+
+DEFAULT(transbg2t)
+sviyt1          DFALT_SCAN_BLANKS       Y T
+sviyt2          DFALT_SCAN_BLANKS       Y T
+
+EDITS(transbg2t)
+wajib isi koli terima  svidf2  MANDATORY
+
+CALCS()
+cacc           sviyt1 == "Y" && sviyt2 == "Y" && svidf1 == svidf2
+ctacc          sviyt1 != "Y" || sviyt2 != "Y" || svidf1 != svidf2
+
+MAP(mupdsvikasus)
+lblanks         sviket          REPLACE_IF cacc
+
+HOOKS(transbg2t)
+AFTER_INPUT     cur_keybd=EN            DO_MAP SHOW mupdsvikasus
+BEFORE_INPUT    cur_field=sviket        DO_SKIP_IF cacc
+
+CALCS()
+cbknmobileKDH   g_mobile == 0 && djoinmts == 1 && (lstspng == "INPG" || lstspng == "CLSD") && tlmsts == "INP2"
+cmobileKDH      g_mobile == 1 && djoinmts == 1 && (lstspng == "INPG" || lstspng == "CLSD") && tlmsts == "INP2"
+
+SUBFILE(transbg2)
+SFL_LINES(1)
+SFL_TITLE(transbg2t)
+SFL_UPL_DIRFLD tlmtgl
+SFL_UPLFLD svioto svistr1
+SFL_UPLFLD2 svioto svistr2 
+SFL_UPLFLD3 svioto svistr3 
+SFL_UPLFLD4 svioto svistr4 
+SFL_UPLFLD5 svioto svistr5
+SFL_UPLREADONLY
+SFL_UPL_READONLY2
+SFL_UPL_READONLY3
+SFL_UPL_READONLY4
+SFL_UPL_READONLY5
+SFL_COND cbknmobileKDH
+SFL_TARGET svidatbuktyp   lFOTO476 tlmnobuk lDRV476 
+
+/*-------------REVIEW FOTO DRIVER LETAK BARANG RETUR KDHSPV MOBILE-------------*/
+
+IMAGE(transbg3t)
+/---------------------------------------\
+|/----------------------------------\   |
+||t.LkGdg       :   ___________     |   |
+||t.Rute        :   ___________     |   |
+||t.rvwfoto     :   ___             |   |
+||t.rvwbrg      :   ___             |   |
+||t.KoliBlk     :   ___  ___        |   |
+||t.KetTacc     :   _______________ |   |
+||                  __              |   |
+||spasi                             |   |   
+|\----------------------------------/   |
+|                                       |
+|/--------------------------\           |
+||t.FotoDrDepan             |           |
+||/-------s.UPLOAD---------\|           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+||\------------------------/|           |
+|\--------------------------/           |
+|/--------------------------\           |
+||t.FotoDrBelakang          |           |
+||/-------s.UPLOAD2--------\|           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+||\------------------------/|           |
+|\--------------------------/           |
+|/--------------------------\           |
+||t.FotoDrAtas              |           |
+||/-------s.UPLOAD3--------\|           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+||\------------------------/|           |
+|\--------------------------/           |
+|/--------------------------\           |
+||t.FotoDrKiri              |           |
+||/-------s.UPLOAD4--------\|           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+||\------------------------/|           |
+|\--------------------------/           |
+|/--------------------------\           |
+||t.FotoDrKanan             |           |
+||/-------s.UPLOAD5--------\|           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+||\------------------------/|           |
+|\--------------------------/           |
+\---------------------------------------/
+IMAGE(transbg3)
+
+FIELD(transbg3t)
+svidtmkode      PROTECT         INPUTRI 1
+svitblkode      PROTECT         INPUTRI 1
+sviyt1          ALLCAPS         INPUTRI 1
+sviyt2          ALLCAPS         INPUTRI 2       
+svidf1          PROTECT         INPUTRI 3
+svidf2          NUMERIC         INPUTRI 3   
+sviket          TEXTAREA        INPUTRI 3
+lenter          NOCHANGE        INPUTRI 4
+
+DEFAULT(transbg3t)
+sviyt1          DFALT_SCAN_BLANKS       Y T
+sviyt2          DFALT_SCAN_BLANKS       Y T
+
+EDITS(transbg3t)
+wajib isi koli terima  svidf2  MANDATORY
+
+HOOKS(transbg3t)
+BEFORE_INPUT    cur_field=sviket        DO_SKIP_IF cacc
+
+SUBFILE(transbg3)
+SFL_LINES(1)
+SFL_TITLE(transbg3t)
+SFL_UPL_DIRFLD tlmtgl
+SFL_UPLFLD svioto svistr1
+SFL_UPLFLD2 svioto svistr2 
+SFL_UPLFLD3 svioto svistr3 
+SFL_UPLFLD4 svioto svistr4 
+SFL_UPLFLD5 svioto svistr5
+SFL_UPLREADONLY
+SFL_UPL_READONLY2
+SFL_UPL_READONLY3
+SFL_UPL_READONLY4
+SFL_UPL_READONLY5
+SFL_COND cmobileKDH
+SFL_TARGET svidatbuktyp   lFOTO476 tlmnobuk lDRV476 
+
+/*-------------FOTO BARANG DI RUTE OLEH KDHSPV-------------*/
+
+IMAGE(transbg4t)
+/---------------------------------------\
+|/----------------------------------\   |
+||t.LkGdg       :   ___________     |   |
+||t.Rute        :   ___________     |   |
+||t.rvwfoto     :   ___             |   |
+||t.rvwbrg      :   ___             |   |
+||t.KoliBlk     :   ___  ___        |   |
+||t.KetTacc     :   _______________ |   |
+||                  __              |   |
+||spasi                             |   |   
+|\----------------------------------/   |
+|/--------------------------\		|
+||t.UplFoto	            |		|
+||/-------s.UPLOAD---------\|		|	
+|||                        ||		|
+|||                        ||		|
+|||                        ||		|	
+|||                        ||		|
+|||                        ||		|
+|||                        ||		|
+||\------------------------/|		|
+|\--------------------------/		|
+\---------------------------------------/
+
+IMAGE(transbg4)
+
+FIELD(transbg4t)
+svidtmkode      PROTECT                 INPUTRI 1
+svitblkode      PROTECT                 INPUTRI 1
+lyt1            PROTECT                 INPUTRI 1
+lyt2            PROTECT                 INPUTRI 2
+lkolidrv        PROTECT                 INPUTRI 3
+lkolikdh        PROTECT                 INPUTRI 3       
+lkettacc        TEXTAREA PROTECT        INPUTRI 3
+lenter          NOCHANGE                INPUTRI 4
+
+
+CALCS()
+cbknmobileKDHUPL        g_mobile == 0 && djoinmts == 1 && (lstspng == "INPG" || lstspng == "CLSD") && tlmsts == "INPG"
+cmobileKDHUPL           g_mobile == 1 && djoinmts == 1 && (lstspng == "INPG" || lstspng == "CLSD") && tlmsts == "INPG"
+cdelcond2               tlmsts == "INPG"
+
+SUBFILE(transbg4)
+SFL_LINES(1)
+SFL_TITLE(transbg4t)
+SFL_UPL_DIRFLD tlmtgl
+SFL_UPLFLD svioto svistr1
+SFL_UPL_CAMERAONLY
+SFL_UPL_DELCOND cdelcond2
+SFL_UPLFLD_DBCALCS dupdsviupl1
+SFL_COND cbknmobileKDHUPL
+SFL_TARGET svidatbuktyp   lFOTO476 tlmnobuk lKDHSPV476 
+
+/*-------------UPLOAD FOTO LETAK BARANG RETUR KDHSPV MOBILE-------------*/
+
+IMAGE(transbg5t)
+/---------------------------------------\
+|/----------------------------------\   |
+||t.LkGdg       :   ___________     |   |
+||t.Rute        :   ___________     |   |
+||t.rvwfoto     :   ___             |   |
+||t.rvwbrg      :   ___             |   |
+||t.KoliBlk     :   ___  ___        |   |
+||t.KetTacc     :   _______________ |   |
+||                  __              |   |
+||spasi                             |   |   
+|\----------------------------------/   |
+|                                       |
+|/--------------------------\           |
+||t.UplFoto 	            |           |
+||/-------s.UPLOAD---------\|           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+|||                        ||           |
+||\------------------------/|           |
+|\--------------------------/           |
+\---------------------------------------/
+
+IMAGE(transbg5)
+
+FIELD(transbg5t)
+svidtmkode      PROTECT                 INPUTRI 1
+svitblkode      PROTECT                 INPUTRI 1
+lyt1            PROTECT                 INPUTRI 1
+lyt2            PROTECT                 INPUTRI 2
+lkolidrv        PROTECT                 INPUTRI 3
+lkolikdh        PROTECT                 INPUTRI 3       
+lkettacc        TEXTAREA PROTECT        INPUTRI 3
+lenter          NOCHANGE                INPUTRI 4
+
+SUBFILE(transbg5)
+SFL_LINES(1)
+SFL_TITLE(transbg5t)
+SFL_UPL_DIRFLD tlmtgl
+SFL_UPLFLD svioto svistr1
+SFL_UPL_CAMERAONLY
+SFL_UPL_DELCOND cdelcond2
+SFL_UPLFLD_DBCALCS dupdsviupl1
+SFL_COND cmobileKDHUPL
+SFL_TARGET svidatbuktyp   lFOTO476 tlmnobuk lKDHSPV476 
+
+/*---------------VIEW ONLY UPLOAD PHOTO-------------------*/
+IMAGE(transbg6t)
+/---------------------------------------\
+|____________________                   |
+|-------------t-------------------------|
+| i.Detil     | i.Keterangan            |
+\-------------.-------------------------/
+
+FIELD(transbg6t)
+ltombold       TOMBOL          INPUTRI         1
+
+DEFAULTS(transbg6t)
+ltombold       INIT            "d.UntukMelihatDetil"
+
+
+IMAGE(transbg6)
+|_________________|_____________________|
+
+FIELD(transbg6)
+tmpkode         NOCHANGE                        INPUTRI 1
+tmpket          PROTECT SCROLL                  INPUTRI 2
+
+CALCS()
+cselesai        tlmsts == "CLSD"
+
+SUBFILE(transbg6)
+SFL_LINES(2)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(transbg6t)
+SFL_TRANS2_FIELD tmpisistr1
+SFL_TRANS2_FIELD2 tmpisistr2
+SFL_COND cselesai
+SFL_TARGET tmpdatdvskod   gv_dttemplate lTMP476VIEW
+
+SUBFILE(transb2)
+SFL_TEMPLATE(tmp_476fotodrv)
+
+SUBFILE(transb2g1)
+SFL_TEMPLATE(tmp_476fotokdhspv)
+
+
+/*---------------MAP & KONDISI-------------*/
+
+CALCS()
+cB476		"B476"
+c473		"473"
+c476		"476"
+cabk476inpg     abksts == "INPG" && abkscr == "476" && abkkym != tlmdari
+cabkketupd      "PINDAH KE RUTE"
+cKASUS          "KASUS"
+
+MAP(maddsub)
+tlmnobuk        tlmnobuk        REPLACE
+
+MAP(mupdppm)
+cB476           ppmstskrm       DO_CALC
+
+MAP(mupdppmu1)
+c473           ppmstskrm       DO_CALC
+
+MAP(mupdppmu2)
+cB476           ppmstskrm       DO_CALC
+
+MAP(maddaktspod)
+lSPOD           aktdata         REPLACE
+c476            akttype         DO_CALC
+lblanks         aktkode         REPLACE
+lfaktur         aktkode         REPLACE_IF cdjointkddetpod      /* FAKTUR */
+tlmnobuk        aktnobuk        REPLACE                         /* NOBUK */
+tlmkode         aktbrg          REPLACE                         /* AWB */
+tlmtgl          akttgl          REPLACE
+g_usrkode       aktcrtusr       REPLACE
+g_tgltrn        aktcrttgl       REPLACE
+cSYSTIME        aktjam          DO_CALC
+DEBUG ldum	ldum		REPLACE
+
+MAP(mreplaceabknobuk)
+lblanks         lnobukabk       REPLACE
+lnobukabk       lnobukabk       REPLACE_IF cdjointlmvoid
+DEBUG ldum      ldum            REPLACE
+
+/*
+MAP(mreplacenobarcode)
+lblanks         lnobarcode      REPLACE
+lnobarcode      lnobarcode      REPLACE_IF cdjointlmtkd
+DEBUG ldum      ldum            REPLACE
+*/
+
+MAP(mupdabk478blk)
+gv_VOID         abksts          REPLACE
+DEBUG ldum      ldum            REPLACE
+
+MAP(mupdtlm478blk)
+gv_VOID         tlmsts          REPLACE
+DEBUG ldum      ldum            REPLACE
+
+MAP(mupdtkdkoli)
+lQR471          tkdjwbstr1      REPLACE
+DEBUG ldum      ldum            REPLACE
+
+MAP(m2911dtpod)
+lpil41          r_string1       REPLACE         /* lpil */
+tlmnoasal       r_string2       REPLACE         /* NoPNG */
+tlmkode         r_string3       REPLACE         /* NoAWB */
+DEBUG ldum      ldum            REPLACE
+
+MAP(mreplacenofaktur)
+lblanks         lnofaktur       REPLACE
+lnofaktur       lnofaktur      REPLACE_IF cdjointlmtld
+DEBUG ldum      ldum            REPLACE
+
+MAP(mupdppmstskrm473)
+c473            ppmstskrm       DO_CALC
+
+MAP(mmapdebug)
+DEBUG   ldum    ldum            REPLACE
+
+MAP(maddsvigdg)
+lFOTO476        svidata         REPLACE
+tlmnobuk        svinobuk        REPLACE
+lDRV476         svitype         REPLACE
+c476            sviscr          DO_CALC
+tlmkode         svikode         REPLACE
+llokgudang      svidtmkode      REPLACE
+tlmgrup2        svitblkode      REPLACE
+tlmtgl          svitgl1         REPLACE
+
+MAP(maddsvigdgkdh)
+lFOTO476        svidata         REPLACE
+tlmnobuk        svinobuk        REPLACE
+lKDHSPV476      svitype         REPLACE
+c476            sviscr          DO_CALC
+tlmkode         svikode         REPLACE
+llokgudang      svidtmkode      REPLACE
+tlmgrup2        svitblkode      REPLACE
+tlmtgl          svitgl1         REPLACE
+
+MAP(mupdabk476kdh)
+cabkketupd      abkkym2         DO_CALC
+
+MAP(mupdtlmkasus)
+cKASUS          tlmgrup2        DO_CALC_IF ctacc
+lblanks         tlmgrup2        REPLACE_IF cacc
+
+
+/*---------------POSTING-----------------*/
+
+SPCALCS(sadd)
+DO_LIB ap_dbclc(DNAME daddsub,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {stspjbuk},DMAP maddsub);
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dupdppm,DCOMMAND UPDATE,DBC_TARGET ppmbukidx tlmnobbm, DMAP mupdppm);
+DO_LIB ap_dbclc(DNAME ddeladaakt,DCOMMAND DELETE_RANGE,DTARGET aktbrgtglidx tlmkode lSPOD);
+DO_LIB_IF ctdkadaakt ap_dbclc(DNAME daddaktawb,DCOMMAND ADD,DFILE akt, DMAP maddaktspod);
+DO_LIB_IF cgdgsvi0 ap_dbclc(DNAME daddsvigdg, DCOMMAND ADD, DFILE svi, DMAP maddsvigdg);
+DO_LIB_IF cgdgsvikdh ap_dbclc(DNAME daddsvigdgkdh, DCOMMAND ADD, DFILE svi, DMAP maddsvigdgkdh);
+
+SPCALCS(spmasteru)
+DO_LIB ap_dbclc(DNAME dupdppmu1,DCOMMAND UPDATE,DBC_TARGET ppmbukidx ~tlmnobbm, DMAP mupdppmu1);
+DO_LIB ap_dbclc(DNAME dupdppmu2,DCOMMAND UPDATE,DBC_TARGET ppmbukidx tlmnobbm, DMAP mupdppmu2);
+
+SPCALCS(sptransa)
+DO_LIB ap_dbclc(DNAME dupdtlmbatal,DCOMMAND UPDATE,DTARGET tlmbukidx tlmnobuk,DMAP mupdtlmbatal);
+DO_LIB ap_dbclc(DNAME dupdppmu2a,DCOMMAND UPDATE,DBC_TARGET ppmbukidx tlmnobbm, DMAP mupdppmu1);
+DO_LIB_IF cvoidauto476 ap_dbclc(DNAME ddelaktawbspod,DCOMMAND DELETE_RANGE,DTARGET aktbrgtglidx   tlmkode lSPOD);
+DO_LIB_IF cvoidauto476 ap_dbclc(DNAME ddelaktawbpod,DCOMMAND DELETE_RANGE,DTARGET aktbrgtglidx   tlmkode lPOD);
+DO_LIB_IF cvoidauto476 ap_dbclc(DNAME ddelakttldspod,DCOMMAND DELETE_RANGE,DTARGET aktkod2typid   tlmkode lSPOD l476);
+
+/* void abk */
+DO_LIB_IF cvoidauto476 ap_dbclc(DNAME dmapreplaceabknobuk, DCOMMAND MAPMAP, DMAP mreplaceabknobuk);
+DO_LIB_IF cvoidauto476 ap_dbclc(DNAME dupdabk478blk, DCOMMAND UPDATE, DBC_TARGET abkdatbukidx   lkunciabsen lnobukabk, DMAP mupdabk478blk);
+/*
+DO_LIB_IF cvoidauto476 ap_dbclc(DNAME ddelabk478blk,DCOMMAND DELETE_RANGE,DTARGET abkdatbukidx   lkunciabsen lnobukabk);
+*/
+
+/* void tlm */
+DO_LIB_IF cvoidauto476 ap_dbclc(DNAME dmapdebug, DCOMMAND MAPMAP, DMAP mmapdebug);
+DO_LIB_IF cvoidauto476 ap_dbclc(DNAME dupdtlm478blk, DCOMMAND UPDATE_RANGE, DTARGET tlmdatstsasl   lREVIEWPOD gv_OPEN tlmnobuk, DMAP mupdtlm478blk);
+
+/* update 661/660 auto void ke 473 */
+DO_LIB_IF cvoidauto476 ap_dbclc(DNAME dupdppmstskrm473, DCOMMAND UPDATE, DBC_TARGET ppmbukidx   tlmkode, DMAP mupdppmstskrm473);
+
+/* update 603 auto void */
+DO_LIB_IF cvoidauto476 ap_dbclc(DNAME dmapreplacenofaktur, DCOMMAND MAPMAP, DMAP mreplacenofaktur);
+DO_LIB_IF cvoidauto476 ap_dbclc(DNAME dupdppmstskrm473a, DCOMMAND UPDATE, DBC_TARGET ppmbukidx   lnofaktur, DMAP mupdppmstskrm473);
+
+
+/* update tkd tkdjwbstr=="QR471" lewat screen 2981 baca dari tld */
+/*
+DO_LIB_IF cvoidauto476 ap_dbclc(DNAME dmapreplacenobarcode, DCOMMAND MAPMAP, DMAP mreplacenobarcode);
+*/
+DO_LIB_IF cvoidauto476 ap_dbclc(DNAME dupdtkdkoli, DCOMMAND UPDATE_RANGE, DBC_TARGET tkddatllidx   lKOLI tlmkode, DMAP mupdtkdkoli);
+
+/* buatin lewat sct2911 ap_nxpst */
+/* bentuk tkd ulang DTPOD lewat screen 2981 baca dari tld */
+DO_LIB_IF cvoidauto476 ap_nxpst(l2911, lm2911dtpod);
+
+/* hapus tld hasil autoposting */
+DO_LIB_IF cvoidauto476 ap_dbclc(DNAME ddeltld478blk,DCOMMAND DELETE_RANGE,DTARGET tldbukurtidx   tlmnobuk);
+
+
+SPCALCS(sptransbg2)
+DO_LIB_IF cacc  ap_dbclc(DNAME dupdabk476kdh, DCOMMAND UPDATE_RANGE, DBC_TARGET abkdatbukidx lkunciabsen tlmnobuk, DMAP mupdabk476kdh, DBC_COND cabk476inpg);
+DO_LIB ap_dbclc(DNAME dupdtlmkasus, DCOMMAND UPDATE, DBC_TARGET tlmbukidx tlmnobuk, DMAP mupdtlmkasus);
+
+POSTING(master)
+PST_SUB_ADDCMD sadd
+PST_ADDCMD spmaster
+PST_UPDCMD spmasteru
+
+POSTING(transa)
+PST_COMMAND sptransa
+
+POSTING(transbg2)
+PST_UPDCMD sptransbg2
+
+POSTING(transbg3)
+PST_UPDCMD sptransbg2
+
+
+/*======================================================*/
+CALCS()
+c0              0
+cboleh		tlmsts == "473" && djointldpod == 0
+cupdkoli        tlmsts == "INP1"
+ckdhonly        tlmsts == "INP2" 
+
+PERMIT(master)
+        PMT_UPDALL_COND cboleh
+        PMT_DEL_COND c0
+
+
+PERMIT(trans)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(transb)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND cupdkoli
+        PMT_DEL_COND    c0
+
+PERMIT(transbg1)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND cupdkoli
+        PMT_DEL_COND    c0
+
+PERMIT(transbg2)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND ckdhonly
+        PMT_DEL_COND    c0
+
+PERMIT(transbg3)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND ckdhonly
+        PMT_DEL_COND    c0
+
+PERMIT(transbg4)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+        
+PERMIT(transbg5)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(transb2)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(transb2g1)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+END_SCREEN
+

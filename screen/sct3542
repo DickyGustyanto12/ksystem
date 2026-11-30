@@ -1,0 +1,452 @@
+SCREEN 3542 APP_TYPE t.Sqlnpbtexp
+
+LOCAL
+PGM_FIELDS
+ldum            INT2            2
+lpil            STRING          21
+ltgl1           DATE            4
+ltgl2           DATE            4
+ltgl1m1         DATE            4
+ltgl2m1         DATE            4
+lthbl           STRING          21
+lthblm1         STRING          5
+leff            INT2            2
+leffm1          INT2            2
+lsgmdata        STRING          11
+lsgmplg         STRING          21
+lsgmstr2        STRING          21
+lsgmstr1        STRING          21
+lsgmtype        STRING          21
+lDASHBOARD      STRING          21
+lCABGMX         STRING          21
+ltmpkode        STRING          21
+lGMDIV          STRING          21
+lperintahdel1   STRING          1000
+lnoip           STRING          20
+lnamadb         STRING          20
+lnamamapmap     STRING          20
+lnamamapsql     STRING          20
+l2              INT2            2
+lperintahsql    STRING          5000
+
+/*Save mmapsql*/
+ldata           STRING          11      
+lthbl1m         STRING          21
+lthbl1m1        STRING          21
+
+/* NPBT */
+lsql2            DFLOAT          8
+lsql1            DFLOAT          8 
+lsql3            DFLOAT          8
+lsql4            DFLOAT          8
+lsql5            DFLOAT          8
+lsql6            DFLOAT          8
+lsql7            DFLOAT          8
+lsql8            DFLOAT          8
+lsql9            DFLOAT          8
+
+IMAGE(master)
+/-----------------------------------------------------\
+| /--------------------------------------------------\|
+| |i.Ket1     : ____________________________________ ||
+| |t.Tanggal  : ______________ t.sd      : _________ ||
+| |t.Tglm1    : ______________ t.sd      : _________ ||
+| |t.Thbl     : ______________ t.THBLm1  : _________ ||
+| |t.Hreffskr : ______________ t.Hreffm1 : _________ ||
+| |________ ___________ ________ _________ _________ ||
+| \--------------------------------------------------/|
+\-----------------------------------------------------/
+
+FIELD(master)
+lpil            ALLCAPS                 INPUTRI 1
+ltgl1           NONE {DD-MM-YYYY}       INPUTRI 2
+ltgl2           NONE {DD-MM-YYYY}       INPUTRI 3
+ltgl1m1         NONE {DD-MM-YYYY}       INPUTRI 4
+ltgl2m1         NONE {DD-MM-YYYY}       INPUTRI 5
+lthbl           PROTECT                 INPUTRI 6
+lthblm1         PROTECT                 INPUTRI 7
+leff            NUMERIC                 INPUTRI 8
+leffm1          NUMERIC                 INPUTRI 9
+lsgmdata       ALLCAPS                  INPUTRI 10
+lsgmplg         ALLCAPS                 INPUTRI 11
+lsgmstr2        ALLCAPS                 INPUTRI 12
+lsgmstr1        ALLCAPS                 INPUTRI 12
+lsgmtype        ALLCAPS                 INPUTRI 14
+
+DEFAULTS(master)
+lDASHBOARD      INIT            DASHNPBTDLP
+lCABGMX         INIT            CABGMX
+ltmpkode        INIT            {r_string1}
+ltgl1           INIT            {r_date1}
+lthbl1m         INIT            {r_string4}
+lthbl1m1        INIT            {r_string5}
+lGMDIV          INIT            GMDIV
+lsgmdata        INIT            DTPICCAB
+lsgmstr1        INIT            GMDIV
+lsgmstr2        INIT            2505
+ldata           INIT            NPBTBRAND
+lperintahdel1   INIT            "delete from dsb where dsbtgl1 = curdate() AND dsbdata = 'NPBTBRAND' AND dsbtype1 = {lsgmstr1} "
+lnoip           INIT            "198.168.2.217"
+lnamadb         INIT            "ksdbdlp"
+l2              INIT            2
+lnamamapsql     INIT            "mmapsql"
+lnamamapmap     INIT            "mmapmap"
+
+IMAGE(transt)
+/---------------------t---------------------t----------------------------------\
+| t.Kode              | t.Kode              | t.Ket                            |
+\---------------------.---------------------.----------------------------------/
+
+IMAGE(trans)
+|_____________________|_____________________|__________________________________|
+
+FIELD(trans)
+tbttblkode      ALLCAPS                 INPUTRI     1
+tbtkode         ALLCAPS                 INPUTRI     2
+tbtket          ALLCAPS SCROLL          INPUTRI     3
+
+SUBFILE(trans)
+SFL_LINES(8)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(transt)
+SFL_SORT_BY_FIELD tbtnourt
+SFL_TARGET
+tbtdatkodtyp  gv_dttemplate lDASHBOARD
+
+IMAGE(trans2)   /*NASIONAL*/
+|_____________|__________________________________|
+
+FIELD(trans2)
+sgmdata         NOCHANGE SCROLL         INPUTRI         1
+sgmstr5         NOCHANGE SCROLL         INPUTRI         1
+
+CALCS()
+ccondrekap   ltmpkode == "REKAP" && tbttblkode == "NPBTBRAND"
+cnpbt        tbttblkode == "NPBTBRAND"	&& tbtkode == "NPBT"
+cnpbtn        tbttblkode == "NPBTBRAND"	&& tbtkode == "NPBTn"
+copex        tbttblkode == "NPBTBRAND"	&& tbtkode == "OPEX"
+cnpl        tbttblkode == "NPBTBRAND"	&& tbtkode == "NPL"
+cpend        tbttblkode == "NPBTBRAND"	&& tbtkode == "PEND"
+
+DEFAULTS(trans2)
+
+/*NPBT*/
+IF   cnpbt         lperintahsql    INIT            "SELECT
+
+SUM(DISTINCT CASE
+    WHEN bbc.bbcthbl = {r_string4} AND bbg.bbggol1 = '04' THEN bbc.bbcsdakhbl
+    WHEN bbc.bbcthbl = {r_string4} AND bbg.bbggol1 = '05' THEN -bbc.bbcsdakhbl
+ELSE 0
+END) AS lsql1,
+
+SUM(DISTINCT CASE
+    WHEN bbc.bbcthbl = {r_string5} AND bbg.bbggol1 = '04' THEN bbc.bbcsdakhbl
+    WHEN bbc.bbcthbl = {r_string5} AND bbg.bbggol1 = '05' THEN -bbc.bbcsdakhbl
+ELSE 0
+END) AS lsql2,
+
+SUM(DISTINCT CASE 
+    WHEN bbc.bbcthbl = {r_string4} THEN IFNULL(tld.tldsubtot, 0) ELSE 0 
+END) AS lsql3,
+
+SUM(DISTINCT CASE
+    WHEN bbc.bbcthbl = {r_string5} THEN IFNULL(tld.tldsubtot, 0) ELSE 0
+END) AS lsql4,
+
+SUM(DISTINCT CASE 
+	WHEN rpt.rpttype2 = '04' AND rpt.rptth = {r_string4} THEN rpt.rptbl1
+	WHEN rpt.rpttype2 = '05' AND rpt.rptth = {r_string4} THEN -1*rpt.rptbl1
+END
+) AS lsql5,
+
+SUM(DISTINCT CASE
+        WHEN rpt.rpttype2 = '04' AND rpt.rptth = {r_string5} THEN rpt.rptbl1
+        WHEN rpt.rpttype2 = '05' AND rpt.rptth = {r_string5} THEN -1*rpt.rptbl1
+END
+) AS lsql6,
+
+ROUND(CASE 
+WHEN SUM(DISTINCT CASE WHEN bbc.bbcthbl = {r_string4} THEN IFNULL(tld.tldsubtot, 0) ELSE 0 END) = 0 THEN 0
+ELSE
+SUM(DISTINCT CASE
+        WHEN bbc.bbcthbl = {r_string4} AND bbg.bbggol1 = '04' THEN bbc.bbcsdakhbl
+        WHEN bbc.bbcthbl = {r_string4} AND bbg.bbggol1 = '05' THEN -bbc.bbcsdakhbl
+        ELSE 0
+        END
+) / SUM(DISTINCT CASE WHEN bbc.bbcthbl = {r_string4} THEN IFNULL(tld.tldsubtot, 0) ELSE 0 END) * 100
+END, 2) AS lsql7,
+
+ROUND(CASE 
+    WHEN SUM(DISTINCT CASE WHEN bbc.bbcthbl = {r_string5} THEN IFNULL(tld.tldsubtot, 0) ELSE 0 END) = 0 THEN 0
+    ELSE
+    SUM(DISTINCT CASE
+            WHEN bbc.bbcthbl = {r_string5} AND bbg.bbggol1 = '04' THEN bbc.bbcsdakhbl
+            WHEN bbc.bbcthbl = {r_string5} AND bbg.bbggol1 = '05' THEN -bbc.bbcsdakhbl
+            ELSE 0
+            END
+    ) / SUM(DISTINCT CASE WHEN bbc.bbcthbl = {r_string5} THEN IFNULL(tld.tldsubtot, 0) ELSE 0 END) * 100
+END, 2) AS lsql8
+
+FROM bbc
+INNER JOIN bbg FORCE INDEX(bbgnoidx) ON bbg.bbgno = bbc.bbcno
+INNER JOIN cab c FORCE INDEX(cabkodidx) ON c.cabkode = bbc.bbccab AND c.cabusaha != 'XPDC'
+INNER JOIN sgm FORCE INDEX(sgmdatplgth) ON sgm.sgmdata = 'DTPICCAB' AND sgm.sgmplg = bbc.bbcdvs AND sgm.sgmbrg = bbc.bbccab AND sgm.sgmstr2 = bbc.bbcthbl AND sgm.sgmtype = 'GMDIV'
+LEFT JOIN tld FORCE INDEX(tldbukurtidx) ON tld.tldnobuk = CONCAT(bbc.bbcthbl, bbc.bbccab, bbc.bbcdvs)
+LEFT JOIN rpt FORCE INDEX(rptdttypkod) ON rpt.rptdata='REKBIBUNG' AND rpt.rptth=bbc.bbcthbl AND rpt.rpttype1='REKBIBUNG' AND (rpt.rptkode1 IN ('BIBUNGSTOK' OR 'BIBUNGPIUT')) AND (rpt.rpttype2 = '04' OR rpt.rpttype2 = '05') AND rpt.rptkode2 = {sgmstr3} AND rpt.rptkode3 = {sgmplg}
+
+WHERE bbc.bbcdata = 'BLN' AND bbc.bbcgol1 IN ('04', '05') AND (bbc.bbcthbl = {r_string5} OR bbc.bbcthbl = {r_string4} ) AND bbc.bbcno = '412.001.101' AND bbc.bbccab = {sgmbrg} AND bbc.bbcdvs = {sgmplg} AND sgm.sgmstr5 = {sgmstr5} "
+
+/*NPBT NON BONUS*/
+IF   cnpbtn         lperintahsql    INIT            "SELECT
+
+SUM(DISTINCT CASE
+    WHEN bbc.bbcthbl = {r_string4} AND bbg.bbggol1 = '04' THEN bbc.bbcsdakhbl
+    WHEN bbc.bbcthbl = {r_string4} AND bbg.bbggol1 = '05' THEN -bbc.bbcsdakhbl
+    ELSE 0
+END) AS lsql1,
+
+SUM(DISTINCT CASE
+    WHEN bbc.bbcthbl = {r_string5} AND bbg.bbggol1 = '04' THEN bbc.bbcsdakhbl
+    WHEN bbc.bbcthbl = {r_string5} AND bbg.bbggol1 = '05' THEN -bbc.bbcsdakhbl
+    ELSE 0
+END) AS lsql2,
+
+SUM(DISTINCT CASE
+    WHEN bbc.bbcthbl = {r_string4} THEN IFNULL(tld.tldperdis7, 0) ELSE 0
+END) AS lsql3,
+SUM(DISTINCT CASE
+    WHEN bbc.bbcthbl = {r_string5} THEN IFNULL(tld.tldperdis7, 0) ELSE 0
+END) AS lsql4,
+
+SUM(DISTINCT CASE 
+	WHEN rpt.rpttype2 = '04' AND rpt.rptth = {r_string4} THEN rpt.rptbl1
+	WHEN rpt.rpttype2 = '05' AND rpt.rptth = {r_string4} THEN -1*rpt.rptbl1
+END
+) AS lsql5,
+
+SUM(DISTINCT CASE
+        WHEN rpt.rpttype2 = '04' AND rpt.rptth = {r_string5} THEN rpt.rptbl1
+        WHEN rpt.rpttype2 = '05' AND rpt.rptth = {r_string5} THEN -1*rpt.rptbl1
+END
+) AS lsql6,
+
+ROUND(SUM(DISTINCT CASE 
+    WHEN bbc.bbcthbl = {r_string4} AND bbg.bbggol1 = '04' THEN bbc.bbcsdakhbl
+    WHEN bbc.bbcthbl = {r_string4} AND bbg.bbggol1 = '05' THEN -bbc.bbcsdakhbl
+    ELSE 0
+END) / NULLIF(SUM(DISTINCT CASE WHEN bbc.bbcthbl = {r_string4} THEN IFNULL(tld.tldperdis7, 0) ELSE 0 END), 0) * 100, 2) AS lsql7,
+
+ROUND(SUM(DISTINCT CASE 
+    WHEN bbc.bbcthbl = {r_string5} AND bbg.bbggol1 = '04' THEN bbc.bbcsdakhbl
+    WHEN bbc.bbcthbl = {r_string5} AND bbg.bbggol1 = '05' THEN -bbc.bbcsdakhbl
+    ELSE 0
+END) / NULLIF(SUM(DISTINCT CASE WHEN bbc.bbcthbl = {r_string5} THEN IFNULL(tld.tldperdis7, 0) ELSE 0 END), 0) * 100, 2) AS lsql8
+
+FROM bbc
+INNER JOIN bbg FORCE INDEX(bbgnoidx) ON bbg.bbgno = bbc.bbcno
+INNER JOIN cab c FORCE INDEX(cabkodidx) ON c.cabkode = bbc.bbccab AND c.cabusaha != 'XPDC'
+INNER JOIN sgm FORCE INDEX(sgmdatplgth) ON sgm.sgmdata = 'DTPICCAB' AND sgm.sgmplg = bbc.bbcdvs AND sgm.sgmbrg = bbc.bbccab AND sgm.sgmstr2 = bbc.bbcthbl AND sgm.sgmtype = 'GMDIV'
+LEFT JOIN tld FORCE INDEX(tldbukurtidx) ON tld.tldnobuk = CONCAT(bbc.bbcthbl, bbc.bbccab, bbc.bbcdvs)
+LEFT JOIN rpt FORCE INDEX(rptdttypkod) ON rpt.rptdata='REKBIBUNG' AND rpt.rptth=bbc.bbcthbl AND rpt.rpttype1='REKBIBUNG' AND (rpt.rptkode1 IN ('BIBUNGSTOK' OR 'BIBUNGPIUT')) AND (rpt.rpttype2 = '04' OR rpt.rpttype2 = '05') AND rpt.rptkode2 = {sgmstr3} AND rpt.rptkode3 = {sgmplg}
+
+WHERE bbc.bbcdata = 'BLN' AND bbc.bbcgol1 IN ('04', '05') AND (bbc.bbcthbl = {r_string5} OR bbc.bbcthbl = {r_string4} ) AND bbc.bbcno != '412.001.101' AND bbc.bbccab = {sgmbrg} AND bbc.bbcdvs = {sgmplg} AND sgm.sgmstr5 = {sgmstr5} "
+
+/*OPEX*/
+IF   copex         lperintahsql    INIT             "SELECT
+-SUM(DISTINCT bbc.bbcsdakhbl) AS lsql1,
+
+SUM(DISTINCT CASE
+    WHEN bbg.bbggol3 = 'B0001' THEN bbc.bbcsdakhbl
+    ELSE 0
+END) AS lsql2,
+
+SUM(DISTINCT tld.tldperdis6) AS lsql3,
+
+SUM(DISTINCT CASE
+    WHEN bbg.bbgketgol3 = 'B0003' THEN bbc.bbcsdakhbl
+    ELSE 0
+END) AS lsql4,
+
+ROUND(CASE 
+        WHEN SUM(DISTINCT tld.tldperdis6) = 0 THEN 0
+        ELSE -SUM(DISTINCT bbc.bbcsdakhbl) / SUM(DISTINCT tld.tldperdis6) * 100
+END, 2) AS lsql5,
+
+SUM(DISTINCT CASE
+    WHEN bbg.bbgketgol3 = 'B0004' THEN bbc.bbcsdakhbl
+    ELSE 0
+END) AS lsql6,
+
+SUM(DISTINCT CASE
+    WHEN bbg.bbgketgol3 = 'B0002' THEN bbc.bbcsdakhbl
+    ELSE 0
+END) AS lsql7
+
+FROM bbc
+INNER JOIN bbg FORCE INDEX(bbgnoidx) ON bbg.bbgno = bbc.bbcno
+INNER JOIN cab c FORCE INDEX(cabkodidx) ON c.cabkode = bbc.bbccab AND c.cabusaha != 'XPDC'
+INNER JOIN sgm FORCE INDEX(sgmdatplgth) ON sgm.sgmdata = 'DTPICCAB' AND sgm.sgmplg = bbc.bbcdvs AND sgm.sgmbrg = bbc.bbccab AND sgm.sgmstr2 = bbc.bbcthbl AND sgm.sgmtype = 'GMDIV'
+INNER JOIN tld FORCE INDEX(tldbukurtidx) ON tld.tldnobuk = CONCAT(bbc.bbcthbl, bbc.bbccab, bbc.bbcdvs)
+
+WHERE bbc.bbcdata = 'BLN' AND (bbg.bbggol3 like 'B000%' OR bbg.bbggol3 = '') AND bbc.bbcthbl = {r_string4} AND bbc.bbccab = {sgmbrg} AND bbc.bbcdvs = {sgmplg} AND sgm.sgmstr5 = {sgmstr5} "
+
+/*NPL*/
+IF   cnpl         lperintahsql    INIT             "SELECT
+-SUM(DISTINCT bbc.bbcsdakhbl) AS lsql1,
+
+-SUM(DISTINCT tld.tldperdis2) AS lsql2,
+
+SUM(DISTINCT tld.tldperdis6) AS lsql3,
+
+SUM(DISTINCT CASE
+    WHEN rpt.rptkode1='BIBUNGSTOK' AND rptkode2=bbc.bbccab AND rptkode3=bbc.bbcdvs THEN rpt.rptbl1
+    ELSE 0
+END) AS lsql4,
+
+ROUND(CASE 
+        WHEN SUM(DISTINCT bbc.bbcsdakhbl) * -1 != 0 THEN
+            SUM(DISTINCT tld.tldperdis6) / (SUM(DISTINCT bbc.bbcsdakhbl) * -1) * 100
+        ELSE 0
+END, 2) AS lsql5,
+
+ROUND(CASE 
+    WHEN SUM(DISTINCT tld.tldperdis2) * -1 != 0 THEN
+        SUM(DISTINCT CASE
+            WHEN rpt.rptkode1 = 'BIBUNGSTOK' AND rpt.rptkode2 = bbc.bbccab AND rpt.rptkode3 = bbc.bbcdvs
+            THEN rpt.rptbl1
+            ELSE 0
+        END) / (SUM(DISTINCT tld.tldperdis2) * -1) * 100
+    ELSE 0
+END, 2) AS lsql6,
+
+SUM(DISTINCT tld.tldperdis1)*-1 AS lsql7,
+
+SUM(DISTINCT CASE
+    WHEN rpt.rptkode1='REKBIBUNG' AND rptkode2=bbc.bbccab AND rptkode3=bbc.bbcdvs THEN rpt.rptbl1
+    ELSE 0
+END) AS lsql8,
+
+ROUND(CASE 
+    WHEN SUM(DISTINCT tld.tldperdis1) * -1 != 0 THEN
+        SUM(DISTINCT CASE
+            WHEN rpt.rptkode1 = 'REKBIBUNG' AND rpt.rptkode2 = bbc.bbccab AND rpt.rptkode3 = bbc.bbcdvs
+            THEN rpt.rptbl1
+            ELSE 0
+        END) / (SUM(DISTINCT tld.tldperdis1) * -1) * 100
+    ELSE 0
+END, 2) AS lsql9
+
+FROM bbc
+INNER JOIN bbg FORCE INDEX(bbgnoidx) ON bbg.bbgno = bbc.bbcno
+INNER JOIN cab c FORCE INDEX(cabkodidx) ON c.cabkode = bbc.bbccab AND c.cabusaha != 'XPDC'
+INNER JOIN sgm FORCE INDEX(sgmdatplgth) ON sgm.sgmdata = 'DTPICCAB' AND sgm.sgmplg = bbc.bbcdvs AND sgm.sgmbrg = bbc.bbccab AND sgm.sgmstr2 = bbc.bbcthbl AND sgm.sgmtype = 'GMDIV'
+INNER JOIN rpt FORCE INDEX(rptdttypkod) ON rpt.rptdata='REKBIBUNG' AND rpt.rptth=bbc.bbcthbl AND rpt.rpttype1='REKBIBUNG'
+INNER JOIN tld FORCE INDEX(tldbukurtidx) ON tld.tldnobuk = CONCAT(bbc.bbcthbl, bbc.bbccab, bbc.bbcdvs)
+
+WHERE bbc.bbcdata = 'BLN' AND bbg.bbggol3 IN ('C0001','C0005','C0006') AND bbc.bbcthbl = {r_string4} AND bbc.bbccab = {sgmbrg} AND bbc.bbcdvs = {sgmplg} AND sgm.sgmstr5 = {sgmstr5} "
+
+/*PENDAPATAN NON BONUS*/
+IF   cpend         lperintahsql    INIT             "SELECT
+lsql1,
+lsql2,
+lsql3,
+lsql4,
+lsql5,
+lsql1 + lsql2 + lsql3 + lsql4 + lsql5 AS lsql6
+FROM
+(SELECT
+SUM(DISTINCT CASE
+    WHEN (bbg.bbggol3 = 'C0002' AND bbc.bbcno = '621.000.201') THEN bbc.bbcsdakhbl
+    ELSE 0
+END) AS lsql1,
+
+SUM(DISTINCT CASE
+    WHEN (bbg.bbggol3 = 'C0002' AND bbc.bbcno = '621.000.202') THEN bbc.bbcsdakhbl
+    ELSE 0
+END) AS lsql2,
+
+SUM(DISTINCT CASE
+    WHEN (bbg.bbggol3 = 'C0002' AND bbc.bbcno = '621.000.203') THEN bbc.bbcsdakhbl
+    ELSE 0
+END) AS lsql3,
+
+SUM(DISTINCT CASE
+    WHEN (bbg.bbggol3 = 'C0002' AND bbc.bbcno = '621.001.101') THEN bbc.bbcsdakhbl
+    ELSE 0
+END) AS lsql4,
+    
+SUM(DISTINCT CASE
+    WHEN (bbg.bbggol3 = 'C0003' AND bbc.bbcno = '421.001.001') THEN bbc.bbcsdakhbl
+    ELSE 0
+END) AS lsql5
+
+FROM bbc
+INNER JOIN bbg FORCE INDEX (BBGNOIDX) ON bbg.bbgno = bbc.bbcno
+INNER JOIN cab c FORCE INDEX (CABKODIDX) ON c.cabkode = bbc.bbccab AND c.cabusaha != 'XPDC'
+INNER JOIN sgm FORCE INDEX (SGMDATPLGTH) ON sgm.sgmdata = 'DTPICCAB' AND sgm.sgmplg = bbc.bbcdvs AND sgm.sgmbrg = bbc.bbccab AND sgm.sgmstr2 = bbc.bbcthbl AND sgm.sgmtype = 'GMDIV'
+WHERE bbc.bbcdata = 'BLN' AND (bbg.bbggol3 IN ('C0002' , 'C0003')) AND bbc.bbcthbl = {r_string4} AND bbc.bbccab = {sgmbrg} AND bbc.bbcdvs = {sgmplg} AND sgm.sgmstr5 = {sgmstr5} ) AS SUB"
+
+SUBFILE(trans2)
+SFL_LINES(15)
+SFL_COND   ccondrekap
+SFL_REKAP  sgmplg
+SFL_TARGET_GTE 
+sgmdatstr215   lsgmdata lthbl1m1 lGMDIV {lsgmdata} {lthbl1m} {lGMDIV}
+
+SPCALCS(spmaster)
+DO_LIB ap_dsdel(lperintahdel1,lnoip,lnamadb);   /* delete */
+
+MAP(mmapsql)
+/*NPBT*/
+lsql1           dsbtot1         REPLACE
+lsql2           dsbtot2         REPLACE
+lsql3           dsbtot3         REPLACE
+lsql4           dsbtot4         REPLACE
+lsql5           dsbtot5         REPLACE
+lsql6           dsbtot6         REPLACE
+lsql7           dsbtot7         REPLACE /* OPEX DAN NPL*/
+lsql8           dsbtot8         REPLACE /* NPL */
+lsql9           dsbtot9         REPLACE /* NPL */
+
+MAP(mmapmap)
+g_tgltrn        dsbtgl1         REPLACE
+sgmstr5		dsbkode1	REPLACE
+sgmplg		dsbkode2	REPLACE
+sgmbrg		dsbkode3	REPLACE
+sgmstr1         dsbtype1        REPLACE
+tbtkode         dsbtype2        REPLACE
+ldata           dsbdata         REPLACE
+
+MAP(mapmap)
+tbttype         lsgmplg         REPLACE
+
+MAP(mapmap2)
+ldum    ldum    REPLACE
+
+/*
+CALCS()
+ctotal          lsql1 + lsql2 + lsql3 + lsql4 + lsql5
+*/
+MAP(mapmaphasil)
+/*ctotal          dsbtot6         DO_CALC_IF cpend*/
+ldum    ldum    REPLACE
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmaptrans,DCOMMAND MAPMAP, DMAP mapmap);
+
+SPCALCS(sptrans2)
+DO_LIB                  ap_dbclc(DNAME dmapmaptrans2,DCOMMAND MAPMAP,DMAP mapmap2);
+DO_LIB_IF ccondrekap    ap_dssql(lperintahsql,lnamamapsql,l2);
+DO_LIB_IF ccondrekap    ap_dbclc(DNAME dmapmaphasil1, DCOMMAND MAPMAP, DMAP mapmaphasil);
+DO_LIB_IF ccondrekap    ap_dsmap(lnamamapmap);
+DO_LIB_IF ccondrekap    ap_dsadd(lnoip,lnamadb);
+
+POSTING(master)
+PST_COMMAND     spmaster
+
+POSTING(trans)
+PST_COMMAND     sptrans
+
+POSTING(trans2)
+PST_COMMAND     sptrans2
+
+END_SCREEN

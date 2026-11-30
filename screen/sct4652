@@ -1,0 +1,124 @@
+SCREEN 4652 APP_TYPE t.Posting1415_3
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		21 
+lcabang		STRING		21 
+ldivisi		STRING		21 
+lbisdis		STRING		21 
+lDTTABEL	STRING		11
+lDTAREA 	STRING		11
+lINFOUMUM	STRING		21
+lJUAL    	STRING		11
+lTOKO    	STRING		21
+lAREA    	STRING		21
+ltgl1	  	DATE		8
+ltgl2	  	DATE		8
+l9		INT2  		2
+lthbl 		STRING 		11
+lkodeDTTGJL 	STRING 		21
+lDTTGJL 	STRING 		11
+
+/* ------------------ djointlm --------------*/
+MAP(mjointlm)	
+tlmgrup 		lthbl 		REPLACE
+
+DBCALCS(djointlm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	tlmbukidx 	lnobuk
+        DBC_MAP         mjointlm
+
+
+/* ------------------ djoincmdDTTGJL---------*/
+DBCALCS(djoincmd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	cmddatcmpkod   lDTTGJL sgdexin lkodeDTTGJL
+
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/-----------------------------------------------------------------------------------\
+| /-------------------------------------------------------------------------------\ |
+| |            t.Nobuk    : ______________                                        | |
+| |            t.Cabang   : ______________                                        | |
+| |            t.Divisi   : ______________                                        | |
+| |            t.Periode  : ______________ sd ______________                      | | 
+| \-------------------------------------------------------------------------------/ |
+\-----------------------------------------------------------------------------------/
+
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	1
+lcabang  	ALLCAPS             INPUTRI  	2
+ldivisi  	ALLCAPS             INPUTRI  	3
+ltgl1		NONE NOLIMIT {DD-MM-YYYY} INPUTRI 4
+ltgl2		NONE NOLIMIT {DD-MM-YYYY} INPUTRI 5
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+lcabang		INIT	{r_string2}
+ldivisi		INIT	{r_string3}
+lbisdis		INIT	{r_string4}
+ltgl1		INIT	{r_date1}
+ltgl2		INIT	{r_date2}
+lDTTABEL	INIT	DTTABEL
+lDTAREA 	INIT	DTAREA 
+lINFOUMUM	INIT	INFOUMUM
+lTOKO    	INIT	TOKO
+lAREA    	INIT	AREA
+lJUAL		INIT	JUAL
+l9		INIT	9
+lDTTGJL 	INIT 	DTTGJL
+
+IMAGE(trans) 
+ ____________________ ______________ _________ _____________ _____________________._____
+
+FIELD(trans)
+   sgdnobuk         NOCHANGE SCROLL     INPUTRI         1 /* Kode Rekening */
+   sgdexin          PROTECT  SCROLL     INPUTRI         2 /* Kode Rekening */
+   sgdtype          PROTECT  SCROLL     INPUTRI         3 /* Kode Rekening */
+   sgdkode          PROTECT  SCROLL     INPUTRI         4 /* Kode Rekening */
+   sgdjml           PROTECT  SCROLL     INPUTRI         5 /* Kode Rekening */
+
+
+CALCS()
+cseltrans	sgdjml4 > 0 
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_SELECT cseltrans
+SFL_TARGET_GTE
+sgdbukidx	lnobuk {lnobuk}
+
+
+CALCS()
+cjointlm1	djointlm == 1 
+ckodeDTTGJL 	STRIP(sgdtype) + STRIP(sgdkode) + STRIP(lthbl)
+cjoincmd0	djoincmd == 0 
+cjoincmd1	djoincmd == 1 
+
+MAP(mmap1)
+lthbl 		lthbl 		REPLACE_IF cjointlm1		
+ckodeDTTGJL 	lkodeDTTGJL 	DO_CALC
+
+MAP(maddcmdTGJL)
+lDTTGJL         cmddata         REPLACE
+sgdexin         cmdcmpkode      REPLACE
+lkodeDTTGJL     cmdkode         REPLACE
+sgdtype         cmdcab          REPLACE
+sgdkode         cmddvs          REPLACE
+lthbl           cmdthbl         REPLACE
+
+MAP(mupdcmdTGJL)
+sgdjml4		cmddf3 		REPLACE 
+
+SPCALCS(sptrans)
+DO_LIB 		    ap_dbclc(DNAME dmap1,DCOMMAND MAPMAP,DMAP mmap1);
+DO_LIB_IF cjoincmd0 ap_dbclc(DNAME daddcmdTGJL,DCOMMAND ADD,DFILE cmd,DMAP maddcmdTGJL);
+DO_LIB_IF cjoincmd1 ap_dbclc(DNAME dupdcmdTGJL,DCOMMAND UPDATE,DTARGET cmddatcmpkod lDTTGJL sgdexin lkodeDTTGJL,DMAP mupdcmdTGJL);
+
+
+POSTING(trans)
+   PST_COMMAND     sptrans
+				
+
+END_SCREEN

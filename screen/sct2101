@@ -1,0 +1,190 @@
+SCREEN 2101 QUERY_TYPE s.MenuUtamaOnline
+SCR_FILE tbl
+SCR_LOGFLD tblkode  
+SCR_UPLFLD tblkode   /* Nama Upload Foto */
+/* toko */
+
+LOCAL
+PGM_FIELDS
+ltomdet_d    	STRING		30
+ltomdet_2d    	STRING		30
+ltomdet_3d    	STRING		30
+lJBK		STRING		5
+lRINGAN		STRING		11
+
+
+IMAGE(master) 
+/-----------------------------------------------------------------------------------\
+| /---i.Level1-----------------------------------\/--s.UPLOAD---------------\       |
+| |i.Typ        : ______________                 ||                         |       |
+| |i.Kode       : ______________________         ||                         |       |
+| |i.Keterangan : ______________________________ ||                         |       |
+| |i.Urut       : _____                          ||                         |       |  
+| |i.Scr        : _____                          ||                         |       |  
+| \----------------------------------------------/\-------------------------/       |
+| __________________  _______________________ ______________________  _____________ |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+|                                                                                   |
+\-----------------------------------------------------------------------------------/
+
+FIELD(master)
+tbldtmkode        NOCHANGE	       INPUTRI          1 
+tblkode           ALLCAPS          	INPUTRI          3 
+tblket            ALLCAPS          	INPUTRI          5 
+tblnourt	  NUMERIC		INPUTRI 	6
+tblscr            PROTECT		INPUTRI 	6
+ltomdet_d  	  TOMBOL	 	INPUTRI     	 10 /* Tombol Detil d*/
+ltomdet_2d  	  TOMBOL	 	INPUTRI     	 11 /* Tombol Detil d*/
+ltomdet_3d  	  TOMBOL	 	INPUTRI     	 12 /* Tombol Detil d*/
+tbldata           PROTECT QPROTECT 	INPUTRI          14 
+
+DEFAULTS(master)
+lJBK		INIT		"JBK"
+lRINGAN		INIT		"RINGAN"
+ltomdet_d    	INIT            "1d.Input Level 2"
+ltomdet_2d    	INIT            "2d.Template Jam Praktek"
+tblusrcrt	INIT		{g_usrkode}
+tblscr		INIT		{g_scrnumstr}
+tblscr		INIT_QUERY	{g_scrnumstr}
+tbldata         INIT            {gv_dttabel}
+tbldata         INIT_QUERY      {gv_dttabel}
+tbldtmkode	DFALT_SCAN_BLANKS	KSONLINE
+					KSONS3
+					BANNER
+					KATSEMBAKO
+
+EDITS(master)
+i.Mandatory tblkode MANDATORY
+i.Dupkey tblkode DUPKEY tbldtdtmkod {Ptbldata} {Ptbldtmkode}
+i.Mandatory tblket MANDATORY
+i.Validate tbldtmkode VALIDATE dtmdtkodidx mdtm sdtm {Pgv_dttabel}
+
+MAP(mdtm)
+dtmkode		tbldtmkode	REPLACE
+
+IMAGE(transt) 
+/--------------------------------------------------------------------\
+ /-----------------------------------------------\ /---s.UPLOAD----\
+ |   i.Kode       : ____________
+ |   i.Keterangan : ____________________________
+     i.Urt        : ____
+     i.Grup       : ____________
+ \--------------------.--------------------------/ \---------------/
+\--------------------------------------------------------------------/
+
+
+IMAGE(trans) 
+
+FIELD(transt)
+tbdkode       ALLCAPS 		INPUTRI     2 
+tbdket        ALLCAPS SCROLL	INPUTRI     3 
+tbdnourt	NUMERIC		INPUTRI 	4
+tbdkode2	ALLCAPS SCROLL	INPUTRI		5
+
+EDITS(transt)
+i.Mandatory tbdkode MANDATORY
+i.Mandatory tbdket  MANDATORY
+i.Dupkey tbdkode DUPKEY tbddatkodidx {Ptbldata} {Ptbldtmkode} {Ptblkode} 
+
+DEFAULTS(transt)
+tbdtglcrt	INIT		{g_tgltrn}
+tbdusrcrt 	INIT		{g_usrkode}
+
+SUBFILE(trans)
+SFL_LINES(5) 
+SFL_TITLE(transt)
+SFL_UPLFLD tbdkode
+
+SFL_TARGET
+tbddtmstidx    		 tbldata tbldtmkode tblkode    
+
+SFL_MAP
+    tbldata              tbddata       REPLACE  /* DTTABEL */
+    tbldata              tbdtype       REPLACE  /* DTTABEL */
+    tbldtmkode           tbddtmkode    REPLACE
+    tblkode              tbdtblkode    REPLACE
+    tblket               tbdtblket     REPLACE
+    g_scrnumstr		 tbdscr	       REPLACE
+
+IMAGE(transat) 
+/-----t--------------t--------------------------\
+|i.No | i.Kode       | i.Keterangan             |
+\-----.--------------.--------------------------/
+
+IMAGE(transa) 
+|_____|______________|__________________________|
+    
+FIELD(transa)
+tmpnourt	NUMERIC       			INPUTRI 	1
+tmpkode		ALLCAPS SCROLL			INPUTRI 	2
+tmpket		ALLCAPS SCROLL			INPUTRI 	3
+
+DEFAULTS(transa)
+tmptypjl	INIT	  {gv_JBK}   /* Jam Buka */
+
+EDITS(transa)
+i.Mandatory tmpnourt MANDATORY
+i.Mandatory tmpkode MANDATORY
+i.Mandatory tmpket  MANDATORY
+i.DupkeyKode tmpkode DUPKEY tmpdatdvskod {Ptbldata} {Ptbldtmkode} {Ptblkode} {Ptmptypjl} 
+
+SUBFILE(transa)
+SFL_LINES(10) 
+SFL_TITLE(transat)
+
+SFL_TARGET
+tmpdatkodurt   tbldata tbldtmkode tblkode lJBK
+
+/*
+	        11     21         21     5        	
+tmpdatkodurt   tmpdata tmpdtmkode tmpdvs tmptypjl tmpnourt 	dup
+*/
+
+SFL_MAP
+tbldata             tmpdata       REPLACE  /* DTTABEL*/
+tbldtmkode          tmpdtmkode    REPLACE  /* KSONLINE*/
+tblkode             tmpdvs	  REPLACE  /* DOKTER/RESTO/TOKO*/
+tblscr              tmpscr        REPLACE
+
+CALCS()
+c0		g_usrkode=="1027490" || g_usrkode=="1027492" || g_grpnam=="ROOT" || g_grpnam == "IT2"
+cubah          	g_grpnam=="DIGITAL" || g_grpnam=="RI" || g_grpnam == "IT2"
+
+PERMIT(master)
+  PMT_ADD_COND  c0
+  PMT_UPD_FLDS     tblket tblnourt
+  PMT_UPDFLD_COND cubah
+  PMT_DEL_COND  c0
+
+
+IMAGE(report) 
+/---------------------------------------\
+   Kode        : _________________
+\---------------------------------------/
+                                                      
+
+FIELD(report)
+    tblkode         NOCHANGE         INPUTRI 4
+
+MAP(mparam)
+tblkode		tblkode		REPLACE
+
+RTREE(report)
+USES_SCRIPT(scr2150.rptdesign)
+RT_MAP   mparam
+
+END_SCREEN

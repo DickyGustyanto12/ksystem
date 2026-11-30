@@ -1,0 +1,220 @@
+SCREEN 477 QUERY_TYPE s.Kontrolmuatan
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk 
+
+LOCAL
+PGM_FIELDS
+ldttabel	STRING		11
+linfoexp	STRING		21
+lrute		STRING		21
+lDTPIU		STRING		11
+l459		STRING		5
+lF		STRING		3
+lppdnobuk2	STRING		21
+llat		DFLOAT		8
+llon		DFLOAT		8
+lnourt		INT2		2
+lpenerima	STRING		61
+lDTAKTIVA		STRING		11
+
+MAP(mjoinppdexp)
+ppdnobuk2	lppdnobuk2	REPLACE
+
+DBCALCS(djoinppdexp)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	ppdbukurtidx   ppmnobuk
+	DBC_MAP		mjoinppdexp
+
+MAP(mjoinamt)
+amtket2			lpenerima	REPLACE
+
+DBCALCS(djoinamt)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	amtdatotoidx	gv_dtpiu ppmnobuk
+	DBC_MAP		mjoinamt
+
+MAP(mjoinalm)
+almlat			llat		REPLACE
+almlon			llon		REPLACE
+
+DBCALCS(djoinalm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	almdatbukidx	gv_alamat ppmnobuk
+	DBC_MAP		mjoinalm
+	
+
+MAP(mjointld)
+tldnourt		lnourt		REPLACE
+
+DBCALCS(djointld)
+	DBC_COMMAND	JOIN_LAST_SFL
+	DBC_TARGET	tldbukurtidx   tldnobuk 
+	DBC_MAP		mjointld
+
+
+
+IMAGE(master) 
+/-------------------------------------------------------------------------------------\
+ /-------------------------------------------\ /-------------------------------------\
+|| i.NoBuk 	 : _______________           | | i.Tgl   : ________  i.Status : ____ |
+ | t.Rute        : _________________________ | | spasi                               |
+ | t.KodeAktiva  : __________________        | | spasi                               |
+ | t.NoPol       : __________________        | | t.Ttlkoli     : ___________ t.Pcs   |
+ |   spasi                                   | | t.Ttlberat    : ___________ t.Kg    |
+ | t.Volume      : ___________.__            | | t.Volume      : ___________.__      |
+ \-------------------------------------------/ \-------------------------------------/
+|                                                                 __________   
+\-------------------------------------------------------------------------------------/
+
+FIELD(master)
+tlmnobuk	NOCHANGE			INPUTRI 1	
+tlmtgl		PROTECT {DD-MM-YYYY}		INPUTRI 2
+tlmsts		PROTECT 			INPUTRI 3
+tlmnoasal	PROTECT	SCROLL			INPUTRI	4
+tlmdari		ALLCAPS SCROLL			INPUTRI 5
+tlmgrup2	ALLCAPS SCROLL			INPUTRI 6
+tlmtothrg	PROTECT				INPUTRI 7
+tlmperdis	PROTECT				INPUTRI 6
+tlmperpph	PROTECT				INPUTRI 6
+tlmtotdis	PROTECT				INPUTRI 6
+
+tlmdata		PROTECT QPROTECT		INPUTRI 7
+
+DEFAULTS(master)
+tlmdata		INIT_QUERY		KREX
+tlmtgl		INIT_QUERY		{g_tgltrn}
+ldttabel	INIT		DTTABEL
+lDTAKTIVA	INIT		DTAKTIVA
+linfoexp	INIT		INFOEXP
+lrute		INIT		RUTE
+lDTPIU		INIT		DTPIU
+l459		INIT		459
+lF		INIT		F
+
+
+MAP(mbrg)
+brgkode			tlmdari		REPLACE
+brgprefik		tlmgrup2	REPLACE	
+
+
+EDITS(master)
+e.Validatearmada	tlmdari VALIDATE brgstsdatbrg mbrg sbrgarmada  {Pgv_INPG} {PlDTAKTIVA} 
+
+IMAGE(transt)
+/-----------------t---------------------t-----------------------------------t---------t---------t----------t------\
+| t.Nobuk         | t.NoAWB             | t.Peneriman                       | t.Koli  | t.Berat | t.Volume | t.urt|
+\-----------------.---------------------.-----------------------------------.---------.---------.----------.------/
+
+IMAGE(trans)
+|_________________|_____________________|___________________________________|_________|_________|________._|______|
+FIELD(trans)
+tldnobuk		PROTECT 		INPUTRI 1
+tldbrg			ALLCAPS SCROLL		INPUTRI 2
+tldket			PROTECT SCROLL		INPUTRI 2
+tldhrg			PROTECT 		INPUTRI 3
+tldsubtot		PROTECT			INPUTRI 4
+tldjml			PROTECT			INPUTRI 5
+tldnourt		NUMERIC			INPUTRI 6		
+
+
+EDITS(trans)
+e.Validateresi		tldbrg	VALIDATE ppmdatstsbuk   mppm sppmsamarute {PlDTPIU} {PlF} {Pgv_INPG}
+
+CALCS()
+cdjoinppdexp1		djoinppdexp == 1
+cdjoinamt1		djoinamt == 1
+cdjointld0		djointld == 0 && g_curcmd == 1
+cdjointld1		djointld == 1 && g_curcmd == 1
+cdjoinalm1		djoinalm == 1
+cOSRM			"OSRM"
+c1			1
+curut			lnourt + 1
+
+MAP(mppm)
+ppmnobuk		tldbrg		REPLACE
+lppdnobuk2		tldlok		REPLACE_IF cdjoinppdexp1
+ppmjmlctk2		tldhrg		REPLACE
+ppmjmlctk3		tldsubtot	REPLACE
+ppmperdis4		tldjml		REPLACE
+lpenerima		tldket		REPLACE_IF cdjoinamt1
+llon			tldjmlren	REPLACE_IF cdjoinalm1
+llat			tldjmlpos	REPLACE_IF cdjoinalm1
+ppmdvs			tlddvs		REPLACE
+g_tgltrn		tldtglfak	REPLACE
+cOSRM			tldkat		DO_CALC
+c1			tldnourt	DO_CALC_IF cdjointld0
+curut			tldnourt	DO_CALC_IF cdjointld1
+
+
+SUBFILE(trans)
+SFL_LINES(8)        /* Jml record yang kelihatan di layar */
+SFL_SORT_UPDOWN DOWN
+SFL_SORT_BY_FIELD tldjml
+SFL_TITLE(transt)
+
+SFL_TARGET
+tldbukurtidx   tlmnobuk
+
+SFL_MAP	
+tlmnobuk	tldnobuk	REPLACE
+
+
+CALCS()
+c0		0
+cBLANKS		BLANKS
+ckoli		tlmtothrg - tldhrg
+cberat		tlmperdis - tldsubtot
+cvolume		tlmtotdis - tldjml
+
+ckolia		ppmjmlctk2 + tlmtothrg	
+cberata		ppmjmlctk3 + tlmperdis
+cvolumea	ppmperdis4 + tlmtotdis	
+
+
+MAP(mupdppm)
+cBLANKS		ppmgrup2	DO_CALC
+
+MAP(mupdppmtrans)
+tlmnobuk	ppmgrup2	REPLACE
+
+MAP(mupdtlm)
+ckoli		tlmtothrg	DO_CALC
+cberat		tlmperdis	DO_CALC
+cvolume		tlmtotdis	DO_CALC
+
+MAP(mupdtlmtrans)
+ckolia		tlmtothrg	DO_CALC
+cberata		tlmperdis	DO_CALC
+cvolumea	tlmtotdis	DO_CALC
+
+MAP(mupdppmupd)
+tldket		ppmgrup		REPLACE
+
+/* tes */
+
+SPCALCS(spdeltrans)
+DO_LIB ap_dbclc(DNAME dupdppmtrans,DCOMMAND UPDATE,DTARGET ppmbukidx tldbrg,DMAP mupdppm);
+DO_LIB ap_dbclc(DNAME dupdtlmtrans,DCOMMAND UPDATE,DTARGET tlmprmidx tlmprm,DMAP mupdtlm);
+
+SPCALCS(spaddtrans)
+DO_LIB ap_dbclc(DNAME dupdtlmadd,DCOMMAND UPDATE,DTARGET tlmprmidx tlmprm,DMAP mupdtlmtrans);
+DO_LIB ap_dbclc(DNAME dupdppmadd,DCOMMAND UPDATE,DTARGET ppmbukidx tldbrg,DMAP mupdppmtrans);
+
+SPCALCS(spupdtrans)
+DO_LIB ap_dbclc(DNAME dupdppmtransupd,DCOMMAND UPDATE,DTARGET ppmbukidx tldbrg,DMAP mupdppmupd);
+
+
+POSTING(trans)
+PST_ADDCMD	spaddtrans
+PST_UPDCMD	spupdtrans
+PST_DELCMD	spdeltrans
+
+PERMIT(master)
+	PMT_ADD_COND    c0
+	PMT_DEL_COND    c0
+/*
+PERMIT(trans)
+	PMT_UPDALL_COND c0
+*/
+
+END_SCREEN

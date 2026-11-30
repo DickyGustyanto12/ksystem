@@ -1,0 +1,227 @@
+SCREEN 3138 QUERY_TYPE s.DataAftor
+SCR_FILE ppm 
+SCR_LOGFLD ppmnobuk
+/*SCR_NXT_POSTING 4535*/
+SCR_NXT_MAP mnext
+SCR_QRY_SEARCH
+SCR_NXT_COND ckond
+
+CALCS()
+cppm            "ppm"
+
+MAP(mnext)
+ppmnobuk        r_string1       REPLACE
+cppm            r_string4       DO_CALC
+ppmscr          r_string5       REPLACE
+
+LOCAL
+PGM_FIELDS
+lpropinsi       STRING          30
+lONLINE         STRING          21
+lMARKETPLACE    STRING          21
+ldtplg		STRING		11
+ltbdkettype     STRING          11
+lversi		STRING		21
+lppmdata	STRING		21
+ldum		STRING		21
+
+DBCALCS(djointbdMP)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tbddatkodidx   gv_dttabel lONLINE lMARKETPLACE ppmpry
+
+DBCALCS(djoincmp)
+ 	DBC_COMMAND     JOIN
+        DBC_TARGET      cmpkodidx ppmplg
+
+CALCS()
+ckond	ppmsts == "OPEN" &&  ppmplg != "" && CHKTG(ppmtglfak) == 1 && ppmdvs == "PARFUM"
+
+IMAGE(master)
+/--------------------------------------\
+|/------------------------------------\|
+||t.Soa        ____________________   ||
+||i.Type       ____________________   ||
+||i.NamaAff    _____________________  ||
+||t.JenisAff   ____________________   ||
+||i.LinkAff    _____________________  ||
+||i.NmaKol     _____________________  ||
+||t.JenisKol   ____________________   ||
+||i.LinkKol    _____________________  ||
+||t.Lokasi     ____________________   ||
+||t.NipIn      _____________________  ||
+||t.NamaIn     _____________________  ||
+||i.Cab        ____________________   ||
+||i.Div        ____________________   ||
+||i.Sts        _____________________  ||
+||t.Tgl        ____________________ __||
+|\------------------------------------/|
+\--------------------------------------/
+
+FIELD(master)
+	ppmpry          ALLCAPS QNONMANDATORY                      INPUTRI      1  /* soa*/
+	ppmnobbm	NOCHANGE				   INPUTRI	2
+        ppmplg		ALLCAPS SCROLL                             INPUTRI      3  /* nama affilite */
+        ppmgrup         ALLCAPS                                    INPUTRI      4  /*jenis aff */
+	ppmket          ALLCAPS                                    INPUTRI      5  /*link aff */
+	
+	ppmktp		ALLCAPS					   INPUTRI	6  /* nama kol*/
+	ppmsup		ALLCAPS					   INPUTRI	7  /*JENIS KOL*/    
+        ppmgrup2	ALLCAPS					   INPUTRI	8 /* link kol */
+	ppmnoll         ALLCAPS                                    INPUTRI      9  /*lokasi*/	
+	ppmsales        PROTECT                                    INPUTRI      10  /* nipsdm */
+        ppmnama      PROTECT                                    NONE         11  /*nama input */
+        ppmcab          PROTECT QNONMANDATORY                      INPUTRI      12  /* Cabang */
+        ppmdvs          NOCHANGE                               	   INPUTRI      13  /* Divisi */
+        ppmsts          PROTECT QNONMANDATORY                  	   NONE         14 /* Status */ 
+	ppmtglfak       PROTECT NOLIMIT QNONMANDATORY {DD-MM-YY}   INPUTRI      15 /* Tgl Faktur */
+        ppmdata         PROTECT QPROTECT QMANDATORY UNSEEN SCROLL  NONE    	16 /* DT */
+
+CALCS()
+cgsglcabbisdvs1 g_sglcabbisdvs == 1
+cgsglcab1       g_sglcab == 1
+ckodebukti      "AFTOR" + STRIP(cabkdfak) + THBLS(g_tgltrn) + "-"
+cjointbdMP      djointbdMP == 1
+cbisdvs1        g_curcmd == 1
+cdjoincmp	ppmdvs == "PARFUM" && djoincmp == 0
+c1		1
+c0              0
+c3121		"3121"
+ckondsts	ppmsts == "OPEN"
+cjikakol	ppmnobbm == "KOL"
+cjikaAFF	ppmnobbm == "AFFILIATOR"
+
+DEFAULTS(master)
+lversi          INIT            v.230725.17.00 
+ppmtglfak       INIT            {g_tgltrn}
+ppmtglfak       INIT_QUERY      {g_tgltrn}
+ppmcab		INIT_ADD	SLP52
+ppmdvs		INIT_ADD        PARFUM
+ppmdvs          INIT_UPDATE     PARFUM
+ppmsts          INIT_ADD        OPEN 
+ppmsales        INIT            {g_usrkode}
+ppmdata		INIT		DTTAFTOR
+ppmdata         INIT_QUERY      DTTAFTOR
+lONLINE         INIT            ONLINE
+lMARKETPLACE    INIT            MARKETPLACE
+ldtplg		INIT		DTPLG
+lppmdata	INIT		DTTAFTOR
+IF cgsglcab1  ppmcab    INIT    {g_grpcab}
+ppmgrup		DFALT_SCAN_BLANKS KONTEN
+				  LIVE
+				  KERANJANGKUNING
+ppmsup		DFALT_SCAN_BLANKS NANO
+				  MICRO
+				  MACRO
+				  MEGA
+ppmnobbm	DFALT_SCAN_BLANKS AFFILIATOR
+                                   KOL
+
+
+EDITS(master)
+e.MandatoryTgl ppmtglfak MANDATORY
+e.MandatoryCab ppmcab 	 MANDATORY
+e.MandatorySoa ppmpry 	 MANDATORY
+e.Mandatorydvs ppmdvs	 MANDATORY
+e.MandatoryNpI ppmsales  MANDATORY
+e.MandatoryType ppmnobbm  MANDATORY
+e.MandatoryjenisAff	ppmgrup  MANDATORY_IF cjikaAFF
+e.MandatoryNamaAff ppmplg 	 MANDATORY_IF cjikaAFF
+e.MandatoryLinkAff ppmket        MANDATORY_IF cjikaAFF
+e.MandatoryNamaKol ppmktp        MANDATORY_IF cjikakol
+e.MandatoryJenisKol ppmsup        MANDATORY_IF cjikakol
+e.MandatoryLinkKol ppmgrup2       MANDATORY_IF cjikakol
+e.MandatoryLinkKol ppmnoll       MANDATORY_IF cjikakol
+e.ValidateHO   ppmsales VALIDATE psmkodidx	mpsm9 0
+e.ValidateCab  ppmcab 	VALIDATE cabstskodidx 	mcab scab {Pgv_INPG}
+e.ValidateDvs  ppmdvs 	VALIDATE cadcabdtidx 	mcadDV scadUM {Pppmcab} {Pgv_cabbis} {Pppmcab}
+e.ValidateDvs  ppmdvs 	VALIDATE dtmkodidx 	mdtmDV 0
+e.validateProp ppmnoll  VALIDATE dtmdtkodidx    mdtm sdtm {Pgv_dtkota}
+e.ValidateMart ppmpry 	VALIDATE tbddatkodidx  	mtbd9 stbd {Pgv_dttabel} {PlONLINE} {PlMARKETPLACE}
+e.Validate  ppmsales  VALIDATE    psikodidx       mpsitandem
+
+MAP(mpsm9)
+psmnama         ppmnama      REPLACE
+
+MAP(mcab)
+cabkode         ppmcab          REPLACE
+
+MAP(mcadDV)
+cadkode         ppmdvs          REPLACE
+
+MAP(mdtmDV)
+dtmcab          ppmbisnis       REPLACE
+
+MAP(mdtm)
+dtmkode         ppmnoll         REPLACE
+dtmket          lpropinsi       REPLACE
+
+MAP(mtbd9)
+tbdkode         ppmpry          REPLACE
+tbdkettype      ltbdkettype     REPLACE_IF cjointbdMP
+
+MAP(mnomer)
+ckodebukti      ppmnobuk        DO_CALC_IF cbisdvs1
+
+MAP(maddppm)
+ppmnobuk   	ppmnobuk  	REPLACE
+DEBUG	ldum	ldum	REPLACE
+
+MAP(maddcmp)
+ldtplg        cmpdataplg      REPLACE
+ppmplg	      cmpkode	      REPLACE_IF cjikaAFF
+ppmplg        cmpnama         REPLACE_IF cjikaAFF
+ppmdvs        cmpkode2        REPLACE
+ppmcab        cmpcab          REPLACE
+ppmpry        cmpbusup       REPLACE
+ppmnobbm      cmptelpsms        REPLACE
+ppmktp	      cmpkode	      REPLACE_IF cjikakol
+ppmktp	      cmpnama	      REPLACE_IF cjikakol
+ppmtglfak     cmptgl          REPLACE
+c3121         cmpscr          DO_CALC
+DEBUG   ldum    ldum    REPLACE
+
+
+MAP(mupdppm)
+gv_CLSD         ppmsts          REPLACE
+
+MAP(mpsitandem)
+psinama     ppmnama     REPLACE
+
+
+HOOKS(master)
+BEFORE_INPUT   	cur_field=ppmdvs        DO_SKIP_IF cgsglcabbisdvs1
+AFTER_INPUT   	cur_keybd=EN          	DO_MAP SHOW mnomer
+AFTER_INPUT    	cur_field=ppmdvs        DO_MAP SHOW mnomer
+AFTER_INPUT     cur_field=ppmtglfak     DO_MAP SHOW mnomer
+BEFORE_INPUT    cur_field=ppmsup        DO_SKIP_IF  cjikaAFF
+BEFORE_INPUT    cur_field=ppmktp        DO_SKIP_IF  cjikaAFF
+BEFORE_INPUT    cur_field=ppmgrup2        DO_SKIP_IF  cjikaAFF
+
+BEFORE_INPUT    cur_field=ppmplg        DO_SKIP_IF  cjikakol
+BEFORE_INPUT    cur_field=ppmgrup        DO_SKIP_IF  cjikakol
+BEFORE_INPUT    cur_field=ppmket        DO_SKIP_IF  cjikakol
+
+
+SPCALCS(spmaster)
+DO_LIB_IF cdjoincmp ap_dbclc(DNAME daddcmp1,DCOMMAND ADD,DFILE cmp,DMAP maddcmp);
+DO_LIB_IF ckondsts ap_dbclc(DNAME dupdppm,DCOMMAND UPDATE,DTARGET ppmotoidx  ppmoto,DMAP mupdppm);
+
+SPCALCS(spaddnomor)
+DO_LIB ap_dbclc(DNAME daddppm,DCOMMAND ADD_SUB,DFILE ppm,DLTARGET ppmbukidx ppmnobuk,DLLEN {stspjbuk},DMAP maddppm);
+
+POSTING(master)
+  PST_SUB_ADDCMD  spaddnomor
+  PST_ADDCMD spmaster
+  PST_UPDCMD c1
+  PST_DELCMD c0	
+
+CALCS()
+cstsOPEN        ppmsts == "OPEN" && g_grpnam == "RI" || g_grpnam == "IT" || g_grpnam == "RAS" || g_usrkode == "1808938" || g_usrkode=="2146161" || g_grpnam=="DIGITAL" || g_grpnam=="ADHHEAD" || g_grpnam=="DIGMKTHEAD" || g_grpnam=="DIGMKTDVH"  || g_usrkode == "2391269" || g_grpnam == "ADM" || g_usrkode == "2430776"
+
+PERMIT(master)
+  PMT_IGNDET_COND cstsOPEN
+  PMT_UPDALL_COND cstsOPEN
+  PMT_DEL_COND cstsOPEN
+  PMT_EXIT_MSG Harap detil diisi atau hapus dulu data ini
+
+END_SCREEN

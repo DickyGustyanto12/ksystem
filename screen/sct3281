@@ -1,0 +1,293 @@
+SCREEN  3281  APPLICATION_TYPE  i.KirimWaViaWP 
+
+LOCAL
+PGM_FIELDS
+   lurl  			STRING		50 
+   lheaderlabel			STRING		50 
+   lheadercontent		STRING		80
+   lheaderfield 		STRING		80
+   ldevice			STRING		80
+   lto   			STRING		25 
+   ltype   			STRING		25 
+   lappuid 			STRING		80
+   lappkey			STRING		80
+   lreturnlabel 		STRING		50
+   lexpectedreturnvalue 	STRING		50
+   lreqmstlabels         	STRING          201
+   lreqmstfields           	STRING          201
+   l1                           INT2            2
+   l20                          INT2            2
+   lpengirim			STRING		21
+   lpil				INT2		2
+   lno				INT2		2
+   lkosong			STRING		5
+   lnobuk			STRING		21
+   ldum				STRING		5
+   lupdmsgpesan			STRING		1000
+   ldetfak			STRING		50
+   lnamasales			STRING		21
+   ltanggal			STRING		21
+   ltotal			STRING		21
+   ltotdet			STRING		21
+   lblanks			STRING		5
+   lpesanok			STRING		1000
+
+/*----------------------JOIN----------------------------------*/
+
+MAP(mjoinmsg)
+msgpesan	lupdmsgpesan	REPLACE
+
+DBCALCS(djoinmsg)
+   DBC_COMMAND JOIN
+   DBC_TARGET  msgnobukidx lnobuk
+   DBC_MAP     mjoinmsg
+
+MAP(mjoinpsi)
+psinama		lnamasales	REPLACE
+
+DBCALCS(djoinpsi)
+   DBC_COMMAND JOIN
+   DBC_TARGET  psikodidx bkmkode2
+   DBC_MAP     mjoinpsi
+
+IMAGE(master) 
+/-----------------------------------------------------------------\ 
+| /-------------------------------------------------------------\ |
+| | t.Pil      __                                               | |
+| | i.Pengirim __  _____________________                        | |
+| |            ____________________________________             | |
+| |            ____________________________________             | |
+| | i.To       ____________________________                     | |
+| | i.NoBuk    ____________________________                     | |
+| \-------------------------------------------------------------/ |
+\-----------------------------------------------------------------/
+
+
+FIELD(master)
+   lpil			NOCHANGE			NONE		1
+   lno			NOCHANGE			NONE		2
+   lpengirim		PROTECT				NONE		3
+   lappuid 		PROTECT				NONE		4
+   lappkey 		PROTECT				NONE		4
+   lto    		ALLCAPS {9999-9999-99999}	NONE	        6 
+   lnobuk		ALLCAPS				NONE		7
+
+CALCS()
+cuid1		"eb3ba04d1842d2ea93404e388efc874d"
+ckey1		"66d39e46-1871-4ac7-b083-d168e9d0136c"
+cno1		lno == 1
+ctelp1		"08112575947"
+
+MAP(mnomer)
+ctelp1		lpengirim	DO_CALC_IF cno1
+cuid1		lappuid		DO_CALC_IF cno1
+ckey1		lappkey		DO_CALC_IF cno1
+
+EDITS(master)
+e.No Telp Pengirim Kosong lno MANDATORY
+e.No Telp Penerima Kosong lto MANDATORY
+e.Nomor Bukti Kosong lnobuk MANDATORY
+
+HOOKS(master)
+AFTER_INPUT		cur_field=lno		DO_MAP SHOW mnomer
+
+DEFAULTS(master)
+   lkosong		 INIT	 BLANKS
+   lheaderlabel		 INIT    "Authorization"
+   lheaderfield		 INIT    "lheadercontent"
+   lurl                  INIT    "https://wa.kliknss.co.id:8444/api/inbox/send"
+   lheadercontent        INIT    {stsconwa}
+   ldevice          	 INIT    {stshpwa}
+   ltype		 INIT    "chat"
+   lreqmstlabels    	 INIT    "device+receiver+type+message"
+   lreqmstfields   	 INIT    "ldevice+lto+ltype+lpesanok"
+   lreturnlabel     	 INIT    "status" /*"succes"*/
+   lexpectedreturnvalue  INIT    "true" /* "true"*/
+   l1                    INIT    1
+   l20			 INIT	 20 
+
+   lno			 DFALT_SCAN_BLANKS  	1 "08112575947"
+ 
+   lpil			 DFALT_SCAN_BLANKS  	1 "Proses 1"
+ 						2 "Proses 2"
+
+   lblanks		INIT	BLANKS   
+
+CALCS()
+cHP    		UBH62(lto) 
+cpil1		lpil == 1
+cpil2		lpil == 2
+
+MAP(mmapmap)
+cHP		lto		DO_CALC
+
+/*-----------------------DETAIL---------------------------------*/
+
+IMAGE(trans)
+__________________ _____ ________ ______ ________________.___
+
+FIELD(trans)
+bkmnobuk                NOCHANGE        INPUTRI 1
+bkmcab                  NOCHANGE        INPUTRI 2
+bkmkode2                PROTECT SCROLL  INPUTRI 3
+bkmsts                  PROTECT SCROLL  INPUTRI 4
+bkmtotal                PROTECT SCROLL  INPUTRI 5
+
+CALCS()
+ckond1	      bkmdata == "DTKMPIU" && bkmjns == "PD" && bkmsts == "CLSD" && bkmscr == "202"
+
+EDITS(trans)
+e.Validate bkmcab VALIDATE cabkodidx mcab 0
+
+MAP(mcab)
+cabkode         cabkode         REPLACE
+cabkdfak        cabkdfak        REPLACE
+
+SUBFILE(trans)
+SFL_LINES(2)
+SFL_COND cpil1
+SFL_SELECT ckond1
+SFL_TARGET bkmbukidx lnobuk
+
+
+IMAGE(trans2)
+__________________ ________________.___
+
+FIELD(trans2)
+bkdnobuk                NOCHANGE        INPUTRI 1
+bkdtotal                PROTECT SCROLL  INPUTRI 5
+
+SUBFILE(trans2)
+SFL_LINES(2)
+SFL_COND cpil1
+SFL_TARGET bkdbukurtidx bkmnobuk
+
+
+IMAGE(transg1)
+__________________ ______ _____________ _________________________________________________
+
+FIELD(transg1)
+msgnobuk                NOCHANGE        INPUTRI 1
+msgsts                  NOCHANGE        INPUTRI 2
+msguntuk		NOCHANGE	INPUTRI 3
+msgpesan                PROTECT SCROLL  INPUTRI 4
+
+CALCS()
+ckond2		msgsts == "INPG"
+
+SUBFILE(transg1)
+SFL_LINES(2)
+SFL_COND cpil2
+SFL_SELECT ckond2
+SFL_TARGET msgnobukidx lnobuk
+
+
+/*--------------MAP & KONDISI-------------*/
+
+CALCS()
+cWA		"WA"
+cDLP		"DLP"
+cSYSTIME	"SYSTIME"
+
+cpesan		"Selamat siang, kami dari  PT Nusantara sakti ingin mengkonfirmasi pembayaran" + " 
+		" + "Tanggal :" + " " + STRIP(ltanggal) + " 
+		" + "Toko    :" + " " + STRIP(bkmkode) + " 
+                " + "Total   :" + " " + STRIP(ltotal) + " 
+		" + "Sales   :" + " " + STRIP(lnamasales) + "
+		" + "Mohon konfirmasi nya dengan membalas wa ini Terima kasih." + "
+		"+ "Pembayaran tersebut untuk melunasi faktur sebagai berikut : " + "
+		"
+
+cdjoinpsi	djoinpsi == 1
+cdjoinmsg0	djoinmsg == 0
+cdjoinmsg1	djoinmsg == 1
+cdetfak		STRIP(bkdbukll) + " " + "sebesar" + " " + STRIP(ltotdet)
+
+cpesan2		STRIP(lupdmsgpesan) + " " + STRIP(ldetfak)
+
+ctanggal	FLD_TO_STRING(bkmtgl)
+ctotal		FLD_TO_STRING(bkmtotal)
+ctotdet		FLD_TO_STRING(bkdtotal)
+cwakrm          msguntuk != BLANKS 
+cwaggl          msguntuk != BLANKS 
+cKIRIM          "TERKIRIM"
+cGAGAL          "GAGAL"
+
+
+MAP(mmapdet)
+ldum		ldum		REPLACE
+
+MAP(mpesan)
+ctanggal	ltanggal	DO_CALC
+ctotal		ltotal		DO_CALC
+ctotdet		ltotdet		DO_CALC
+cdetfak		ldetfak		DO_CALC
+lblanks		lnamasales	REPLACE
+lnamasales	lnamasales	REPLACE_IF cdjoinpsi
+lblanks		lupdmsgpesan	REPLACE
+lupdmsgpesan	lupdmsgpesan	REPLACE_IF cdjoinmsg1
+
+MAP(maddmsg)
+lnobuk          msgnobuk        REPLACE
+msgnobuk        msgnum          REPLACE
+g_tgltrn        msgtgl          REPLACE
+lto             msguntuk        REPLACE
+g_scrnumstr     msglayar        REPLACE
+gv_INPG         msgsts          REPLACE
+cpesan          msgpesan        DO_CALC
+cWA             msgtipe         DO_CALC
+cDLP            msgplg          DO_CALC
+cSYSTIME	msgjam		DO_CALC
+
+MAP(mupdmsg)
+cpesan2		msgpesan	DO_CALC
+
+MAP(mpesanok)
+msgpesan	lpesanok	REPLACE
+
+MAP(mupdmsg2)
+gv_CLSD		msgsts		REPLACE
+
+
+MAP(maddchd)
+msgnum          chdnobuk        REPLACE
+g_tgltrn        chdtgl          REPLACE
+msgjam          chdjam          REPLACE
+g_scrnumstr     chdscr          REPLACE
+msguntuk        chdkode2        REPLACE
+gv_CLSD         chdsts          REPLACE
+msgpesan        chdket          REPLACE
+cWA             chddata         DO_CALC
+cDLP            chdnama         DO_CALC
+cKIRIM          chdtype         DO_CALC_IF cwakrm
+cGAGAL          chdtype         DO_CALC_IF cwaggl
+
+/*-----------------POSTING--------------------*/
+
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapdet,DCOMMAND MAPMAP,DMAP mmapdet);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME dmappesan,DCOMMAND MAPMAP,DMAP mpesan);
+DO_LIB_IF cdjoinmsg0 ap_dbclc(DNAME daddmsg,DCOMMAND ADD,DFILE msg,DMAP maddmsg);
+DO_LIB_IF cdjoinmsg1 ap_dbclc(DNAME dupdmsg,DCOMMAND UPDATE_RANGE,DTARGET msgnobukidx lnobuk,DMAP mupdmsg);
+
+SPCALCS(sptransg1)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+DO_LIB ap_dbclc(DNAME dmappesan2,DCOMMAND MAPMAP,DMAP mpesanok);
+DO_LIB ap_krmwa(lto,lpesanok,lkosong,l20,l1,lappuid,lappkey,lurl);
+DO_LIB ap_dbclc(DNAME daddchd,DCOMMAND ADD,DFILE chd,DMAP maddchd);
+DO_LIB_IF cdjoinmsg1 ap_dbclc(DNAME dupdmsg2,DCOMMAND UPDATE_RANGE,DTARGET msgnobukidx lnobuk,DMAP mupdmsg2);
+				
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+
+POSTING(transg1)
+PST_COMMAND sptransg1
+
+
+END_SCREEN

@@ -1,0 +1,302 @@
+SCREEN 4641 APP_TYPE s.ProsTokpedStok
+SCR_NXT_POSTING 4642  
+SCR_NXT_MAP mnext
+
+
+LOCAL
+PGM_FIELDS
+   ldum    	  	STRING		2
+   lpil    	  	INT2  		 2 
+   lnobuk 		STRING		 21 
+   ldata  		STRING		 11 
+   lSTOK  		STRING		 21 
+   lSTOKBRD 		STRING		 21 
+   l0     	  	DFLOAT		 8    
+   l20      		DFLOAT		 4
+   l1       		INT2  		 2 
+   lKDONLINE		STRING		11
+   lTOKOPEDIA		STRING		21
+   lLOKTOKPED		STRING		21
+   lurl                 STRING          1001
+   lgudang1             STRING          31  
+   lmasterurl            STRING          1001
+   lurl2                 STRING          1001
+   lreturnlabel         STRING          50
+   lexpectedreturnvalue STRING          50
+   ldettitle         	STRING          31
+   ldetlabel            STRING          201
+   ldetlabel2            STRING          201
+   ldetfields           STRING          201
+   ldetfields2           STRING          201
+   lurlaccesstoken      STRING          101
+   lclientid            STRING  	100
+   lclientsecret        STRING  	100
+   ljam			TIME		4
+   lthbls		STRING		5
+   lthbl11		STRING		11
+   lgudang		STRING		11
+   lkdbrg		STRING		21	
+
+lnol            INT2  		2
+lsku            STRING		21
+
+lDTBARANG      	STRING		11
+lBRGKLIK	STRING		11
+lKDONLINE21    	STRING		21
+lcabdiv        	STRING		21
+lfast          	STRING		21
+lppmpry         STRING          21
+lscr		STRING		21
+lINKN		STRING		5
+lINKD		STRING		5
+lINPG		STRING		5
+lversi 		STRING 		21
+
+MAP(mnext)
+lnobuk          r_string1       REPLACE
+lscr            r_string2       REPLACE
+lppmpry         r_string3       REPLACE
+
+
+DBCALCS(djoinrpt)
+        DBC_COMMAND     JOIN
+   	DBC_TARGET	rptdttypkod lKDONLINE lthbl11 lLOKTOKPED brdbrg brdcab lTOKOPEDIA
+
+DBCALCS(djoinakt)
+        DBC_COMMAND     JOIN
+	DBC_TARGET      aktkodtypidx    lnobuk ldata   lSTOK 
+
+DBCALCS(djoinaktx)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      aktkodtypidx    lnobuk ldata   lSTOKBRD
+
+CALCS()
+cdariva		tlddata == "NOVA" && (tldsts == "INPG" || tldsts == "CLSD") && tldscr == 665
+
+DBCALCS(djointldva)
+DBC_COMMAND	JOIN
+DBC_TARGET	tldllbrgurt	lnobuk
+DBC_SELECT	cdariva
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            i.NoBuk    : ____________________           ________                              | |
+| \----------------------------------------------------------------------------------------------/ |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	1 
+lthbls		PROTECT		    INPUTRI	2
+
+CALCS()
+cthbl           THBLS(g_tgltrn) 
+cbukanvaonline	djointldva == 0
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+lscr		INIT	{r_string2} /*665*/
+ldata 		INIT	KDONLINE   
+lSTOK		INIT	STOCK
+lSTOKBRD		INIT	STOCKBRD
+l1		INIT	1
+l0		INIT	0
+l20		INIT	1 
+lKDONLINE	INIT	KDONLINE
+lLOKTOKPED	INIT	LOKTOKOPEDIA
+lTOKOPEDIA	INIT	TOKOPEDIA
+lDTBARANG	INIT	DTBARANG
+lBRGKLIK	INIT	BRGKLIK
+lKDONLINE21	INIT	KDONLINE
+lINKN		INIT	INKN
+lINKD		INIT	INKD
+lINPG		INIT	INPG
+lversi 		INIT 	v16.11.22.1400
+
+lnol            INIT    0
+lsku            INIT    BLANKS
+ljam		INIT	SYSTIME
+lthbls		INIT	{cthbl}
+lthbl11		INIT	{cthbl}
+lmasterurl              INIT    "https://fs.tokopedia.net/inventory/v1/fs/15881/stock/update?shop_id=11263630&warehouse_id="
+lreturnlabel  	INIT   ""
+lexpectedreturnvalue  INIT   ""
+ldettitle    	INIT        ""
+ldetlabel  	INIT     "sku+new_stock"
+ldetfields      INIT    "rptkode1+rptbl1"
+ldetlabel2       INIT     "sku+new_price"
+ldetfields2      INIT    "rptkode1+rptjml1"
+
+
+
+lurlaccesstoken	INIT    "https://accounts.tokopedia.com/token"
+lclientid       INIT    "f89b4c088d0b4784ae0576a53098179a"
+lclientsecret   INIT    "c0f1fff3e19648e2b6def4aa3b3aeba5"
+
+
+
+IMAGE(transt) 
+/---------------t-----------------t-------t---------\
+| i.Nobuk       | i.KodeBrg       | i.Sts |  t.Stok |
+\---------------.-----------------.-------.---------/
+
+IMAGE(trans) 
+| ______________|_________________| ______| _______ | 
+
+FIELD(trans)
+   ppdbrg        ALLCAPS 		INPUTRI     1 
+   ppdnobuk      PROTECT SCROLL		INPUTRI     2 
+   ppdsts        PROTECT SCROLL		INPUTRI     3 
+   ppdjml        PROTECT SCROLL		INPUTRI     3 
+
+CALCS()
+cpil1ok		(brdsts == "INPG" || brdsts == "INKN" || brdsts == "INKD") && (brdcab == "SLP11" || brdcab == "SLP21" || brdcab == "SLP51" || brdcab == "SLP61" || brdcab == "SMG21" || brdcab == "KGW21" || brdcab == "KGW51" || brdcab == "KGW61" || brdcab == "KGW71")
+cCabdiv		STRIP(lthbls) + STRIP(ppdcab) + STRIP(ppddvs)
+
+EDITS(trans)
+e.Validatebrg ppdbrg VALIDATE brgdatkodidx mbrg {PlDTBARANG} 
+e.Validatebrc ppdbrg VALIDATE brcdatstskod mbrc {PlBRGKLIK} {Plthbls} {Pppdcab} {Pppddvs} {Plcabdiv} {SlKDONLINE21} 
+
+MAP(mbrg)
+cCabdiv		lcabdiv		DO_CALC
+
+MAP(mbrc)
+brckode2	lfast		REPLACE
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_LINES(15)
+SFL_COND	cbukanvaonline
+SFL_TARGET
+    ppdbukurtidx      lnobuk
+
+/**********************************************************/
+IMAGE(trans2)
+_________________ ____  _______  _______________________________
+
+FIELDS(trans2)
+brdbrg          NOCHANGE        INPUTRI         2
+brdsisa         PROTECT         INPUTRI         2
+brdcab          PROTECT         INPUTRI         2
+brdoto          PROTECT         INPUTRI         2
+
+SUBFILE(trans2)
+SFL_SELECT	cpil1ok
+SFL_LINES(10)
+SFL_TARGET
+brdbrgstsmr	ppdbrg
+
+/*brdbrglokoto lINKN ppdbrg ppdcab {lINPG} {ppdbrg} {ppdcab} */
+
+/*brdbrgstsmr  ppdbrg  */ /* harusnya sts INPG+INKN */
+
+/********************************************************/
+
+
+CALCS()
+cdjoinakt0		djoinakt == 0
+cdjoinakt1		djoinakt == 1
+cdjoinaktx0		djoinaktx == 0
+cdjoinaktx1		djoinaktx == 1
+curl_stok1              STRIP(lmasterurl) + STRIP(lgudang1)
+
+c11257394	"11257394"
+c11891902	"11891902"
+casaljkt	brdcab == "SLP11" || brdcab == "SLP21" || brdcab == "SLP51" || brdcab == "SLP61"
+casalsmg	brdcab == "SMG21" || brdcab == "KGW21" || brdcab == "KGW51" || brdcab == "KGW61" || brdcab == "KGW71"
+cINPG		brdsts == "INPG"
+cINKN		brdsts == "INKN"
+cINKD		brdsts == "INKD"
+
+MAP(mmapmap)
+lmasterurl              lmasterurl      REPLACE
+rpttype3                lgudang1        REPLACE
+lgudang1                lgudang1        REPLACE
+curl_stok1              lurl            DO_CALC
+
+MAP(mmapmap1)
+ldum		ldum		REPLACE
+
+MAP(maddaktjr)
+lnobuk          aktdata         REPLACE
+lSTOK           akttype         REPLACE
+lnobuk          aktkode         REPLACE
+g_tgltrn        akttgl          REPLACE
+ljam            aktjam          REPLACE
+g_scrnumstr     aktscr          REPLACE
+
+MAP(mupdaktjr)
+lnobuk          aktdata         REPLACE
+lSTOK           akttype         REPLACE
+lnobuk          aktkode         REPLACE
+g_tgltrn        akttgl          REPLACE
+ljam            aktjam          REPLACE
+g_scrnumstr     aktscr          REPLACE
+
+CALCS()
+crptbl10	rptbl10 + brdsisa
+crptbl11	rptbl11 + brdsisa
+crptbl12	rptbl12 + brdsisa
+cjoinrpt0	djoinrpt == 0
+cjoinrpt1	djoinrpt == 1
+cnolin		0
+cisi8		8
+
+MAP(maddrptstok2)
+lKDONLINE       rptdata         REPLACE
+lthbls          rptth           REPLACE
+lLOKTOKPED      rpttype1        REPLACE
+brdbrg 		rptkode1	REPLACE
+brdcab		rptkode2	REPLACE
+lTOKOPEDIA      rptkode3        REPLACE
+ppddvs		rptstr1		REPLACE
+lfast		rptstr2		REPLACE
+c11257394	rpttype3	DO_CALC_IF casaljkt
+c11891902	rpttype3	DO_CALC_IF casalsmg
+brdoto		rptbl3		REPLACE
+
+MAP(mupdrptKlik280)
+cnolin		rptbl1		DO_CALC
+cnolin		rptbl10		DO_CALC
+cnolin		rptbl11		DO_CALC
+cnolin		rptbl12		DO_CALC
+cnolin		rptjml1		DO_CALC
+cnolin		rptjml10	DO_CALC
+cnolin		rptjml11	DO_CALC
+
+MAP(mupdrptstok2)
+crptbl10	rptbl10		DO_CALC_IF cINPG 
+crptbl11	rptbl11		DO_CALC_IF cINKN 
+crptbl12	rptbl12		DO_CALC_IF cINKD 
+cisi8		rptjml8		DO_CALC
+
+CALCS()
+cok		stskode  == "T"
+
+SPCALCS(spmaster)
+   /*DO_LIB ap_toped(lclientid,lclientsecret,lurlaccesstoken);*/
+   DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+   /*DO_LIB ap_snjsp(lurl,lreturnlabel,lexpectedreturnvalue);*/
+   DO_LIB_IF cdjoinakt0    ap_dbclc(DNAME daddabk,DCOMMAND ADD,DFILE abk,DMAP maddaktjr);
+   DO_LIB_IF cdjoinakt1    ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET aktprmidx aktprm,DMAP mupdaktjr);
+
+
+SPCALCS(spdet1)
+   DO_LIB_IF cok ap_jsndt(ldettitle,ldetlabel,ldetfields);  
+   DO_LIB ap_dbclc(DNAME dmapmap1,DCOMMAND MAPMAP,DMAP mmapmap1);
+
+SPCALCS(sptrans2)
+   DO_LIB_IF cjoinrpt1 ap_dbclc(DNAME dupdrpt0,DCOMMAND UPDATE_RANGE,DTARGET rptdttypkod lKDONLINE lthbl11 lLOKTOKPED brdbrg brdcab lTOKOPEDIA ,DMAP mupdrptKlik280);
+   DO_LIB_IF cjoinrpt0 ap_dbclc(DNAME daddrpt,DCOMMAND ADD,DFILE rpt,DMAP maddrptstok2);
+   DO_LIB_IF cjoinrpt1 ap_dbclc(DNAME dupdrpt,DCOMMAND UPDATE_RANGE,DTARGET rptdttypkod lKDONLINE lthbl11 lLOKTOKPED brdbrg brdcab lTOKOPEDIA ,DMAP mupdrptstok2);
+
+POSTING(master)
+   PST_COMMAND     spmaster
+
+POSTING(trans)
+   PST_COMMAND     spdet1
+
+POSTING(trans2)
+   PST_COMMAND		sptrans2
+
+END_SCREEN

@@ -1,0 +1,203 @@
+SCREEN 2916 APP_TYPE t.ProsesTglAbd
+
+LOCAL
+PGM_FIELDS
+   lnobuk		STRING		 21 
+   ltype		INT2		2
+lTGL  			STRING		11 
+lusrgrp		STRING		11 
+ltgl_awl  		DATE		8
+ltgl_akh		DATE		8
+ltahun			STRING		5
+lY			STRING		2
+lINPG STRING		5
+lcabkdjam  		STRING		21
+lversi 			STRING 		21
+
+DBCALCS(djoinabd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	abdkymtglidx	psikode	tgmtgl
+
+MAP(mjoincab)
+cabkdjam	lcabkdjam	REPLACE
+
+DBCALCS(djoincab)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	cabkodidx	psicab
+	DBC_MAP		mjoincab
+
+IMAGE(master) 
+/-------------------------------------------------------------------------------\
+|              i.Type       : ___                                               |  
+|              i.Tahun      : _________                                         |
+|              i.Tgl        : _________ s/d _________                           |
+|              i.NoBuk      : ______________                              t.Ok  |
+|-------------------------------------------------------------------------------|
+|i.NoBuk        i.NoRek    i.Ket                    i.Total        i.Sts        |
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+   ltype    NONE                        INPUTRI  1 /* No. Mutasi */
+   ltahun   NOCHANGE                    INPUTRI  3 /* No. Mutasi */
+   ltgl_awl NOCHANGE {DD-MM-YY}          INPUTRI  4 /* No. Mutasi */
+   ltgl_akh NOCHANGE {DD-MM-YY}          INPUTRI  5 /* No. Mutasi */
+   lnobuk   NOCHANGE SCROLL             INPUTRI  6 /* No. Mutasi */
+
+CALCS()
+cthbl		THBLS(g_tgltrn)
+cthbl2          THBLS_YYYY(ltgl_awl)
+cpil1           ltype==1
+
+
+DEFAULTS(master)
+lnobuk		INIT		{g_usrkode}
+ltahun		INIT		{cthbl}
+lY    		INIT		Y
+lTGL		INIT		TGL
+ltgl_awl        INIT            {g_tgltrn}
+ltgl_akh        INIT            {g_tgltrn}
+lINPG           INIT            INPG
+lversi 		INIT 		08072026
+ltype		DFALT_SCAN      2 "add abd Sesuai Tgl"
+                                1 "Add tgm "
+
+MAP(mtahun)
+cthbl2          ltahun          DO_CALC_IF cpil1
+
+HOOKS(master)
+AFTER_INPUT cur_field=ltgl_awl  DO_MAP SHOW mtahun
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(trans) 
+ ___________________                   
+
+FIELD(trans)
+  ltahun          NONE            INPUTRI         1
+
+
+SUBFILE(trans)
+SFL_COND	cpil1
+SFL_LINES(8)
+
+SFL_TARGET
+stskodidx    lY      
+   
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(transg1) 
+ __________  ____________  ___________________ _______ 
+
+FIELD(transg1)
+   psikode          NOCHANGE SCROLL     INPUTRI         1 /* jumlah */
+   usrgrp           NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+   psinama          NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+   psicabskr        PROTECT       	INPUTRI         3 /* diskripsi */
+
+EDITS(transg1)
+e.Validate  psikode VALIDATE usrkodidx musr 
+
+MAP(musr)
+usrkode  psikode   REPLACE
+
+MAP(mmapusr)
+usrgrp		lusrgrp			REPLACE
+
+DBCALCS(djoinusr)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	usrkodidx	psikode
+	DBC_MAP		mmapusr
+
+CALCS()
+cpil2		ltype==2
+cpil2ok         (psinpwp != "FREELANCE" && djoinusr==1 && lusrgrp!="MM" && lusrgrp!="NSOHEAD" && lusrgrp !="BUH" && lusrgrp !="BM" && psidvs !="HMC" && psidvs !="M2W" && psidvs != "M4W" && psidvs !="H1") || (djoinusr==1 && psidep=="DIGITALDANACEPAT")
+                 
+
+SUBFILE(transg1)
+SFL_COND	cpil2
+SFL_SELECT	cpil2ok
+SFL_SORT_BY_FIELD psikode
+SFL_LINES(8)
+
+SFL_TARGET
+psistscabkod   lINPG
+
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(trans2) 
+ ________________ ___________
+
+FIELD(trans2)
+   tgmdata          NOCHANGE SCROLL     INPUTRI         1 /* jumlah */
+   tgmtgl           PROTECT {DD-MM-YY}  INPUTRI         2 /* Kode Rekening */
+
+SUBFILE(trans2)
+SFL_COND	cpil2   
+SFL_LINES(8)
+
+SFL_TARGET_GTE
+tgmdattglidx   lTGL   ltgl_awl  {lTGL} {ltgl_akh}
+
+MAP(mmapmapg1)
+lTGL		lTGL		REPLACE
+
+DBCALCS(dmapg1)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmapg1
+
+CALCS()
+cWFO		"WFO"
+cLIBUR		"LIBUR"
+ckrylbr		psishift == "08:30-17:45WIB" && tgmke == 6
+cwib            (psishift==BLANKS || psishift=="PCS" || psishift == "5-" || psishift == "5-IB") && djoincab==1 && lcabkdjam=="WIB "
+cwit            (psishift==BLANKS || psishift=="PCS" || psishift == "5-" || psishift == "5-IB") && djoincab==1 && lcabkdjam=="WIT "
+cwita           (psishift==BLANKS || psishift=="PCS" || psishift == "5-" || psishift == "5-IB") && djoincab==1 && lcabkdjam=="WITA"
+cswib           "08:30-16:30WIB"
+cswit           "08:30-16:30WIT"
+cswita          "08:30-16:30WITA"
+c1              1
+c2916           "2916"
+cOPEN		"OPEN"
+
+MAP(maddabd)
+psikode	        abdkym		REPLACE
+c2916  	        abdnobuk        DO_CALC
+tgmtgl		abdtgl		REPLACE
+psishift	abdshift	REPLACE
+cswib           abdshift        DO_CALC_IF cwib
+cswit           abdshift        DO_CALC_IF cwit
+cswita          abdshift        DO_CALC_IF cwita
+psicab		abdcab		REPLACE
+psijabatan      abdjabatan      REPLACE
+cWFO		abdtype		DO_CALC
+c1              abdnil  	DO_CALC
+cLIBUR		abdtype		DO_CALC_IF ckrylbr
+tgmth		abdth		REPLACE
+tgmthbl		abdthbl		REPLACE
+tgmke		abdjml 		REPLACE
+cOPEN         abdsts 		DO_CALC
+c1              abdnourt		DO_CALC
+c1              abdnil  		DO_CALC
+
+CALCS()
+/*cHK		psidep != "IT" && (tgmtype=="HK" || tgmtype=="HL")  && djoinabd == 0 */ /*&& ((lpsishift == "50 - WIB" && tgmke != 6) || lpsishift != "50 - WIB")*/
+cHK             ((tgmtype=="HK" && tgmke <=5) || (tgmtype=="HK" && tgmke==6 && psishift != "08:30-17:45WIB")) && djoinabd == 0 /*&& ((lpsishift == "50 - WIB" && tgmke != 6) || lpsishift != "50 - WIB")*/
+
+SPCALCS(spdetail)
+DO_LIB ap_adtgm(ltahun);
+
+SPCALCS(spdetailg1)
+	dmapg1
+
+SPCALCS(spdetail2)
+	DO_LIB_IF cHK  ap_dbclc(DNAME daddabd,DCOMMAND ADD,DFILE abd,DMAP maddabd);
+
+POSTING(trans)
+    PST_COMMAND spdetail
+
+POSTING(transg1)
+    PST_COMMAND spdetailg1
+
+POSTING(trans2)
+    PST_COMMAND spdetail2 
+
+END_SCREEN

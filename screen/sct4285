@@ -1,0 +1,222 @@
+SCREEN  4285  APPLICATION_TYPE  s.requestJsonPostGetReturnJson
+SCR_NXT_POSTING 4286
+SCR_NXT_MAP mnext
+
+LOCAL
+PGM_FIELDS
+lurl  			STRING	101
+lreturnlabel 		STRING	50
+lexpectedreturnvalue 	STRING	50
+lreqmstlabels         	STRING	201
+lreqmstfields           STRING	201
+lmsttitle           	STRING	21
+lmstlabels           	STRING	201
+lmstfields           	STRING	201
+lmstnamamap		STRING	21
+ldetlabels           	STRING	900
+ldetfields           	STRING	900
+ldetnamamap		STRING	21
+lsaveflg		INT2	2
+ldatasdm        	STRING  11
+lamtbukoto      	STRING  21
+lhariini        	DATE    4
+lshariini       	STRING  11
+lpil			INT2	2
+lnobuk			STRING	21
+lapidlpns		STRING	21
+ltgl1			DATE	4
+ltgl2			DATE	4
+   
+MAP(mnext)
+lpil    r_count1        REPLACE
+
+DBCALCS(djoinamt)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      amtdatotoidx    ldatasdm lamtbukoto
+
+IMAGE(master) 
+/----------------------------------------------------------\ 
+|/--------------------------------------------------------\|
+||        ___  ___________________                        ||
+||  Url : ________________________________________________||
+|\--------------------------------------------------------/|
+\----------------------------------------------------------/
+
+FIELD(master)
+lpil			NOCHANGE	NONE	1
+lnobuk			ALLCAPS		NONE	2
+lurl			PROTECT		NONE	3
+
+CALCS()
+cSYSTIME		SYSTIME
+cdari144		lpil==1
+cdari905		lpil==2
+cdari197		lpil==3
+cdatacuti		"DATACUTI"
+cdata905 		"DATA905"
+cdata197 		"DATA197"
+
+DEFAULTS(master)
+lpil		INIT	{r_count1}
+lnobuk		INIT	{r_string1}
+ltgl1		INIT	{r_date1}
+ltgl2		INIT	{r_date2}
+lapidlpns	INIT	APIDLPNS
+
+/*
+lurl		INIT   "https://172.16.1.98/ksapisvr"
+lurl		INIT   "https://172.16.1.96/ksapisvr"
+*/
+lurl            INIT   "https://apinss.nusantara-sakti.co.id/ksapisvr"
+lreturnlabel		INIT   "error"
+lexpectedreturnvalue	INIT   "false"
+lsaveflg		INIT	1
+lhariini        INIT            {g_tgltrn}
+
+CALCS()
+chariini        STRIP(lnobuk) + lshariini
+
+MAP(misitanggal)
+lhariini        lshariini       REPLACE
+chariini	lamtbukoto	DO_CALC_IF cdari144
+cdatacuti	ldatasdm	DO_CALC_IF cdari144
+chariini	lamtbukoto	DO_CALC_IF cdari905
+cdata905 	ldatasdm	DO_CALC_IF cdari905
+chariini	lamtbukoto	DO_CALC_IF cdari197
+cdata197 	ldatasdm	DO_CALC_IF cdari197
+
+HOOKS(master)
+AFTER_INPUT     cur_field=lpil      DO_MAP  SHOW    misitanggal
+
+IMAGE(trans)
+_____________ __________ ________ _________ _________
+
+FIELD(trans)
+hrmnobuk	NOCHANGE			INPUTRI	1
+hrmnip1 	PROTECT 			INPUTRI	2
+hrmkep  	PROTECT 			INPUTRI	3
+hrmtgl1 	PROTECT NOLIMIT {DD-MM-YY}	INPUTRI	4
+hrmtgl2 	PROTECT NOLIMIT {DD-MM-YY}	INPUTRI	5
+
+SUBFILE(trans)
+SFL_COND cdari144
+SFL_LINES(1)
+SFL_TARGET
+hrmbukidx	lnobuk
+
+IMAGE(transg1)
+|_____________________|________________|
+
+FIELD(transg1)
+tbdkode         NOCHANGE        INPUTRI 1
+tbdtblkode      PROTECT         INPUTRI 2
+
+SUBFILE(transg1)
+SFL_LINES(3)
+SFL_COND cdari905
+SFL_TARGET
+tbddatkodidx    gv_dttabel gv_personal lapidlpns lnobuk
+
+IMAGE(transg2)
+|_____________________|________________|
+
+FIELD(transg2)
+tbdkode         NOCHANGE        INPUTRI 1
+tbdtblkode      PROTECT         INPUTRI 2
+
+SUBFILE(transg2)
+SFL_LINES(3)
+SFL_COND cdari197
+SFL_TARGET
+tbddatkodidx    gv_dttabel gv_personal lapidlpns lnobuk
+
+CALCS()
+creqmstlabels		"pilihan+nobuk+status+nip+typecuti+tglawl+tglakh"
+creqmstfields		"lpil+hrmnobuk+hrmsts+hrmnip1+hrmkep+hrmtgl1+hrmtgl2"
+creqmstfields2		"lpil+tbdkode+g_strksg+g_strksg+g_strksg+ltgl1+ltgl2"
+creqmstfields3		"lpil+tbdkode+g_strksg+g_strksg+g_strksg+ltgl2+ltgl2"
+cmsttitle		"api_jsoncuti"
+cmstlabels		"error+error_message+nobuk"
+cmstfields		"amtstr1+amtstr2+amtstr3"
+cmstnamamap		"mmapamt"
+cdetlabels		"psddata+psdpsmkode+psdkode+psdtype+psdtgl1+psdstr1+psdstr2"
+cdetfields		"ftmkode6+ftmno1+ftmno2+ftmkode7+ftmtgl1+ftmnofak+ftmno3"
+cdetlabels2		"nobuk+tglkunci+kodekunci+nipkunci"
+cdetfields2		"ftmnofak+ftmtgl1+ftmno1+ftmno2"
+cdetlabels3		"nobuk+tglkunci+kodekunci+nipkunci"
+cdetfields3		"ftmnofak+ftmtgl1+ftmno1+ftmno2"
+cdetnamamap		"mmapftm"
+cadadatasdm		djoinamt==1
+
+MAP(mmapftm)
+cdatacuti               ftmdata         DO_CALC_IF cdari144
+cdata905 		ftmdata		DO_CALC_IF cdari905
+cdata197 		ftmdata		DO_CALC_IF cdari197
+
+MAP(mmapamt)
+cdatacuti               amtdata         DO_CALC_IF cdari144
+cdata905 		amtdata		DO_CALC_IF cdari905
+cdata197 		amtdata		DO_CALC_IF cdari197
+g_tgltrn                amttgl1         REPLACE
+g_usrkode               amtstr1         REPLACE
+cSYSTIME                amtjam          DO_CALC
+lamtbukoto              amtbukoto       REPLACE
+
+MAP(mmaptrans)
+creqmstlabels		lreqmstlabels		DO_CALC
+creqmstfields		lreqmstfields		DO_CALC
+cmsttitle		lmsttitle		DO_CALC
+cmstlabels		lmstlabels		DO_CALC
+cmstfields		lmstfields		DO_CALC
+cmstnamamap		lmstnamamap		DO_CALC
+cdetlabels		ldetlabels		DO_CALC
+cdetfields		ldetfields		DO_CALC
+cdetnamamap		ldetnamamap		DO_CALC
+
+MAP(mmaptransg1)
+creqmstlabels           lreqmstlabels           DO_CALC
+creqmstfields2          lreqmstfields           DO_CALC
+cmsttitle               lmsttitle               DO_CALC
+cmstlabels              lmstlabels              DO_CALC
+cmstfields              lmstfields              DO_CALC
+cmstnamamap             lmstnamamap             DO_CALC
+cdetlabels2             ldetlabels              DO_CALC
+cdetfields2             ldetfields              DO_CALC
+cdetnamamap             ldetnamamap             DO_CALC
+
+MAP(mmaptransg2)
+creqmstlabels           lreqmstlabels           DO_CALC
+creqmstfields3          lreqmstfields           DO_CALC
+cmsttitle               lmsttitle               DO_CALC
+cmstlabels              lmstlabels              DO_CALC
+cmstfields              lmstfields              DO_CALC
+cmstnamamap             lmstnamamap             DO_CALC
+cdetlabels3             ldetlabels              DO_CALC
+cdetfields3             ldetfields              DO_CALC
+cdetnamamap             ldetnamamap             DO_CALC
+
+SPCALCS(sprans)
+DO_LIB ap_dbclc(DNAME dmaptrans,DCOMMAND MAPMAP,DMAP mmaptrans);
+DO_LIB ap_rqjsp(lurl,lmsttitle,lreqmstlabels,lreqmstfields,lreturnlabel,lexpectedreturnvalue,lmstlabels,lmstfields,lmstnamamap,ldetlabels,ldetfields,ldetnamamap,lsaveflg);
+DO_LIB_IF cadadatasdm ap_dbclc(DNAME ddelamt1,DCOMMAND DELETE,DTARGET amtdatotoidx ldatasdm lamtbukoto);
+				
+SPCALCS(spransg1)
+DO_LIB ap_dbclc(DNAME dmaptransg1,DCOMMAND MAPMAP,DMAP mmaptransg1);
+DO_LIB ap_rqjsp(lurl,lmsttitle,lreqmstlabels,lreqmstfields,lreturnlabel,lexpectedreturnvalue,lmstlabels,lmstfields,lmstnamamap,ldetlabels,ldetfields,ldetnamamap,lsaveflg);
+DO_LIB_IF cadadatasdm ap_dbclc(DNAME ddelamt2,DCOMMAND DELETE,DTARGET amtdatotoidx ldatasdm lamtbukoto);
+
+SPCALCS(spransg2)
+DO_LIB ap_dbclc(DNAME dmaptransg2,DCOMMAND MAPMAP,DMAP mmaptransg2);
+DO_LIB ap_rqjsp(lurl,lmsttitle,lreqmstlabels,lreqmstfields,lreturnlabel,lexpectedreturnvalue,lmstlabels,lmstfields,lmstnamamap,ldetlabels,ldetfields,ldetnamamap,lsaveflg);
+DO_LIB_IF cadadatasdm ap_dbclc(DNAME ddelamt3,DCOMMAND DELETE,DTARGET amtdatotoidx ldatasdm lamtbukoto);
+
+POSTING(trans)
+PST_COMMAND sprans
+
+POSTING(transg1)
+PST_COMMAND spransg1
+
+POSTING(transg2)
+PST_COMMAND spransg2
+
+END_SCREEN

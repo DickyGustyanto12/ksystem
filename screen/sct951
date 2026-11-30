@@ -1,0 +1,128 @@
+SCREEN 951 QUERY_TYPE t.InputTugas
+
+SCR_FILE mts
+SCR_LOGFLD mtsnobuk
+SCR_JOIN_FILE1 tldbukurtidx mtsnobuk
+SCR_NXT_POSTING 4547
+SCR_NXT_MAP mnext
+SCR_NXT_COND cposting
+
+LOCAL
+PGM_FIELDS
+lnamapengaju 	    STRING      21
+lnamapenerima       STRING      21
+ltanggal            STRING	21
+lparfum             STRING      21
+lversi              STRING      21
+lDTPARFUM           STRING      21
+lenter              STRING      11
+
+MAP(mnext)
+mtsnobuk            r_string1       REPLACE
+
+MAP(mdjoinpsinip)
+psinama         lnamapengaju    REPLACE
+DBCALCS(djoinpsinip)
+	DBC_COMMAND	JOIN	
+	DBC_TARGET  psikodidx  mtsdari 
+    DBC_MAP     mdjoinpsinip
+
+DBCALCS(djoinmtsnbk)
+    DBC_COMMAND JOIN
+    DBC_TARGET  mtsbukidx  mtsnobuk
+
+
+IMAGE(master)
+/-------------------------------------------\
+    t.NoBuk         _____________ _______           _______
+    t.Pengaju       _______ _____________   
+    t.Penerima      _______ _____________   
+    t.Tanggal       _____________________   
+    t.TglMulai      _____________________   
+    t.TglSelesai    _____________________   
+    t.JudulTugas    _____________________   
+    t.InfoTugas     ____________________  
+                    ______ 
+\-------------------------------------------/
+
+FIELD(master)
+mtsnobuk            PROTECT                         INPUTRI 1
+mtssts              PROTECT                         INPUTRI 1
+mtsdata             PROTECT                         INPUTRI 1
+mtsdari             PROTECT                         INPUTRI 2
+lnamapengaju        PROTECT                         INPUTRI 3
+mtsuntuk            ALLCAPS                         INPUTRI 4
+lnamapenerima       PROTECT                         INPUTRI 5
+mtstgl              PROTECT NOLIMIT {DD-MM-YY}      INPUTRI 6
+mtstgl1             NONE    NOLIMIT {DD-MM-YY}      INPUTRI 7
+mtstgl2             NONE    NOLIMIT {DD-MM-YY}      INPUTRI 8
+tldket_1            ALLCAPS                         INPUTRI 9
+tldket2_1           TEXTAREA                        INPUTRI 10
+lenter              NOCHANGE                        INPUTRI 11
+
+CALCS()
+cposting            mtssts != "CLSD"	
+cnobuk              "TPF" + STRIP(ltanggal) + STRIP(mtsdari)
+cdjoinpsinip        djoinpsinip == 1
+ctgltrn             g_tgltrn
+cmtsnobukada        djoinmtsnbk == 1
+ctgl1               mtstgl1>=g_tgltrn
+ctgl2               mtstgl2>=g_tgltrn
+
+DEFAULTS(master)
+lversi              INIT        "20260218v1"
+lparfum             INIT        "PARFUM"
+mtstgl              INIT        {ctgltrn}
+mtssts              INIT        "OPEN"
+mtssts              INIT_QUERY  ""
+mtsnobuk            INIT_QUERY  "TPF*"
+mtsdata             INIT_ADD    "DTPARFUM"
+lDTPARFUM           INIT        "DTPARFUM"
+lenter              INIT        "ENTER"
+
+EDITS(master)
+t.KryNull           mtsuntuk     VALIDATE psistsdepkod mpsiuntuk spsiJab {Pgv_INPG} {Plparfum}
+e.Mandatory         mtsuntuk	 MANDATORY
+e.Mandatory         mtstgl1	 MANDATORY
+e.Mandatory         mtstgl2	 MANDATORY
+e.Mandatory         tldket_1	 MANDATORY
+e.Mandatory         tldket2_1	 MANDATORY
+
+MAP(mpsiuntuk)
+psikode         mtsuntuk          REPLACE
+psinama         lnamapenerima     REPLACE
+lnamapengaju    lnamapengaju      REPLACE_IF cdjoinpsinip
+
+MAP(mnobuktpf)
+g_tgltrn      ltanggal       REPLACE
+g_usrkode     mtsdari        REPLACE
+cnobuk        mtsnobuk       DO_CALC
+lnamapengaju  lnamapengaju   REPLACE_IF cdjoinpsinip
+
+MAP(mdum)
+
+/*MAP(mrplcdata)
+mtsdata    ketdata_1       REPLACE*/
+
+HOOKS(master)
+AFTER_INPUT 	    cur_field=mtsnobuk     	DO_MAP SHOW 	        mnobuktpf
+AFTER_INPUT	    cur_field=mtstgl1		DO_MAP SHOW 	        IF ctgl1 mdum
+								        ELSE HKCURSOR mtstgl1
+								        HKMSG t.TanggalHarusHariIniAtauLebih
+AFTER_INPUT	    cur_field=mtstgl2		DO_MAP SHOW 	        IF ctgl2 mdum
+								        ELSE HKCURSOR mtstgl2
+								        HKMSG t.TanggalHarusHariIniAtauLebih        
+/*AFTER_INPUT         cur_keybd=EN                DO_MAP SHOW             mrplcdata */                                                                                                                                       
+                                                                
+
+MAP(maddsub_mts)
+mtsnobuk   mtsnobuk     REPLACE
+
+SPCALCS(saddsub_mts)
+DO_LIB_IF cmtsnobukada	ap_dbclc(DNAME daddsub_mts, DCOMMAND ADD_SUB, DFILE mts, DLTARGET mtsbukidx  mtsnobuk, DLLEN 19, DMAP maddsub_mts);
+
+POSTING(master)
+PST_SUB_ADDCMD saddsub_mts
+
+END_SCREEN
+

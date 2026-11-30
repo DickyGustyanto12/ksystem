@@ -1,0 +1,116 @@
+SCREEN  4422  APP_TYPE  s.requestJsonPostGetReturnJson
+SCR_NXT_POSTING 4423
+SCR_NXT_MAP mnext
+
+LOCAL
+PGM_FIELDS
+   lurl  			STRING		101
+   lreturnlabel 		STRING		50
+   lexpectedreturnvalue 	STRING		50
+   lreqmstlabels         	STRING          201
+   lreqmstfields           	STRING          201
+   lmsttitle           		STRING          21
+   lmstlabels           	STRING          201
+   lmstfields           	STRING          201
+   lmstnamamap			STRING		21
+   ldetlabels           	STRING          900
+   ldetfields           	STRING          900
+   ldetnamamap			STRING		21
+   lsaveflg			INT2		2
+   lhariini			DATE		4
+   lshariini			STRING		11
+   lamtbukoto			STRING		21
+   lsdmdlp			STRING		11
+   lpil				DFLOAT		8
+   ltahunbulan			STRING		11
+
+DBCALCS(djoinamt)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	amtdatotoidx	lsdmdlp lamtbukoto
+
+MAP(mnext)
+lpil    	r_double1        REPLACE
+   
+IMAGE(master) 
+/-------------------------------------------------------------------\ 
+|  /-------------------------------------------------------------\  |
+|  |  i.Pil : ___   ______                                       |  |
+|  |  Url   : _________________________________________________  |  |
+|  |                                                             |  |
+|  |                                                             |  |
+|  |                                                             |  |
+|  \-------------------------------------------------------------/  |
+\-------------------------------------------------------------------/
+
+FIELD(master)
+	lpil		NOCHANGE		NONE	1
+	ltahunbulan	NOCHANGE		NONE	2
+   	lurl            PROTECT              	NONE    4 
+
+CALCS()
+csdm		"SDM"
+
+MAP(mmapftm)
+lpil		ftmnourt	REPLACE
+csdm		ftmdata		DO_CALC
+
+CALCS()
+camtbukoto	STRIP(lsdmdlp) + STRIP(lshariini) + FLD_TO_STRING(lpil)
+
+MAP(mmapmap)
+lhariini	lshariini	REPLACE
+camtbukoto	lamtbukoto	DO_CALC
+
+DBCALCS(dmapmap)
+	DBC_COMMAND		MAPMAP
+	DBC_MAP			mmapmap
+
+MAP(mmapamt)
+lsdmdlp		amtdata		REPLACE
+lamtbukoto	amtbukoto	REPLACE
+
+DEFAULTS(master)
+   lurl				INIT   "https://172.16.1.40/ksapisvr"
+   lreqmstlabels   		INIT   "pilihan+tahunbulan"
+   lreqmstfields  		INIT   "lpil+ltahunbulan"
+   lreturnlabel  		INIT   "error"
+   lexpectedreturnvalue  	INIT   "false"
+   lmsttitle    		INIT   "api_jsonsdm"
+   lmstlabels   		INIT   "pilihan+tahunbulan"
+   lmstfields   		INIT   "amtstr1+amtstr2"
+   lmstnamamap  		INIT   "mmapamt"
+   ldetlabels                   INIT   "psikode+psijabatan+psinokon+psidep+psidepasl+psisdep+psisdepasl+psists+psibisnis+psinama+psitglkont+psicab+psidvs+psishift+psinpwp+psitglawl"
+   ldetfields                   INIT   "ftmnofak+ftmno+ftmbrg+ftmno3+ftmno4+ftmnobuk1+ftmnobuk2+ftmsts+ftmnama3+ftmalamat1+ftmtgl1+ftmkode1+ftmtype1+ftmno2+ftmno1+ftmtgl2"
+   ldetnamamap  		INIT   "mmapftm"
+   lsaveflg			INIT	1
+   lhariini			INIT	{g_tgltrn}
+   lsdmdlp			INIT	"SDMDLP"
+   lpil				DFALT_SCAN_BLANKS	1 "Data SDM 1"
+							2 "Data SDM 2"
+							3 "Data SDM 3"
+							4 "Data SDM 4"
+
+EDITS(master)
+e.Mandatorypil 		lpil		MANDATORY
+e.Mandatorybulan	ltahunbulan	MANDATORY
+
+CALCS()
+ctahunbulan		THBLS(lhariini)
+
+MAP(mtahunbulan)
+ctahunbulan		ltahunbulan	DO_CALC
+
+HOOKS(master)
+AFTER_INPUT	cur_field=lpil		DO_MAP	SHOW	mtahunbulan
+
+CALCS()
+ctidakada	djoinamt == 0
+
+SPCALCS(spcal1)
+  dmapmap
+  DO_LIB_IF ctidakada ap_rqjsp(lurl,lmsttitle,lreqmstlabels,lreqmstfields,lreturnlabel,lexpectedreturnvalue,lmstlabels,lmstfields,lmstnamamap,ldetlabels,ldetfields,ldetnamamap,lsaveflg); 
+				
+POSTING(master)
+	PST_COMMAND spcal1
+
+END_SCREEN

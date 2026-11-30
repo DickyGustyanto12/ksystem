@@ -1,0 +1,158 @@
+SCREEN 4264 APP_TYPE s.PostingSakit
+
+LOCAL
+PGM_FIELDS
+   lnobuk               STRING          21
+   lhrmdvs2		STRING		11
+   ljabatan		STRING		21
+   lhrmnip1		STRING		21
+   lpsishift            STRING          21
+   lTGL			STRING		11
+   lHK     		STRING		11
+   lHL     		STRING		11
+   lversi 		STRING 		21
+
+MAP(mjoinpsi)
+psijabatan		ljabatan	REPLACE
+psishift 		lpsishift	REPLACE
+
+DBCALCS(djoinpsi)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	psikodidx	lhrmnip1
+	DBC_MAP		mjoinpsi
+
+IMAGE(master)
+/------------------------------------------\
+i.NoBuk______________ _________  __________
+|------------------------------------------|
+i.NoBuk       i.Tgl     i.Nip  
+\------------------------------------------/
+
+FIELD(master)
+   lnobuk   ALLCAPS  SCROLL             INPUTRI  1 /* No. Mutasi */
+   lhrmdvs2	ALLCAPS SCROLL		INPUTRI 2
+   lhrmnip1 ALLCAPS SCROLL		INPUTRI 3
+
+DEFAULTS(master)
+lnobuk          INIT            {r_string1}
+lhrmdvs2	INIT		{r_string2}
+lhrmnip1	INIT		{r_string3}
+lTGL		INIT		TGL
+lHK 		INIT		HK 
+lHL 		INIT		HL 
+lversi 		INIT 		v.24.03.23
+
+EDITS(master)
+e.ValidatePsi   lnobuk VALIDATE hrmbukidx mhrm 0
+
+MAP(mhrm)
+hrmnobuk		lnobuk		REPLACE	
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(trans)
+ ___________ ___________ __________
+
+FIELD(trans)
+   tgmdata          NOCHANGE SCROLL     INPUTRI         1 /* jumlah */
+   tgmtgl           NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+   tgmtype          PROTECT             INPUTRI         3 /* diskripsi */
+
+CALCS()
+chr_kerja	(tgmtype == "HK" && hrmdvs2!="GANTILIBURSATPAM") || (tgmtype=="HL" && djoinpsi==1 && (ljabatan=="SATPAM"|| ljabatan=="SECURITY" || ljabatan == "SECURITYPART")) || hrmdvs2=="GANTILIBURSATPAM"
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_SELECT	chr_kerja
+SFL_TARGET_GTE 
+tgmdattglidx      gv_tgl11 hrmtgl1  {gv_tgl11} {hrmtgl2}
+
+DBCALCS(djoinabd)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abdkymtglidx     hrmnip1   tgmtgl       
+
+
+CALCS()
+cCLSD           "CLSD"
+cjoinabd_1      djoinabd==1
+cjoinabd_0      djoinabd==0
+cKSx            "141" + ":" + "KS" + ":" + STRIP(hrmnobuk)       /* "141" + ":" + STRIP(hrmnobuk) + ":" + "KS" */
+cIx             "141" + ":" + "I"  + ":" + STRIP(hrmnobuk)       /* "141" + ":" + STRIP(hrmnobuk) + ":" + "I"  */
+cCx             "141" + ":" + "CI" + ":" + STRIP(hrmnobuk)       /* "141" + ":" + STRIP(hrmnobuk) + ":" + "C"  */
+cGx             "141" + ":" + "G"  + ":" + STRIP(hrmnobuk)       /* "141" + ":" + STRIP(hrmnobuk) + ":" + "G"  */
+cSD             "SD"
+cSI             "SI"
+cI              "I"
+cCI		"CI"
+cGL             "GL"
+cAda            hrmdvs2 == "SAKITADASRTDKTR"
+cTdk            hrmdvs2 == "SAKITTNPSRTDKTR"
+cIjin           hrmdvs2 == "IJIN"
+cIstimewa       hrmdvs2 == "CUTIISTIMEWA"
+cGanti          hrmdvs2 == "GANTILIBURSATPAM"
+cket            "143:" + STRIP(hrmnobuk)
+cjoinpsi	djoinpsi == 1
+cH		"H"
+cT		"T"
+
+MAP(mupdhrm)
+cCLSD           hrmsts          DO_CALC
+
+MAP(maddabd)
+hrmnip1			abdkym		REPLACE
+tgmtgl			abdtgl		REPLACE
+cCLSD                   abdsts          DO_CALC
+cKSx          		abdket    	DO_CALC_IF      cAda
+cKSx          		abdket    	DO_CALC_IF      cTdk
+cIx           		abdket    	DO_CALC_IF      cIjin
+cCx           		abdket   	DO_CALC_IF      cIstimewa
+cGx           		abdket    	DO_CALC_IF      cGanti
+cSD          		abdtype   	DO_CALC_IF      cAda
+cSI           		abdtype   	DO_CALC_IF      cTdk
+cI            		abdtype   	DO_CALC_IF      cIjin
+cCI            		abdtype  	DO_CALC_IF      cIstimewa
+cGL            		abdtype   	DO_CALC_IF      cGanti
+cket                    abdipawl        DO_CALC
+lpsishift               abdshift        REPLACE_IF cjoinpsi
+hrmcab                  abdcab          REPLACE
+cH			abdhari		DO_CALC_IF      cIjin
+cH			abdhari		DO_CALC_IF      cIstimewa
+cH			abdhari		DO_CALC_IF      cGanti   
+cH			abdhari		DO_CALC_IF      cAda     
+cT			abdhari		DO_CALC_IF      cTdk     
+cT			abdhari		DO_CALC_IF      cIjin    
+
+MAP(mupdabd)
+hrmnip1			abdnobuk	REPLACE		
+cCLSD                   abdsts          DO_CALC
+cKSx          		abdket    	DO_CALC_IF      cAda
+cKSx          		abdket    	DO_CALC_IF      cTdk
+cIx           		abdket    	DO_CALC_IF      cIjin
+cCx           		abdket   	DO_CALC_IF      cIstimewa
+cGx           		abdket    	DO_CALC_IF      cGanti
+cSD          		abdtype   	DO_CALC_IF      cAda
+cSI           		abdtype   	DO_CALC_IF      cTdk
+cI            		abdtype   	DO_CALC_IF      cIjin
+cCI            		abdtype  	DO_CALC_IF      cIstimewa
+cGL            		abdtype   	DO_CALC_IF      cGanti
+cket                    abdipawl        DO_CALC
+cket            	abdipakh        DO_CALC
+lpsishift               abdshift        REPLACE_IF cjoinpsi
+hrmcab                  abdcab          REPLACE
+cH			abdhari		DO_CALC_IF      cIjin
+cH			abdhari		DO_CALC_IF      cIstimewa
+cH			abdhari		DO_CALC_IF      cGanti   
+cH			abdhari		DO_CALC_IF      cAda     
+cT			abdhari		DO_CALC_IF      cTdk     
+cT			abdhari		DO_CALC_IF      cIjin    
+
+SPCALCS(spdetail)
+DO_LIB ap_dbclc(DNAME dupdhrm,DCOMMAND UPDATE,DTARGET hrmprmidx hrmprm,DMAP mupdhrm);
+DO_LIB_IF cjoinabd_0 ap_dbclc(DNAME daddabd,DCOMMAND ADD,DFILE abd,DMAP maddabd);
+DO_LIB_IF cjoinabd_1 ap_dbclc(DNAME dupdabd,DCOMMAND UPDATE,DTARGET abdkymtglidx hrmnip1 tgmtgl,DMAP mupdabd);
+
+POSTING(trans)
+    PST_COMMAND spdetail
+
+END_SCREEN
+
+

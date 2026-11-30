@@ -1,0 +1,141 @@
+SCREEN 4801 APP_TYPE  s.Lanjutan1508   
+SCR_TGLTRN_PASS_OK
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		21 
+lKUNCIABSEN	STRING		11
+lWF        	STRING		3 
+lTELP      	STRING		11
+ltypewa 	STRING 		21
+lKONTAKPLG 	STRING 		11
+lblanks		STRING		5
+lversi 		STRING 		11
+ 
+DBCALCS(djoincon)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	conkodstsidx	tkmplg gv_INPG lWF
+
+DBCALCS(djoinabk)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatbukidx lKUNCIABSEN tkmnobuk
+
+DBCALCS(djcmdkontak)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      cmddatcmpkod lKONTAKPLG tkmplg ltypewa  
+
+DBCALCS(djointlm877)
+        DBC_COMMAND     JOIN
+        DBC_TARGET 	tlmbukidx tkmnobuk2     
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/--------------------------------------------------------------------------\
+|spasi                                                                     |
+|         /--------------------------------------------------------\       |
+|         | t.NoBuk    : _____________________                     |       |
+|         \--------------------------------------------------------/       |
+\--------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk          NOCHANGE            INPUTRI      1
+
+DEFAULTS(master)
+lnobuk          INIT           {r_string1}
+lKUNCIABSEN	INIT		KUNCIABSEN
+lWF             INIT		WF         
+lTELP           INIT		TELP       
+lKONTAKPLG 	INIT 		KONTAKPLG
+lblanks		INIT		BLANKS
+lversi          INIT    	v01.04.22
+
+IMAGE(trans) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=8} 
+| _______________ |_____________________|_______|
+
+FIELD(trans)
+   tkmnobuk      NOCHANGE		INPUTRI     1 
+   tkmdata       PROTECT SCROLL		INPUTRI     2 
+   tkmplg        PROTECT SCROLL		INPUTRI     3 
+
+SUBFILE(trans)
+SFL_LINES(15)    
+SFL_TARGET
+    tkmbukidx     lnobuk
+
+CALCS()
+cjoincon1      djoincon==1
+cjoincon0      djoincon==0
+cjoinabk       djoinabk==1
+cdata          "DTKONTAKPLG"
+csystime       SYSTIME
+cdjcmdkontak0   djcmdkontak == 0
+cdjcmdkontak1   djcmdkontak == 1
+cdjointlm877	djointlm877 == 1
+cMGRU		"MGRU"
+
+MAP(mmap1)
+tkmtype 	ltypewa 	REPLACE
+  
+MAP(mupdtkm)
+gv_CLSD		tkmsts		REPLACE
+
+MAP(maddakt)
+tkmtype         akttype         REPLACE
+tkmplg          aktkode         REPLACE
+tkmnobuk        aktkode2        REPLACE
+tkmbuk2         aktlok          REPLACE
+tkmkode         aktbrg          REPLACE
+tkmlok1         aktcrtusr       REPLACE
+cdata           aktdata         DO_CALC
+tkmtgl          akttgl          REPLACE
+csystime        aktjam          DO_CALC
+
+MAP(mupdabk)
+gv_CLSD         abksts          REPLACE
+
+MAP(mupdcmp)
+tkmkode         cmptelpsms      REPLACE
+
+MAP(maddcon)
+tkmkode         conhp           REPLACE
+lWF             conurtstr       REPLACE
+lTELP           condata         REPLACE
+tkmplg          conkode         REPLACE
+gv_INPG		consts		REPLACE
+
+MAP(mupdcon)
+tkmkode         conhp           REPLACE
+
+MAP(maddcmdkontak)
+lKONTAKPLG      cmddata         REPLACE
+tkmplg          cmdcmpkode      REPLACE
+tkmtype         cmdkode         REPLACE
+tkmkode         cmdsales        REPLACE
+tkmnobuk        cmdarea         REPLACE
+
+MAP(mupdcmdkontak)
+tkmplg          cmdcmpkode      REPLACE
+tkmtype         cmdkode         REPLACE
+tkmkode         cmdsales        REPLACE
+tkmnobuk        cmdarea         REPLACE
+
+MAP(mupdtlm877)
+cMGRU		tlmsts2		DO_CALC
+lblanks		tlmytppn	REPLACE
+DEBUG lblanks		tlmgrup2	REPLACE
+
+SPCALCS(sptrans)
+	DO_LIB 			ap_dbclc(DNAME dmap1,DCOMMAND MAPMAP,DMAP mmap1);
+	DO_LIB			ap_dbclc(DNAME dupdcmp,DCOMMAND UPDATE,DTARGET cmpkodidx tkmplg,DMAP mupdcmp);
+	DO_LIB_IF cjoinabk 	ap_dbclc(DNAME dupdabk, DCOMMAND UPDATE_RANGE, DTARGET abkdatbukidx lKUNCIABSEN tkmnobuk, DMAP mupdabk);
+	DO_LIB			ap_dbclc(DNAME daddakt,DCOMMAND ADD, DFILE akt, DMAP maddakt);
+	DO_LIB_IF cjoincon0   	ap_dbclc(DNAME daddcon,DCOMMAND ADD,DFILE con,DMAP maddcon);
+	DO_LIB_IF cjoincon1   	ap_dbclc(DNAME dupdcon,DCOMMAND UPDATE,DTARGET conkodstsidx tkmplg gv_INPG lWF,DMAP mupdcon);
+	DO_LIB			ap_dbclc(DNAME dupdtkm ,DCOMMAND UPDATE,DTARGET tkmprmidx tkmprm,DMAP mupdtkm);
+	DO_LIB_IF cdjcmdkontak0 ap_dbclc(DNAME daddcmdkontak,DCOMMAND ADD,DFILE cmd ,DMAP maddcmdkontak);
+	DO_LIB_IF cdjcmdkontak1 ap_dbclc(DNAME dupdcmdkontak,DCOMMAND UPDATE,DTARGET cmddatcmpkod lKONTAKPLG tkmplg ltypewa,DMAP mupdcmdkontak);
+	DO_LIB_IF cdjointlm877	ap_dbclc(DNAME dupdtlm877 ,DCOMMAND UPDATE,DTARGET tlmbukidx tkmnobuk2,DMAP mupdtlm877);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+END_SCREEN

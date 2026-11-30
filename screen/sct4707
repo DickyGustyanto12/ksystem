@@ -1,0 +1,128 @@
+SCREEN 4707 APP_TYPE i.UplSPart2
+
+LOCAL
+PGM_FIELDS
+	lmtsnobuk		STRING		21
+	lthbl                   STRING          21
+        lversi 			STRING 		11
+    	lDTBARANG 		STRING 		11
+	lUPLSPART		STRING 		11
+	lUPDALAMAT 		STRING 		11
+
+DBCALCS(djoinbrg)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      brgdatkodidx lDTBARANG svikode
+
+/* ------------------ djoinalm --------------*/
+DBCALCS(djoinalm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	almdatotobuk svitype svidtmkode svikode
+
+IMAGE(master)
+/-----------------------------------\
+|/---------------------------------\|
+|| ____________________________    ||
+|\---------------------------------/|
+|                      ________    ||
+\-----------------------------------/
+
+FIELD(master)
+	lmtsnobuk	NONE    	INPUTRI		1
+        lversi 		NONE 		INPUTRI 	2
+
+CALCS()
+cthbl		THBLS(g_tgltrn)
+
+DEFAULTS(master)
+	lmtsnobuk	INIT	{r_string1}
+	lthbl           INIT    {cthbl}
+        lversi 		INIT 	v07.04.22
+	lDTBARANG	INIT	DTBARANG
+	lUPLSPART	INIT 	UPLSPART
+	lUPDALAMAT 	INIT 	UPDALAMAT 
+
+EDITS(master)
+e.Validate	lmtsnobuk	VALIDATE	mtsbukidx	mmts	0
+
+MAP(mmts)
+mtsnobuk	mtsnobuk	REPLACE
+mtsgrup		mtsgrup		REPLACE
+
+IMAGE(trans)
+| ___________________________ | ________________________________ | 
+
+FIELD(trans)
+	svitblkode 	PROTECT	SCROLL	INPUTRI		1
+	svikode 	NOCHANGE	INPUTRI		2
+
+SUBFILE(trans)
+SFL_LINES(15)
+SFL_TARGET
+	svidatbuktyp	lUPLSPART mtsnobuk 
+
+
+CALCS()
+cbrg01		 	mtsgrup == "UPDBARANG" && djoinbrg == 1 
+calm01 			mtsgrup == "UPDALAMAT" && djoinalm == 0 
+
+CALCS()
+csvinama_isi		svinama  != BLANKS 
+csviket_isi		sviket	 != BLANKS 
+csviket2_isi		sviket2	 != BLANKS
+csvistr1_isi		svistr1	 != BLANKS
+csvistr2_isi		svistr2	 != BLANKS
+csvistr3_isi		svistr3	 != BLANKS
+csvistr4_isi		svistr4	 != BLANKS
+csvists_isi		svists 	 != BLANKS
+csvistr5_isi		svistr5	 != BLANKS
+csvistr6_isi		svistr6	 != BLANKS
+csvistr7_isi		svistr7	 != BLANKS
+csvistr8_isi		svistr8	 != BLANKS
+csvistr9_isi		svistr9	 != BLANKS
+csvistr10_isi		svistr10 != BLANKS
+csvidf1_isi		svidf1   > 0  
+
+
+MAP(mupdbrg01)
+svinama 	brgnama		REPLACE_IF csvinama_isi	
+sviket 		brgkode2	REPLACE_IF csviket_isi
+sviket2		brgnama2	REPLACE_IF csviket2_isi
+svistr1		brgsat		REPLACE_IF csvistr1_isi	
+svistr2		brgkattype	REPLACE_IF csvistr2_isi
+svistr3		brgkat		REPLACE_IF csvistr3_isi
+svistr4		brgbbmprs	REPLACE_IF csvistr4_isi
+svists 		brgsts		REPLACE_IF csvists_isi 
+svidf1 		brgjmlsat	REPLACE_IF csvidf1_isi
+svistr5		brgfrefik2	REPLACE_IF csvistr5_isi
+svistr6		brgkat2		REPLACE_IF csvistr6_isi
+svistr7		brgkat3		REPLACE_IF csvistr7_isi
+svistr8		brgkat4		REPLACE_IF csvistr8_isi
+svistr9		brgkat5		REPLACE_IF csvistr9_isi
+svistr10	brgprefik	REPLACE_IF csvistr10_isi
+
+MAP(maddalm)
+svitype		almdata 	REPLACE 
+svitype2	almnama		REPLACE 
+svidtmkode 	almbukoto    	REPLACE 
+svinourt	almnourt     	REPLACE 
+svikode 	almnobuk     	REPLACE 
+svitblkode	almnama2     	REPLACE 
+sviket		almjalan     	REPLACE 
+svistr1		almprop      	REPLACE 
+svistr2		almkota      	REPLACE 
+svistr3		almkec       	REPLACE 
+svistr4		almkel       	REPLACE 
+svistr5		almkdpos     	REPLACE 
+svistr6		almrw        	REPLACE 
+svistr7		almrt        	REPLACE 
+svidf1		almlat       	REPLACE 
+svidf2		almlon   	REPLACE 
+
+SPCALCS(sptr1)
+DO_LIB_IF cbrg01 	ap_dbclc(DNAME dupdbrg,DCOMMAND UPDATE,DTARGET brgdatkodidx lDTBARANG svikode,DMAP mupdbrg01);
+DO_LIB_IF calm01	ap_dbclc(DNAME daddalm,DCOMMAND ADD,DFILE alm ,DMAP maddalm);
+
+POSTING(trans)
+	PST_COMMAND	sptr1
+
+END_SCREEN

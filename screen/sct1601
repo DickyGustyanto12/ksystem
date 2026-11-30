@@ -1,0 +1,105 @@
+SCREEN 1601 REPORT_TYPE t.LaporanMKTG    
+SCR_GRPMENU t.LaporanMKTG
+
+LOCAL
+PGM_FIELDS
+lpil             INT2           2
+lsubpil          INT2           2
+lthbl		 STRING		5
+ltglawl		 DATE		4
+ltglakh		 DATE		4
+lbisnis		 STRING		21
+lsts 		 STRING		5 
+lxls             STRING         15
+lcab		 STRING		21
+lheff		 STRING		3
+lTGL		 STRING		11
+ltglskrg	 DATE		4
+
+IMAGE(report) {LSTFLD_ADVANCE} {BASE_ROW=2}
+/-----------------------------------------------------------------------------\
+  /--------------------------------------------------------------------------\ 
+	spasi						   ____________ _____
+        i.Pil 		: ____      t.Subpil ____              t.v1
+	i.ThBl          : _____                  
+	i.Tgl           : _________ i.Sd _________ 
+	i.Status	: _____     t.HariEff ___
+	i.Cab		: _________
+	t.Bisnis	: _________
+	t.Xls 		: _____
+	spasi								     
+  \--------------------------------------------------------------------------/ 
+\-----------------------------------------------------------------------------/
+		                                                              
+
+FIELD(report)
+	ltglskrg	PROTECT			NONE		1
+	lTGL		PROTECT			NONE		2
+      	lpil		NOCHANGE		NONE	    	3
+      	lsubpil		NOCHANGE		NONE	    	4
+      	lthbl  		NUMERIC 		NONE	    	5
+	ltglawl         NONE {DD-MM-YY}         INPUTRI         6
+        ltglakh         NONE {DD-MM-YY}         INPUTRI         7
+	lsts		ALLCAPS			INPUTRI		8
+      	lheff  		PROTECT 		NONE	    	9
+	lcab		ALLCAPS			INPUTRI		10
+	lbisnis		NOCHANGE		INPUTRI		11
+        lxls            NONE                    INPUTRI         12
+
+CALCS()
+cp1		lpil == 1
+
+DEFAULTS(report)
+ltglskrg	INIT		{g_tgltrn}
+lTGL		INIT		TGL
+lpil            DFALT_SCAN_BLANKS
+				1 "Laporan Target Jual PerBarang PerToko"
+IF cp1 lsubpil	DFALT_SCAN_BLANKS
+				1 "Laporan Target Jual PerBarang PerToko"
+lcab		DFALT_SCAN_BLANKS
+				KGW21 KGW51 KGW61 KGW71
+				KRW51
+				SBL11
+				MKS11 KDI11 
+				SLP11 SLP51 
+lbisnis		DFALT_SCAN_BLANKS	
+				AHMPART AHMBAN AHMOLI
+				FO IDP PTMN 
+lxls            DFALT_LIST      TIDAK YA
+
+
+EDITS(report)
+e.Mandatory lpil	MANDATORY
+e.Mandatory lsubpil	MANDATORY_IF cp1
+e.Mandatory lthbl  	MANDATORY_IF cp1
+e.Mandatory lheff  	MANDATORY_IF cp1
+e.Mandatory ltglawl	MANDATORY_IF cp1
+e.Mandatory lcab	MANDATORY_IF cp1
+e.Mandatory lbisnis	MANDATORY_IF cp1
+e.Validate ltglskrg VALIDATE tgmdattglidx mtgm {PlTGL} 
+
+MAP(mtgm)
+tgmtglstr		lheff		REPLACE
+
+HOOKS(report)
+BEFORE_INPUT    cur_field=ltglakh       DO_SKIP_IF cp1
+BEFORE_INPUT    cur_field=lsts          DO_SKIP_IF cp1
+
+/************* Pilihan 1 *************/
+CALCS()
+cpil1           lpil == 1 && lsubpil == 1 && lxls == "YA"
+
+MAP(mparam1)
+ltglawl		ltglawl		REPLACE
+lthbl		lthbl		REPLACE
+lcab	        lcab		REPLACE
+lbisnis         lbisnis		REPLACE
+lheff		lheff		REPLACE
+
+RTREE(report1)
+RT_COND cpil1
+USES_SCRIPT(scr1601-p1s1.rptdesign)   
+RT_MAP mparam1
+RT_XLSX
+
+END_SCREEN

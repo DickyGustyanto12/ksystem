@@ -1,0 +1,200 @@
+SCREEN 143 QUERY_TYPE t.KeteranganSakit   
+SCR_FILE hrm
+SCR_LOGFLD hrmnobuk
+SCR_UPLFLD gv_ks3 hrmnobuk
+SCR_UPL_DELCOND cnotOK
+SCR_UPL_DIRFLD hrmtgl  /* Nama Upload Foto */
+SCR_TGLTRN_PASS_OK
+SCR_APR capprove
+SCR_APRFLD hrmnobuk
+SCR_APR_COND cmshOPEN
+SCR_NXT_POSTING 4264
+SCR_NXT_MAP mnext
+SCR_NXT_COND cOPEN_OK
+SCR_UPLFLD_DBCALCS dupdhrmfoto
+SCR_APR_MSG  IF cnotOK  Harus Upload Bukti Foto Terlebih Dahulu
+
+
+CALCS()
+cnotOK          hrmket2   == BLANKS
+cOK                     "Y"
+
+MAP(mupdhrmfoto)
+cOK             hrmket2       DO_CALC
+
+DBCALCS(dupdhrmfoto)
+        DCOMMAND UPDATE
+        DTARGET hrmprmidx   hrmprm
+        DMAP mupdhrmfoto
+
+LOCAL
+PGM_FIELDS
+lkodebukti      	STRING          21
+lnamafldsts             STRING          30
+lnamafldfak             STRING          30
+lnamaidxfak             STRING          30
+lyturutapr              STRING          3
+l_count1        	INT2 		2
+lSAKIT			STRING		21
+ljabatan                STRING          21
+ldum			STRING		2
+
+IMAGE(master) 
+/--------------------------------------------\
+|/------------------------------------------\|
+||i.NoBuk  : _________________  ____________||
+||i.Tgl    : __________                     ||
+||i.Sts    : __________                     || 
+||i.Nip    : _________  ________________    ||
+||i.Cab    : _________  ________________    ||
+||t.Dvs    : _________  ________________  _ ||
+||i.Type   : _____________________          ||
+||i.Ket    : ___________________________    ||
+||t.TglSkt : __________ t.s/d __________    ||
+||i.Ket    : ___________________________    ||
+|\------------------------------------------/|
+|/------------------------------------------\|
+||i.KdApr  : ___________ ___ ________       ||
+|\------------------------------------------/|
+|  spasi                                     |
+|/--UPLOAD----------------------------------\|
+||                                          ||
+||                                          ||
+||                                          ||
+||                                          ||
+||                                          ||
+||                                          ||
+||                                          ||
+||                                          ||
+|\------------------------------------------/|
+\--------------------------------------------/
+
+
+FIELD(master)
+hrmnobuk        PROTECT                 	INPUTRI     	1 /* No Buk */
+hrmdata         PROTECT                 	INPUTRI     	3 /* Data */
+hrmtgl          PROTECT NOLIMIT {DD-MM-YY}             INPUTRI         6 /* Tgl */
+hrmsts          PROTECT                 	INPUTRI     	2 /* Sts */
+hrmnip1         ALLCAPS                         INPUTRI     	7 /* Nip */
+psmnama		PROTECT				INPUTRI		8  /* Nama */
+hrmcab		PROTECT 			INPUTRI		9  /* Cab */
+cabnama		PROTECT				INPUTRI		10 /* Nama Cab */
+hrmdvs          PROTECT                         INPUTRI         11 /* Divisi */
+dtmket          PROTECT                         INPUTRI         12 /* Ket Div */
+ljabatan        PROTECT UNSEEN                  INPUTRI         12 /* Jabatan */
+hrmdvs2         ALLCAPS                 	INPUTRI     	13 /* Type Sakit */
+tbdket 		PROTECT				INPUTRI     	14 /* Ket Type Sakit */
+hrmtgl1		NONE NOLIMIT	 {DD-MM-YY}		INPUTRI		15 /* Tgl Awl Sakit */
+hrmtgl2		NONE NOLIMIT	 {DD-MM-YY}		INPUTRI		16 /* Tgl Akh Sakit */
+hrmket1        	ALLCAPS SCROLL		       	INPUTRI     	17 /* Ket */
+hrmkodeapr      PROTECT                 	INPUTRI     	18/* Kd Apr */
+hrmstsapr       PROTECT                 	INPUTRI    	19/* Sts Apr */
+hrmusrapr       PROTECT                 	INPUTRI     	20  
+/*hrmket2  	PROTECT				INPUTRI		22 /* Upload OK */*/
+
+DEFAULTS(master)
+hrmdata         INIT_ADD        	KETSAKIT  
+hrmdata         INIT_QUERY      	KETSAKIT   
+/*hrmkodeapr      INIT_ADD        	APR_HRD*/
+hrmdf1          INIT_ADD        	1
+hrmsts          INIT_ADD        	OPEN
+hrmtgl          INIT_ADD        	{g_tgltrn}
+hrmscr          INIT                    {g_scrnumstr}
+lnamafldsts     INIT            	"hrmstsapr"
+lnamafldfak     INIT            	"hrmnobuk"
+lnamaidxfak     INIT            	"hrmbukidx"
+lyturutapr      INIT            	Y
+l_count1        INIT                    1
+lSAKIT		INIT			SAKIT
+
+EDITS(master)
+e.ValidatePsi 	hrmnip1 VALIDATE psikodidx mpsi 0       
+e.ValidateCab 	hrmcab  VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+e.MandatoryNip 	hrmnip1 MANDATORY
+e.MandatoryCab	hrmcab  MANDATORY
+e.MandatoryType hrmdvs2 MANDATORY
+e.MandatoryTgl	hrmtgl1 MANDATORY
+e.MandatoryTgl	hrmtgl2 MANDATORY
+e.MandatoryKet  hrmket1 MANDATORY
+e.ValidateTbd   hrmdvs2  VALIDATE tbddatkodidx mtbd stbd {Pgv_dttabel} {Pgv_personal} {PlSAKIT}
+e.ValidateTbd2  ljabatan VALIDATE tbddatkodidx mtbd2  {Pgv_dttabel} {Pgv_personal} {Pgv_jabatan}
+
+CALCS()
+cmshOPEN        hrmsts == "OPEN" && hrmstsapr == "" && hrmket2 != BLANKS
+cOPEN_OK        hrmsts=="OPEN" && hrmstsapr=="OK"
+capprove        DO_LIB ap_aprmt(hrmnobuk,gv_aprumum,hrmcab,hrmkodeapr,hrmdf1,lnamafldsts,lnamafldfak,lnamaidxfak,hrmjmltlk,lyturutapr,g_usrstr,g_usrstr);
+
+MAP(mtbd)
+tbdkode		hrmdvs2		REPLACE
+tbdket		tbdket 		REPLACE
+
+MAP(mtbd2)
+tbdrekbrg       hrmkodeapr      REPLACE
+
+MAP(mpsi)
+psikode 	hrmnip1         REPLACE
+psicabskr	hrmcab          REPLACE
+psidvs		hrmdvs		REPLACE
+psijabatan	ljabatan	REPLACE
+
+/*MAP(mdtm)
+dtmkode         hrmdvs          REPLACE
+*/
+
+MAP(mnext)
+hrmnobuk        r_string1       REPLACE
+hrmdvs2		r_string2	REPLACE
+hrmnip1		r_string3	REPLACE
+
+MAP(mcab)
+cabkode         hrmcab          REPLACE
+
+CALCS()
+ctypadd         g_curcmd == 1
+ckodebukti      DO_LIB ap_amdvs(hrmdvs,hrmscr,lkodebukti);
+ckode           STRIP(lkodebukti) + STRIP(cabkdfak) + THBLS(hrmtgl)
+cdvs1           hrmdvs != BLANKS
+chrs_hrd	g_grpnam=="HRDSPV" || g_grpnam=="HRDER" || g_grpnam=="ERSTAFF" || g_grpnam=="CMBNSPV" || g_grpnam == "HRDCMBN" 
+c1bulan         hrmtgl2 <= (hrmtgl1+30)
+
+MAP(mdum)
+ldum		ldum		REPLACE
+
+MAP(mkode)
+ckodebukti      lkodebukti      DO_CALC_IF cdvs1
+ckode 		hrmnobuk	DO_CALC_IF ctypadd
+
+HOOKS(master)
+AFTER_INPUT     cur_field=hrmdvs   	DO_MAP SHOW mkode
+AFTER_INPUT	cur_field=hrmnip1	DO_MAP SHOW 
+		IF chrs_hrd mdum
+		ELSE HKCURSOR STAY
+		HKMSG t.HrsHrdInput
+
+AFTER_INPUT	cur_field=hrmtgl2	DO_MAP SHOW 
+		IF c1bulan mdum
+		ELSE HKCURSOR STAY
+		HKMSG t.Max1Bulan
+
+CALCS()
+cotY            g_curcmd ==1
+
+MAP(maddbuk)
+hrmnobuk        hrmnobuk        REPLACE
+
+SPCALCS(sadd)
+DO_LIB_IF cotY          ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE hrm,DLTARGET hrmbukidx hrmnobuk,DLLEN {stspjbuk},DMAP maddbuk);
+
+POSTING(master)
+        PST_SUB_ADDCMD  sadd
+
+CALCS()
+cOPEN           hrmsts == "OPEN"  && hrmstsapr == BLANKS
+c1              1
+
+PERMIT(master)
+        PMT_ADD_COND    c1
+        PMT_UPDALL_COND cOPEN
+        PMT_DEL_COND    cOPEN
+
+END_SCREEN

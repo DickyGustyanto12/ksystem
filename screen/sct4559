@@ -1,0 +1,182 @@
+SCREEN 4559 APP_TYPE t.Post
+
+LOCAL
+PGM_FIELDS
+ltlmnobuk	STRING		21
+ltldkat11	STRING		11
+lpromo   	STRING		11
+lkdonline   	STRING		11
+ldttgjl  	STRING		11
+lcmdkode 	STRING		21
+lubrbrg 	STRING		21
+lversi  	STRING		21
+
+DBCALCS(djoinbrg)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	brgdatkodidx gv_dtaktiva tldnoll                 
+
+DBCALCS(djoinubrbrg)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	ubrbrgdatkod lubrbrg lpromo tldbrg               
+
+DBCALCS(djoinubrcab)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	ubrdatbbmidx lpromo tldplg tldnoll tldbrg
+
+DBCALCS(djointkd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tkddatbukll lpromo tldnoll tldbrg
+
+DBCALCS(djoincmdtgt)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	cmddatcmpkod ldttgjl tldplg lcmdkode
+
+DBCALCS(djoinubrmp)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	ubrbrgdatkod tldbrg lkdonline tldplg 
+
+/********************Master***************************/
+IMAGE(master)
+/---------------------------------------\
+ t.NoBuk  : ______________________     
+\---------------------------------------/
+
+FIELD(master)
+ltlmnobuk	NOCHANGE	INPUTRI		1
+
+DEFAULTS(master)
+lversi		INIT		v.23.08.23.0947
+ltlmnobuk	INIT		{r_string1}
+lpromo          INIT            PROMO
+ldttgjl		INIT		DTTGJL
+lkdonline       INIT            KDONLINE
+
+EDITS(master)
+e.Validate 	ltlmnobuk	VALIDATE tlmbukidx mtlm
+
+MAP(mtlm)
+tlmnobuk	ltlmnobuk	REPLACE
+
+
+/********************trans****************************/
+IMAGE(trans)
+|_______________|____________________|___________________|____________|____________|__________|
+
+FIELD(trans)
+   tldnoll           NOCHANGE           INPUTRI     1
+   tldbrg            PROTECT SCROLL     INPUTRI     2
+   tldhrg            PROTECT SCROLL     INPUTRI     2
+   tldperdis         PROTECT SCROLL     INPUTRI     3
+   tldtotdis         PROTECT SCROLL     INPUTRI     4
+   tldkat            PROTECT SCROLL     INPUTRI     4
+
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_TARGET	tldbukurtidx	tlmnobuk
+
+CALCS()
+cjointkdplg0	tlmtype1 == "PELANGGAN" && djointkd == 0
+cjoinubrbrg0	tlmtype1 == "BARANG" && djoinubrbrg == 0
+cjoinubrbrg1	tlmtype1 == "BARANG" && djoinubrbrg == 1
+cjoinubrcab0	tlmtype1 == "CABANG" && djoinubrcab == 0
+cjoincmdtgt0	tlmtype1 == "TGTJUAL" && djoincmdtgt == 0
+cjoincmdtgt1	tlmtype1 == "TGTJUAL" && djoincmdtgt == 1
+cjoinubrmp0	tlmtype1 == "PRODUK_MP" && djoinubrmp == 0
+cjoinbrgakt	tlmtype1 == "AKTIVA" && djoinbrg == 1
+
+/*************spmaster**************/
+MAP(mupdtlm)
+gv_CLSD		tlmsts		REPLACE
+
+/*************sptrans***************/
+CALCS()
+ccmdkode	STRIP(tldcab)+STRIP(tlddvs)+STRIP(tldkat)
+cubrbrg		STRIP(tldnoll)+STRIP(tldplg)
+	
+MAP(mapmap)
+tldkat		ltldkat11	REPLACE
+ccmdkode	lcmdkode	DO_CALC
+cubrbrg		lubrbrg		DO_CALC
+DEBUG tldsts		tldsts		REPLACE
+
+MAP(maddtkdplg)
+lpromo		tkddata		REPLACE
+tldnoll		tkdnobuk	REPLACE
+tldbrg 		tkdnoll		REPLACE
+gv_CLSD		tkdsts		REPLACE
+
+MAP(maddubrbrg)
+lpromo		ubrdata		REPLACE
+tldnoll    	ubrnobbm	REPLACE
+tldplg   	ubrnobbm2	REPLACE
+lubrbrg		ubrbrg		REPLACE 
+tldbrg   	ubrkode		REPLACE
+tldhrg   	ubrhrg 		REPLACE
+tldperdis	ubrawl 		REPLACE
+tldtotdis	ubrakh 		REPLACE
+DEBUG	tldsts	tldsts		REPLACE
+
+MAP(mupdubrbrg)
+tldhrg          ubrhrg          REPLACE
+tldperdis       ubrawl          REPLACE
+tldtotdis       ubrakh          REPLACE
+
+MAP(maddubrcab)
+lpromo          ubrdata         REPLACE
+tldnoll         ubrkode         REPLACE
+tldbrg          ubrbrg          REPLACE
+tldbrg          ubrnobbm2       REPLACE
+tlmtype1	ubrnobbm	REPLACE
+
+MAP(maddcmdtgt)
+ldttgjl		cmddata		REPLACE
+tldplg		cmdcmpkode	REPLACE
+lcmdkode	cmdkode		REPLACE
+tldcab		cmdcab		REPLACE
+tlddvs		cmddvs		REPLACE
+tldkat		cmdthbl		REPLACE
+tldjml		cmddf1		REPLACE
+tldhrg		cmddf2		REPLACE
+
+MAP(mupdcmdtgt)
+tldjml          cmddf1          REPLACE
+tldhrg          cmddf2          REPLACE
+
+
+MAP(maddubrmp)
+tldbrg 		ubrbrg 		REPLACE
+tldcab 		ubrdata		REPLACE
+tldplg 		ubrkode		REPLACE
+tldkat 		ubrnobbm2	REPLACE
+tldnobbm   	ubrnobbm	REPLACE
+tldket     	ubrket2 	REPLACE
+tldukrwrn  	ubrket  	REPLACE
+
+MAP(mupdbrg)
+tldplg		brgnip		REPLACE
+tldbrg		brgcab		REPLACE
+tldgrup		brgkat2		REPLACE
+tldgrup2	brgfrefik2	REPLACE
+/*************SuperCalcs************/
+SPCALCS(spmaster)
+DO_LIB			ap_dbclc(DNAME dupdtlm, DCOMMAND UPDATE, DTARGET tlmbukidx ltlmnobuk, DMAP mupdtlm);
+
+SPCALCS(sptrans)
+DO_LIB             	ap_dbclc(DNAME dmapmap, DCOMMAND MAPMAP, DMAP mapmap);	
+DO_LIB_IF cjointkdplg0	ap_dbclc(DNAME daddtkdplg, DCOMMAND ADD, DFILE tkd, DMAP maddtkdplg);	
+DO_LIB_IF cjoinubrbrg0	ap_dbclc(DNAME daddubrbrg, DCOMMAND ADD, DFILE ubr, DMAP maddubrbrg);	
+DO_LIB_IF cjoinubrbrg1	ap_dbclc(DNAME dupdubrbrg, DCOMMAND UPDATE, DTARGET ubrbrgdatkod lubrbrg lpromo tldbrg, DMAP mupdubrbrg);
+DO_LIB_IF cjoinubrcab0	ap_dbclc(DNAME daddubrcab, DCOMMAND ADD, DFILE ubr, DMAP maddubrcab);	
+DO_LIB_IF cjoincmdtgt0 	ap_dbclc(DNAME daddcmd, DCOMMAND ADD, DFILE cmd, DMAP maddcmdtgt);
+DO_LIB_IF cjoincmdtgt1 	ap_dbclc(DNAME dupdcmd, DCOMMAND UPDATE, DTARGET cmddatcmpkod ldttgjl tldplg lcmdkode, DMAP mupdcmdtgt);
+DO_LIB_IF cjoinubrmp0 	ap_dbclc(DNAME daddubrmp, DCOMMAND ADD, DFILE ubr, DMAP maddubrmp);
+DO_LIB_IF cjoinbrgakt 	ap_dbclc(DNAME dupdbrg, DCOMMAND UPDATE, DTARGET brgdatkodidx gv_dtaktiva tldnoll, DMAP mupdbrg);
+
+POSTING(master)
+	PST_COMMAND spmaster
+
+POSTING(trans)
+	PST_COMMAND sptrans
+
+END_SCREEN

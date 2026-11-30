@@ -1,0 +1,893 @@
+SCREEN 3097 APP_TYPE t.SqlRL   
+
+LOCAL
+PGM_FIELDS
+ldum            INT2            2
+lY		STRING          2
+lpil		STRING		21
+lnoip           STRING          20
+lnamadb         STRING          20
+ltgl1		DATE		4
+ltgl2		DATE		4
+lthbl		STRING		5 
+ldtpiccab       STRING          11
+ltbdket         STRING          21
+lsgmstr1        STRING          21
+lsgmstr2        STRING          21
+lsgmthbl        STRING          11
+lsgmplg         STRING          21
+lsgmtype        STRING          21
+ltgl2h1         DATE            4
+ltgl1m1         DATE            4
+ltgl2m1         DATE            4
+lm1             INT2            2
+lTGL            STRING          11
+leffakh         DFLOAT          8
+leffakhm1       INT2            2
+leffm1str       STRING          3
+lHK             STRING          11
+l2              INT2            2
+ljam		TIME		4
+lakhbulan       DATE            4
+lakhbulanm1     DATE            4
+lthblm1         STRING          5
+lthbl21m1       STRING          21
+leff            INT2            2
+leff1           INT2            2
+leffstr         STRING          3 
+leff1str        STRING          3 
+leffm1          INT2            2
+lnasional       STRING          11
+ldata           STRING          11
+lversi          STRING          21
+
+ltarget		STRING		21
+ltargetarea	STRING		21
+lcabdiv		STRING		21
+lperintahsql1   STRING          5000
+lperintahsql2   STRING          5000
+lnamamapsql	STRING		20
+lnamamapsql2	STRING		20
+lnamamapmap     STRING          20
+lDASHBOARD      STRING          21
+
+lnilai1  	DFLOAT		8
+lnilai2  	DFLOAT		8
+lnilai3  	DFLOAT		8
+lnilai4  	DFLOAT		8
+lnilai5  	DFLOAT		8
+lnilai6  	DFLOAT		8
+lnilai7  	DFLOAT		8
+lnilai8  	DFLOAT		8
+/*
+lnilai9  	DFLOAT		8
+lnilai10 	DFLOAT		8
+*/
+MAP(mjointgmskrm1)
+tgmtgl                  ltgl2m1         REPLACE
+DBCALCS(djointgmskrm1)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tgmdattypidx   lTGL lHK lthblm1 leffm1str
+        DBC_MAP         mjointgmskrm1
+
+MAP(mjointgmm1)
+tgmhreff        leffakhm1       REPLACE
+DBCALCS(djointgmm1)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tgmdattglidx   lTGL lakhbulanm1
+        DBC_MAP         mjointgmm1
+
+MAP(mjointgm)
+tgmhreff        leffakh         REPLACE
+DBCALCS(djointgm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tgmdattglidx   lTGL lakhbulan
+        DBC_MAP         mjointgm
+
+MAP(mjointgmini)
+tgmhreff                leff            REPLACE
+
+DBCALCS(djointgmini)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tgmdattglidx    lTGL    ltgl2
+        DBC_MAP         mjointgmini
+
+MAP(mjtbdtgtarea)
+tbdket		ltbdket		REPLACE
+
+DBCALCS(djointbdarea)
+DBC_COMMAND		JOIN
+DBC_TARGET		tbddatkodidx	gv_dttabel ltarget ltargetarea lcabdiv
+DBC_MAP			mjtbdtgtarea
+
+IMAGE(master)
+/-----------------------------------------------------\
+| /--------------------------------------------------\|
+| |i.Ket1     : ______________                       ||
+   t.Tanggal  : ________ t.sd      : ________
+   t.Tglm1    : ________ t.sd      : ________
+   t.Thbl     : ____     t.THBLm1  : ____
+   t.Hreffskr : ___      t.Hreffm1 : ___
+   __________ _____________ ______ _______ _______
+| \--------------------------------------------------/|
+\-----------------------------------------------------/
+
+FIELD(master)
+lpil            ALLCAPS                 INPUTRI         1
+ltgl1           NONE {DD-MM-YYYY}       INPUTRI 2
+ltgl2           NONE {DD-MM-YYYY}       INPUTRI 3
+ltgl1m1         NONE {DD-MM-YYYY}       INPUTRI 4
+ltgl2m1         NONE {DD-MM-YYYY}       INPUTRI 5
+lthbl           PROTECT                 INPUTRI 6
+lthblm1         PROTECT                 INPUTRI 7
+leff            NUMERIC                 INPUTRI 8
+leffm1          NUMERIC                 INPUTRI 9
+ldtpiccab       ALLCAPS                 INPUTRI 10
+lsgmplg         ALLCAPS                 INPUTRI 11
+lsgmstr2        ALLCAPS                 INPUTRI 12
+lsgmstr1        ALLCAPS                 INPUTRI 12
+lsgmtype        ALLCAPS                 INPUTRI 14
+
+
+CALCS()
+cthbl           THBLS(ltgl1)
+ctglawlm1       DO_LIB ap_tambl(ltgl1,lm1,&ltgl1m1);
+cakhbulan       DO_LIB ap_akhbl(ltgl1,&lakhbulan);
+cakhbulanm1     DO_LIB ap_akhbl(ltgl1m1,&lakhbulanm1);
+cthblm1         THBLS(ltgl1m1)
+
+DEFAULTS(master)
+lTGL            INIT            TGL
+lm1             INIT            -1
+lpil            DFALT_SCAN      SQL
+lnoip           INIT            "198.168.2.234"
+lnamadb         INIT            "ksdbadh"
+l2              INIT            2
+lDASHBOARD      INIT            DASHBOARDRLDLP
+ldata 		INIT		DLPLR
+lHK             INIT            HK
+lY              INIT            Y
+ljam            INIT            SYSTIME
+ldtpiccab       INIT            DTPICCAB
+lnasional       INIT            {r_string1}
+lversi          INIT            v.12.07.24
+lnamamapsql    INIT             "mmapsql"
+lnamamapsql2    INIT            "mmapsql2"
+lnamamapmap	INIT		"mmapmap"
+
+ltarget		INIT		TARGET
+ltargetarea	INIT		TARGETAREA
+
+CALCS()
+cdjointgm       djointgm == 1
+cdjointgmm1     djointgmm1 == 1
+cdjointgmini    djointgmini == 1
+ctglkemarin     ltgl2 - 1
+
+cminus          leffakhm1 - leffakh < 0 && leff + (leffakhm1 - leffakh) <= 1
+c1              1
+ceff2		leff-1
+ctamsel         leff + (leffakhm1 - leffakh)
+cdjointgmskrm1  djointgmskrm1 == 1
+ceffm1jdstr     FLD_TO_STRING(leffm1)
+ceffjdstr	FLD_TO_STRING(leff)
+ceff2jdstr	FLD_TO_STRING(leff1)
+
+cjualt		(tbttblkode == "JUAL" || tbttblkode == "LK" || tbttblkode == "%LK") && (tbtkode == "JUAL" || tbtkode == "LK" || tbtkode == "%LK")
+cjualgr		(tbttblkode == "JUAL" || tbttblkode == "LK" || tbttblkode == "%LK") && (tbtkode == "GROSIR" || tbtkode == "%GROSIR")
+cjualsg		(tbttblkode == "JUAL" || tbttblkode == "LK" || tbttblkode == "%LK") && (tbtkode == "SEMIGR" || tbtkode == "%SEMIGR")
+cjualrt		(tbttblkode == "JUAL" || tbttblkode == "LK" || tbttblkode == "%LK") && (tbtkode == "RETAIL" || tbtkode == "%RETAIL")
+cjualklik	(tbttblkode == "JUAL" || tbttblkode == "LK" || tbttblkode == "%LK") && (tbtkode == "KLIK" || tbtkode == "%KLIK")
+
+cnpbt		tbttblkode == "NPBT"
+clk 		tbttblkode == "LABA_KOTOR" && tbtkode == "LABA_KOTOR"
+chpp		tbttblkode == "LABA_KOTOR" && tbtkode == "HPP"
+cpk 		tbttblkode == "LABA_KOTOR" && tbtkode == "PENJUALAN_KOTOR"
+copex		tbttblkode == "OPEX" && tbtkode == "OPEX"
+cbiakom		tbttblkode == "OPEX" && tbtkode == "BIAYA_KOMISI"
+cbiarutin	tbttblkode == "OPEX" && tbtkode == "BIAYA_RUTIN"
+cbiasdm		tbttblkode == "OPEX" && tbtkode == "BIAYA_SDM"
+cbiatrutin	tbttblkode == "OPEX" && tbtkode == "BIAYA_TIDAK_RUTIN"
+cnpl		tbttblkode == "NPL"
+cbungastok	tbttblkode == "BUNGA_STOK"
+cbungapiu	tbttblkode == "BUNGA_PIUTANG"
+cpend		tbttblkode == "PENDAPATAN" && tbtkode == "PENDAPATAN"
+cpendatpm	tbttblkode == "PENDAPATAN" && tbtkode == "PENDAPATAN_ATPM"
+cpajakppn	tbttblkode == "PAJAK_PPN"
+
+MAP(misi)
+r_date1         ltgl1           REPLACE
+r_date2         ltgl2           REPLACE
+ctglkemarin     ltgl2h1         DO_CALC
+r_string1       lsgmtype        REPLACE
+r_string1       lsgmstr1        REPLACE
+cthbl           lthbl           DO_CALC
+ctglawlm1       ltgl1m1         DO_CALC
+cakhbulan       lakhbulan       DO_CALC
+cakhbulanm1     lakhbulanm1     DO_CALC
+lthbl           lsgmstr2        REPLACE
+lthbl           lsgmthbl        REPLACE
+leffakh         leffakh         REPLACE_IF cdjointgm
+leff            leff            REPLACE_IF cdjointgmini
+ceff2		leff1		DO_CALC
+ceffjdstr	leffstr		DO_CALC
+ceff2jdstr	leff1str	DO_CALC
+
+MAP(misim1)
+leffakhm1       leffakhm1	REPLACE_IF cdjointgmm1
+
+MAP(meffm1)
+cthblm1		lthblm1		DO_CALC
+cthblm1		lthbl21m1	DO_CALC
+ctamsel         leffm1          DO_CALC
+c1              leffm1          DO_CALC_IF cminus
+ceffm1jdstr     leffm1str       DO_CALC
+ltgl2m1         ltgl2m1         REPLACE_IF cdjointgmskrm1
+
+HOOKS(master)
+BEFORE_INPUT	cur_field=lpil	DO_MAP SHOW misi
+BEFORE_INPUT    cur_field=lpil  DO_MAP SHOW misim1
+BEFORE_INPUT    cur_field=lpil  DO_MAP SHOW meffm1
+
+
+IMAGE(transt)
+/---------------------t---------------------t----------------------------------\
+| t.Kode              | t.Kode              | t.Ket                            |
+\---------------------.---------------------.----------------------------------/
+
+IMAGE(trans)
+|_____________________|_____________________|__________________________________|
+
+FIELD(trans)
+tbttblkode      ALLCAPS                 INPUTRI     1
+tbtkode         ALLCAPS                 INPUTRI     2
+tbtket          ALLCAPS SCROLL          INPUTRI     3
+
+
+SUBFILE(trans)
+SFL_LINES(8)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(transt)
+SFL_SORT_BY_FIELD tbtnourt
+SFL_TARGET
+tbtdatkodtyp   gv_dttemplate lDASHBOARD
+
+IMAGE(trans2)           /*      NASIONAL       */
+|_____________________________|
+
+FIELD(trans2)
+sgmstr5         NOCHANGE SCROLL         INPUTRI         1
+
+
+DEFAULT(trans2)
+/************PERINTAH SQL ***************/
+IF cjualt       lperintahsql1       INIT            "select 
+sum((case 
+	when p.ppmfr = 'F' then (pd.ppdtotfak)
+	when p.ppmfr = 'R' then -1*(pd.ppdtotfak)
+end )) lnilai1,
+sum((case 
+	when p.ppmfr = 'F' then (pd.ppdtothpp)
+	when p.ppmfr = 'R' then -1*(pd.ppdtothpp)
+end )) lnilai2,
+sum((case 
+	when p.ppmfr = 'F' and p.ppmtglfak = t.tgmtgl then (pd.ppdtotfak)
+	when p.ppmfr = 'R' and p.ppmtglfak = t.tgmtgl then -1*(pd.ppdtotfak)
+end )) lnilai3,
+sum((case 
+	when p.ppmfr = 'F' and p.ppmtglfak = t.tgmtgl then (pd.ppdtothpp)
+	when p.ppmfr = 'R' and p.ppmtglfak = t.tgmtgl then -1*(pd.ppdtothpp)
+end )) lnilai4,
+sum((case 
+	when p.ppmfr = 'F' and p.ppmtglfak = t2.tgmtgl then (pd.ppdtotfak)
+	when p.ppmfr = 'R' and p.ppmtglfak = t2.tgmtgl then -1*(pd.ppdtotfak)
+end )) lnilai5,
+sum((case 
+	when p.ppmfr = 'F' and p.ppmtglfak = t2.tgmtgl then (pd.ppdtothpp)
+	when p.ppmfr = 'R' and p.ppmtglfak = t2.tgmtgl then -1*(pd.ppdtothpp)
+end )) lnilai6,
+sum(distinct(ct.cmddf3)) lnilai7,
+sum(distinct(ct.cmddf2)) lnilai8
+
+from ppm p
+inner join cab c force index(cabkodidx) on c.cabkode = p.ppmcab and c.cabusaha != 'XPDC'
+left join tgm t force index(tgmdattglidx) on t.tgmdata = 'TGL' and t.tgmtgl = p.ppmtglfak and t.tgmhreff = {leffstr}
+left join tgm t2 force index(tgmdattglidx) on t2.tgmdata = 'TGL' and t2.tgmtgl = p.ppmtglfak and t2.tgmhreff = {leff1str}
+left join ppd pd force index(ppdbukurtidx) on pd.ppdnobuk = p.ppmnobuk
+left join ppm r force index(ppmbukidx) on r.ppmnobuk = p.ppmnoll and p.ppmfr = 'R'
+left join ppd rd force index(ppdbukurtidx) on rd.ppdnobuk = r.ppmnobuk and rd.ppdbrg = pd.ppdbrg
+left join cmd ct force index(cmddatcmpkod) on ct.cmddata = 'DTTGJL' and ct.cmdcmpkode = p.ppmplg and ct.cmdkode = concat(p.ppmcab,p.ppmdvs,date_format(p.ppmtglfak,'%y%m'))
+where p.ppmdata = 'DTPIU' and p.ppmthbl = {sgmstr2} and p.ppmsts <> 'OPEN' and p.ppmsts <> 'VOID' and p.ppmsup <> 'FG' and p.ppmcab = {sgmstr3} and p.ppmdvs = {sgmplg}
+"
+
+IF cjualgr       lperintahsql1       INIT            "select 
+sum((case 
+	when p.ppmfr = 'F' and p.ppmplg != 'KLIKNSS' and pd.ppdkdmua like 'GR%' then (pd.ppdtotfak)
+	when p.ppmfr = 'R' and p.ppmplg != 'KLIKNSS' and rd.ppdkdmua like 'GR%' then -1*(pd.ppdtotfak)
+end )) lnilai1, 
+sum((case 
+	when p.ppmfr = 'F' and p.ppmplg != 'KLIKNSS' and pd.ppdkdmua like 'GR%' then (pd.ppdtothpp)
+	when p.ppmfr = 'R' and p.ppmplg != 'KLIKNSS' and rd.ppdkdmua like 'GR%' then -1*(pd.ppdtothpp)
+end )) lnilai2,  
+sum((case 
+	when p.ppmfr = 'F' and p.ppmplg != 'KLIKNSS' and p.ppmtglfak = t.tgmtgl and pd.ppdkdmua like 'GR%' then (pd.ppdtotfak)
+	when p.ppmfr = 'R' and p.ppmplg != 'KLIKNSS' and p.ppmtglfak = t.tgmtgl and rd.ppdkdmua like 'GR%' then -1*(pd.ppdtotfak)
+end )) lnilai3, 
+sum((case 
+	when p.ppmfr = 'F' and p.ppmplg != 'KLIKNSS' and p.ppmtglfak = t.tgmtgl and pd.ppdkdmua like 'GR%' then (pd.ppdtothpp)
+	when p.ppmfr = 'R' and p.ppmplg != 'KLIKNSS' and p.ppmtglfak = t.tgmtgl and rd.ppdkdmua like 'GR%' then -1*(pd.ppdtothpp)
+end )) lnilai4,  
+sum((case 
+	when p.ppmfr = 'F' and p.ppmplg != 'KLIKNSS' and p.ppmtglfak = t2.tgmtgl and pd.ppdkdmua like 'GR%' then (pd.ppdtotfak)
+	when p.ppmfr = 'R' and p.ppmplg != 'KLIKNSS' and p.ppmtglfak = t2.tgmtgl and rd.ppdkdmua like 'GR%' then -1*(pd.ppdtotfak)
+end )) lnilai5,
+sum((case 
+	when p.ppmfr = 'F' and p.ppmplg != 'KLIKNSS' and p.ppmtglfak = t2.tgmtgl and pd.ppdkdmua like 'GR%' then (pd.ppdtothpp)
+	when p.ppmfr = 'R' and p.ppmplg != 'KLIKNSS' and p.ppmtglfak = t2.tgmtgl and rd.ppdkdmua like 'GR%' then -1*(pd.ppdtothpp)
+end )) lnilai6,
+sum(distinct(case 
+	when p.ppmplg != 'KLIKNSS' and pd.ppdkdmua like 'GR%' then (ct.cmddf3)
+end )) lnilai7, 
+sum(distinct(case 
+	when p.ppmplg != 'KLIKNSS' and pd.ppdkdmua like 'GR%' then (ct.cmddf2)
+end )) lnilai8  
+
+from ppm p
+inner join cab c force index(cabkodidx) on c.cabkode = p.ppmcab and c.cabusaha != 'XPDC'
+left join tgm t force index(tgmdattglidx) on t.tgmdata = 'TGL' and t.tgmtgl = p.ppmtglfak and t.tgmhreff = {leffstr}
+left join tgm t2 force index(tgmdattglidx) on t2.tgmdata = 'TGL' and t2.tgmtgl = p.ppmtglfak and t2.tgmhreff = {leff1str}
+left join ppd pd force index(ppdbukurtidx) on pd.ppdnobuk = p.ppmnobuk
+left join ppm r force index(ppmbukidx) on r.ppmnobuk = p.ppmnoll and p.ppmfr = 'R'
+left join ppd rd force index(ppdbukurtidx) on rd.ppdnobuk = r.ppmnobuk and rd.ppdbrg = pd.ppdbrg
+left join cmd ct force index(cmddatcmpkod) on ct.cmddata = 'DTTGJL' and ct.cmdcmpkode = p.ppmplg and ct.cmdkode = concat(p.ppmcab,p.ppmdvs,date_format(p.ppmtglfak,'%y%m'))		
+where p.ppmdata = 'DTPIU' and p.ppmthbl = {sgmstr2} and p.ppmsts <> 'OPEN' and p.ppmsts <> 'VOID' and p.ppmsup <> 'FG' and p.ppmcab = {sgmstr3} and p.ppmdvs = {sgmplg} and (pd.ppdkdmua like 'GR%' or rd.ppdkdmua like 'GR%')
+"
+
+IF cjualsg       lperintahsql1       INIT            "select 
+sum((case 
+	when p.ppmfr = 'F' and p.ppmplg != 'KLIKNSS' and pd.ppdkdmua like 'SG%' then (pd.ppdtotfak)
+	when p.ppmfr = 'R' and p.ppmplg != 'KLIKNSS' and rd.ppdkdmua like 'SG%' then -1*(pd.ppdtotfak)
+end )) lnilai1,
+sum((case 
+	when p.ppmfr = 'F' and p.ppmplg != 'KLIKNSS' and pd.ppdkdmua like 'SG%' then (pd.ppdtothpp)
+	when p.ppmfr = 'R' and p.ppmplg != 'KLIKNSS' and rd.ppdkdmua like 'SG%' then -1*(pd.ppdtothpp)
+end )) lnilai2, 
+sum((case 
+	when p.ppmfr = 'F' and p.ppmplg != 'KLIKNSS' and p.ppmtglfak = t.tgmtgl and pd.ppdkdmua like 'SG%' then (pd.ppdtotfak)
+	when p.ppmfr = 'R' and p.ppmplg != 'KLIKNSS' and p.ppmtglfak = t.tgmtgl and rd.ppdkdmua like 'SG%' then -1*(pd.ppdtotfak)
+end )) lnilai3,
+sum((case 
+	when p.ppmfr = 'F' and p.ppmplg != 'KLIKNSS' and p.ppmtglfak = t.tgmtgl and pd.ppdkdmua like 'SG%' then (pd.ppdtothpp)
+	when p.ppmfr = 'R' and p.ppmplg != 'KLIKNSS' and p.ppmtglfak = t.tgmtgl and rd.ppdkdmua like 'SG%' then -1*(pd.ppdtothpp)
+end )) lnilai4, 
+sum((case 
+	when p.ppmfr = 'F' and p.ppmplg != 'KLIKNSS' and p.ppmtglfak = t2.tgmtgl and pd.ppdkdmua like 'SG%' then (pd.ppdtotfak)
+	when p.ppmfr = 'R' and p.ppmplg != 'KLIKNSS' and p.ppmtglfak = t2.tgmtgl and rd.ppdkdmua like 'SG%' then -1*(pd.ppdtotfak)
+end )) lnilai5,
+sum((case 
+	when p.ppmfr = 'F' and p.ppmplg != 'KLIKNSS' and p.ppmtglfak = t2.tgmtgl and pd.ppdkdmua like 'SG%' then (pd.ppdtothpp)
+	when p.ppmfr = 'R' and p.ppmplg != 'KLIKNSS' and p.ppmtglfak = t2.tgmtgl and rd.ppdkdmua like 'SG%' then -1*(pd.ppdtothpp)
+end )) lnilai6,
+sum(distinct(case 
+	when p.ppmplg != 'KLIKNSS' and pd.ppdkdmua like 'SG%' then (ct.cmddf3)
+end )) lnilai7, 
+sum(distinct(case 
+	when p.ppmplg != 'KLIKNSS' and pd.ppdkdmua like 'SG%' then (ct.cmddf2)
+end )) lnilai8  
+
+from ppm p
+inner join cab c force index(cabkodidx) on c.cabkode = p.ppmcab and c.cabusaha != 'XPDC'
+left join tgm t force index(tgmdattglidx) on t.tgmdata = 'TGL' and t.tgmtgl = p.ppmtglfak and t.tgmhreff = {leffstr}
+left join tgm t2 force index(tgmdattglidx) on t2.tgmdata = 'TGL' and t2.tgmtgl = p.ppmtglfak and t2.tgmhreff = {leff1str}
+left join ppd pd force index(ppdbukurtidx) on pd.ppdnobuk = p.ppmnobuk
+left join ppm r force index(ppmbukidx) on r.ppmnobuk = p.ppmnoll and p.ppmfr = 'R'
+left join ppd rd force index(ppdbukurtidx) on rd.ppdnobuk = r.ppmnobuk and rd.ppdbrg = pd.ppdbrg
+left join cmd ct force index(cmddatcmpkod) on ct.cmddata = 'DTTGJL' and ct.cmdcmpkode = p.ppmplg and ct.cmdkode = concat(p.ppmcab,p.ppmdvs,date_format(p.ppmtglfak,'%y%m'))		
+where p.ppmdata = 'DTPIU' and p.ppmthbl = {sgmstr2} and p.ppmsts <> 'OPEN' and p.ppmsts <> 'VOID' and p.ppmsup <> 'FG' and p.ppmcab = {sgmstr3} and p.ppmdvs = {sgmplg} and (pd.ppdkdmua like 'SG%' or rd.ppdkdmua like 'SG%')
+"
+
+IF cjualrt       lperintahsql1       INIT            "select 
+sum((case 
+	when p.ppmfr = 'F' and p.ppmplg != 'KLIKNSS' and (pd.ppdkdmua like 'RT%' or pd.ppdkdmua like 'SR%' or pd.ppdkdmua = '') then (pd.ppdtotfak)
+	when p.ppmfr = 'R' and p.ppmplg != 'KLIKNSS' and (rd.ppdkdmua like 'RT%' or rd.ppdkdmua like 'SR%' or rd.ppdkdmua = '') then -1*(pd.ppdtotfak)
+end )) lnilai1,
+sum((case 
+	when p.ppmfr = 'F' and p.ppmplg != 'KLIKNSS' and (pd.ppdkdmua like 'RT%' or pd.ppdkdmua like 'SR%' or pd.ppdkdmua = '') then (pd.ppdtothpp)
+	when p.ppmfr = 'R' and p.ppmplg != 'KLIKNSS' and (rd.ppdkdmua like 'RT%' or rd.ppdkdmua like 'SR%' or rd.ppdkdmua = '') then -1*(pd.ppdtothpp)
+end )) lnilai2, 
+sum((case 
+	when p.ppmfr = 'F' and p.ppmplg != 'KLIKNSS' and p.ppmtglfak = t.tgmtgl and (pd.ppdkdmua like 'RT%' or pd.ppdkdmua like 'SR%'or pd.ppdkdmua = '') then (pd.ppdtotfak)
+	when p.ppmfr = 'R' and p.ppmplg != 'KLIKNSS' and p.ppmtglfak = t.tgmtgl and (rd.ppdkdmua like 'RT%' or rd.ppdkdmua like 'SR%'or rd.ppdkdmua = '') then -1*(pd.ppdtotfak)
+end )) lnilai3,
+sum((case 
+	when p.ppmfr = 'F' and p.ppmplg != 'KLIKNSS' and p.ppmtglfak = t.tgmtgl and (pd.ppdkdmua like 'RT%' or pd.ppdkdmua like 'SR%' or pd.ppdkdmua = '') then (pd.ppdtothpp)
+	when p.ppmfr = 'R' and p.ppmplg != 'KLIKNSS' and p.ppmtglfak = t.tgmtgl and (rd.ppdkdmua like 'RT%' or rd.ppdkdmua like 'SR%' or rd.ppdkdmua = '') then -1*(pd.ppdtothpp)
+end )) lnilai4, 
+sum((case 
+	when p.ppmfr = 'F' and p.ppmplg != 'KLIKNSS' and p.ppmtglfak = t2.tgmtgl and (pd.ppdkdmua like 'RT%' or pd.ppdkdmua like 'SR%' or pd.ppdkdmua = '') then (pd.ppdtotfak)
+	when p.ppmfr = 'R' and p.ppmplg != 'KLIKNSS' and p.ppmtglfak = t2.tgmtgl and (rd.ppdkdmua like 'RT%' or rd.ppdkdmua like 'SR%' or rd.ppdkdmua = '') then -1*(pd.ppdtotfak)
+end )) lnilai5,
+sum((case 
+	when p.ppmfr = 'F' and p.ppmplg != 'KLIKNSS' and p.ppmtglfak = t2.tgmtgl and (pd.ppdkdmua like 'RT%' or pd.ppdkdmua like 'SR%' or pd.ppdkdmua = '') then (pd.ppdtothpp)
+	when p.ppmfr = 'R' and p.ppmplg != 'KLIKNSS' and p.ppmtglfak = t2.tgmtgl and (rd.ppdkdmua like 'RT%' or rd.ppdkdmua like 'SR%' or rd.ppdkdmua = '') then -1*(pd.ppdtothpp)
+end )) lnilai6, 
+sum(distinct(case 
+	when p.ppmplg != 'KLIKNSS' and (pd.ppdkdmua like 'RT%' or pd.ppdkdmua like 'SR%' or pd.ppdkdmua = '') then (ct.cmddf3)
+end )) lnilai7, 
+sum(distinct(case 
+	when p.ppmplg != 'KLIKNSS' and (pd.ppdkdmua like 'RT%' or pd.ppdkdmua like 'SR%' or pd.ppdkdmua = '') then (ct.cmddf2)
+end )) lnilai8  
+
+from ppm p
+inner join cab c force index(cabkodidx) on c.cabkode = p.ppmcab and c.cabusaha != 'XPDC'
+left join tgm t force index(tgmdattglidx) on t.tgmdata = 'TGL' and t.tgmtgl = p.ppmtglfak and t.tgmhreff = {leffstr}
+left join tgm t2 force index(tgmdattglidx) on t2.tgmdata = 'TGL' and t2.tgmtgl = p.ppmtglfak and t2.tgmhreff = {leff1str}
+left join ppd pd force index(ppdbukurtidx) on pd.ppdnobuk = p.ppmnobuk
+left join ppm r force index(ppmbukidx) on r.ppmnobuk = p.ppmnoll and p.ppmfr = 'R'
+left join ppd rd force index(ppdbukurtidx) on rd.ppdnobuk = r.ppmnobuk and rd.ppdbrg = pd.ppdbrg
+left join cmd ct force index(cmddatcmpkod) on ct.cmddata = 'DTTGJL' and ct.cmdcmpkode = p.ppmplg and ct.cmdkode = concat(p.ppmcab,p.ppmdvs,date_format(p.ppmtglfak,'%y%m'))		
+where p.ppmdata = 'DTPIU' and p.ppmthbl = {sgmstr2} and p.ppmsts <> 'OPEN' and p.ppmsts <> 'VOID' and p.ppmsup <> 'FG' and p.ppmcab = {sgmstr3} and p.ppmdvs = {sgmplg} and (pd.ppdkdmua like 'SR%' or pd.ppdkdmua like 'RT%' or pd.ppdkdmua = '' or rd.ppdkdmua like 'RT%' or rd.ppdkdmua like 'SR%' or rd.ppdkdmua = '')
+"
+
+IF cjualklik     lperintahsql1       INIT            "select 
+sum((case 
+	when p.ppmfr = 'F' and p.ppmplg = 'KLIKNSS' then (pd.ppdtotfak)
+	when p.ppmfr = 'R' and p.ppmplg = 'KLIKNSS' then -1*(pd.ppdtotfak)
+end )) lnilai1,
+sum((case 
+	when p.ppmfr = 'F' and p.ppmplg = 'KLIKNSS' then (pd.ppdtothpp)
+	when p.ppmfr = 'R' and p.ppmplg = 'KLIKNSS' then -1*(pd.ppdtothpp)
+end )) lnilai2, 
+sum((case 
+	when p.ppmfr = 'F' and p.ppmtglfak = t.tgmtgl and p.ppmplg = 'KLIKNSS' then (pd.ppdtotfak)
+	when p.ppmfr = 'R' and p.ppmtglfak = t.tgmtgl and p.ppmplg = 'KLIKNSS' then -1*(pd.ppdtotfak)
+end )) lnilai3,
+sum((case 
+	when p.ppmfr = 'F' and p.ppmtglfak = t.tgmtgl and p.ppmplg = 'KLIKNSS' then (pd.ppdtothpp)
+	when p.ppmfr = 'R' and p.ppmtglfak = t.tgmtgl and p.ppmplg = 'KLIKNSS' then -1*(pd.ppdtothpp)
+end )) lnilai4,
+sum((case 
+	when p.ppmfr = 'F' and p.ppmtglfak = t2.tgmtgl and p.ppmplg = 'KLIKNSS' then (pd.ppdtotfak)
+	when p.ppmfr = 'R' and p.ppmtglfak = t2.tgmtgl and p.ppmplg = 'KLIKNSS' then -1*(pd.ppdtotfak)
+end )) lnilai5,
+sum((case 
+	when p.ppmfr = 'F' and p.ppmtglfak = t2.tgmtgl and p.ppmplg = 'KLIKNSS' then (pd.ppdtothpp)
+	when p.ppmfr = 'R' and p.ppmtglfak = t2.tgmtgl and p.ppmplg = 'KLIKNSS' then -1*(pd.ppdtothpp)
+end )) lnilai6, 
+sum(distinct(case 
+	when p.ppmplg = 'KLIKNSS' then (ct.cmddf3)
+end )) lnilai7, 
+sum(distinct(case 
+	when p.ppmplg = 'KLIKNSS' then (ct.cmddf2)
+end )) lnilai8  
+
+from ppm p
+inner join cab c force index(cabkodidx) on c.cabkode = p.ppmcab and c.cabusaha != 'XPDC'
+left join tgm t force index(tgmdattglidx) on t.tgmdata = 'TGL' and t.tgmtgl = p.ppmtglfak and t.tgmhreff = {leffstr}
+left join tgm t2 force index(tgmdattglidx) on t2.tgmdata = 'TGL' and t2.tgmtgl = p.ppmtglfak and t2.tgmhreff = {leff1str}
+left join ppd pd force index(ppdbukurtidx) on pd.ppdnobuk = p.ppmnobuk
+left join ppm r force index(ppmbukidx) on r.ppmnobuk = p.ppmnoll and p.ppmfr = 'R'
+left join ppd rd force index(ppdbukurtidx) on rd.ppdnobuk = r.ppmnobuk and rd.ppdbrg = pd.ppdbrg
+left join cmd ct force index(cmddatcmpkod) on ct.cmddata = 'DTTGJL' and ct.cmdcmpkode = p.ppmplg and ct.cmdkode = concat(p.ppmcab,p.ppmdvs,date_format(p.ppmtglfak,'%y%m'))		
+where p.ppmdata = 'DTPIU' and p.ppmthbl = {sgmstr2} and p.ppmsts <> 'OPEN' and p.ppmsts <> 'VOID' and p.ppmsup <> 'FG' and p.ppmcab = {sgmstr3} and p.ppmdvs = {sgmplg}
+"
+/******************************************************/
+IF cnpbt	lperintahsql1		INIT		"select 
+sum(case 
+	when j.jrndk = 'K' then j.jrnjml
+	when j.jrndk = 'D' then -1*j.jrnjml
+end ) lnilai1,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t.tgmtgl then -1*j.jrnjml
+end ) lnilai2,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t2.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t2.tgmtgl then -1*j.jrnjml
+end ) lnilai3
+from jrn j
+left join bbc b force index(bbcdatnoth) on b.bbcdata = 'BLN' and b.bbcno = j.jrnnobbm and b.bbcthbl = date_format(j.jrntgl,'%y%m') and b.bbccab = j.jrncab and b.bbcdvs = j.jrndvs
+left join bbg bg force index(bbgnoidx) on bg.bbgno = b.bbcno
+inner join cab c force index(cabkodidx) on c.cabkode = b.bbccab and c.cabusaha != 'XPDC'
+left join tgm t force index(tgmdattglidx) on t.tgmdata = 'TGL' and t.tgmtgl = j.jrntgl and t.tgmhreff = {leffstr}
+left join tgm t2 force index(tgmdattglidx) on t2.tgmdata = 'TGL' and t2.tgmtgl = j.jrntgl and t2.tgmhreff = {leff1str}
+where j.jrnsts != 'BT' and bg.bbggol3 not like "D%" and bg.bbggol3 not like "E%" and (bg.bbggol1 = '04' OR bg.bbggol1 = '05') and j.jrnthbl = {sgmstr2} and j.jrncab = {sgmstr3} and j.jrndvs = {sgmplg}
+"
+IF cnpbt	lperintahsql2		INIT		"select 
+sum(case
+        when r2.rpttype2 = '04' and r2.rpttype3 = 'F0001' then r2.rptbl1
+        when r2.rpttype2 = '05' and r2.rpttype3 = 'F0001' then -1*r2.rptbl1
+end ) lnilai1,
+sum(case
+        when r2.rpttype2 = '04' and r2.rpttype3 = 'F0002' then r2.rptbl1
+        when r2.rpttype2 = '05' and r2.rpttype3 = 'F0002' then -1*r2.rptbl1
+end
+) lnilai2
+from rpt r2 force index(rptdttypkod)   
+inner join cab c2 force index(cabkodidx) on c2.cabkode = r2.rptkode2 and c2.cabusaha != 'XPDC'	        		
+where r2.rptdata = 'REKBIBUNG' and r2.rpttype1 = 'REKBIBUNG' and (r2.rpttype2 = '04' or r2.rpttype2 = '05') and r2.rptth = {sgmstr2} and r2.rptkode2 = {sgmstr3} and r2.rptkode3 = {sgmplg}
+"
+IF clk 		lperintahsql1		INIT		"select 
+sum(case 
+	when j.jrndk = 'K' then j.jrnjml
+	when j.jrndk = 'D' then -1*j.jrnjml
+end ) lnilai1,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t.tgmtgl then -1*j.jrnjml
+end ) lnilai2,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t2.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t2.tgmtgl then -1*j.jrnjml
+end ) lnilai3
+from jrn j
+left join bbc b force index(bbcdatnoth) on b.bbcdata = 'BLN' and b.bbcno = j.jrnnobbm and b.bbcthbl = date_format(j.jrntgl,'%y%m') and b.bbccab = j.jrncab and b.bbcdvs = j.jrndvs
+left join bbg bg force index(bbgnoidx) on bg.bbgno = b.bbcno
+inner join cab c force index(cabkodidx) on c.cabkode = b.bbccab and c.cabusaha != 'XPDC'
+left join tgm t force index(tgmdattglidx) on t.tgmdata = 'TGL' and t.tgmtgl = j.jrntgl and t.tgmhreff = {leffstr}
+left join tgm t2 force index(tgmdattglidx) on t2.tgmdata = 'TGL' and t2.tgmtgl = j.jrntgl and t2.tgmhreff = {leff1str}
+where j.jrnsts != 'BT' and bg.bbggol3 like 'A100%' and (bg.bbggol1 = '04' OR bg.bbggol1 = '05') and j.jrnthbl = {sgmstr2} and j.jrncab = {sgmstr3} and j.jrndvs = {sgmplg}
+"
+IF chpp		lperintahsql1		INIT		"select 
+sum(case 
+	when j.jrndk = 'K' then j.jrnjml
+	when j.jrndk = 'D' then -1*j.jrnjml
+end ) lnilai1,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t.tgmtgl then -1*j.jrnjml
+end ) lnilai2,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t2.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t2.tgmtgl then -1*j.jrnjml
+end ) lnilai3
+from jrn j
+left join bbc b force index(bbcdatnoth) on b.bbcdata = 'BLN' and b.bbcno = j.jrnnobbm and b.bbcthbl = date_format(j.jrntgl,'%y%m') and b.bbccab = j.jrncab and b.bbcdvs = j.jrndvs
+left join bbg bg force index(bbgnoidx) on bg.bbgno = b.bbcno
+inner join cab c force index(cabkodidx) on c.cabkode = b.bbccab and c.cabusaha != 'XPDC'
+left join tgm t force index(tgmdattglidx) on t.tgmdata = 'TGL' and t.tgmtgl = j.jrntgl and t.tgmhreff = {leffstr}
+left join tgm t2 force index(tgmdattglidx) on t2.tgmdata = 'TGL' and t2.tgmtgl = j.jrntgl and t2.tgmhreff = {leff1str}
+where j.jrnsts != 'BT' and bg.bbggol3 = 'A1002' and (bg.bbggol1 = '04' OR bg.bbggol1 = '05') and j.jrnthbl = {sgmstr2} and j.jrncab = {sgmstr3} and j.jrndvs = {sgmplg}
+"
+IF cpk 		lperintahsql1		INIT		"select 
+sum(case 
+	when j.jrndk = 'K' then j.jrnjml
+	when j.jrndk = 'D' then -1*j.jrnjml
+end ) lnilai1,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t.tgmtgl then -1*j.jrnjml
+end ) lnilai2,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t2.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t2.tgmtgl then -1*j.jrnjml
+end ) lnilai3
+from jrn j
+left join bbc b force index(bbcdatnoth) on b.bbcdata = 'BLN' and b.bbcno = j.jrnnobbm and b.bbcthbl = date_format(j.jrntgl,'%y%m') and b.bbccab = j.jrncab and b.bbcdvs = j.jrndvs
+left join bbg bg force index(bbgnoidx) on bg.bbgno = b.bbcno
+inner join cab c force index(cabkodidx) on c.cabkode = b.bbccab and c.cabusaha != 'XPDC'
+left join tgm t force index(tgmdattglidx) on t.tgmdata = 'TGL' and t.tgmtgl = j.jrntgl and t.tgmhreff = {leffstr}
+left join tgm t2 force index(tgmdattglidx) on t2.tgmdata = 'TGL' and t2.tgmtgl = j.jrntgl and t2.tgmhreff = {leff1str}
+where j.jrnsts != 'BT' and bg.bbggol3 = 'A1001' and (bg.bbggol1 = '04' OR bg.bbggol1 = '05') and j.jrnthbl = {sgmstr2} and j.jrncab = {sgmstr3} and j.jrndvs = {sgmplg}
+"
+IF copex	lperintahsql1		INIT		"select 
+sum(case 
+	when j.jrndk = 'K' then j.jrnjml
+	when j.jrndk = 'D' then -1*j.jrnjml
+end ) lnilai1,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t.tgmtgl then -1*j.jrnjml
+end ) lnilai2,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t2.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t2.tgmtgl then -1*j.jrnjml
+end ) lnilai3
+from jrn j
+left join bbc b force index(bbcdatnoth) on b.bbcdata = 'BLN' and b.bbcno = j.jrnnobbm and b.bbcthbl = date_format(j.jrntgl,'%y%m') and b.bbccab = j.jrncab and b.bbcdvs = j.jrndvs
+left join bbg bg force index(bbgnoidx) on bg.bbgno = b.bbcno
+inner join cab c force index(cabkodidx) on c.cabkode = b.bbccab and c.cabusaha != 'XPDC'
+left join tgm t force index(tgmdattglidx) on t.tgmdata = 'TGL' and t.tgmtgl = j.jrntgl and t.tgmhreff = {leffstr}
+left join tgm t2 force index(tgmdattglidx) on t2.tgmdata = 'TGL' and t2.tgmtgl = j.jrntgl and t2.tgmhreff = {leff1str}
+where j.jrnsts != 'BT' and (bg.bbggol3 like 'B000%' or bg.bbggol3 = '') and (bg.bbggol1 = '04' OR bg.bbggol1 = '05') and j.jrnthbl = {sgmstr2} and j.jrncab = {sgmstr3} and j.jrndvs = {sgmplg}
+"
+IF cbiakom	lperintahsql1		INIT		"select 
+sum(case 
+	when j.jrndk = 'K' then j.jrnjml
+	when j.jrndk = 'D' then -1*j.jrnjml
+end ) lnilai1,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t.tgmtgl then -1*j.jrnjml
+end ) lnilai2,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t2.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t2.tgmtgl then -1*j.jrnjml
+end ) lnilai3
+from jrn j
+left join bbc b force index(bbcdatnoth) on b.bbcdata = 'BLN' and b.bbcno = j.jrnnobbm and b.bbcthbl = date_format(j.jrntgl,'%y%m') and b.bbccab = j.jrncab and b.bbcdvs = j.jrndvs
+left join bbg bg force index(bbgnoidx) on bg.bbgno = b.bbcno
+inner join cab c force index(cabkodidx) on c.cabkode = b.bbccab and c.cabusaha != 'XPDC'
+left join tgm t force index(tgmdattglidx) on t.tgmdata = 'TGL' and t.tgmtgl = j.jrntgl and t.tgmhreff = {leffstr}
+left join tgm t2 force index(tgmdattglidx) on t2.tgmdata = 'TGL' and t2.tgmtgl = j.jrntgl and t2.tgmhreff = {leff1str}
+where j.jrnsts != 'BT' and bg.bbggol3 = 'B0003' and (bg.bbggol1 = '04' OR bg.bbggol1 = '05') and j.jrnthbl = {sgmstr2} and j.jrncab = {sgmstr3} and j.jrndvs = {sgmplg}
+"
+IF cbiarutin	lperintahsql1		INIT		"select 
+sum(case 
+	when j.jrndk = 'K' then j.jrnjml
+	when j.jrndk = 'D' then -1*j.jrnjml
+end ) lnilai1,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t.tgmtgl then -1*j.jrnjml
+end ) lnilai2,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t2.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t2.tgmtgl then -1*j.jrnjml
+end ) lnilai3
+from jrn j
+left join bbc b force index(bbcdatnoth) on b.bbcdata = 'BLN' and b.bbcno = j.jrnnobbm and b.bbcthbl = date_format(j.jrntgl,'%y%m') and b.bbccab = j.jrncab and b.bbcdvs = j.jrndvs
+left join bbg bg force index(bbgnoidx) on bg.bbgno = b.bbcno
+inner join cab c force index(cabkodidx) on c.cabkode = b.bbccab and c.cabusaha != 'XPDC'
+left join tgm t force index(tgmdattglidx) on t.tgmdata = 'TGL' and t.tgmtgl = j.jrntgl and t.tgmhreff = {leffstr}
+left join tgm t2 force index(tgmdattglidx) on t2.tgmdata = 'TGL' and t2.tgmtgl = j.jrntgl and t2.tgmhreff = {leff1str}
+where j.jrnsts != 'BT' and bg.bbggol3 = 'B0002' and (bg.bbggol1 = '04' OR bg.bbggol1 = '05') and j.jrnthbl = {sgmstr2} and j.jrncab = {sgmstr3} and j.jrndvs = {sgmplg}
+"
+IF cbiasdm	lperintahsql1		INIT		"select 
+sum(case 
+	when j.jrndk = 'K' then j.jrnjml
+	when j.jrndk = 'D' then -1*j.jrnjml
+end ) lnilai1,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t.tgmtgl then -1*j.jrnjml
+end ) lnilai2,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t2.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t2.tgmtgl then -1*j.jrnjml
+end ) lnilai3
+from jrn j
+left join bbc b force index(bbcdatnoth) on b.bbcdata = 'BLN' and b.bbcno = j.jrnnobbm and b.bbcthbl = date_format(j.jrntgl,'%y%m') and b.bbccab = j.jrncab and b.bbcdvs = j.jrndvs
+left join bbg bg force index(bbgnoidx) on bg.bbgno = b.bbcno
+inner join cab c force index(cabkodidx) on c.cabkode = b.bbccab and c.cabusaha != 'XPDC'
+left join tgm t force index(tgmdattglidx) on t.tgmdata = 'TGL' and t.tgmtgl = j.jrntgl and t.tgmhreff = {leffstr}
+left join tgm t2 force index(tgmdattglidx) on t2.tgmdata = 'TGL' and t2.tgmtgl = j.jrntgl and t2.tgmhreff = {leff1str}
+where j.jrnsts != 'BT' and bg.bbggol3 = 'B0001' and (bg.bbggol1 = '04' OR bg.bbggol1 = '05') and j.jrnthbl = {sgmstr2} and j.jrncab = {sgmstr3} and j.jrndvs = {sgmplg}
+"
+IF cbiatrutin	lperintahsql1		INIT		"select 
+sum(case 
+	when j.jrndk = 'K' then j.jrnjml
+	when j.jrndk = 'D' then -1*j.jrnjml
+end ) lnilai1,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t.tgmtgl then -1*j.jrnjml
+end ) lnilai2,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t2.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t2.tgmtgl then -1*j.jrnjml
+end ) lnilai3
+from jrn j
+left join bbc b force index(bbcdatnoth) on b.bbcdata = 'BLN' and b.bbcno = j.jrnnobbm and b.bbcthbl = date_format(j.jrntgl,'%y%m') and b.bbccab = j.jrncab and b.bbcdvs = j.jrndvs
+left join bbg bg force index(bbgnoidx) on bg.bbgno = b.bbcno
+inner join cab c force index(cabkodidx) on c.cabkode = b.bbccab and c.cabusaha != 'XPDC'
+left join tgm t force index(tgmdattglidx) on t.tgmdata = 'TGL' and t.tgmtgl = j.jrntgl and t.tgmhreff = {leffstr}
+left join tgm t2 force index(tgmdattglidx) on t2.tgmdata = 'TGL' and t2.tgmtgl = j.jrntgl and t2.tgmhreff = {leff1str}
+where j.jrnsts != 'BT' and (bg.bbggol3 = 'B0004' or bg.bbggol3 = '') and (bg.bbggol1 = '04' OR bg.bbggol1 = '05') and j.jrnthbl = {sgmstr2} and j.jrncab = {sgmstr3} and j.jrndvs = {sgmplg}
+"
+IF cnpl      	lperintahsql1		INIT		"select 
+sum(case 
+	when j.jrndk = 'K' then j.jrnjml
+	when j.jrndk = 'D' then -1*j.jrnjml
+end ) lnilai1,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t.tgmtgl then -1*j.jrnjml
+end ) lnilai2,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t2.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t2.tgmtgl then -1*j.jrnjml
+end ) lnilai3
+from jrn j
+left join bbc b force index(bbcdatnoth) on b.bbcdata = 'BLN' and b.bbcno = j.jrnnobbm and b.bbcthbl = date_format(j.jrntgl,'%y%m') and b.bbccab = j.jrncab and b.bbcdvs = j.jrndvs
+left join bbg bg force index(bbgnoidx) on bg.bbgno = b.bbcno
+inner join cab c force index(cabkodidx) on c.cabkode = b.bbccab and c.cabusaha != 'XPDC'
+left join tgm t force index(tgmdattglidx) on t.tgmdata = 'TGL' and t.tgmtgl = j.jrntgl and t.tgmhreff = {leffstr}
+left join tgm t2 force index(tgmdattglidx) on t2.tgmdata = 'TGL' and t2.tgmtgl = j.jrntgl and t2.tgmhreff = {leff1str}
+where j.jrnsts != 'BT' and (bg.bbggol3 = 'C0001' or bg.bbggol3 = 'C0005' or bg.bbggol3 = 'C0006') and (bg.bbggol1 = '04' OR bg.bbggol1 = '05') and j.jrnthbl = {sgmstr2} and j.jrncab = {sgmstr3} and j.jrndvs = {sgmplg}
+"
+IF cbungastok	lperintahsql1		INIT		"select 
+sum(case
+        when r2.rpttype2 = '04' then r2.rptbl1
+        when r2.rpttype2 = '05' then -1*r2.rptbl1
+end
+) lnilai1
+from rpt r2 force index(rptdttypkod)   
+inner join cab c2 force index(cabkodidx) on c2.cabkode = r2.rptkode2 and c2.cabusaha != 'XPDC'	        		
+where r2.rptdata = 'REKBIBUNG' and r2.rpttype1 = 'REKBIBUNG' and r2.rpttype3 = 'F0001' and (r2.rpttype2 = '04' or r2.rpttype2 = '05') and r2.rptth = {sgmstr2} and r2.rptkode2 = {sgmstr3} and r2.rptkode3 = {sgmplg}
+"
+IF cbungapiu 	lperintahsql1		INIT		"select 
+sum(case
+        when r2.rpttype2 = '04' then r2.rptbl1
+        when r2.rpttype2 = '05' then -1*r2.rptbl1
+end
+) lnilai1
+from rpt r2 force index(rptdttypkod)   
+inner join cab c2 force index(cabkodidx) on c2.cabkode = r2.rptkode2 and c2.cabusaha != 'XPDC'	        		
+where r2.rptdata = 'REKBIBUNG' and r2.rpttype1 = 'REKBIBUNG' and r2.rpttype3 = 'F0002' and (r2.rpttype2 = '04' or r2.rpttype2 = '05') and r2.rptth = {sgmstr2} and r2.rptkode2 = {sgmstr3} and r2.rptkode3 = {sgmplg}
+"
+IF cpend     	lperintahsql1		INIT		"select 
+sum(case 
+	when j.jrndk = 'K' then j.jrnjml
+	when j.jrndk = 'D' then -1*j.jrnjml
+end ) lnilai1,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t.tgmtgl then -1*j.jrnjml
+end ) lnilai2,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t2.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t2.tgmtgl then -1*j.jrnjml
+end ) lnilai3
+from jrn j
+left join bbc b force index(bbcdatnoth) on b.bbcdata = 'BLN' and b.bbcno = j.jrnnobbm and b.bbcthbl = date_format(j.jrntgl,'%y%m') and b.bbccab = j.jrncab and b.bbcdvs = j.jrndvs
+left join bbg bg force index(bbgnoidx) on bg.bbgno = b.bbcno
+inner join cab c force index(cabkodidx) on c.cabkode = b.bbccab and c.cabusaha != 'XPDC'
+left join tgm t force index(tgmdattglidx) on t.tgmdata = 'TGL' and t.tgmtgl = j.jrntgl and t.tgmhreff = {leffstr}
+left join tgm t2 force index(tgmdattglidx) on t2.tgmdata = 'TGL' and t2.tgmtgl = j.jrntgl and t2.tgmhreff = {leff1str}
+where j.jrnsts != 'BT' and bg.bbggol3 = 'C0002' and (bg.bbggol1 = '04' OR bg.bbggol1 = '05') and j.jrnthbl = {sgmstr2} and j.jrncab = {sgmstr3} and j.jrndvs = {sgmplg}
+"
+IF cpendatpm   	lperintahsql1		INIT		"select 
+sum(case 
+	when j.jrndk = 'K' then j.jrnjml
+	when j.jrndk = 'D' then -1*j.jrnjml
+end ) lnilai1,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t.tgmtgl then -1*j.jrnjml
+end ) lnilai2,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t2.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t2.tgmtgl then -1*j.jrnjml
+end ) lnilai3
+from jrn j
+left join bbc b force index(bbcdatnoth) on b.bbcdata = 'BLN' and b.bbcno = j.jrnnobbm and b.bbcthbl = date_format(j.jrntgl,'%y%m') and b.bbccab = j.jrncab and b.bbcdvs = j.jrndvs
+left join bbg bg force index(bbgnoidx) on bg.bbgno = b.bbcno
+inner join cab c force index(cabkodidx) on c.cabkode = b.bbccab and c.cabusaha != 'XPDC'
+left join tgm t force index(tgmdattglidx) on t.tgmdata = 'TGL' and t.tgmtgl = j.jrntgl and t.tgmhreff = {leffstr}
+left join tgm t2 force index(tgmdattglidx) on t2.tgmdata = 'TGL' and t2.tgmtgl = j.jrntgl and t2.tgmhreff = {leff1str}
+where j.jrnsts != 'BT' and bg.bbggol3 = 'C0003' and (bg.bbggol1 = '04' OR bg.bbggol1 = '05') and j.jrnthbl = {sgmstr2} and j.jrncab = {sgmstr3} and j.jrndvs = {sgmplg}
+"
+IF cpajakppn 	lperintahsql1		INIT		"select 
+sum(case 
+	when j.jrndk = 'K' then j.jrnjml
+	when j.jrndk = 'D' then -1*j.jrnjml
+end ) lnilai1,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t.tgmtgl then -1*j.jrnjml
+end ) lnilai2,
+sum(case 
+	when j.jrndk = 'K' and j.jrntgl = t2.tgmtgl then j.jrnjml
+        when j.jrndk = 'D' and j.jrntgl = t2.tgmtgl then -1*j.jrnjml
+end ) lnilai3
+from jrn j
+left join bbc b force index(bbcdatnoth) on b.bbcdata = 'BLN' and b.bbcno = j.jrnnobbm and b.bbcthbl = date_format(j.jrntgl,'%y%m') and b.bbccab = j.jrncab and b.bbcdvs = j.jrndvs
+left join bbg bg force index(bbgnoidx) on bg.bbgno = b.bbcno
+inner join cab c force index(cabkodidx) on c.cabkode = b.bbccab and c.cabusaha != 'XPDC'
+left join tgm t force index(tgmdattglidx) on t.tgmdata = 'TGL' and t.tgmtgl = j.jrntgl and t.tgmhreff = {leffstr}
+left join tgm t2 force index(tgmdattglidx) on t2.tgmdata = 'TGL' and t2.tgmtgl = j.jrntgl and t2.tgmhreff = {leff1str}
+where j.jrnsts != 'BT' and bg.bbggol3 = 'C0004' and (bg.bbggol1 = '04' OR bg.bbggol1 = '05') and j.jrnthbl = {sgmstr2} and j.jrncab = {sgmstr3} and j.jrndvs = {sgmplg}
+"
+
+/*********************************************************************/
+CALCS()
+cblanks         BLANKS
+cjikanas        lsgmstr1 ==  "GMDIV"
+ckhusus2	sgmplg != "XPDC" && sgmplg != "BLIBLI" && sgmplg != "EKSTERNAL" && sgmplg != "BAJA" && sgmplg != "FURNITURE" && sgmplg != "PND" && sgmplg != "DLPARTS" && sgmplg != "INTERNAL" && sgmplg != "IFUR" && sgmstr1 == lsgmstr1 
+cjtbdtgtarea1	djointbdarea == 1
+ccabdiv		STRIP(sgmstr3)+STRIP(sgmplg)
+
+EDITS(trans2)
+e.VALIDATE sgmstr5 VALIDATE psikodidx mpsi 0
+
+MAP(mpsi)
+psikode		sgmstr5		REPLACE
+cblanks		lcabdiv    	DO_CALC
+ccabdiv		lcabdiv		DO_CALC
+
+SUBFILE(trans2)
+SFL_COND        cjikanas
+SFL_SELECT	ckhusus2
+SFL_LINES(15)
+
+SFL_TARGET_GTE
+sgmdatstr215	ldtpiccab lthbl21m1 {ldtpiccab} {lsgmstr2}
+
+
+MAP(mapmap)
+lpil            lpil            REPLACE
+DEBUG		ldum	ldum	REPLACE
+
+MAP(mmapsql)
+lnilai1  	dsbjml1   	REPLACE
+lnilai2  	dsbjml2   	REPLACE
+lnilai3  	dsbjml3   	REPLACE
+lnilai4  	dsbjml4   	REPLACE
+lnilai5  	dsbjml5   	REPLACE
+lnilai6  	dsbjml6   	REPLACE
+lnilai7  	dsbtot1   	REPLACE
+lnilai8  	dsbtot2   	REPLACE
+/*
+lnilai9  	dsbtot3   	REPLACE
+lnilai10 	dsbtot4   	REPLACE
+lnilai11 	dsbtot5   	REPLACE
+lnilai12 	dsbtot6   	REPLACE
+*/
+MAP(mmapsql2)
+lnilai1  	dsbper1   	REPLACE
+lnilai2  	dsbper2   	REPLACE
+
+MAP(mapmap2)
+tbttblkode	tbttblkode	REPLACE
+tbtkode		tbtkode		REPLACE
+cblanks		ltbdket    	DO_CALC
+ltbdket		ltbdket		REPLACE_IF cjtbdtgtarea1
+
+MAP(mmapmap)
+ldata 		dsbdata		REPLACE
+g_usrkode       dsbusrcrt       REPLACE
+g_tgltrn        dsbtglcrt       REPLACE
+ljam            dsbjamcrt       REPLACE
+lsgmstr1        dsbtype1        REPLACE
+tbtkode         dsbtype2        REPLACE
+tbttblkode	dsbtype3	REPLACE
+sgmstr2		dsbtype5	REPLACE
+ltgl2           dsbtgl1         REPLACE
+sgmstr3		dsbkode1	REPLACE
+sgmplg		dsbkode2	REPLACE
+ltbdket		dsbkode3	REPLACE
+sgmstr5		dsbkode4	REPLACE
+leff   		dsbact3  	REPLACE
+leffakh		dsbact5  	REPLACE
+tbtnourt	dsbjam3		REPLACE
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmaptrans,DCOMMAND MAPMAP, DMAP mapmap);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME dmapmaptrans2,DCOMMAND MAPMAP,DMAP mapmap2);
+DO_LIB_IF cjualt ap_dbsql(lperintahsql1,lnamamapsql,l2);         
+DO_LIB_IF cjualgr ap_dbsql(lperintahsql1,lnamamapsql,l2);         
+DO_LIB_IF cjualsg ap_dbsql(lperintahsql1,lnamamapsql,l2);         
+DO_LIB_IF cjualrt ap_dbsql(lperintahsql1,lnamamapsql,l2);         
+DO_LIB_IF cjualklik ap_dbsql(lperintahsql1,lnamamapsql,l2);         
+
+DO_LIB_IF cnpbt ap_dbsql(lperintahsql1,lnamamapsql,l2);         
+DO_LIB_IF cnpbt ap_dbsql(lperintahsql2,lnamamapsql2,l2);         
+DO_LIB_IF clk   ap_dbsql(lperintahsql1,lnamamapsql,l2);         
+DO_LIB_IF chpp  ap_dbsql(lperintahsql1,lnamamapsql,l2);         
+DO_LIB_IF cpk   ap_dbsql(lperintahsql1,lnamamapsql,l2);         
+DO_LIB_IF copex ap_dbsql(lperintahsql1,lnamamapsql,l2);         
+DO_LIB_IF cbiakom ap_dbsql(lperintahsql1,lnamamapsql,l2);         
+DO_LIB_IF cbiarutin ap_dbsql(lperintahsql1,lnamamapsql,l2);         
+DO_LIB_IF cbiasdm ap_dbsql(lperintahsql1,lnamamapsql,l2);         
+DO_LIB_IF cbiatrutin ap_dbsql(lperintahsql1,lnamamapsql,l2);         
+DO_LIB_IF cnpl ap_dbsql(lperintahsql1,lnamamapsql,l2);         
+DO_LIB_IF cbungastok ap_dbsql(lperintahsql1,lnamamapsql,l2);         
+DO_LIB_IF cbungapiu ap_dbsql(lperintahsql1,lnamamapsql,l2);         
+DO_LIB_IF cpend     ap_dbsql(lperintahsql1,lnamamapsql,l2);         
+DO_LIB_IF cpendatpm ap_dbsql(lperintahsql1,lnamamapsql,l2);         
+DO_LIB_IF cpajakppn ap_dbsql(lperintahsql1,lnamamapsql,l2);         
+
+DO_LIB ap_dbmap(lnamamapmap);
+DO_LIB ap_dshad(lnoip,lnamadb);
+
+POSTING(trans)
+PST_COMMAND     sptrans
+
+POSTING(trans2)
+PST_COMMAND     sptrans2
+
+
+
+END_SCREEN

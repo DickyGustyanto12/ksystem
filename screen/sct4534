@@ -1,0 +1,82 @@
+SCREEN 4534 APP_TYPE s.PostingSPK
+
+LOCAL
+PGM_FIELDS
+lnobuk		STRING		21 
+lguidOrder	STRING		11
+lguidBayar	STRING		11
+lguidKunj	STRING		11
+lsvistr6	STRING		21
+lsvistr7	STRING		21
+lsvistr8	STRING		21
+lsvistr9	STRING		21
+lsvistr10	STRING		21
+
+
+IMAGE(master) 
+/------------------------------------------------------------------------\
+| /--------------------------------------------------------------------\ |
+| |    i.NoBuk    : ____________________                               | |
+| \--------------------------------------------------------------------/ |
+\------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS SCROLL            INPUTRI  	1 
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string2}
+lsvistr6	INIT	{r_string3}
+lsvistr7	INIT	{r_string4}
+lsvistr8	INIT	{r_string5}
+lsvistr9	INIT	{r_string6}
+lsvistr10	INIT	{r_string7}
+lguidOrder	INIT	"GUIDORDER"
+lguidBayar	INIT	"GUIDBAYAR"
+lguidKunj	INIT	"GUIDKUNJ"
+
+EDITS(master)
+e.validate      lnobuk VALIDATE sviotoidx msviDTSPK ssvi
+
+MAP(msviDTSPK)
+svioto          lnobuk          REPLACE
+svikode         svikode         REPLACE
+svinobuk        svinobuk        REPLACE
+
+IMAGE(trans)
+ ___ _____________ __________ ________________ 
+
+FIELD(trans)
+   ketnourt     NOCHANGE SCROLL         NONE      1
+   ketkode      PROTECT  SCROLL         NONE      2
+   kettype      PROTECT  SCROLL         NONE      3
+   ketnobuk     PROTECT  SCROLL         NONE      4
+
+
+CALCS()
+cguidance        kettype == "GUIDBAYAR" || kettype == "GUIDORDER" || kettype == "GUIDKUNJ"
+ 
+SUBFILE(trans)
+SFL_LINES(15)
+SFL_SELECT      cguidance
+SFL_TARGET      ketdatbukkod    gv_dttabel 
+
+MAP(mguidance)
+ketnourt        tkdnourt        REPLACE
+ketisi          tkdket          REPLACE
+kettype         tkddata         REPLACE
+svikode         tkdnobuk        REPLACE
+svinobuk        tkdnoll         REPLACE
+
+CALCS()
+cguidOk	
+(ketnobuk == lsvistr6 && ketkode == lsvistr7) || 
+(ketnobuk == lsvistr8 && ketkode == lsvistr9) || 
+(ketnobuk == lsvistr10 && ketkode == lsvistr10)
+
+SPCALCS(sptrans)
+DO_LIB_IF cguidOk ap_dbclc(DNAME daddtkd,DCOMMAND ADD,DFILE tkd,DMAP mguidance);
+
+POSTING(trans)
+PST_COMMAND	sptrans
+
+END_SCREEN

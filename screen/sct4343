@@ -1,0 +1,197 @@
+SCREEN 4343 APP_TYPE i.PostingBarcode
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		 21 
+ltldnourt	INT2		2
+lkunciabsen	STRING		11
+lHMC		STRING		21
+lH1		STRING		21
+l827		STRING		21
+lTHBL		STRING		21
+lsgmstr5	STRING		21
+lBM		STRING		21
+
+MAP(mjointld)
+tldnourt	ltldnourt	REPLACE
+DBCALCS(djointld)
+	DBC_COMMAND	JOIN_LAST_SFL
+	DBC_TARGET	tldbukurtidx	lnobuk
+	DBC_MAP		mjointld
+
+MAP(mjoinsgm)
+sgmstr5         lsgmstr5        REPLACE
+DBCALCS(djoinsgmbmh1)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      sgmdatstrbrg gv_dtpiccab lH1 lBM lTHBL tlmcab
+        DBC_MAP         mjoinsgm
+DBCALCS(djoinsgmbmhmc)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      sgmdatstrbrg gv_dtpiccab lHMC lBM lTHBL tlmcab
+        DBC_MAP         mjoinsgm
+
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/-----------------------------------------------------------------------------------\
+| /-------------------------------------------------------------------------------\ |
+| |            t.Nobuk    : ______________                                        | |
+| \-------------------------------------------------------------------------------/ |
+\-----------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	1
+
+CALCS()
+cthbl           THBLS(g_tgltrn)
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+lkunciabsen	INIT	KUNCIABSEN
+l827		INIT	827
+lBM		INIT	BM
+lHMC		INIT	HMC
+lH1		INIT	H1
+lTHBL           INIT            {cthbl}
+
+
+EDITS(master)
+e.Validate	lnobuk	VALIDATE tlmbukidx mtlm
+
+MAP(mtlm)
+tlmnobuk	lnobuk		REPLACE
+tlmuntuk	tlmuntuk	REPLACE
+
+IMAGE(transt)
+/-----t---------------\
+|i.No |i.Nobuk        |
+\-----.---------------/
+
+IMAGE(trans)
+|_____|_______________|
+
+FIELD(trans)
+tldnourt      NOCHANGE          INPUTRI     1
+tldnobuk      NOCHANGE          INPUTRI     2
+
+CALCS()
+c1		1
+cY		"Y"
+cpertama	tlmsts=="OPEN" && tlmgrup2=="CETAK1"
+ckedua		tlmsts=="INPG" || (tlmsts=="OPEN" && tlmgrup2=="CETAK2")
+ctypesama	tlmuntuk == brgkat && brgurt2 == 0
+cinpg		tlmsts=="INPG"
+copen		tlmsts=="OPEN"
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_COND ckedua
+SFL_LINES(5)
+SFL_TARGET tldbukurtidx tlmnobuk
+
+IMAGE(transg1t)
+/-------t---------------\
+|i.Kode |t.TypeAktiva   |
+\-------.---------------/
+
+IMAGE(transg1)
+|_______|_______________|
+
+FIELD(transg1)
+brgkode       NOCHANGE          INPUTRI     1
+brgkat        NOCHANGE          INPUTRI     2
+
+SUBFILE(transg1)
+SFL_TITLE(transg1t)
+SFL_COND cpertama
+SFL_SELECT ctypesama
+SFL_LINES(5)
+SFL_TARGET brgstsdatcab gv_INPG gv_dtaktiva tlmcab
+
+MAP(mupdtlm)
+gv_CLSD         tlmsts           REPLACE_IF cinpg
+gv_INPG         tlmsts           REPLACE_IF copen
+
+CALCS()
+ctambah 	tldjml+brgurt2  
+ctambah1a	1 + tlmjml
+ctambah1b	brgurt2 + tlmtotal
+cdjointld0	djointld==0
+cdjointld1	djointld==1
+csatu		1 + ltldnourt
+
+MAP(mupdbrg)
+ctambah		brgurt2 	DO_CALC
+
+MAP(maddtld)
+lnobuk		tldnobuk	REPLACE
+tlmdata		tlddata		REPLACE
+tlmsts		tldsts		REPLACE
+brgkode		tldukrwrn	REPLACE
+brgnama		tldket		REPLACE
+brgurt2		tldhrg		REPLACE
+c1		tldnourt	DO_CALC_IF cdjointld0
+csatu		tldnourt	DO_CALC_IF cdjointld1
+c1		tldjml		DO_CALC
+cY		tlddk		DO_CALC
+
+MAP(mupdtlm2)
+ctambah1a	tlmjml		DO_CALC
+ctambah1b	tlmtotal	DO_CALC
+
+MAP(mupdabk)
+gv_CLSD         abksts          REPLACE
+
+CALCS()
+cdjoinsgmbmh1	djoinsgmbmh1==1
+cdjoinsgmbmhmc	djoinsgmbmhmc==1
+ctglkun		g_tgltrn+14
+cket827		"SELESAIKAN 827"
+ccetakbar	"CETAK BARCODE"
+cket     	"CETAK BARCODE -" + STRIP(lnobuk) 
+
+MAP(maddabk)
+gv_RINP         abksts          REPLACE
+lkunciabsen     abkdata         REPLACE
+lnobuk          abknobuk        REPLACE
+lsgmstr5        abkkym          REPLACE_IF cdjoinsgmbmh1
+lsgmstr5        abkkym          REPLACE_IF cdjoinsgmbmhmc
+ctglkun         abktgl          DO_CALC
+cket827         abkkym2         DO_CALC
+l827            abkscr          REPLACE
+
+MAP(maddakt)
+tldukrwrn       aktbrg          REPLACE
+lnobuk          aktnobuk        REPLACE
+lnobuk          aktkode2        REPLACE
+g_tgltrn        akttgl          REPLACE
+gv_dtaktiva     aktdata         REPLACE
+l827            aktscr          REPLACE
+ccetakbar       akttype         DO_CALC
+cket            aktket          DO_CALC
+tlmcab          aktcab          REPLACE
+ccetakbar       aktkode         DO_CALC
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dupdabk2, DCOMMAND UPDATE_RANGE, DTARGET abkdatbukidx lkunciabsen lnobuk, DMAP mupdabk);
+DO_LIB_IF cpertama ap_dbclc(DNAME daddabk, DCOMMAND ADD, DFILE abk, DMAP maddabk);
+DO_LIB ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DBC_TARGET tlmprmidx tlmprm ,DMAP mupdtlm);
+
+SPCALCS(spdetail)
+DO_LIB	ap_dbclc(DNAME dupdbrg,DCOMMAND UPDATE,DTARGET brgdatkodidx gv_dtaktiva tldukrwrn,DMAP mupdbrg);
+DO_LIB  ap_dbclc(DNAME dupdabk, DCOMMAND UPDATE_RANGE, DTARGET abkdatbukidx lkunciabsen lnobuk, DMAP mupdabk);
+DO_LIB  ap_dbclc(DNAME daddakt,DCOMMAND ADD,DFILE akt,DMAP maddakt);
+
+SPCALCS(sptransg1)
+DO_LIB	ap_dbclc(DNAME daddtld,DCOMMAND ADD,DFILE tld,DMAP maddtld);
+DO_LIB  ap_dbclc(DNAME dupdtlm2,DCOMMAND UPDATE,DBC_TARGET tlmbukidx lnobuk,DMAP mupdtlm2);
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+PST_COMMAND spdetail
+
+POSTING(transg1)
+PST_COMMAND sptransg1
+
+END_SCREEN

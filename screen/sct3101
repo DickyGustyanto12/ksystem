@@ -1,0 +1,274 @@
+SCREEN 3101 QUERY_TYPE s.DataRekBukuBesar   
+SCR_FILE bbm
+SCR_LOGFLD bbmno    
+SCR_TGLTRN_PASS_OK 
+SCR_GRPMENU s.DataUmumAcc
+SCR_PRINT_FAKTUR_COND c1
+
+CALCS()
+c1	1
+
+
+LOCAL
+PGM_FIELDS
+ltomdet_d    	STRING		50
+ltomdet_2d    	STRING		50
+ltomdet_3d    	STRING		50
+lnorek        	STRING 		21
+ltrntomLWN 	STRING		11
+lbbmgol1   	STRING		21
+lplafon         DFLOAT          8
+
+/*------------------ djoinbbg --------------*/
+DBCALCS(djoinbbg)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	bbgbbmgrpidx   bbgbbmno 
+
+/*------------------ djoinjrn --------------*/
+DBCALCS(djoinjrn)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	jrnnotglidx bbmno 
+
+IMAGE(master) 
+/--------------------------------------s.DataRekBukuBesar------------------------------------------\
+| /-------------------------------------------------------------------------\ /------------------\ |
+| |i.SubRek    : __________     i.Ket    : ________________________________ | |i.YtBantu: ____   | |
+| |i.Gol1      : ____           i.Gol2   : ____                             | |i.Typ    : ______ | |
+| |Dk          : ____                                                       | |i.YtGrup : ____   | |
+| \---------------------------.---------------------------------------------/ \------------------/ |
+| __________________________  _________________ ________________                                   |
+\--------------------------------------------------------------------------------------------------/
+ 
+
+FIELD(master)
+   bbmno         ALLCAPS                INPUTRI   1 
+   bbmket        ALLCAPS                INPUTRI   2
+   bbmytbbantu	 NOCHANGE               INPUTRI       9
+
+   bbmgol1       ALLCAPS SCROLL         INPUTRI   3 
+   bbmgol2       ALLCAPS SCROLL         INPUTRI   4 
+   bbmbbantu	 ALLCAPS SCROLL         INPUTRI       10
+
+   bbmdk	 NOCHANGE               INPUTRI   5
+   bbmytgrup	 NOCHANGE SCROLL        INPUTRI       11
+
+   ltomdet_d  	  TOMBOL	      	INPUTRI	  21 /* Tombol Detil d*/
+   ltomdet_2d  	  TOMBOL	      	INPUTRI	  22 /* Tombol Detil d*/
+   ltomdet_3d  	  TOMBOL	      	INPUTRI	  22 /* Tombol Detil d*/
+
+CALCS()
+crinciY		bbmytbbantu == "Y"
+crinciY2	bbmytbbantu == "Y" || bbmbbantu == "BSST" || bbmbbantu == "AAT" || bbmbbantu == "AT" || bbmbbantu == "BBM"|| bbmsdakhbl != 0
+
+
+DEFAULTS(master)
+ltrntomLWN  	INIT		"a.Lawan"
+ltomdet_d    	INIT   		"1d.Buku Besar Per Cabang & Tahun"
+ltomdet_2d    	INIT   		"2d.Isi Grup Buku Besar"
+ltomdet_3d    	INIT   		"3d.File BBG "
+bbmdk		DFALT_LIST  	D K	
+bbmytbbantu	DFALT_LIST  	T Y	
+bbmytgrup 	DFALT_SCAN 	T "Tidak ada Grup" 
+				Y "Ya ada Grup "
+				K "Kode Plg/Sup/Kat Sbg Grup"
+				D "Divisi Sbg Grup"
+
+EDITS(master)
+Tombol d tidak ltomdet_d SHOW_SFL trans
+Tombol 2d tidak ltomdet_2d SHOW_SFL transa
+e.Mandatory bbmgol2 MANDATORY
+e.Mandatory bbmno MANDATORY
+e.Mandatory bbmket MANDATORY
+e.Mandatory bbmbbantu MANDATORY_IF crinciY
+e.Mandatory bbmgol1 MANDATORY
+e.Dupkey bbmno DUPKEY bbmnoidx
+e.ValidateBbmrin bbmbbantu VALIDATE tbldtdtmkod  mtbl stbl {Pgv_datatype} {Pgv_bbmbbantu} 
+e.ValidateTbl bbmgol1 VALIDATE tbldtdtmkod mtblG1 stbl {Pgv_datatype} {Pgv_gol12bb}
+e.ValidateTbd bbmgol2 VALIDATE tbddatkodidx mtbdG2 stbd {Pgv_datatype} {Pgv_gol12bb} {Plbbmgol1}
+
+
+MAP(mtblG1)
+tblkode		bbmgol1		REPLACE
+bbmgol1		lbbmgol1	REPLACE
+
+MAP(mtbdG2)
+tbdkode		bbmgol2		REPLACE
+
+MAP(mtbl)
+tblkode  	bbmbbantu	REPLACE
+
+CALCS()
+c0109		bbmgol1 =="01" || bbmgol1 == "05"
+c0508		bbmgol1 =="02" || bbmgol1 == "03" || bbmgol1 == "04" 
+cD		"D"
+cK		"K"
+c0		0
+
+MAP(mkode)
+cD		bbmdk		DO_CALC_IF c0109
+cK		bbmdk		DO_CALC_IF c0508
+
+HOOKS(master)
+AFTER_INPUT	cur_field=bbmgol1     	DO_MAP SHOW mkode
+BEFORE_INPUT	cur_field=bbmytgrup	DO_SKIP_IF crinciY2
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(transt) 
+/----------t------------t------t------t------t---------t----------t----------t-----------t---------\
+|i.Cab     | i.NamaCab  |i.ThBl|i.Bis |i.Dvs | i.Awal  | i.Debet  | i.Kredit |  i.Akhir  |i.Plafon |
+\----------.------------.------.------.------.---------.----------.-----------.----------.---------/
+
+
+IMAGE(trans) 
+|__________|____________|______|______|______|_________|__________|__________|___________|_________|
+
+
+FIELD(trans)
+bbccab			NOCHANGE SCROLL			INPUTRI 2
+cabnama	        	NOCHANGE SCROLL			INPUTRI 2
+bbcthbl			NOCHANGE SCROLL			INPUTRI 3
+bbcbisnis		NOCHANGE SCROLL			INPUTRI 4
+bbcdvs  		NOCHANGE SCROLL			INPUTRI 5
+bbcsdawlbl		PROTECT				INPUTRI 5
+bbcmtdebbl   		PROTECT				INPUTRI 6
+bbcmtkrebl		PROTECT 			INPUTRI 7
+bbcsdakhbl  		PROTECT 			INPUTRI 8
+lplafon     		PROTECT 			INPUTRI 8
+
+EDITS(trans)
+. bbccab VALIDATE cabkodidx mcab2
+
+CALCS()
+cplafon        bbcbudget + bbcdf1 - bbcdf2
+
+MAP(mcab2)
+cabkode        bbccab   REPLACE
+cplafon        lplafon  DO_CALC
+
+SUBFILE(trans)
+SFL_LINES(14)   
+SFL_TITLE(transt)
+
+SFL_TARGET
+bbcbbmix   bbmno
+
+SUBFILE(transa)
+SFL_TEMPLATE(tmp_bbm_bbg)
+
+SUBFILE(transb)
+SFL_TEMPLATE(tmp_bbm_bbg2)
+
+IMAGE(trans2t) 
+/----t----t----------t----------t---------------t-----t------------------t----t--------------t-----\
+|i.No|i.Ty|i.Tgl     |i.TglPost | i.NoBuk       |i.Scr|i.Keterangan      |Dk  | i.Jml        |i.Lwn|
+\----.----.----------.----------.---------------.-----.------------------.----.--------------.-----/
+
+IMAGE(trans2) 
+|____|____|__________|__________|_______________|_____|__________________|_   |______________|_____|
+
+FIELD(trans2)
+   jrntrn        NOCHANGE             NONE        1 
+   jrnjns        PROTECT	      NONE        2
+   jrncrttgl     PROTECT {DD-MM-YY}   NONE        3 
+   jrntgl        PROTECT {DD-MM-YY}   NONE        3 
+   jrnnobuk	 PROTECT	      NONE        4
+   jrnscrtrn 	 PROTECT	      NONE        4
+   jrnket        ALLCAPS              INPUTRI     5 
+   jrndk         PROTECT              NONE        6 
+   jrnjml        PROTECT              NONE        7
+   ltrntomLWN 	  TOMBOL INPUTRI	  	   16
+
+CALCS()
+cbknBT		jrnsts != "BT"
+
+DBCALCS(dbscanjrn)
+   	DBC_COMMAND     SCANSCAN
+	DBC_SCAN	sjrn
+   	DBC_TARGET      jrnbukidx   jrnnobuk
+
+EDITS(trans2)
+Tombol Diskon Detil ltrntomLWN SHOW_SCAN dbscanjrn 
+
+SUBFILE(trans2)
+SFL_LINES(6)   
+SFL_SELECT cbknBT
+SFL_TITLE(trans2t)
+
+SFL_TARGET
+jrnthcabidx   bbcthbl bbccab bbcno 
+
+CALCS()
+cTorDet1   bbmytgrup != "Y" || (bbmytgrup == "Y" && djoinbbg == 1)
+cjoinjrn1  djoinjrn == 1
+cjoinjrn0  djoinjrn == 0
+
+PERMIT(master)
+  PMT_ADD_COND c0
+  PMT_DEL_COND c0
+  PMT_UPDALL_COND c0
+  PMT_EXIT_COND   cTorDet1
+  PMT_EXIT_MOV_COND cTorDet1
+  PMT_EXIT_MSG Grup "T" atau Detil Grup harus diisi dulu
+
+PERMIT(trans)
+  PMT_ADD_COND c0
+  PMT_DEL_COND c0
+  PMT_UPDALL_COND c0
+
+PERMIT(transa)
+  PMT_DEL_COND c0
+  PMT_UPDALL_COND cjoinjrn0
+  PMT_UPDFLD_COND cjoinjrn1
+  PMT_UPD_FLDS bbgket bbgcab
+
+PERMIT(transb)
+  PMT_ADD_COND c0
+  PMT_DEL_COND c0
+  PMT_UPDALL_COND c0
+
+IMAGE(report) 
+/----------------------------------------------------\
+
+\----------------------------------------------------/
+
+MAP(mparam)
+lnorek 	lnorek 	REPLACE
+
+RTREE(report)
+USES_SCRIPT(scr3101.rptdesign)  /* Aslinya 3101*/
+RT_MAP   mparam
+RT_XLS 
+
+MAP(maddbbg)
+bbmno 		bbgno		REPLACE
+bbmno		bbgbbmno 	REPLACE
+bbmket		bbgket		REPLACE
+bbmytgrup	bbgytgrup	REPLACE
+bbmytbbantu	bbgytbbantu	REPLACE
+bbmbbantu	bbgbbantu	REPLACE
+bbmdk		bbgdk		REPLACE
+bbmgol1		bbggol1		REPLACE
+bbmketgol1	bbgketgol1	REPLACE
+bbmgol2 	bbggol2		REPLACE
+bbmketgol2	bbgketgol2	REPLACE
+
+CALCS()
+cbbmgrupT	  bbmytgrup != "Y"
+clbbmgrupT	  ~bbmytgrup != "Y"
+
+SPCALCS(spadd)
+DO_LIB_IF cbbmgrupT ap_dbclc(DNAME daddbbg,DCOMMAND ADD,DFILE bbg,DMAP maddbbg);
+
+SPCALCS(spupd)
+DO_LIB_IF clbbmgrupT ap_dbclc(DNAME ddelbbg,DCOMMAND DELETE,DTARGET bbgnoidx ~bbmno);
+DO_LIB_IF cbbmgrupT ap_dbclc(DNAME daddbbgu,DCOMMAND ADD,DFILE bbg,DMAP maddbbg);
+
+SPCALCS(spdel)
+DO_LIB_IF cbbmgrupT ap_dbclc(DNAME ddelbbgd,DCOMMAND DELETE,DTARGET bbgnoidx bbmno);
+
+POSTING(master)
+PST_ADDCMD spadd
+PST_UPDCMD spupd 
+PST_DELCMD spdel
+
+END_SCREEN

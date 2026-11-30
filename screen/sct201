@@ -1,0 +1,955 @@
+SCREEN 201 QUERY_TYPE s.TerimaKasLain
+SCR_FILE bkm
+SCR_JRNFLD bkmnobuk bkmtgl
+SCR_LOGFLD bkmnobuk 
+SCR_NXT_POSTING 4204
+SCR_NXT_MAP mnext
+SCR_NXT_COND cbkmOPEN
+SCR_NXT_MSG  IF cbknOPEN1 Status Tidak Open
+             IF cbkmOPEN2 Tanggal Harus Hari Ini
+             IF cbkmOPEN3 Total Kas Tidak Sama Dgn Total Biaya
+             IF cbkmOPEN4 Detil Belum Ada 
+
+/*
+SCR_AUTO_DET_AFT_ADDMST
+Konsep data Fgr: adalah data aktivitas Pelanggan dan Suplier 
+
+#bertambah record dari transaksi: 
+   - Penerimaan Piutang dagang/Lain
+   - Pembayaran Hutang dagang/Lain
+   - Semua transaksi yang menambah record
+     Piutang Lain(pps), Hutang Lain(pps)
+     Penjualan (ppm), Pembelian (pmb)
+*/
+
+CALCS()
+cpps		"pps"
+cPKPL  		bkmjns == "PK" || bkmjns == "PL" || bkmjns == "PP" /* Penerimaan Piu Karyawan/Piu Lain*/
+
+MAP(mnext)
+bkmnobuk  	r_string1    	REPLACE
+bkmtgl    	r_date1       	REPLACE
+cpps		r_string4	DO_CALC_IF cPKPL
+
+
+LOCAL
+PGM_FIELDS
+   lbbggol1            STRING          21
+   lbbmHL              STRING          21
+   ltrntomAKT 		STRING		11
+   lnourt               INT2             2
+   ldum                 STRING          11
+   lbbgket		STRING		26
+   lcabposA           	STRING		11
+   lcabposT           	STRING		11
+   lcabgrupT           	STRING		11
+   lcabkdfak           	STRING		4
+
+   lnamafldsts       	STRING		13
+   lnamafldfak       	STRING		13
+   lnamaidxfak       	STRING		13
+   lnamakode         	STRING		13
+   lfldtotal         	STRING		13
+
+   lppssisprc  		DFLOAT		8
+   ltomdet_d    	STRING		30
+   ltomdet_2d    	STRING		30
+   lbkdnobuk		STRING		21
+   lkwidata             STRING          11
+   ltlmdata		STRING		11
+   lblank		STRING		21
+   
+   lKK			STRING		21
+   lPD			STRING		21
+   lTR			STRING		21
+   lLL			STRING		21
+   lPJ			STRING		21
+   lHP			STRING		21
+   lTRANSISI		STRING		21
+   lBK                  STRING          21
+   lversi               STRING          21
+   
+/*------------------djointcm--------------*/
+DBCALCS(djointcm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET      tcmbukurtidx   	bkmnobuk		
+
+/*------------------djointcm2--------------*/
+DBCALCS(djointcm2)
+	DBC_COMMAND	JOIN
+	DBC_TARGET      tcmdknoidx   gv_D ~bkmnobuk		
+
+/* ------------------ djoinbkd --------------*/
+MAP(misibkd)
+bkdnobuk	lbkdnobuk	REPLACE
+
+DBCALCS(djoinbkd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET      bkdbukurtidx   bkmnobuk
+	DBC_MAP		misibkd
+
+/*------------------djoinbkdu--------------*/
+MAP(mjoinbkdu)
+bkdurt    lnourt  REPLACE
+
+DBCALCS(djoinbkdu)
+	DBC_COMMAND	JOIN_LAST_SFL
+	DBC_TARGET      bkdbukurtidx   bkmnobuk	
+        DBC_MAP         mjoinbkdu
+
+CALCS()
+cbkmOPEN        bkmsts == "OPEN" && bkmtotal - bkmjmld == 0.0 && CHKTG(bkmtgl) == 1 && djoinbkd == 1 /* && ((stssetapr == "Y" && bkmstsapr =="OK") || stssetapr != "Y") */
+cbknOPEN1       bkmsts != "OPEN"
+cbkmOPEN2       CHKTG(bkmtgl) == 0 
+cbkmOPEN3       bkmtotal - bkmjmld != 0.0
+cbkmOPEN4       djoinbkd == 0
+cTypeBeda	(bkmjns != ~bkmjns && ~bkmjns != BLANKS) || (bkmjns != ^bkmjns && ^bkmjns != BLANKS)
+
+cBLANKS	        BLANKS
+cBK             bkmkb == "BK"
+cKS             bkmkb == "KS"
+cKC             bkmkb == "KC"
+cKK             bkmkb == "KK"
+cEDC            bkmkb == "EDC"
+cjointcm1       bkmnobuk!=BLANKS && (djointcm == 1 && bkmnobbm == BLANKS && ~bkmnobbm == BLANKS) 
+cbkmnobbm1      bkmnobbm != BLANKS          
+cbkmnobbm0      bkmnobbm == BLANKS 
+c0              0
+csettglmmT     	stssettglmm == "T"
+
+ckasirpart      g_grpnam == "KASIRPART" 
+cadmin          g_grpnam == "ADM"
+cbank           g_grpnam == "FINBANK" 
+cadhhead        g_grpnam == "ADHHEAD" 
+ctdkadmbank     g_grpnam != "FINBANK" && g_grpnam!="ADM" && g_grpnam!="ADHHEAD" && g_grpnam!="KASIRPART"
+
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+|/---------------------------------\/-------------------------------------\/----------------------\|
+||i.Tgl  :__________ i.Typ   :____ ||i.NoBuk:______________ i.Sts :_____  ||i.KsBk :___           ||
+||i.Cab  :_________  i.InAc  :____ ||i.Trm  :______________  _____________||i.Rek  :____________  ||
+||i.CabT :_________  i.Dvs   :____ ||i.Ket  :_____________________________||       :____________  ||
+||i.Type :_________                ||t.Fak  :_____________________________||i.Bis  :____________  ||
+||i.Tgl  :__________               ||t.Tipe :_____________                ||i.NoKwi:____________  ||
+||t.NoMut:________________________ ||spasi                                ||spasi                 ||
+|\---------------------------------/\-------------------------------------/\----------------------/|
+| spasi 	                                                                                   |
+| /------------i.TotalPend-----------------------\ /-------------------i.TotalKas----------------\ |
+| | ________________________________________.__  | | ________________________________________.__ | |
+| |                                              | |                                             | |
+| |                                              | |                                             | |
+| \----------------------------------------------/ \---------------------------------------------/ |
+| _________________  _______________ ___________                            __ _____   ___ ____    |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+   bkmtgl        NONE {DD-MM-YY}            INPUTRI   1  /* Tanggal */
+   bkmjns        ALLCAPS                    INPUTRI   2 
+   bkmnobuk      ALLCAPS                    INPUTRI        15 /* Nomor Bukti */
+   bkmsts        PROTECT SCROLL             INPUTRI        15
+   bkmkb         ALLCAPS NOCHANGE           INPUTRI             25  /* Nomor Bukti */
+
+   bkmcab         ALLCAPS SCROLL       	    INPUTRI    4
+   bkmtype        NOCHANGE                  INPUTRI    4
+   bkmkode 	  ALLCAPS                   INPUTRI        16 /* Kode Penerima*/
+   bkmnama       PROTECT SCROLL             INPUTRI        17 /* Nama Penerima */
+   bkmnobbm 	 ALLCAPS                    INPUTRI             26
+
+   bkmcab2        ALLCAPS SCROLL            INPUTRI    5 
+   bkmdvs         ALLCAPS SCROLL            INPUTRI    6 
+
+   bkmket         ALLCAPS                   INPUTRI        18 /* Total Biaya */
+   lbbgket       PROTECT                    INPUTRI             27 /* Total Biaya */
+   bkmnomlpo	  NOCHANGE		INPUTRI		19
+   bkmnobs	  ALLCAPS SCROLL	INPUTRI		20
+   bkmbisnis      PROTECT SCROLL            INPUTRI        33 /* Nama Penerima */
+   
+
+   bkmtgl2	  NONE {DD-MM-YYYY}         INPUTRI	27
+   bkmbkjln	  ALLCAPS		    INPUTRI     21   
+   bkmgrup2       ALLCAPS SCROLL            INPUTRI        34 /* Total Biaya */
+   bkmnobuk2	  ALLCAPS		    INPUTRI     34   
+
+   bkmjmld        PROTECT                   BIG    35 /* Total Biaya */
+   bkmtotal       NUMERIC                   BIG    36 /* Total Biaya */
+
+   ltomdet_d  	  TOMBOL	      	    INPUTRI	37 /* Tombol Detil d*/
+   ltomdet_2d  	  TOMBOL	    	    INPUTRI	38 /* Tombol Detil 2d */
+
+   bkmkode2       PROTECT QPROTECT 	   INPUTRI         3  /* Status */
+   bkmstsapr      PROTECT QPROTECT UNSEEN   INPUTRI         39  /* Status */
+   bkmusrapr      PROTECT QPROTECT UNSEEN   INPUTRI         41  /* Status */
+   bkmscr         PROTECT QPROTECT UNSEEN   INPUTRI         42 /* Status */
+   bkmdata	  PROTECT SCROLL QPROTECT   UNSEEN   INPUTRI  43
+
+HELP(master)
+Tekan Spasi untuk memilih KS->Kas;BK->Bank bkmkb
+Masukkan Tanggal Keluar Kas / Bon bkmtgl
+Masukkan No.Rekening Kas/Bank bkmnobbm
+Masukkan No.Bukti Keluar Kas / Bank / Bon bkmnobuk
+Masukkan Penerima dari Kas / Bank / Bon bkmnama
+Masukkan Keterangan bkmket
+Masukkan Kode Divisi bkmdvs
+Masukkan Kode Cabang bkmcab
+
+CALCS()
+cdet1           djoinbkd == 1 && lbkdnobuk != BLANKS
+/*
+cOPEN		bkmsts == "OPEN" 
+cOPEN2		bkmsts == "OPEN" && bkmnobbm == BLANKS
+*/
+
+cgsglbisdvs1	g_sglbisdvs == 1 
+cgsglcabbisdvs1	g_sglcabbisdvs == 1 
+cgsglcab1	g_sglcab == 1 
+cgsglcab1_det1	g_sglcab == 1  /* || djoinbkd == 1*/
+cAC		bkmtype == "AC"
+cstsONY		stssetcabon == "Y"
+cstsONT		stssetcabon != "Y"
+cstsONT_IN	stssetcabon != "Y" || bkmtype == "IN"
+cHC             bkmjns == "HC" 
+cHL             bkmjns == "HL"
+cPL             bkmjns == "PL"
+cPP             bkmjns == "PP"
+cPJ             bkmjns == "PJ"
+cHP             bkmjns == "HP"
+cTR             bkmjns == "TR"
+cLL             bkmjns == "LL" 
+cTRPJ		bkmjns == "TR" || bkmjns =="PJ" || bkmjns =="HP"
+cKBTR		bkmkb == "TR"
+cKBLL		bkmkb == "LL"
+cbknPL          bkmjns != "PL" && bkmjns != "LL"
+cbknLL          bkmjns!="LL" && bkmjns!="TR" && bkmjns!="HP" && bkmjns!="PJ"
+cPKHKPJ         bkmjns == "PK" || bkmjns == "HK" || bkmjns =="PJ"
+cisi3       	cmpnama != BLANKS && ~bkmkode != bkmkode 
+cKSopen         ( bkmkb == "KS" || bkmkb == "KK" || bkmkb =="BK" || bkmkb=="KC") && g_curcmd == 1  && g_grpnam !="ADH" && g_grpnam != "ADHSPV" && g_grpnam !="ADHHO" && g_grpnam != "ADHHEAD" && g_grpnam != "ADHDVH" && g_grpnam != "FINBANK" 
+/*ckasisi		psmrekkas != BLANKS && bkmkb != "EDC"*/
+cum		bkmnomlpo == "UM"
+cang		bkmnomlpo == "ANG"
+cbkl		bkmnomlpo == "BKL"
+cBB		bkmjns	== "BB"
+cHLadh		bkmjns == "HL" && g_grpnam !="ADH" && g_grpnam != "ADHSPV" && g_grpnam != "ADHHEAD" && g_grpnam != "ADHDVH" && g_grpnam != "FINBANK" && g_grpnam!="ADHHO" && g_usrkode !="1027490" && g_grpnam != "FINBANKCO" && g_grpnam !="RI"
+
+cjnsHL		bkmjns == "HL" && (bkmkb == "KS" || bkmkb == "BK")
+cbknHL		bkmjns != "HL" || (bkmjns == "HL" &&  bkmkb != "KS" && bkmkb != "BK")
+cKShl		bkmjns == "HL" && bkmkb == "KS"
+cBKhl		(bkmjns == "HL" && bkmkb == "BK" && bkmtgl2 < g_tgltrn + 7) ||  bkmjns != "HL" || bkmkb != "BK"
+cinputkode	bkmjns == "HL" || bkmjns == "TR" || bkmjns == "LL"
+
+EDITS(master)
+/*
+e.ChecksflTrans bkmjmld CHECKSFL_IF cOPEN SFLNAME=trans SFLFIELD=bkdtotal dupdbkma
+e.ChecksflTransa detil2 bkmtotal CHECKSFL_IF cOPEN2 SFLNAME=transa SFLFIELD=tcmtotbuk dupdbkma2A
+*/
+e.Dupkey bkmnobuk DUPKEY bkmbukidx 
+e.Dupkey bkmnobuk DUPKEY pmbbukidx 
+e.Dupkey bkmnobuk DUPKEY ppsbukidx 
+e.MandatoryKode bkmnobuk2 MANDATORY_IF cinputkode
+e.MandatoryKb bkmkb MANDATORY
+e.MandatoryBuk bkmnobuk MANDATORY
+e.MandatoryTgl bkmtgl MANDATORY
+e.MandatoryKode bkmkode  MANDATORY_IF cbknLL
+e.MandatoryTotal bkmtotal MANDATORY_IF cbkmnobbm1
+e.MandatoryKet bkmket MANDATORY
+e.MandatoryCab bkmcab MANDATORY
+e.MandatoryDvs bkmdvs MANDATORY
+e.MandatoryJns bkmjns MANDATORY
+e.MandatoryType bkmtype MANDATORY
+e.MandatoryCab2 bkmcab2 MANDATORY_IF cAC
+/*e.MandatoryTipe	bkmbkjln MANDATORY_IF cPL*/
+e.MandatoryKwi bkmgrup2 MANDATORY_IF cHLadh 
+e.MandatoryFaktur bkmnobs MANDATORY_IF cang
+e.MandatoryTgl2 bkmtgl2 MANDATORY_IF cjnsHL
+
+e.ValidateCmpHc bkmkode VALIDATE_IF cHC cmphltykod mcmp scmpHC {Pgv_DTHL} {Pgv_HC}
+e.ValidateCmpHl bkmkode VALIDATE_IF cHL cmphlkodidx mcmp scmp201 {Pgv_DTHL} 
+/*Validatepps bkmkode VALIDATE_IF cPL ppsplgstsbuk mppsPL spps_PL {Sgv_INPG} {Sgv_dtpiu} {Sbkmcab}*/
+e.Validatepsi bkmkode VALIDATE_IF cPL cmpplkodidx mcmpPL scmpPL {Pgv_DTPL}
+e.ValidateCmpPl bkmkode VALIDATE_IF cPP cmpkodidx mcmp scmp_PP
+e.ValidateCmpBB bkmkode VALIDATE_IF cBB cmpkodidx mcmp scmp_DLR
+e.ValidateCmpHl bkmkode VALIDATE_IF cPKHKPJ psikodidx mpsi 0 
+/*{Pgv_dtkaryawan} {Pgv_INPG}*/
+/*e.ValidateCmpHl bkmkode2 VALIDATE psmdtkodidx mpsmsdm spsm {Pgv_dtkaryawan} {Pgv_INPG}*/
+
+e.ValidateCab bkmcab2 VALIDATE_IF cAC cabstskodidx mcabT  scabTKP {Pgv_INPG}
+e.ValidateBbmBk bkmnobbm VALIDATE_IF cBK bbgbbtnoidx mbbg9 sbbgKB {Pgv_BK}
+e.ValidateBbmKs bkmnobbm VALIDATE_IF cKS bbgbbtnoidx mbbg9 sbbgKB {Pgv_KS}
+e.ValidateBbmKc bkmnobbm VALIDATE_IF cKC bbgbbtnoidx mbbg9 sbbgKB {Pgv_KC}
+e.ValidateBbmKs bkmnobbm VALIDATE_IF cKK bbgbbtnoidx mbbg9 sbbgKB {PlKK}
+e.ValidateBbmEdc bkmnobbm VALIDATE_IF cEDC bbgbbtnoidx mbbg9 sbbgKB {PlPD}
+e.ValidateBbmTr  bkmnobbm VALIDATE_IF cKBTR bbgbbtnoidx mbbg9 sbbgKB {PlTR}
+e.ValidateBbmLL  bkmnobbm VALIDATE_IF cKBLL   bbgbbtnoidx mbbg9 sbbgKB {PlLL}
+e.ValidateCab bkmcab VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+/*e.ValidatePsi bkmkode VALIDATE_IF cPK psikodidx mpsi 0*/
+e.ValidateDvs bkmdvs VALIDATE cadcabdtidx mcadDV scad {Pbkmcab} {Pgv_cabbis} {Pbkmcab}
+e.ValidateDvs bkmdvs VALIDATE_IF cAC cadcabdtidx 0 0 {Pbkmcab2} {Pgv_cabbis} {Pbkmcab2}
+e.ValidateDvs bkmdvs VALIDATE dtmkodidx mdtmDV 0
+/*e.Mandatoty bkmgrup2 MANDATORY */
+e.Validate bkmgrup2 VALIDATE_IF cKSopen kwistsnipidx mkwi 0 {Plkwidata} {Pgv_INPG} {Pg_usrkode}
+/*e.Validate bkmgrup2 VALIDATE_IF cKSopen kwistsnipidx mkwi skwi {Plkwidata} {Pgv_INPG} {Pg_usrkode} */
+e.Validate bkmnobs VALIDATE_IF cang pikdatbukidx   mpik spik {Pgv_dtpiu}
+e.Validate bkmnobs VALIDATE_IF cbkl ppmdatstsbuk   mppm sppmdealer {Pgv_dtpiu} {Pgv_F} {Pgv_INPG}
+e.Validatebukutamu bkmnobs VALIDATE_IF cum btmbukidx mbtm sbtm
+
+MAP(mbtm)
+btmnobuk     bkmnobs      REPLACE
+
+MAP(mkwi)
+kwino   bkmgrup2        REPLACE
+
+MAP(mcadDV)
+cadkode		bkmdvs			REPLACE
+
+MAP(mdtmDV)
+dtmcab   	bkmbisnis	REPLACE
+
+MAP(mpsi)
+psikode		bkmkode		REPLACE
+psinobbm 	psinobbm 	REPLACE
+/*
+MAP(mpsmsdm)
+psmkode		bkmkode2	REPLACE
+psmrekkas	bkmnobbm	REPLACE_IF ckasisi
+*/
+MAP(mcmp)
+cmpkode		bkmkode 	REPLACE
+cmpnama		bkmnama		REPLACE_IF cisi3
+cmptype  	cmptype  	REPLACE
+cmpbbmhl	lbbmHL		REPLACE_IF cHL
+
+/*
+MAP(mppsPL)
+ppsnobuk	bkmkode		REPLACE
+ppsplg		bkmnama		REPLACE
+*/
+
+MAP(mcmpPL)
+cmpkode 	bkmkode		REPLACE
+cmpnama		bkmnama		REPLACE
+			
+MAP(mcab)
+cabkode		bkmcab		REPLACE
+cabkdfak	lcabkdfak	REPLACE
+cabpos 		lcabposA	REPLACE
+cabgrup		bkmgrup    	REPLACE
+g_cabbisdvs	bkmdvs		REPLACE_IF cgsglcabbisdvs1
+
+MAP(mcabT)
+cabkode		bkmcab2		REPLACE
+cabpos 		lcabposT	REPLACE
+cabgrup		lcabgrupT	REPLACE
+
+MAP(mbbg9)
+bbgno       	bkmnobbm    	REPLACE
+bbgket      	lbbgket     	REPLACE
+
+DEFAULTS(master)
+bkmjns           	DFALT_SCAN      BLANKS
+					PK "Dari Piutang Karyawan"
+					PL "Dari Piutang Lain"
+					HL "Dari Hutang Lain"
+			  		HK "Dari Hutang Karyawan"
+			  		LL "Dari Lain-Lain"
+					BB "Dari Blind Bonus"
+					TR "Dari Transisi"
+					PP "Dari Piutang Perseorangan"
+					HP "Dari Hutang Perseorangan"
+					PJ "Dari Penalty Sdm"
+
+lnamafldsts		INIT		"bkmstsapr"
+lnamafldfak		INIT		"bkmnobuk"
+lnamaidxfak		INIT		"bkmbukidx"
+lnamakode  		INIT		"bkmscr"
+lfldtotal  		INIT		"bkmjmld"
+
+ltomdet_d    		INIT   		"1d.Rek.Pendapatan/Kredit"
+ltomdet_2d  		INIT   		"2d.Isi Kas/Bank"
+bkmsts     		INIT            OPEN 
+IF cgsglbisdvs1 bkmdvs  	INIT  		{g_grpbisdvs}
+IF cgsglcab1 bkmcab  	INIT  		{g_grpcab}
+bkmscr          	INIT            {g_scrnumstr}
+bkmscr          	INIT_QUERY      {g_scrnumstr}
+bkmdata   		INIT            {gv_dtkmlain}  /* Data Kas Masuk Lain */
+bkmdata   		INIT_QUERY      {gv_dtkmlain}      
+
+IF ckasirpart  bkmkb    DFALT_SCAN 	KC "Terima KAS"
+IF ctdkadmbank bkmkb    DFALT_SCAN 	BLANKS " "
+				        KS  "Terima KAS"
+				        KK  "Terima KAS"
+				        EDC "Terima EDC"
+			  		BK  "Terima BANK"
+			  		TR  "Terima Transisi"
+			  		KC  "Terima Kas"
+IF cadhhead    bkmkb    DFALT_SCAN 	BLANKS " "
+				        KS  "Terima KAS"
+				        KK  "Terima KAS"
+				        EDC "Terima EDC"
+			  		BK  "Terima BANK"
+			  		TR  "Terima Transisi"
+			  		LL  "Lain Lain"
+IF cadmin bkmkb         INIT_ADD        KK
+IF cbank  bkmkb         DFALT_SCAN      KS "Kas"
+					BK "Bank"
+					TR "Transisi"
+			  		KC  "Terima Kas"
+
+IF cstsONT bkmtype      INIT            IN  
+IF cstsONY bkmtype      DFALT_SCAN      IN "Intern "
+			  		AC "Antar Cabang "
+
+
+bkmtgl     		INIT            {g_tgltrn}
+IF csettglmmT bkmtgl    INIT_UPDATE     {g_tgltrn}
+bkmkode2		INIT		{g_usrkode}
+bkmkode2		INIT_UPDATE	{g_usrkode}
+lkwidata		INIT		"DTKWI"
+lkwidata		INIT_UPDATE	"DTKWI"
+bkmnomlpo		DFALT_SCAN	BLANKS
+					UM "Titikan Uang Muka"
+					ANG "Titipan Angsuran"
+					BKL "Titipan Bengkel"
+					LAIN "Titipan Lain Lain"
+					BTL "Titipan Batal Pst"
+
+/*bkmcab		INIT		"PST20"*/
+bkmbkjln		DFALT_SCAN	BLANKS
+					FG        
+					SUBSIDIAHM
+					SUBSIDIMD
+					CASHBACKAHM
+					CASHBACKMD
+					DN
+
+ltlmdata		INIT		"NTDEBET"	
+
+
+lversi			INIT		v.17.05.24.1716
+lKK                     INIT            KK
+lPD                     INIT            PD
+lTR                     INIT            TR
+lLL                     INIT            LL
+
+
+lTRANSISI		INIT		TR
+lPJ      		INIT		PJ
+lHP      		INIT		HP
+lBK                     INIT            BK
+
+CALCS()
+cganti		bkmnobbm == BLANKS && ~bkmnobbm != BLANKS
+
+MAP(mdum)
+ldum      	ldum      REPLACE
+
+MAP(mmut)
+c0		bkmtotal 	DO_CALC_IF cganti
+cBLANKS		lbbgket	     	DO_CALC
+
+CALCS()
+cotY       	stsotobukti == "Y"
+cadd_otY	g_curcmd == 1 && stsotobukti == "Y"
+cnomer          "KM" + STRIP(lcabkdfak) + THBLS(bkmtgl) + "-"
+cnomerll     	STRIP(bkmnobuk) + STRIP(bkdtype) + FLD_TO_STRING(bkdurt)
+csatu           1
+cthbl		THBLS(bkmtgl)
+
+MAP(mnomer)
+cthbl		bkmthbl		DO_CALC
+cnomer         	bkmnobuk   	DO_CALC_IF cadd_otY
+
+MAP(mKodeKsg)
+cBLANKS        	bkmkode  	DO_CALC_IF cTypeBeda
+
+
+MAP(mKShl)
+g_tgltrn	bkmtgl2		REPLACE
+
+CALCS()
+chanyabank	(bkmkb == "TR" && (g_grpnam == "FINBANK" || g_grpnam == "FINBANKCO" || g_usrkode=="1029380" || g_grpnam =="RI" || g_grpnam=="ADH" || g_grpnam =="ADHHO")) || bkmkb != "TR"
+
+HOOKS(master)
+BEFORE_INPUT    cur_field=ltomdet_2d   	DO_SKIP_IF cbkmnobbm1
+BEFORE_INPUT    cur_field=bkmcab   	DO_SKIP_IF cgsglcab1_det1
+BEFORE_INPUT    cur_field=bkmtype   	DO_SKIP_IF cstsONT
+BEFORE_INPUT    cur_field=bkmcab2   	DO_SKIP_IF cstsONT_IN
+
+BEFORE_INPUT    cur_field=bkmdvs   	DO_SKIP_IF cgsglcabbisdvs1  
+BEFORE_INPUT	cur_field=bkmjns  	DO_SKIP_IF cdet1
+BEFORE_INPUT	cur_field=bkmnobuk  	DO_SKIP_IF cotY  
+BEFORE_INPUT	cur_field=bkmtgl  	DO_SKIP_IF csettglmmT
+BEFORE_INPUT    cur_field=bkmkb         DO_SKIP_IF cadmin
+
+BEFORE_INPUT    cur_field=bkmtgl2       DO_MAP SHOW IF cKShl mKShl
+BEFORE_INPUT	cur_field=bkmtgl2	DO_SKIP_IF cbknHL
+
+
+/* BEFORE_INPUT    cur_field=bkmkb         DO_SKIP_IF cbank */
+
+BEFORE_INPUT	cur_field=bkmnobbm 	DO_SKIP_IF cjointcm1
+BEFORE_INPUT	cur_field=bkmtotal 	DO_SKIP_IF cbkmnobbm0
+BEFORE_INPUT	cur_field=bkmkode 	DO_SKIP_IF cLL
+BEFORE_INPUT	cur_field=bkmkode 	DO_SKIP_IF cTRPJ
+AFTER_INPUT 	cur_field=bkmjns     	DO_MAP SHOW mKodeKsg
+AFTER_INPUT 	cur_field=bkmnobbm      DO_MAP SHOW IF cbkmnobbm0 mmut
+AFTER_INPUT 	cur_keybd=EN     	DO_MAP SHOW IF cbkmnobbm0 mmut
+AFTER_INPUT 	cur_field=bkmjns     	DO_MAP SHOW mnomer
+AFTER_INPUT 	cur_keybd=EN     	DO_MAP mnomer
+
+/*
+BEFORE_INPUT	cur_field=bkmcab	DO_SKIP_IF cPL
+BEFORE_INPUT	cur_field=bkmnobs	DO_SKIP_IF cPL
+*/
+/*BEFORE_INPUT	cur_field=bkmgrup	DO_SKIP_IF cbknPL*/
+BEFORE_INPUT    cur_field=bkmbkjln      DO_SKIP_IF cbknPL
+/*
+	IF c0 SHOW 
+	ELSE HKCURSOR STAY
+	HKMSG Kondisi Salah
+
+*/
+AFTER_INPUT   cur_field=bkmkb      DO_MAP SHOW
+                IF chanyabank mdum
+                ELSE HKCURSOR STAY
+                     HKMSG Khusus bank
+
+AFTER_INPUT   cur_field=bkmtgl2    DO_MAP SHOW
+                IF cBKhl mdum
+                ELSE HKCURSOR STAY
+                HKMSG Tanggal Tidak Boleh Lebih Dari 7 Hr, Dari Tanggal Hari Ini
+
+
+/**********************START OF TRANS*******************************/
+/*** SUBFILE INFORMATION (trans) ***/
+IMAGE(transt) 
+/--------------------------------------------------------------------------------------------------------------------------\
+|i.KetRek  : ___________________________                                                                                   |
+|----t------t-------t----t-------------t----t-----t-----------t---------------t-----------t--------------------------------|
+|i.No|i.CabT|t.Cab  |i.FL|i.NoBuk      |i.Ty|t.Jns|i.NoFak    |i.Jumlah       |i.RekDeb   |i.Keterangan                    |
+\----.------.-------.----.-------------.----.-----.-----------.---------------.-----------.--------------------------------/
+
+FIELD(transt)
+bbgket         PROTECT            INPUTRI       8 /* jumlah */
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(trans) 
+|____|______|_______| __ |_____________| __ | ___ |___________|____________.__|___________|________________________________|
+
+FIELD(trans)
+   bkdurt         NUMERIC            INPUTRI       1 /* Kode Rekening */
+   bkdcabat       ALLCAPS SCROLL     INPUTRI       2 /* Kode Rekening */
+   bkdcab         ALLCAPS SCROLL     INPUTRI       2 /* Kode Rekening */
+   bkdfl          NOCHANGE SCROLL    INPUTRI       3 /* Kode Rekening */
+   bkdbukll       ALLCAPS SCROLL     INPUTRI       4 /* Kode Rekening */
+   bkdtype        NOCHANGE           INPUTRI       5
+   bkddep         NOCHANGE           INPUTRI       6 /* Jenis */
+   bkdgrup        ALLCAPS SCROLL     INPUTRI       6 /* No Faktur */
+   bkdtotal       NUMERIC            INPUTRI       7 /* jumlah */
+   bkdnobbm       ALLCAPS SCROLL     INPUTRI       8 /* Kode Rekening */
+   bkdket         ALLCAPS  SCROLL    INPUTRI       10
+
+CALCS()
+cflF         	bkdfl == "F" 
+cflFLL         	bkdfl == "F" || (bkmjns == "LL" && (g_grpnam!="FINBANK" && g_grpnam!="FINBANKCO" && g_grpnam!="RI"))
+cflL         	bkdfl == "L" 
+cflL_HLHK      	bkdfl == "L" || bkmjns == "HL" || bkmjns == "HK" 
+cflLK         	(bkdfl == "L" && bkdtype == "K") || (bkmjns == "LL" && bkdtype != "B")
+cflLP         	bkdfl == "L" && bkdtype == "P"
+cflLT         	bkdfl == "L" && bkdtype == "T"
+cbkmcab2_1	bkmcab2 != BLANKS
+/*cPLs		bkmjns == "PL" && bkmkode != BLANKS*/
+cPflF         	(bkmjns == "PK" || bkmjns == "PL" || bkmjns == "PP") && bkdfl == "F" && bkmnobs != BLANKS
+cPflF2		(bkmjns == "PK" || bkmjns == "PL" || bkmjns == "PP") && bkdfl == "F" && bkmnobs == BLANKS
+cPflH         	(bkmjns == "PK" || bkmjns == "PL" || bkmjns == "PP") && bkdfl == "H" && bkmnobs != BLANKS
+cASSSMGMT       bkmkode == "ASSSMG" && bkmjns == "HL" && bkddep == "MT"
+cASSSMGAG       bkmkode == "ASSSMG" && bkmjns == "HL" && bkddep == "AG"
+cASSSMGHL       bkmkode == "ASSSMG" && bkmjns == "HL"
+cbknASSSMG      bkmkode != "ASSSMG"
+cLLb            bkmjns == "LL" && bkdtype == "B"
+
+EDITS(trans)
+e.MandatoryCab bkdcabat MANDATORY_IF cAC  
+e.MandatoryKet bkdket MANDATORY
+e.MandatoryBbm bkdnobbm MANDATORY
+e.MandatoryTot bkdtotal	MANDATORY
+e.MandatoryUrt bkdurt MANDATORY
+e.Dupkey bkdurt DUPKEY bkdbukurtidx {Pbkmnobuk} {Sbkdnobbm}
+e.Dupkey bkdnobbm DUPKEY bkdbukurtidx {Pbkmnobuk} {Pbkdurt}
+e.MandatoryBuk bkdbukll MANDATORY_IF cbknLL
+e.MandatoryTyp bkdtype MANDATORY_IF cflL
+
+/*e.ValidateHutD bkdbukll VALIDATE_IF cPLs ppsbukidx mpps 0*/
+/*e.ValidateHutD bkdbukll VALIDATE_IF cPflF2 ppsdatplgsts mpps sppsFID {Pgv_dtpiu} {Pbkmnama} {Pgv_INPG} {Pbkdcab} {Pgv_INPG}*/
+e.ValidateHutD bkdbukll VALIDATE_IF cPflF2 ppsdatplgsts mpps sppsFID2 {Pgv_dtpiu} {Pbkmkode} {Pgv_INPG} {Pbkdcab} {Pgv_INPG}
+e.ValidateHutD bkdbukll VALIDATE_IF cPflF ppsplgstsbuk mpps spps {Pbkmkode} {Pgv_INPG} {Pgv_dtpiu} {Pbkdcab}
+e.ValidateHutD bkdbukll VALIDATE_IF cPflH    ppsplgstsbuk mpps2 spps {Pbkmkode} {Pgv_INPG} {Pgv_dthut} {Pbkdcab}
+e.ValidateHutBB bkdbukll VALIDATE_IF cBB tlmdatsts2pl mtlm stlmBB {Pltlmdata} {Pgv_INPG} {Pbkmkode}
+e.ValidateBbm bkdnobbm VALIDATE_IF cflLK bbggolnoidx mbbg2 sbbgGolPll {Pgv_04}  /* Pendapatan*/
+e.ValidateBbm bkdnobbm VALIDATE_IF cflLP bbggolnoidx mbbg2 sbbgGol {Pgv_05}  /* Biaya */
+e.ValidateBbm bkdnobbm VALIDATE_IF cflLT bbgbbtnoidx mbbg2 sbbgBbt {Pgv_UPL}  /* Uang Muka Piutang Lain*/
+e.ValidateBbm bkdnobbm VALIDATE_IF cTR bbgbbtnoidx mbbg2 sbbgBbt {PlTRANSISI}  /* Transisi */
+e.ValidateBbm bkdnobbm VALIDATE_IF cPJ bbgbbtnoidx mbbg2 sbbgBbt {PlPJ}  /* Transisi */
+e.ValidateBbm bkdnobbm VALIDATE_IF cHP bbgbbtnoidx mbbg2 sbbgBbt {PlHP}  /* Transisi */
+e.ValidateBbm bkdnobbm VALIDATE_IF cLLb bbgbbtnoidx mbbg2 sbbgBbt {PlBK} /* Bank */
+e.ValidateBbm bkdnobbm VALIDATE bbgnoidx mbbgTr 0
+e.ValidateCab bkdcabat VALIDATE_IF cAC   cabstskodidx mcabTd  scabTKP {Pgv_INPG}
+e.ValidatePik bkdgrup VALIDATE_IF cASSSMGMT pikdatbukidx mpikas 0 {Pgv_dtpiu}
+e.ValidatePps bkdgrup VALIDATE_IF cASSSMGAG ppsbukidx mppsas 0
+
+MAP(mtlm)
+tlmnobuk	bkdbukll REPLACE
+tlmnobbm	bkdnobbm REPLACE
+tlmperppn	bkdtotal REPLACE
+tlmperppn	lppssisprc REPLACE
+
+MAP(mppm)
+ppmnobuk        bkmnobs REPLACE
+
+MAP(mpik)
+piknobuk     bkmnobs   REPLACE
+
+MAP(mpikas)
+piknobuk        bkdgrup         REPLACE
+
+MAP(mppsas)
+ppsnobuk        bkdgrup         REPLACE
+
+MAP(mpps)
+ppsnobuk	bkdbukll	REPLACE
+ppssisprc	lppssisprc	REPLACE
+ppsnobbm	bkdnobbm	REPLACE
+/* ppstotal	bkdtotal	REPLACE_IF cPflF2 */
+
+MAP(mpps2)
+ppsnobuk	bkdbukll	REPLACE
+ppssisprc	lppssisprc	REPLACE
+ppsnobbm	bkdnobbm	REPLACE
+
+MAP(mcabTd)
+cabkode		bkdcabat	REPLACE
+cabpos 		lcabposT	REPLACE
+cabgrup		lcabgrupT	REPLACE
+
+MAP(mbbgTr)
+bbgket		bbgket		REPLACE
+bbggol1		lbbggol1	REPLACE
+
+DEFAULTS(trans)
+lppssisprc	INIT		0
+ltrntomAKT  	INIT		"a.Aktiva"
+
+bkdfl 		DFALT_SCAN     	F "Sudah ada Faktur"
+  				L "Membuat Faktur Baru/Potongan"
+  				H "Hl"
+
+IF cPL bkdtype  DFALT_SCAN_BLANKS 	K "Kelebihan/Biaya/Nilai Positif"
+			  		P "Potongan/Pendapatan/Nilai Negatif"
+  			   		T "Titipan Sbg UMuka/Nilai Positif"
+IF cbknPL bkdtype     DFALT_SCAN_BLANKS K "Kelebihan/Biaya/Nilai Positif"
+			  		P "Potongan/Pendapatan/Nilai Negatif"
+IF cLL bkdtype  DFALT_SCAN_BLANKS       B "Bank/Nilai Positif"
+                                        L "Lain-lain/Pendapatan/Nilai Positif"
+
+bbgket	   		INIT	  	BLANKS
+IF cASSSMGHL bkddep     DFALT_SCAN      MT "Motor"
+                                        AG "Armada/Gedung"
+IF cbknASSSMG bkddep    DFALT_SCAN_BLANKS       BLANKS
+
+MAP(mbbg2)   
+bbgno           bkdnobbm      REPLACE
+bbgket          bbgket        REPLACE
+bbggol1         bbggol1       REPLACE
+bbgbbantu       bbgbbantu     REPLACE
+
+
+CALCS()
+cbkn1		bkdurt == 1 && bkdket == BLANKS
+cjoinbkdu0      djoinbkdu == 0 && g_curcmd == 1
+cjoinbkdu1      djoinbkdu == 1 && g_curcmd == 1
+curut           lnourt + 1
+cnilbenar       (bkdtotal < 0.0 && bkdtype == "P") || (bkdtotal > 0.0 && (bkdtype == "T" || bkdtype == "K" )) || (bkdtype != "P" && bkdtype != "T" && bkdtype != "K")
+cbbmbeda	bkdnobbm != bkmnobbm
+
+MAP(mketmaster)
+bkmket          bkdket          REPLACE_IF cbkn1
+
+MAP(murut)
+csatu         	bkdurt     	DO_CALC_IF cjoinbkdu0
+curut         	bkdurt     	DO_CALC_IF cjoinbkdu1
+bkmcab2 	bkdcabat	REPLACE_IF cbkmcab2_1 
+bkmcab          bkdcab          NO_REPLACE
+
+CALCS()
+cF		"F"
+cL		"L"
+cadd_flL_HLHK	g_curcmd == 1 && (bkdfl == "L" || bkmjns == "HL" || bkmjns == "HK" )
+cSisaOk		(lppssisprc + ~bkdtotal >= bkdtotal || bkmjns == "HL" || bkmjns == "HK" || bkdfl == "L") || (bkmjns == "BB" && lppssisprc + ~bkdtotal >= bkdtotal)
+cHLHK           bkmjns == "HL" || bkmjns == "HK" 
+cHK             bkmjns == "HK" 
+/*cppsStsDaf1	ppsstsdaf == "INPG" || bkmjns != "PL"*/
+cppstipe	ppsgrup == bkmbkjln || ppstype == bkmbkjln || bkmjns != "PL"
+cJanes          g_usrkode !="1027490" && g_usrkode != "1028689" && g_usrkode !="1009051"
+
+MAP(mtypeF)
+cF		bkdtype	   	DO_CALC
+psibbmhut	bkdnobbm	REPLACE_IF cHK
+lbbmHL		bkdnobbm	REPLACE_IF cHL
+
+MAP(mbukll)
+cnomerll       	bkdbukll   	DO_CALC_IF cadd_flL_HLHK
+
+MAP(mfl)
+cF		bkdfl	   	DO_CALC_IF cHLHK
+cL		bkdfl		DO_CALC_IF cLL
+cL		bkdfl		DO_CALC_IF cTRPJ
+cL 		bkdtype		DO_CALC_IF cLL
+cL 		bkdtype		DO_CALC_IF cTRPJ
+
+MAP(mppsdaf)
+ppsnobuk	bkdbukll	REPLACE_IF cPL
+
+HOOKS(trans)
+  BEFORE_INPUT 	cur_field=bkdurt  	DO_MAP SHOW murut
+  BEFORE_INPUT	cur_field=bkdcabat  	DO_SKIP_IF cstsONT_IN
+  BEFORE_INPUT	cur_field=bkdcab    	DO_SKIP_IF cJanes
+  BEFORE_INPUT	cur_field=bkdtype     	DO_SKIP_IF cflFLL
+  BEFORE_INPUT	cur_field=bkdbukll     	DO_SKIP_IF cflL_HLHK
+  BEFORE_INPUT	cur_field=bkdfl  	DO_SKIP_IF cLL
+  BEFORE_INPUT  cur_field=bkdfl		DO_SKIP_IF cBB
+  BEFORE_INPUT  cur_field=bkdfl		DO_SKIP_IF cTRPJ
+  BEFORE_INPUT	cur_field=bkdnobbm  	DO_SKIP_IF cHLHK
+  BEFORE_INPUT  cur_field=bkddep        DO_SKIP_IF cbknASSSMG
+  BEFORE_INPUT  cur_field=bkdgrup       DO_SKIP_IF cbknASSSMG
+
+  AFTER_INPUT   cur_field=bkdurt	DO_MAP SHOW mfl
+  AFTER_INPUT   cur_field=bkdfl		DO_MAP SHOW IF cadd_flL_HLHK mbukll
+  AFTER_INPUT   cur_field=bkdfl		DO_MAP SHOW IF cflF mtypeF
+
+  AFTER_INPUT	cur_field=bkdtotal  	DO_MAP SHOW mketmaster
+  AFTER_INPUT	cur_field=bkdnobbm	DO_MAP SHOW
+		IF cbbmbeda mdum
+		ELSE HKCURSOR STAY
+                     HKMSG h.RekTdkSama
+  AFTER_INPUT	cur_field=bkdtotal	DO_MAP SHOW
+		IF cnilbenar mdum
+		ELSE HKCURSOR STAY
+		     HKMSG h.PnegKpos
+  AFTER_INPUT	cur_field=bkdtotal	DO_MAP SHOW
+		IF cSisaOk mdum
+		ELSE HKCURSOR STAY
+		     HKMSG h.SisaTidakCukup
+/*
+  AFTER_INPUT   cur_field=bkdbukll	DO_MAP SHOW
+		IF cppsStsDaf1 mppsdaf
+		ELSE HKCURSOR STAY
+		     HKMSG SUBSIDI BELUM DITAGIHKAN DI LAYAR 806
+*/
+  AFTER_INPUT   cur_field=bkdbukll	DO_MAP SHOW
+		IF cppstipe mppsdaf
+		ELSE HKCURSOR STAY
+		     HKMSG Tipe Tidak Sama
+
+SUBFILE(trans)
+SFL_LINES(6)    
+SFL_TITLE(transt)
+
+SFL_TARGET
+bkdbukurtidx   bkmnobuk	
+
+SFL_MAP
+    bkmnobuk             bkdnobuk      REPLACE
+    bkmtgl               bkdtgl        REPLACE
+    bkmsts               bkdsts        REPLACE
+    bkmscr  		 bkdscr        REPLACE
+
+SUBFILE(transa)
+SFL_TEMPLATE(tmp_tcmD)
+
+CALCS()
+ctotalbia          bkmjmld + bkdtotal
+ctotalbiau         bkmjmld + bkdtotal - ~bkdtotal 
+ctotalbiad         bkmjmld - bkdtotal 
+ctrue              1
+
+MAP(mupdbkma)
+ctotalbia         bkmjmld    	DO_CALC
+
+MAP(mupdbkmu)
+ctotalbiau        bkmjmld       DO_CALC
+
+MAP(mupdbkmd)
+ctotalbiad	  bkmjmld    	DO_CALC
+
+CALCS()
+cbbmisi_tcm0      bkmnobbm != BLANKS && djointcm == 0
+ctypTB            "TB"
+cKas              ( bkmkb == "KS" || bkmkb == "KK")
+cBank             bkmkb == "BK"
+ctypTN            "TN"
+cisiksg           ~bkmnobbm != BLANKS && djointcm2 == 1
+
+MAP(maddtcm)
+   ctypTN             tcmtype       DO_CALC_IF cKas  
+   ctypTB             tcmtype       DO_CALC_IF cBank  
+   bkmnobuk           tcmnocek      REPLACE
+   bkmnobbm           tcmnobbm      REPLACE
+   bkmnama            tcmcrtusr     REPLACE
+   bkmtotal           tcmtotal      REPLACE
+   bkmket             tcmket        REPLACE
+   bkmnobuk           tcmnobuk      REPLACE
+   bkmtgl	      tcmtgl        REPLACE
+   bkmkode 	      tcmkode       REPLACE
+   bkmsts   	      tcmsts        REPLACE
+   gv_D               tcmdk         REPLACE
+   bkmjns             tcmtype2      REPLACE
+   bkmtgl	      tcmtgljtp	    REPLACE
+   bkmscr	      tcmscr	    REPLACE
+   bkmcab  	      tcmcab        REPLACE
+   bkmbisnis  	      tcmbisnis     REPLACE
+   bkmdvs     	      tcmdvs        REPLACE
+   bkmgrup    	      tcmgrup       REPLACE
+
+MAP(mupdkwi)
+gv_RCLS         kwists          REPLACE
+bkmnobuk	kwinobuk2	REPLACE
+
+MAP(mupdkwidel)
+gv_INPG         kwists          REPLACE
+
+CALCS()
+cppssisprc	ppssisprc - bkdtotal
+cppssisprcu	ppssisprc + ~bkdtotal
+cppssisprcd	ppssisprc + bkdtotal
+cPKPL_F		(bkmjns == "PK" || bkmjns == "PL" || bkmjns == "PP") && bkdfl == "F"
+clPKPL_F	(~bkmjns == "PK" || ~bkmjns == "PL" || ~bkmjns == "PP") && ~bkdfl == "F"
+cbkmgrup2isi    bkmgrup2 != BLANKS
+
+/********************PENAMBAHAN NOMOR OTOMATIS ****************/
+MAP(maddbuk)
+bkmnobuk   bkmnobuk  REPLACE
+
+MAP(mupdppsa)
+cppssisprc   ppssisprc  DO_CALC
+
+MAP(mupdppsu)
+cppssisprcu   ppssisprc  DO_CALC
+
+MAP(mupdppsd)
+cppssisprcd   ppssisprc  DO_CALC
+
+MAP(mupdtlm)
+gv_CLSD		tlmsts2		REPLACE
+bkmnobuk	tlmnoasal	REPLACE
+
+MAP(mupdtlm2)
+gv_INPG		tlmsts2		REPLACE
+lblank		tlmnoasal	REPLACE
+
+/**************SPCALCS dari Master***********/
+SPCALCS(spcaladd0)
+DO_LIB_IF cbbmisi_tcm0  ap_dbclc(DNAME daddtcm,DCOMMAND ADD,DFILE tcm,DMAP maddtcm);
+DO_LIB_IF cbkmgrup2isi ap_dbclc(DNAME dupdkwi,DCOMMAND UPDATE,DTARGET kwinoidx bkmgrup2,DMAP mupdkwi);
+
+SPCALCS(spcalupd0)
+DO_LIB_IF cisiksg	ap_dbclc(DNAME ddeltcmu,DCOMMAND DELETE,DTARGET tcmdknoidx gv_D ~bkmnobuk);
+DO_LIB_IF cbbmisi_tcm0	ap_dbclc(DNAME daddtcm2,DCOMMAND ADD,DFILE tcm,DMAP maddtcm);
+
+SPCALCS(spcaldel0)
+DO_LIB_IF cbkmgrup2isi ap_dbclc(DNAME dupdkwidel,DCOMMAND UPDATE,DTARGET kwinoidx bkmgrup2,DMAP mupdkwidel);
+DO_LIB_IF cbkmnobbm1	ap_dbclc(DNAME ddeltcmd,DCOMMAND DELETE,DTARGET tcmdknoidx gv_D bkmnobuk);
+
+/************ADD_SUB***********/
+SPCALCS(sadd)
+DO_LIB_IF cotY	 	ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE bkm,DLTARGET bkmbukidx bkmnobuk,DLLEN {stspjbuk},DMAP maddbuk);
+  
+/*************SPCALCS 1**********/
+SPCALCS(spcaladd)
+DO_LIB ap_dbclc(DNAME dupdbkma,DCOMMAND UPDATE,DTARGET bkmprmidx bkmprm,DMAP mupdbkma);
+DO_LIB_IF cPKPL_F ap_dbclc(DNAME dupdppsa,DCOMMAND UPDATE,DTARGET ppsbukidx bkdbukll,DMAP mupdppsa);
+DO_LIB_IF cBB ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmbukidx bkdbukll,DMAP mupdtlm);
+
+SPCALCS(spcalupd)
+DO_LIB ap_dbclc(DNAME dupdbkmu,DCOMMAND UPDATE,DTARGET bkmprmidx bkmprm,DMAP mupdbkmu);
+DO_LIB_IF cPKPL_F ap_dbclc(DNAME dupdppsa2,DCOMMAND UPDATE,DTARGET ppsbukidx bkdbukll,DMAP mupdppsa);
+DO_LIB_IF clPKPL_F ap_dbclc(DNAME dupdppsu,DCOMMAND UPDATE,DTARGET ppsbukidx ~bkdbukll,DMAP mupdppsu);
+
+SPCALCS(spcaldel)
+DO_LIB ap_dbclc(DNAME dupdbkmd,DCOMMAND UPDATE,DTARGET bkmprmidx bkmprm,DMAP mupdbkmd);
+DO_LIB_IF cPKPL_F ap_dbclc(DNAME dupdppsd,DCOMMAND UPDATE,DTARGET ppsbukidx bkdbukll,DMAP mupdppsd);
+DO_LIB_IF cBB ap_dbclc(DNAME dupdtlm2,DCOMMAND UPDATE,DTARGET tlmbukidx bkdbukll,DMAP mupdtlm2);
+
+POSTING(master)
+   PST_SUB_ADDCMD sadd
+   PST_ADDCMD spcaladd0
+   PST_UPDCMD spcalupd0 
+   PST_DELCMD spcaldel0
+   PST_UPD_DET_COND    ctrue
+
+POSTING(trans)
+ 	PST_ADDCMD 	spcaladd
+	PST_UPDCMD 	spcalupd
+	PST_DELCMD 	spcaldel
+
+CALCS()
+csamajml 	bkmtotal - bkmjmld == 0.0 && djoinbkd == 1
+cbkmOPEN_PMT	bkmsts == "OPEN"
+cbknOPEN        bkmsts != "OPEN"
+cbkmOPEN_PMT2   bkmsts == "OPEN" && bkmjns != "BB"
+cjointcmbkd1	djoinbkd == 0 && (djointcm == 0 || bkmnobbm != BLANKS )
+
+PERMIT(master)
+	PMT_UPDALL_COND cbkmOPEN_PMT
+	PMT_UPDFLD_COND cbknOPEN
+	PMT_UPD_FLDS bkmket
+	PMT_DEL_COND cbkmOPEN_PMT
+	PMT_EXIT_COND  csamajml
+	PMT_EXIT_MOV_COND csamajml
+	PMT_EXIT_MSG Jml Kas dgn Biaya Tdk Sama atau jika TD isi detail 2d
+	PMT_IGNDET_COND cjointcmbkd1
+ 
+PERMIT(trans)
+	PMT_ADD_COND cbkmOPEN_PMT
+	PMT_UPDALL_COND cbkmOPEN_PMT2
+	PMT_UPDFLD_COND cbknOPEN
+	PMT_UPD_FLDS bkdket
+	PMT_DEL_COND cbkmOPEN_PMT
+
+IMAGE(report) 
+/------------------------------------------------------------------------------\
+|	                                                                       |
+|		i.NoBuk     : ________________                                 |
+\------------------------------------------------------------------------------/
+								               
+FIELD(report)
+bkmnobuk 	PROTECT	       	INPUTRI		1	
+
+
+
+DEFAULTS(report)
+r_previewcetak  INIT            2
+bkmnobuk	INIT		{bkmnobuk}
+
+MAP(mparam)
+bkmnobuk 	bkmnobuk 	REPLACE
+
+CALCS()  
+cpil1		bkmsts == "CLSD"
+ctam1  		bkmjmlctk + 1
+
+/*--------------dupdlap--------------*/
+MAP(mupdlap)
+   ctam1		bkmjmlctk	   DO_CALC
+
+DBCALCS(dupdlap)
+	DBC_COMMAND	UPDATE
+	DBC_TARGET      bkmprmidx bkmprm
+	DBC_MAP         mupdlap
+
+RTREE(report1)
+RT_COND cpil1
+USES_SCRIPT(scr2011-p1.rptdesign)
+RT_DBCALCS dupdlap
+RT_MAP   mparam
+RT_HTML
+
+END_SCREEN

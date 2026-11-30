@@ -1,0 +1,202 @@
+SCREEN 885 QUERY_TYPE t.PenugasanPica
+SCR_FILE tlm
+SCR_GRPMENU t.Pica
+SCR_LOGFLD tlmnobuk
+SCR_JOIN_FILE1	ketdatbukkod gv_DTPS tlmnobuk
+SCR_NXT_POSTING 4517
+SCR_NXT_MAP mnext
+SCR_NXT_COND ctlmpost
+
+MAP(mnext)
+tlmnobuk	r_string1	REPLACE
+ketisi_1	r_string2	REPLACE
+
+LOCAL
+PGM_FIELDS
+ldetail1	STRING		21
+lnama		STRING		61
+lgrup		STRING		21
+lurtaprbk	INT2		2
+lurtaprk	INT2		2
+lusrgrpk 	STRING          21
+ldum     	STRING          2 
+lkodebukti	STRING          21
+l885type 	STRING 		21
+lversi 		STRING 		21
+
+DBCALCS(djointld)
+DBC_COMMAND	JOIN
+DBC_TARGET	tldbukurtidx tlmnobuk
+
+IMAGE(master)
+/------------------------------------\
+|/----------------------------------\|
+||t.NoBuk	:__________________ ||_
+||t.Tanggal	:__________	    ||
+||t.Status	:______		    ||
+||t.NipUser	:__________	    ||_
+||t.PicKunci	:__________	    ||
+||t.Cab		:______		    ||
+||t.Tipe	:__________	    ||
+||t.Ket		:__________________ ||
+|\----------------------------------/|
+| ___________			     |
+\------------------------------------/
+
+FIELD(master)
+tlmnobuk	PROTECT		INPUTRI 1 /*nomor bukti*/
+tlmdata		PROTECT UNSEEN	INPUTRI 2 /*data*/
+tlmtgl		PROTECT	{DD-MM-YYYY} INPUTRI 3 /*tanggal*/
+tlmsts		PROTECT		INPUTRI 3 /*status*/
+tlmkode		ALLCAPS SCROLL	INPUTRI 4 /*nip user*/
+lgrup		PROTECT UNSEEN	INPUTRI 4 /*grup login*/
+tlmuntuk	ALLCAPS		INPUTRI 5 /*nip Pengganti*/
+tlmcab		PROTECT		INPUTRI 5 /*cabang*/
+tlmgrup	NOCHANGE	INPUTRI 6 /*tipe*/
+ketisi_1	TEXTAREA	INPUTRI 7 /*keterangan*/
+ldetail1	TOMBOL		INPUTRI 8
+
+CALCS()
+ctlmpost	tlmsts == "OPEN" && djointld == 1
+
+DEFAULTS(master)
+tlmdata		INIT		KUNCIABSEN
+tlmdata		INIT_QUERY	KUNCIABSEN
+tlmtgl		INIT		{g_tgltrn}
+tlmkode		INIT		{g_usrkode}
+tlmscr		INIT		{g_scrnumstr}
+tlmsts		INIT		OPEN
+ldetail1	INIT		"1d.Detail"
+lgrup		INIT		{g_grpnam}
+l885type 	INIT		885TYPE 
+lversi 		INIT 		v02.10.25
+
+EDITS(master)
+e.ValidatePsm tlmkode	VALIDATE psmdtkodidx mpsm spsm {Pgv_dtkaryawan} {Pgv_INPG}
+e.ValidatePsi tlmkode	VALIDATE psikodidx mpsi 0 
+e.ValidatePsm tlmkode	VALIDATE usrkodidx musrbk 0 
+e.ValidatePsm tlmuntuk	VALIDATE psmdtkodidx mpsm3 0 {Pgv_dtkaryawan} {Pgv_INPG}
+e.ValidateGrp lgrup	VALIDATE grpnamidx mgrp 0
+e.ValidateCab tlmcab    VALIDATE cabkodidx mcab 0
+e.validateTbl tlmgrup 	VALIDATE tbldtdtmkod mtype stbl {Pgv_dttabel} {Pl885type}
+
+MAP(mpsm)
+psmkode		tlmkode		REPLACE
+psmcab		tlmcab		REPLACE
+
+MAP(mpsi)
+psikode		psikode		REPLACE
+psidvs          tlmdvs          REPLACE
+
+MAP(musrbk)
+usrkode		tlmkode		REPLACE
+usrgrp 		lgrup 		REPLACE
+
+MAP(mcab)
+cabkode		cabkode		REPLACE
+
+MAP(mpsm3)
+psmkode		tlmuntuk	REPLACE
+
+MAP(mgrp)
+grpnam		lgrup		REPLACE
+grpurtapr	lurtaprbk 	REPLACE
+
+MAP(mtype)
+tblkode 	tlmgrup 	REPLACE
+
+
+/**********************nomor bukti*********************************/
+CALCS()
+ctambah         stsotobukti == "Y" && g_curcmd == 1
+coty            stsotobukti == "Y"
+curutapr	lurtaprbk  > 4
+ckodebukti      DO_LIB ap_amdvs(tlmdvs,tlmscr,lkodebukti);
+cnobuk          STRIP(lkodebukti) + STRIP(cabkdfak) + THBLS(g_tgltrn) + "-"
+
+MAP(mnomer)
+ckodebukti      lkodebukti      DO_CALC
+cnobuk		tlmnobuk	DO_CALC_IF ctambah
+
+MAP(mnobuk)
+tlmnobuk	tlmnobuk	REPLACE
+
+HOOKS(master)
+AFTER_INPUT	cur_field=tlmuntuk	DO_MAP SHOW mnomer
+BEFORE_INPUT	cur_field=tlmuntuk	DO_SKIP_IF curutapr
+
+IMAGE(transt)
+/-------------------------------------------------------\
+|		t.NipKunci				|
+|---------------t---------------------------------------|
+|t.Nip          |t.Nama					|
+\---------------.---------------------------------------/
+
+IMAGE(trans)
+|_______________|_______________________________________| _ _
+
+FIELDS(trans)
+tldnoll		ALLCAPS		INPUTRI 1
+lnama		PROTECT		INPUTRI 2
+lusrgrpk        NOCHANGE SCROLL	INPUTRI 3
+lurtaprk        NOCHANGE SCROLL	INPUTRI 3
+
+EDITS(trans)
+e.ValidatePsm tldnoll	VALIDATE psmdtkodidx mpsm2 spsm {Pgv_dtkaryawan} {Pgv_INPG}
+e.ValidateUsr tldnoll	VALIDATE usrkodidx musrk 0 
+e.ValidateUsr lusrgrpk	VALIDATE grpnamidx mgrpk 0 
+
+CALCS()
+clvlok          lurtaprk >= lurtaprbk || g_usrkode == "1010887"
+
+MAP(mpsm2)
+psmkode		tldnoll		REPLACE
+psmnama		lnama		REPLACE
+
+MAP(musrk)
+usrkode		tlmkode		REPLACE
+usrgrp 		lusrgrpk        REPLACE
+
+MAP(mgrpk)
+grpurtapr       lurtaprk		REPLACE
+
+MAP(mdum)
+ldum            ldum            REPLACE
+
+HOOKS(trans)
+/*AFTER_INPUT 	cur_field=tldnoll     	DO_MAP SHOW 
+		IF clvlok mdum
+		ELSE HKCURSOR STAY
+		HKMSG t.TdkBlhLvlLbhTgi*/
+    
+AFTER_INPUT 	cur_keybd=EN     	DO_MAP SHOW 
+		IF clvlok mdum
+		ELSE HKCURSOR STAY
+		HKMSG t.TdkBlhLvlLbhTgi
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_TITLE(transt)
+SFL_TARGET tldbukurtidx tlmnobuk
+SFL_MAP
+tlmnobuk	tldnobuk
+
+CALCS()
+copen		tlmsts == "OPEN"
+
+SPCALCS(sadd)
+DO_LIB_IF coty ap_dbclc(DNAME daddsub,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk ,DLLEN {stspjbuk},DMAP mnobuk);
+
+POSTING(master)
+PST_SUB_ADDCMD sadd
+
+PERMIT(master)
+PMT_UPDALL_COND copen
+PMT_DEL_COND copen
+
+PERMIT(trans)
+PMT_ADD_COND copen
+PMT_UPDALL_COND copen
+PMT_DEL_COND copen
+
+END_SCREEN

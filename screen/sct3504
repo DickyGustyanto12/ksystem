@@ -1,0 +1,101 @@
+SCREEN 3504 QUERY_TYPE t.KembaliStsTrack  
+SCR_LOGFLD btlnobuk 
+SCR_NXT_POSTING 4824
+SCR_FILE btl
+SCR_NXT_MAP mnext
+
+LOCAL
+PGM_FIELDS 
+ldum      	STRING	     2 
+
+MAP(mnext)
+btlno         r_string10   REPLACE
+btlnobuk      r_string1    REPLACE
+btlstr1       r_string2    REPLACE
+
+IMAGE(master) 
+/------------------------------------------------------------------------------\
+|/---------------\/-------------------------\/--------------------------------\|
+||i.Cab:________ ||i.NoBtl:________________ ||i.Tgl   :__________  i.Sts:_____||
+||i.Scr:________ ||i.NoFak:________________ ||t.StsMjd:___________ i.Scr:_____||
+|\---------------/\-------------------------/\--------------------------------/|
+| _______________                                                              |
+\------------------------------------------------------------------------------/
+
+FIELD(master)
+btlcab		ALLCAPS    			INPUTRI 1
+btlno		PROTECT 			INPUTRI 2
+btltgl		PROTECT NOLIMIT {DD-MM-YY} 	INPUTRI 3
+btlsts		PROTECT 			INPUTRI 4
+
+btlscrtrn	PROTECT    			INPUTRI 5
+btlnobuk	ALLCAPS    			INPUTRI 6
+btlstr1		NOCHANGE        		INPUTRI 7
+btlscr		PROTECT QPROTECT           	INPUTRI 8
+
+btldata  	NOCHANGE SCROLL          	INPUTRI 13
+
+DEFAULTS(master)
+btldata         INIT          BATAL
+btldata         INIT_QUERY    BATAL
+btlsts          INIT_QUERY    OPEN
+btlscrtrn	INIT          603 
+btlstr1         DFALT_LIST    450
+btljam		INIT	      SYSTIME 
+btltgl   	INIT	      {g_tgltrn}
+btlscr		INIT	      {g_scrnumstr}
+btlscr		INIT_QUERY    {g_scrnumstr}
+btlsts		INIT          OPEN 
+
+CALCS()
+cadd	      	g_curcmd == 1
+cnomer        	"BTR" + STRIP(cabkdfak) + THBLS(btltgl) + "-"
+ctglok	      	(btlscrtrn == "603" && (THBLS(btltgl) == THBLS(ppmtglfak) || g_grpnam == "ADHDVH" || g_grpnam == "ADHHEAD" || g_usrkode == "1027490" || g_usrkode == "1000635")) || btlscrtrn != "614"
+
+EDITS(master)
+e.MandatoryCab btlcab 	  MANDATORY
+e.MandatoryNoBuk btlnobuk MANDATORY
+e.MandatoryDrScr btlscrtrn MANDATORY
+e.ValidateCab btlcab 	  VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+e.ValidateNoBuk  btlnobuk VALIDATE ppmbukidx mppm 0
+
+MAP(mcab)
+cabkode         btlcab          REPLACE
+
+MAP(mppm)
+ppmnobuk        btlnobuk        REPLACE
+ppmtk           ppmtk           REPLACE
+
+MAP(mnomer)
+cnomer		btlno		DO_CALC_IF cadd	
+
+MAP(mdum)
+ldum  		ldum  	        REPLACE
+
+HOOKS(master)
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW mnomer    
+AFTER_INPUT  cur_field=btlnobuk    	DO_MAP SHOW
+             IF ctglok mdum
+             ELSE HKCURSOR STAY
+                  HKMSG Tahun Bulan(dari Bukti) harus = Tahun Bulan (saat ini), Jadi No.ini tidak bisa di Void
+
+MAP(maddbuk)
+btlno    btlno   REPLACE
+
+SPCALCS(sadd)
+DO_LIB ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE btl,DLTARGET btlnoidx btlno,DLLEN {stspjbuk},DMAP maddbuk);
+
+/*------------------POSTING-------------------*/
+POSTING(master)
+   PST_SUB_ADDCMD sadd
+
+CALCS()
+cstsOPEN   btlsts == "OPEN" 
+ctambah    g_grpnam=="RI" || g_usrkode=="1072189" || g_usrkode=="1000440"
+
+PERMIT(master)
+PMT_ADD_COND   ctambah 
+PMT_UPDALL_COND cstsOPEN
+PMT_DEL_COND cstsOPEN
+ 
+END_SCREEN

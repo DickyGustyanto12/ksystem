@@ -1,0 +1,77 @@
+SCREEN 4797 APP_TYPE  s.NexDari460
+
+LOCAL
+PGM_FIELDS
+lnobuk          STRING          21
+lscr            STRING          11
+ltype		STRING		21
+
+
+/*------------JOIN----------------*/
+
+DBCALCS(djoinppmexp)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      ppmbukidx mtdnoll
+
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/-----------------------------------------\
+| /-------------------------------------\ |
+| |i.NoBuk    : ____________________ ___| |
+| \-------------------------------------/ |
+\-----------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS             INPUTRI     1
+ltype           ALLCAPS             INPUTRI     2
+
+EDITS(master)
+e.ValidateNobuk lnobuk VALIDATE mtsbukidx mmts 0
+
+MAP(mmts)
+mtsnobuk	mtsnobuk         REPLACE
+mtsuntuk	mtsuntuk	 REPLACE
+
+DEFAULTS(master)
+lnobuk          INIT    {r_string1}
+lscr            INIT    {r_string2}
+ltype		INIT	{r_string3}
+
+/*----------------DETAIL-------------------------*/
+
+IMAGE(trans)
+|____|____________|__________|
+
+FIELD(trans)
+mtdnourt        PROTECT SCROLL      INPUTRI     1
+mtdnoll         QRCODE              INPUTRI     2
+mtdsat          NOCHANGE            INPUTRI     3
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_SORT_BY_FIELD mtdnourt
+SFL_SORT_UPDOWN UP
+SFL_TARGET mtdbukurtidx lnobuk
+
+CALCS()
+ctypepickup	mtsuntuk == "PICKUP"
+ctypedrs	mtsuntuk == "DRS"
+ckurirprjln	"KURIR DALAM PERJALANAN PICKUP"
+ckurirprjln2	"KURIR DALAM PERJALANAN PENGIRIMAN PAKET"
+cdjoinppmexp	djoinppmexp == 1
+
+MAP(mupdppm)
+ckurirprjln	ppmnama		DO_CALC_IF ctypepickup
+ckurirprjln2	ppmnama		DO_CALC_IF ctypedrs
+
+
+/*-----------------------POSTING------------------*/
+
+SPCALCS(sptrans)
+DO_LIB_IF cdjoinppmexp ap_dbclc(DNAME dupdppm,DCOMMAND UPDATE,DTARGET ppmbukidx mtdnoll,DMAP mupdppm);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+END_SCREEN
+                                                                     

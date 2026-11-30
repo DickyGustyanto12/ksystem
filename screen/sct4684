@@ -1,0 +1,128 @@
+SCREEN 4684 APP_TYPE s.Posting524    
+
+LOCAL
+PGM_FIELDS
+lnobuk		STRING		21 
+lnopo       	STRING 		21
+lkodeparfum	STRING 		21
+l1		DFLOAT		8
+lK 		STRING 		2
+lBR 		STRING 		3
+ltype 		STRING		3
+lbrgbbmprs	STRING 		21
+lversi 		STRING 		21
+
+/* ------------------ djoinbrg --------------*/
+MAP(mjoinbrg)
+brgbbmprs		lbrgbbmprs		REPLACE
+
+DBCALCS(djoinbrg)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	brgdatkodidx          gv_dtbarang tldbrg  
+        DBC_MAP         mjoinbrg 
+ 
+IMAGE(master) 
+/------------------------------------------------------------------------\
+| /--------------------------------------------------------------------\ |
+| |i.NoBuk    : ____________________  ____________________             | |
+| \--------------------------------------------------------------------/ |
+| ____________________                                                 | |
+\------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS SCROLL        	INPUTRI  	1 
+lnopo       	ALLCAPS SCROLL 		INPUTRI 	2
+lversi 		PROTECT 		INPUTRI 	3
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+lnopo      	INIT	{r_string2}
+l1	 	INIT 	1
+lK	 	INIT 	K
+lBR 		INIT 	BR 
+ltype 		INIT 	{stssetsisbrg}
+lversi 		INIT 	v.14.06.24 
+
+EDIT(master)
+e.validatemts 	lnobuk 	VALIDATE mtsbukidx mmts 
+
+MAP(mmts)
+mtsgrup 	lkodeparfum 	REPLACE
+
+IMAGE(trans)
+ ____________________ ____________________ _________ _________                                               
+
+FIELD(trans)
+   tldnobuk     NOCHANGE SCROLL         NONE      1
+   tldbrg       PROTECT  SCROLL         NONE      2
+   tldjml       PROTECT  SCROLL         NONE      3
+   tldjml2      PROTECT  SCROLL         NONE      4
+
+CALCS()
+cseltrans	tldkat != "JASA"
+
+SUBFILE(trans)
+SFL_LINES(15)
+SFL_SELECT 	cseltrans
+SFL_TARGET	            
+	tldbukurtidx lnopo  
+
+
+CALCS()
+csubtot 	mtdjml * mtdhrg 
+chittotal 	mtstotal + mtdsubtot
+cjoinbrg 	djoinbrg == 1 
+
+MAP(maddmtd)
+lnobuk        	mtdnobuk		REPLACE
+lnopo 		mtdnoll 		REPLACE
+stssetsisbrg   	mtdsisbrg		REPLACE
+gv_INPG       	mtdsts			REPLACE
+mtstgl         	mtdtglfak		REPLACE
+mtscab         	mtdcab			REPLACE
+mtsdata        	mtddata			REPLACE
+mtsbisnis      	mtdbisnis		REPLACE
+mtsdvs         	mtddvs			REPLACE
+mtsscr         	mtdscr			REPLACE
+l1 		mtdsatbsr      		REPLACE
+lK 		mtddk          		REPLACE
+tldnourt 	mtdnourt          	REPLACE
+lBR 		mtdjasbrg        	REPLACE 
+tldkat 		mtdkat           	REPLACE	
+tldbrg 		mtdbrg           	REPLACE
+tldplg 		mtdplg           	REPLACE 
+tldsat 		mtdsat           	REPLACE
+tldjml  	mtdjml           	REPLACE
+tldhrg 		mtdhrg           	REPLACE
+csubtot 	mtdsubtot        	DO_CALC 
+lbrgbbmprs	mtdnobbm 		REPLACE_IF cjoinbrg
+mtsgrup 	mtdgrup 		REPLACE
+tldgrup2	mtdnorangka 		REPLACE
+tldperdis2 	mtdperdis2 		REPLACE
+tldperdis3	mtdperdis3		REPLACE
+
+MAP(maddsvi)
+lnobuk		svinobuk		REPLACE 
+mtdoto		svikode 		REPLACE 
+mtsdata 	svidata 		REPLACE 
+mtsdata 	svidata 		REPLACE 
+tldnourt 	svinourt 		REPLACE 
+tldbrg 		svidtmkode 		REPLACE 
+mtssts 		svists 			REPLACE 
+tldjml 		svidf1 			REPLACE 
+
+MAP(mupdmts)
+chittotal	mtstotal 		DO_CALC
+gv_INPG 	mtssts 			REPLACE
+
+SPCALCS(sptrans)
+DO_LIB 		ap_dbclc(DNAME daddmtd,DCOMMAND ADD,DFILE mtd ,DMAP maddmtd);
+DO_LIB 		ap_dbclc(DNAME daddsvi,DCOMMAND ADD,DFILE svi ,DMAP maddsvi);
+DO_LIB 		ap_dbclc(DNAME dupdmts,DCOMMAND UPDATE,DTARGET mtsprmidx mtsprm,DMAP mupdmts);
+
+
+POSTING(trans)
+PST_COMMAND	sptrans
+
+
+END_SCREEN

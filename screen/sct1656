@@ -1,0 +1,100 @@
+SCREEN 1656 REPORT_TYPE t.LapIt
+
+LOCAL
+PGM_FIELDS
+lnomor           INT2           2
+lpil             INT2           2
+lsubpil          INT2           2 
+lthbl		 STRING		5
+lxls             STRING         15
+ltglawl          DATE           4
+ltglakh          DATE           4
+
+
+
+IMAGE(report) {LSTFLD_ADVANCE} {BASE_ROW=2}
+/-----------------------------------------------------------------------------\
+  /--------------------------------------------------------------------------\ 
+	spasi								     
+        t.No		: ____ i.Pil : ___ t.Spil : ___
+        i.Tgl           : _________ i.Sd _________
+	t.Thbl4		: ________
+	t.Xls 		: ________
+	spasi								     
+  \--------------------------------------------------------------------------/ 
+\-----------------------------------------------------------------------------/
+		                                                              
+
+FIELD(report)
+      	lnomor		NOCHANGE		INPUTRI		1
+	lpil		NOCHANGE		NONE	    	2
+	lsubpil		NOCHANGE		NONE	    	3
+	ltglawl         NONE {DD-MM-YY}         INPUTRI         4
+        ltglakh         NONE {DD-MM-YY}         INPUTRI         5
+	lthbl           NONE                    INPUTRI         6
+	lxls            NONE                    INPUTRI         7
+
+CALCS()
+cnomor1 	lnomor == 1
+cnomor2		lnomor == 2
+
+DEFAULTS(report)
+lnomor		DFALT_SCAN_BLANKS	1 "Nomor Urut 1-10"
+					2 "Laporan R1@2022"
+
+IF cnomor1 lpil DFALT_SCAN_BLANKS	1 "Laporan Sisa 423"
+					
+IF cnomor2 lpil DFALT_SCAN_BLANKS
+					1 "DLP"
+					2 "EXPRESS"
+
+IF cnomor2 lsubpil DFALT_SCAN_BLANKS	1 "rekap rinci Jual vs jrn vs bbc"
+
+lxls            DFALT_LIST      TIDAK
+                                YA
+
+EDITS(report)
+e.mandatory lpil MANDATORY_IF cnomor2
+e.mandatory lsubpil MANDATORY_IF cnomor2
+
+CALCS()
+c1		lpil == 1 && lxls == "TIDAK"
+c1y		lpil == 1 && lxls == "YA"
+
+c221		lnomor == 2 && lpil == 2 && lsubpil == 1 && lxls == "TIDAK"
+c221y		lnomor == 2 && lpil == 2 && lsubpil == 1 && lxls == "YA"
+
+MAP(mparam1)
+ltglawl		ltglawl		REPLACE
+ltglakh		ltglakh		REPLACE
+
+RTREE(report1)
+RT_COND c1
+USES_SCRIPT(scr16562-p1.rptdesign)
+RT_MAP mparam1
+RT_PRINT_BACKUP
+RT_HTML
+
+RTREE(report1y)
+RT_COND c1y
+USES_SCRIPT(scr16562-p1.rptdesign)
+RT_MAP mparam1
+RT_PRINT_BACKUP
+RT_XLS
+
+RTREE(report221)
+RT_COND c221
+USES_SCRIPT(scr16562-p2s1.rptdesign)
+RT_MAP mparam1
+RT_PRINT_BACKUP
+RT_HTML
+
+RTREE(report221y)
+RT_COND c221y
+USES_SCRIPT(scr16562-p2s1.rptdesign)
+RT_MAP mparam1
+RT_PRINT_BACKUP
+RT_XLS
+
+
+END_SCREEN

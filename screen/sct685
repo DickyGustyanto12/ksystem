@@ -1,0 +1,164 @@
+SCREEN 685 QUERY_TYPE t.InputanTax  
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk 
+
+
+LOCAL
+PGM_FIELDS
+lnamacab  	STRING		21
+lnamatoko 	STRING		51
+lversi    	STRING		21
+
+
+IMAGE(master) 
+/--------------------------------------------------------\
+| /----------------------------------------------------\ |
+| | t.NoDummy   _______________________	               | |
+| | t.TglDummy  __________                             | |
+| | i.NoRet   	_______________________ ________ _____ | |
+| | t.TglInput  __________                             | |
+| | t.TglRetur  __________                             | |
+| | i.NoFak     _______________________                | |
+| | t.TglFaktur __________                             | |
+| | t.Cabang    ______ _______________________________ | |
+| | i.Dvs       ___________                            | |
+| | t.Toko      _______________________                | |
+| | t.NamaToko  ______________________________________ | |
+| | t.Keterangan______________________________________ | |
+| \----------------------------------------------------/ |
+\--------------------------------------------------------/
+
+FIELD(master)
+tlmnobuk	ALLCAPS SCROLL		INPUTRI		1	/* Nomor bukti */
+tlmtgl2  	NONE NOLIMIT {DD-MM-YYYY}    INPUTRI		2
+tlmnoasal  	ALLCAPS SCROLL          INPUTRI         3 
+tlmdata		PROTECT	QPROTECT	INPUTRI		4
+tlmsts          PROTECT                 INPUTRI         5
+tlmtgl   	PROTECT {DD-MM-YYYY}    INPUTRI		6
+tlmtgljtp2  	PROTECT NOLIMIT {DD-MM-YYYY}    INPUTRI		7
+tlmkode    	PROTECT SCROLL          INPUTRI         8 
+tlmtgljtp	PROTECT NOLIMIT {DD-MM-YYYY}    INPUTRI		9
+tlmcab     	PROTECT SCROLL          INPUTRI         10
+lnamacab   	PROTECT SCROLL          INPUTRI         11
+tlmdvs     	PROTECT SCROLL          INPUTRI         12
+tlmplg     	PROTECT SCROLL          INPUTRI         13
+lnamatoko  	PROTECT SCROLL          INPUTRI         14
+tlmket     	ALLCAPS SCROLL          INPUTRI         15
+
+CALCS()
+csystime	SYSTIME
+
+DEFAULTS(master)
+tlmdata         INIT_ADD        DATATAX 
+tlmdata         INIT_QUERY      DATATAX 
+tlmdata         INIT_UPDATE     DATATAX 
+tlmsts		INIT		CLSD
+tlmtgl		INIT_ADD	{g_tgltrn}
+tlmtgl		INIT_QUERY	{g_tgltrn}
+tlmgrup2	INIT_ADD	{g_usrkode}
+tlmjam2		INIT_ADD	csystime
+lversi		INIT		v.230302.1142
+
+EDITS(master)
+e.MandatoryTglDummy tlmtgl2 MANDATORY
+e.MandatoryDummy  tlmnobuk MANDATORY
+e.MandatoryNobuk  tlmnoasal MANDATORY
+e.MandatoryNofak  tlmkode MANDATORY
+e.MandatoryKet    tlmket MANDATORY
+e.Validate605 tlmnoasal VALIDATE ppmbukidx mppm sppm
+e.Validate603 tlmkode VALIDATE ppmbukidx mppm2 sppm
+e.ValidateCab tlmcab VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+e.ValidateCmpPD tlmplg VALIDATE cmpplgkodidx mcmpPLG scmpDTPLG {Pgv_dtplg} 
+
+MAP(mppm2)
+ppmtglfak	tlmtgljtp	REPLACE
+
+MAP(mppm)
+ppmcab		tlmcab		REPLACE
+ppmdvs		tlmdvs		REPLACE
+ppmnoll		tlmkode  	REPLACE
+ppmtglfak	tlmtgljtp2	REPLACE
+ppmplg		tlmplg		REPLACE
+
+MAP(mcmpPLG)
+cmpkode      	ppmplg       	REPLACE
+cmpnama      	lnamatoko    	REPLACE
+
+MAP(mcab)
+cabkode		tlmcab 		REPLACE
+cabnama		lnamacab	REPLACE
+
+
+/*****************************************DETIL1**********************************/
+IMAGE(transt) 
+/---------------------------------------------------------------------------------------------------------\
+|i.NamaBrg: ___________________________________________________                                           |
+|---t------------------t------t-------t------t--------t--------t------------t--------------t--------------|
+|No |i.Brg             |t.TypL|i.Lok  |i.Ukr |i.Sat   |i.Jml   |i.Hrg       |i.HrgHpp      |  i.Sub       |
+\---.------------------.------.-------.------.--------.--------.------------.--------------.--------------/
+
+FIELD(transt)
+   brgnama           PROTECT SCROLL    INPUTRI            3
+
+IMAGE(trans) 
+|___|__________________|______|_______|______|________|_____.__|____________|___________.__|______________|
+   
+FIELD(trans)
+   ppdnourt2         NOCHANGE          INPUTRI            1
+   ppdbrg            PROTECT SCROLL    INPUTRI            2
+   ppdtybuk2         PROTECT           INPUTRI	          4
+   ppdlok	     PROTECT SCROLL    INPUTRI	          4
+   ppdukrwrn         PROTECT SCROLL    INPUTRI            5
+   ppdsat            PROTECT SCROLL    INPUTRI            6
+   ppdjml            PROTECT           INPUTRI            7
+   ppdhrg            PROTECT           INPUTRI            8
+   ppdhpp            PROTECT           INPUTRI            8
+   ppdtotfak         PROTECT           INPUTRI            9
+
+EDITS(trans)
+e.ValidateBrg ppdbrg VALIDATE brgdatkodidx mbrg sbrg {Pgv_dtbarang}
+
+MAP(mbrg)
+  brgkode       ppdbrg          REPLACE
+  brgnama       brgnama         REPLACE
+
+SUBFILE(trans)
+SFL_LINES(6)   
+SFL_TITLE(transt)
+SFL_TARGET
+    ppdbukurtidx	tlmnoasal 
+
+CALCS()
+cBolehA		g_grpnam == "ADHHEAD" || g_grpnam == "ADHSPV" || g_grpnam == "RAS" || g_grpnam == "RI" || g_grpnam == "IT"
+c0		0
+
+PERMIT(master)
+	PMT_ADD_COND	cBolehA
+        PMT_UPDALL_COND cBolehA
+        PMT_DEL_COND c0
+
+IMAGE(report) 
+                         
+/----------------------------------------------------------------------\
+|                                                                      |
+|       i.NoBuk     : ____________________                             |
+|	i.Sts       : ____                                             |
+\----------------------------------------------------------------------/
+
+FIELD(report)
+tlmnobuk	PROTECT		NONE		3
+tlmsts		PROTECT		INPUTRI		4
+
+CALCS()
+cpil1		tlmsts=="CLSD"
+
+MAP(mparam)
+tlmnobuk	tlmnobuk	REPLACE
+
+RTREE(report)
+RT_COND cpil1
+USES_SCRIPT(scr6851-p1.rptdesign)
+RT_MAP mparam
+RT_HTML
+
+END_SCREEN

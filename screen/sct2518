@@ -1,0 +1,132 @@
+SCREEN 2518 QUERY_TYPE t.SettingMenuOnline
+SCR_FILE dtm
+SCR_LOGFLD dtmkode  
+
+LOCAL
+PGM_FIELDS
+ltomdet_d    	STRING		30
+
+
+IMAGE(master) 
+/-----------------------------------------------------------------------------------\
+  t.Data       : __________
+| t.KodeOnline : _______________________                               
+  spasi
+  _______________  ______
+\-----------------------------------------------------------------------------------/
+
+FIELD(master)
+dtmdata		PROTECT SCROLL		INPUTRI 1
+dtmkode		ALLCAPS SCROLL		INPUTRI 2
+ltomdet_d	TOMBOL			INPUTRI 3
+dtmscr		PROTECT UNSEEN		INPUTRI 5
+
+DEFAULTS(master)
+ltomdet_d    	INIT            "1d.Input Section1"
+dtmusrcrt	INIT		{g_usrkode}
+dtmscr		INIT		{g_scrnumstr}
+dtmscr		INIT_QUERY	{g_scrnumstr}
+dtmdata         INIT            ONLINE
+dtmdata         INIT_QUERY      ONLINE
+
+EDITS(master)
+i.Mandatory dtmkode MANDATORY
+i.Dupkey dtmkode DUPKEY dtmdtkodidx {Pdtmdata} 
+
+IMAGE(transt) 
+/--------------------------------------------------------------------\
+ /-----------------------------------------------\ /---s.UPLOAD----\
+ |   i.Kode       : ____________
+ |   i.Keterangan : ____________________________
+     i.Urt        : ____
+     spasi
+ \-----------------------------------------------/ \---------------/
+\--------------------------------------------------------------------/
+
+
+IMAGE(trans) 
+
+FIELD(transt)
+tblkode       ALLCAPS 		INPUTRI     2 
+tblket        ALLCAPS SCROLL	INPUTRI     3 
+tblnourt	NUMERIC		INPUTRI 	4
+
+EDITS(transt)
+i.Mandatory tblkode MANDATORY
+i.Mandatory tblket  MANDATORY
+i.Dupkey tblkode DUPKEY tbldtdtmkod {Pdtmdata} {Pdtmkode}
+
+
+SUBFILE(trans)
+SFL_LINES(5) 
+SFL_TITLE(transt)
+SFL_UPLFLD tblkode
+
+SFL_TARGET
+tbldtdtmkod   dtmdata dtmkode 
+
+SFL_MAP
+dtmdata		tbldata		REPLACE
+dtmkode		tbldtmkode	REPLACE
+g_scrnumstr	tblscr		REPLACE
+
+IMAGE(trans2t) 
+/--------------------------------------------------------------------\
+ /-----------------------------------------------\ /---s.UPLOAD----\
+     i.Urt        : ____        
+     i.Kode       : ____________
+     i.Keterangan : ____________________________
+     i.Kode       : ____________________________
+     spasi
+ \-----------------------------------------------/ \---------------/
+\--------------------------------------------------------------------/
+IMAGE(trans2) 
+
+FIELD(trans2t)
+tbdnourt	NUMERIC       			INPUTRI 	1
+tbdkode		ALLCAPS SCROLL			INPUTRI 	2
+tbdket		ALLCAPS SCROLL			INPUTRI 	3
+tbdkode2	ALLCAPS SCROLL			INPUTRI 	2
+
+EDITS(trans2t)
+i.Mandatory tbdnourt MANDATORY
+i.Mandatory tbdkode MANDATORY
+i.Mandatory tbdket  MANDATORY
+i.DupkeyKode tbdkode DUPKEY tbddatkodidx   {Pdtmdata} {Pdtmkode} {Ptblkode} 
+
+CALCS()
+ckode    STRIP(tblkode) + FLD_TO_STRING(tbdnourt)
+
+MAP(mkode)
+ckode    tbdkode   DO_CALC
+
+HOOKS(trans2t)
+AFTER_INPUT   cur_field=tbdnourt  DO_MAP SHOW mkode
+
+SUBFILE(trans2)
+SFL_LINES(10) 
+SFL_UPLFLD tbdkode
+SFL_TITLE(trans2t)
+
+SFL_TARGET
+tbddatkodidx   dtmdata dtmkode tblkode 
+
+
+SFL_MAP
+dtmdata		tbddata		REPLACE
+dtmkode		tbddtmkode	REPLACE
+tblkode		tbdtblkode	REPLACE
+
+CALCS()
+c0		g_usrkode=="1027490" || g_usrkode=="1027492" || g_grpnam=="ROOT"
+cubah          	g_grpnam=="DIGITAL" || g_grpnam=="RI"
+
+PERMIT(master)
+  PMT_ADD_COND  c0
+  PMT_UPD_FLDS     tblket tblnourt
+  PMT_UPDFLD_COND cubah
+  PMT_DEL_COND  c0
+
+
+
+END_SCREEN

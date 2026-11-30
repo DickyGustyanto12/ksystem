@@ -1,0 +1,129 @@
+SCREEN  3035  APPLICATION_TYPE  s.sendGetRequestAcceptJson
+
+LOCAL
+PGM_FIELDS
+   lurl  			STRING		   	501
+   lreqtitle			STRING		   	100
+   lreqmstlabels		STRING		   	100
+   lreqmstfields		STRING		   	100
+   lreqhdrlabels		STRING		   	100
+   lreqhdrfields		STRING		   	100
+   lreturnlabel 		STRING		   	50
+   lexpectedreturnvalue 	STRING		   	50
+   ltekan			STRING		   	21
+   lmstlabels           	STRING                 201
+   lmstfields           	STRING                 201
+   lmstnamamap			STRING			21
+   ldetlabels           	STRING                 201
+   ldetfields           	STRING                 201
+   ldetnamamap			STRING			21
+   lsaveflg			INT2			2
+   lsource			STRING			11
+   lroundtrip			STRING			11
+   lcode			STRING			3
+   lsteps			STRING			21
+   lweight			STRING			21
+   lsummary			STRING			21
+   lduration			STRING			21
+   ldistance			STRING			21
+   lweight_name			STRING			21
+   lgeometry			STRING			21
+   lweight1			STRING			21
+   lduration1			STRING			21
+   ldistance1			STRING			21
+   lmtdkat			STRING			21
+   lwaypoint_index		STRING			21
+   ldistance2			STRING			21
+   lname			STRING			21
+   l0				STRING			21
+   l1				STRING			21
+   lone				INT2			2
+   lhint			STRING			21
+   ltrips_index			STRING			21
+
+IMAGE(master) 
+/---------------------------------------------------------------------------------------------------------\ 
+| /-----------------------------------------------------------------------------------------------------\ |
+| |  Url : ___________________________________________________________________________________          | |
+| |                                                                                                     | |
+| |        ________________________                                                                     | |
+| |                                                                                                     | |
+| |                                                                                                     | |
+| \-----------------------------------------------------------------------------------------------------/ |
+\---------------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+   lurl             NONE              NONE     1 
+   ltekan           NOCHANGE          NONE     2 
+
+DEFAULTS(master)
+   lone				INIT	1
+   lreqtitle			INIT	""
+   lreqmstlabels		INIT	""
+   lreqmstfields		INIT	""
+   lreqhdrlabels		INIT	""
+   lreqhdrfields		INIT	""
+   lsource			INIT	first
+   lroundtrip			INIT	true
+   lurl				INIT   "http://router.project-osrm.org/trip/v1/driving/110.413767,-6.985310;110.423582,-6.989320;110.410103,-6.982919?source=first&roundtrip=true"
+   lreturnlabel  		INIT   ""
+   lexpectedreturnvalue  	INIT   ""
+   lmstlabels   		INIT   "code+trips:[{legs:[{weight+summary+duration+distance}]+weight_name+geometry+weight+duration+distance}]+waypoints:[{waypoint_index+distance+name+location:{0+1}+hint+trips_index}]"
+   lmstfields   		INIT   "mtdnobuk+mtdjml+lsummary+mtdlok+mtdsat+lmtdkat+mtdplg+mtdnoll+mtdcab+mtddvs+mtdjml+mtdlok+mtdsat+mtdkat+mtdplg+mtdnoll+mtdcab"
+/*
+   lmstfields   		INIT   "lcode+lsteps+lweight+lsummary+lduration+ldistance+lweight_name+lgeometry+lweight1+lduration1+ldistance1+lwaypoint_index+ldistance2+lname+l0+l1+lhint+ltrips_index" 
+*/
+   ldetlabels   		INIT   ""
+   ldetfields   		INIT   ""
+   lmstnamamap  		INIT   "mmapmtd" 
+   ldetnamamap  		INIT   ""
+   lsaveflg			INIT	1
+
+CALCS()
+ckel1		g_curDETAIL == "legs"
+ckel2		g_curDETAIL == "waypoints"
+cno1		1
+cno2		2
+choho		"HOHO"
+chihi		"HIHI"
+
+MAP(mmapmtd)
+cno1		mtdnourt	DO_CALC_IF ckel1
+choho		mtdnobuk	DO_CALC_IF ckel1
+chihi		mtdnobuk	DO_CALC_IF ckel2
+cno2		mtdnourt	DO_CALC_IF ckel2
+
+
+MAP(mmapmap)
+lcode		lcode		REPLACE
+lmtdkat		lmtdkat		REPLACE
+lsteps 		lsteps		REPLACE
+lweight		lweight		REPLACE
+lsummary	lsummary	REPLACE
+lduration	lduration	REPLACE
+ldistance	ldistance	REPLACE
+lweight_name	lweight_name	REPLACE
+lgeometry	lgeometry	REPLACE
+lweight1	lweight1	REPLACE
+lduration1	lduration1	REPLACE
+ldistance1	ldistance1	REPLACE
+lwaypoint_index	lwaypoint_index	REPLACE
+ldistance2	ldistance2	REPLACE
+lname		lname		REPLACE
+l0		l0		REPLACE
+l1		l1		REPLACE
+lhint		lhint		REPLACE
+ltrips_index	ltrips_index	REPLACE
+
+DBCALCS(dmapmap)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmap
+
+SPCALCS(spcal1)
+  dmapmap
+  DO_LIB ap_rqjsn(lurl,lreqtitle,lreqmstlabels,lreqmstfields,lreturnlabel,lexpectedreturnvalue,lmstlabels,lmstfields,lmstnamamap,lsaveflg,lreqhdrlabels,lreqhdrfields,lone);
+				
+POSTING(master)
+	PST_COMMAND spcal1
+
+END_SCREEN

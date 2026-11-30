@@ -1,0 +1,197 @@
+SCREEN 1405 QUERY_TYPE i.UplSPart
+SCR_NXT_POSTING 4732
+SCR_NXT_MAP mnext
+SCR_FILE mts
+SCR_JRNFLD mtsnobuk mtstgl
+SCR_LOGFLD mtsnobuk 
+SCR_UPL_DIRFLD mtstgl
+SCR_DOCUPLFLD mtsnobuk
+SCR_DOCUPLFLD_DBCALCS dupdmts
+
+LOCAL
+PGM_FIELDS
+lversi          STRING  21
+ltomdet_d       STRING  20
+lINPG           STRING  5
+lCLSD           STRING  5
+ldtbarang       STRING  11
+ltomdet2_d      STRING  21
+
+MAP(mnext)
+mtsnobuk        r_string1       REPLACE
+mtsket          r_string2       REPLACE
+mtsscr          r_string3       REPLACE
+mtstype1        r_string4       REPLACE
+mtsjml          r_double1       REPLACE
+
+CALCS()
+cnamafile       "docupload/" + THBLS(mtstgl) + "/" + STRIP(mtsnobuk) + "/APIIKLAN.txt"
+cnamafile1      "docupload/" + THBLS(mtstgl) + "/" + STRIP(mtsnobuk) + "/DBEXKLIK.txt"
+cnamafile2      "docupload/" + THBLS(mtstgl) + "/" + STRIP(mtsnobuk) + "/BAGIKLIK.txt"
+cnamafile3      "docupload/" + THBLS(mtstgl) + "/" + STRIP(mtsnobuk) + "/UPLD3153.txt"
+cnamafile4      "docupload/" + THBLS(mtstgl) + "/" + STRIP(mtsnobuk) + "/LAPCHATSPK.txt"
+cnamafile5      "docupload/" + THBLS(mtstgl) + "/" + STRIP(mtsnobuk) + "/CABSTOK.txt"
+cnamafile6      "docupload/" + THBLS(mtstgl) + "/" + STRIP(mtsnobuk) + "/DISCKLIK.txt"
+cnamafile7      "docupload/" + THBLS(mtstgl) + "/" + STRIP(mtsnobuk) + "/NEWKPIKLIK.txt"
+
+cAPIIKLAN       mtsgrup == "APIIKLAN"
+cDBEXKLIK       mtsgrup == "DBEXKLIK"
+cBAGIKLIK       mtsgrup == "BAGIKLIK"
+cUPLD3153       mtsgrup == "UPLD3153"
+cLAPCHATSPK     mtsgrup == "LAPCHATSPK"
+cCABSTOK        mtsgrup == "CABSTOK"
+cDISCKLIK       mtsgrup == "DISCKLIK"
+cNEWKPIKLIK     mtsgrup == "NEWKPIKLIK"
+
+MAP(mupdmts)
+lINPG           mtssts  REPLACE
+cnamafile       mtsket  DO_CALC_IF cAPIIKLAN
+cnamafile1      mtsket  DO_CALC_IF cDBEXKLIK
+cnamafile2      mtsket  DO_CALC_IF cBAGIKLIK
+cnamafile3      mtsket  DO_CALC_IF cUPLD3153
+cnamafile4      mtsket  DO_CALC_IF cLAPCHATSPK
+cnamafile5      mtsket  DO_CALC_IF cCABSTOK
+cnamafile6      mtsket  DO_CALC_IF cDISCKLIK
+cnamafile7      mtsket  DO_CALC_IF cNEWKPIKLIK
+
+DBCALCS(dupdmts)
+DBC_COMMAND  UPDATE
+DBC_TARGET mtsprmidx mtsprm 
+DBC_MAP mupdmts
+
+IMAGE(master) 
+/-------------------------------------\
+ /------------------------------------\
+  i.Tgl      : ________________                                
+  i.NoDo     : ________________   
+  t.Tipe     : _______________
+  i.Sts      : ________________                                
+  i.Dlmt     : _______________
+  i.Namfil   : _______________________
+                              ________  
+ \------------------------------------/ 
+  __________ _______________
+ /-------s.DOCUPLOAD------------------\
+
+ \------------------------------------/
+\-------------------------------------/
+
+FIELD(master)
+mtstgl          PROTECT NOCHANGE {DD-MM-YY}     INPUTRI 1 
+mtsnobuk        PROTECT                         INPUTRI 2
+mtsgrup         NOCHANGE                        INPUTRI 3 
+mtssts          PROTECT                         INPUTRI 5 
+mtsjml          NOCHANGE NUMERIC                INPUTRI 6
+mtsket          PROTECT                         INPUTRI 7
+mtsdata         PROTECT                         INPUTRI 8
+ltomdet_d       TOMBOL                          INPUTRI 9
+ltomdet2_d      TOMBOL                          INPUTRI 9
+
+DEFAULT(master)
+mtstgl          INIT        {g_tgltrn}
+mtssts          INIT        OPEN
+mtsscr          INIT        {g_scrnumstr}
+mtsdata         INIT        UPLSKLIK
+mtsdata         INIT_QUERY  UPLSKLIK
+mtsdvs          INIT        AHMPART
+mtsgrup         DFALT_SCAN  
+                            APIIKLAN
+                            DBEXKLIK
+                            BAGIKLIK
+                            UPLD3153
+                            LAPCHATSPK
+                            CABSTOK
+                            DISCKLIK
+                            NEWKPIKLIK
+
+mtsjml          DFALT_SCAN    1 "Tab ( )"
+                              2 "Titik Koma (;)"
+                              3 "Garis Tegak (|)"
+
+lversi          INIT    v.25.02.26.1558
+
+ltomdet_d       INIT    "1d.Detail"
+ltomdet2_d      INIT    "2d.Koreksi"
+lCLSD           INIT    CLSD
+lINPG           INIT    INPG
+ldtbarang       INIT    DTBARANG
+
+EDITS(master)
+e.Mandatory     mtsgrup         MANDATORY
+
+CALCS()
+cotY            stsotobukti == "Y"
+cnobuk     	"UPL" + THBLS(g_tgltrn) + "-"
+
+MAP(mnobuk)
+cnobuk     	mtsnobuk    	DO_CALC
+
+HOOKS(master)
+AFTER_INPUT     cur_field=mtssts        DO_MAP SHOW mnobuk
+
+IMAGE(transt)
+/----------------------t----------\
+| i.KdBrg              | i.Nom    |
+\----------------------.----------/
+
+IMAGE(trans)
+|______________________|__________|
+
+FIELD(trans)
+   mtdbrg           NOCHANGE    INPUTRI     1
+   mtdhrg           NOCHANGE    INPUTRI     2
+
+
+CALCS()
+cCLSD           mtssts == "CLSD" && mtsgrup == "APIIKLAN"
+copen           mtssts == "OPEN" 
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_COND       cCLSD
+SFL_TITLE(transt)
+SFL_TARGET
+   mtdbukurtidx   mtsnobuk
+
+IMAGE(transat)
+/-----------------t---------------t---------------t--------------t--------------t------------------------------------------\
+| i.NOTELP        | i.PROV        | i.KOTA        | i.KEC        | i.KEL        | i.KET                                    |
+\-----------------.---------------.---------------.--------------.--------------.------------------------------------------/
+
+IMAGE(transa)
+|__________________|______________|_______________|______________|______________|__________________________________________|
+
+FIELD(transa)
+   tldnobbm    NOCHANGE    INPUTRI     1
+   tldstr1     NOCHANGE    INPUTRI     2
+   tldstr2     NOCHANGE    INPUTRI     3
+   tldstr3     NOCHANGE    INPUTRI     4
+   tldstr4     NOCHANGE    INPUTRI     5
+   tldket      NOCHANGE    INPUTRI     6
+
+SUBFILE(transa)
+SFL_COND       cUPLD3153
+SFL_LINES(10)
+SFL_TITLE(transat)
+SFL_TARGET_GTE  tldbukurtidx mtsnobuk {mtsnobuk}
+
+
+MAP(maddsub)
+mtsnobuk        mtsnobuk  REPLACE
+
+SPCALCS(sadd)
+DO_LIB_IF cotY  ap_dbclc(DNAME daddsub,DCOMMAND ADD_SUB,DFILE mts,DLTARGET mtsbukidx mtsnobuk,DLLEN {stspjbuk},DMAP maddsub);
+
+POSTING(master)
+   PST_SUB_ADDCMD sadd
+
+PERMIT(master)
+        PMT_DEL_COND    copen
+        PMT_UPDALL_COND copen
+
+PERMIT(trans)
+        PMT_DEL_COND    copen
+        PMT_UPDALL_COND copen
+        PMT_ADD_COND    copen
+
+END_SCREEN

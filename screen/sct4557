@@ -1,0 +1,80 @@
+SCREEN 4557 APP_TYPE  s.Nxt455tali
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		 21 
+lkode  		STRING		 21 
+l20    		INT2  		 2 
+
+/*---------------djointlm--------*/
+DBCALCS(djointlm)
+DBC_COMMAND	JOIN
+DBC_TARGET      tlmbukidx lkode
+
+
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            i.NoBuk    : ______________                                                       | |
+| \----------------------------------------------------------------------------------------------/ |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	3 
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+l20		INIT	20
+
+
+IMAGE(trans) 
+|_______________|_____________|____________|____________|
+
+FIELD(trans)
+tlmnobuk		NOCHANGE	INPUTRI 1
+tlmplg  		PROTECT 	INPUTRI 1
+tlmcab  		PROTECT 	INPUTRI 1
+tlmbisnis  		PROTECT 	INPUTRI 1
+
+EDITS(trans)
+e.ValidateCmpPD tlmplg VALIDATE cmpplgkodidx mcmpPLG scmpDTPLG {Pgv_dtplg}
+
+MAP(mcmpPLG)
+cmpkode		tlmplg		REPLACE
+ 
+SUBFILE(trans)
+SFL_LINES(2)    
+
+SFL_TARGET
+tlmbukidx      lnobuk 
+
+
+CALCS()
+ckode		"GG" + THBLS(tlmtgl) + STRIP(tlmplg) + "-"
+cGUDANG		"GUDANG"
+cPENALIAN	"PENALIAN"
+cOPEN		"OPEN"
+cblmada		djointlm == 0 
+
+MAP(maddtlm)
+tlmnobuk	tlmnobuk	REPLACE
+cGUDANG 	tlmdata		DO_CALC
+cPENALIAN	tlmtype1	DO_CALC
+cOPEN		tlmsts		DO_CALC
+~tlmcab		tlmcab		REPLACE	
+~tlmbisnis	tlmbisnis	REPLACE
+~tlmplg		tlmplg		REPLACE
+~tlmtgl		tlmtgl		REPLACE
+
+MAP(mmapmap)
+ckode   	tlmnobuk	DO_CALC
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP, DMAP mmapmap);
+DO_LIB_IF cblmada ap_dbclc(DNAME daddtlm,DCOMMAND ADD,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {l20},DMAP maddtlm);	
+
+POSTING(trans)
+PST_COMMAND sptrans	
+
+END_SCREEN

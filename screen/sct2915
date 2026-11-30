@@ -1,0 +1,141 @@
+SCREEN 2915 APP_TYPE  t.1000635ProsesAnhAng
+SCR_ENTER_COND cstsisi
+SCR_ENTER_MSG Tidak boleh
+SCR_TGLTRN_PASS_OK
+
+CALCS()
+cstsisi		g_usrkode == "1000635"
+
+
+LOCAL
+PGM_FIELDS
+lpil		INT2		2
+lamtdata	STRING		11
+lbbcdata	STRING		11
+lbbcthbl	STRING		11
+lbbcsdawlbl	DFLOAT		8
+lbbcsdakhbl	DFLOAT		8
+lamtbukoto	STRING		21
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/------------------------------------------------------------------------\
+| /--------------------------------------------------------------------\ |
+| |     i.Kode ___ :                                                   | |
+| \--------------------------------------------------------------------/ |
+|                                                                        |
+|                                                                        |
+|                                                                        |
+|                                                                        |
+|                                                                        |
+|                                                                        |
+|                                                                        |
+|                                                                        |
+|                                                                        |
+|                                                                        |
+|                                                                        |
+|                                                                        |
+|                                                                        |
+|                                                                        |
+|                                                                        |
+|                                                                        |
+|                                                                        |
+|                                                                        |
+\------------------------------------------------------------------------/
+
+FIELD(master)
+lpil		NOCHANGE			INPUTRI		1
+
+DEFAULTS(master)
+lpil		DFALT_SCAN_BLANKS	1 "ubah saldo awal"
+lamtdata	INIT	TRANSISI
+lbbcdata	INIT	BLN
+lbbcthbl	INIT	2105
+
+
+IMAGE(trans) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=8} 
+| _________________|_________________|__________________|___________________|______________|
+
+FIELD(trans)
+amtbukoto  	NOCHANGE	INPUTRI 1
+amtdata		NOCHANGE	INPUTRI 2
+amtstr1		NOCHANGE	INPUTRI	3
+amtstr2		NOCHANGE	INPUTRI	3
+amtdf1	  	PROTECT		INPUTRI 3
+
+CALCS()
+cpil1		lpil == 1
+
+SUBFILE(trans)
+SFL_COND	cpil1
+SFL_LINES(10) 
+
+SFL_TARGET
+amtdatotoidx  lamtdata
+
+IMAGE(trans2) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=8} 
+| _________________|_________________|__________________|
+
+FIELD(trans2)
+bbcno	  	NOCHANGE	INPUTRI 1
+bbcdata		NOCHANGE	INPUTRI 2
+bbccab		NOCHANGE	INPUTRI 3
+
+CALCS()
+cpil1ok		amtstr10 != "OK"
+
+SUBFILE(trans2)
+SFL_COND	cpil1
+SFL_SELECT	cpil1ok
+SFL_LINES(10) 
+
+SFL_TARGET
+bbcdatnoth   lbbcdata amtstr1 lbbcthbl amtstr2 
+
+MAP(mmapmap)
+amtbukoto	lamtbukoto	REPLACE
+
+DBCALCS(dmapmap)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmap
+
+MAP(mmapmap2)
+bbcsdawlbl		lbbcsdawlbl		REPLACE
+bbcsdakhbl		lbbcsdakhbl		REPLACE
+
+DBCALCS(dmapmap2)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmap2
+
+CALCS()
+cbbcsdawlbl		bbcsdawlbl + amtdf1
+cbbcsdakhbl		bbcsdakhbl + bbcmtdebbl - bbcmtkrebl
+
+MAP(mupdbbc)
+cbbcsdawlbl		bbcsdawlbl	DO_CALC
+cbbcsdakhbl		bbcsdakhbl	DO_CALC
+
+CALCS()
+cOK			"OK"
+
+MAP(mupdamt)
+lbbcsdawlbl		amtdf2		REPLACE
+lbbcsdakhbl		amtdf3		REPLACE
+bbcsdawlbl		amtdf4		REPLACE
+bbcsdakhbl		amtdf5		REPLACE
+cOK			amtstr10	DO_CALC
+
+SPCALCS(sptrans)
+dmapmap
+
+SPCALCS(sptrans2)
+dmapmap2
+DO_LIB  ap_dbclc(DNAME dupdbbc,DCOMMAND UPDATE,DTARGET bbcprmidx bbcprm ,DMAP mupdbbc);
+DO_LIB  ap_dbclc(DNAME dupdamt,DCOMMAND UPDATE,DTARGET amtdatotoidx lamtdata lamtbukoto ,DMAP mupdamt);
+
+POSTING(trans)
+	PST_COMMAND sptrans
+
+POSTING(trans2)
+	PST_COMMAND sptrans2
+
+END_SCREEN

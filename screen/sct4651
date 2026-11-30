@@ -1,0 +1,132 @@
+SCREEN 4651 APP_TYPE t.Posting1415_2
+SCR_NXT_POSTING 4652
+SCR_NXT_MAP mnext
+
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		21 
+lcabang		STRING		21 
+ldivisi		STRING		21 
+lbisdis		STRING		21 
+lDTTABEL	STRING		11
+lDTAREA 	STRING		11
+lINFOUMUM	STRING		21
+lJUAL    	STRING		11
+lTOKO    	STRING		21
+lAREA    	STRING		21
+ltgl1	  	DATE		8
+ltgl2	  	DATE		8
+l9		INT2  		2
+lstsapr         STRING          3
+
+MAP(mnext)
+lnobuk          r_string1       REPLACE
+lcabang         r_string2       REPLACE
+ldivisi         r_string3       REPLACE
+lbisdis         r_string4       REPLACE
+lstsapr         r_string5       REPLACE
+ltgl1           r_date1         REPLACE
+ltgl2           r_date2         REPLACE
+
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/-----------------------------------------------------------------------------------\
+| /-------------------------------------------------------------------------------\ |
+| |            t.Nobuk    : ______________                                        | |
+| |            t.Cabang   : ______________                                        | |
+| |            t.Divisi   : ______________                                        | |
+| |            t.Periode  : ______________ sd ______________                      | | 
+| \-------------------------------------------------------------------------------/ |
+\-----------------------------------------------------------------------------------/
+
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	1
+lcabang  	ALLCAPS             INPUTRI  	2
+ldivisi  	ALLCAPS             INPUTRI  	3
+ltgl1		NONE NOLIMIT {DD-MM-YYYY} INPUTRI 4
+ltgl2		NONE NOLIMIT {DD-MM-YYYY} INPUTRI 5
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+lcabang		INIT	{r_string2}
+ldivisi		INIT	{r_string3}
+lbisdis		INIT	{r_string4}
+ltgl1		INIT	{r_date1}
+ltgl2		INIT	{r_date2}
+lDTTABEL	INIT	DTTABEL
+lDTAREA 	INIT	DTAREA 
+lINFOUMUM	INIT	INFOUMUM
+lTOKO    	INIT	TOKO
+lAREA    	INIT	AREA
+lJUAL		INIT	JUAL
+l9		INIT	9
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(trans) 
+ ____________________
+
+FIELD(trans)
+   tldnobbm         NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+
+SUBFILE(trans)
+SFL_LINES(8)
+
+SFL_TARGET_GTE
+tldbukurtidx lnobuk {lnobuk}
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(trans2) 
+ ____________________ _____________________._____
+
+FIELD(trans2)
+   sgdnobuk         NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+   sgdjml           PROTECT  SCROLL     INPUTRI         2 /* Kode Rekening */
+
+CALCS()
+csama		tldnobbm == sgdthbrg
+
+SUBFILE(trans2)
+SFL_LINES(8)
+SFL_SELECT csama
+SFL_TARGET_GTE
+sgdbukidx	lnobuk {lnobuk}
+
+CALCS()
+ckontribusi	sgdjml / sgdjml2 
+clbh0		sgdjml2 > 0
+ctgtnya		sgdjml3 * tldjml
+cOK		"OK"
+
+MAP(mupdtlm)
+cOK             tlmsts2		DO_CALC
+
+MAP(mupdtld)
+gv_CLSD         tldsts		REPLACE
+
+MAP(mupdsgd)
+tldjml2		sgdjml2		REPLACE
+ckontribusi	sgdjml3		DO_CALC_IF clbh0
+ctgtnya		sgdjml4		DO_CALC
+tlddvs		sgdkode		REPLACE
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DBC_TARGET tlmprmidx tlmprm ,DMAP mupdtlm);
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dupdtld,DCOMMAND UPDATE,DBC_TARGET tldprmidx tldprm ,DMAP mupdtld);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME dupdsgd,DCOMMAND UPDATE,DBC_TARGET sgdprmidx sgdprm ,DMAP mupdsgd);
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+
+END_SCREEN

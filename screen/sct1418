@@ -1,0 +1,193 @@
+SCREEN 1418 QUERY_TYPE t.ScreenPenambahanPlafonExp
+SCR_FILE tlm
+SCR_NXT_POSTING 4722
+SCR_NXT_MAP mnext
+SCR_LOGFLD tlmnobuk
+SCR_APR capprove
+SCR_APRFLD tlmnobuk
+SCR_APR_COND cstsOPEN
+SCR_NXT_COND clanjut
+SCR_NXT_MSG  	IF cond1 t.sdhclsd
+		IF cond2 t.HrsPengajuPosting
+		IF cond3 t.BelumDiAprove
+
+LOCAL
+PGM_FIELDS
+lnama		STRING		61
+lnamacorp	STRING		61
+lthbl		STRING		11
+lnamasdm	STRING		61
+lnamacab	STRING		61
+lnamafldsts     STRING          30
+lnamafldfak     STRING          30
+lnamaidxfak     STRING          30
+lnilai          INT2            2
+lyturutapr      STRING          3
+lEXPRESS	STRING		11
+ltipe		STRING		11
+lblanks		STRING		5
+
+MAP(mnext)
+tlmnobuk        r_string1       REPLACE
+tlmsts		r_string2	REPLACE
+
+CALCS()
+cstsOPEN        tlmsts == gv_INPG && tlmstsapr == BLANKS
+capprove        DO_LIB ap_aprmt(tlmnobuk,gv_aprumum,tlmcab,tlmkodeapr,tlmtotal,lnamafldsts,lnamafldfak,lnamaidxfak,lnilai,lyturutapr,g_usrstr,g_usrstr);
+clanjut		((tlmsts == "OPEN" || (tlmsts == "INPG" && tlmstsapr == "OK")) && tlmplg == g_usrkode)
+cond1		tlmsts == "CLSD"
+cond2		((tlmsts == "OPEN" || tlmsts == "INPG") && tlmplg != g_usrkode)
+cond3		tlmsts == "INPG" && tlmstsapr != "OK"
+
+IMAGE(master)
+/-------------------------------------------------------------------------------------------------\
+| /---------------------------------------------------------------------------------------------\ |
+| | t.NoBuk         : __________________                           t.Sts     : __________       | | _____
+| | t.NipInp        : _____________ ____________________           t.TglInput: __________       | |
+| | t.Jenis         : _____________                                t.Cab     : ______ _________ | |
+| | t.KdCorp        : _____________ ____________________                                        | |
+| | t.PlafonSaatini : _________________                                                         | |
+| | t.PlafonPakai   : _________________                                                         | |
+| | t.TotalJtp      : _________________                                                         | |
+| | t.Top           : _________________                                                         | |
+| | t.Pengajuan     : _________________                                                         | |
+| | t.Perubahan     : _________________                                                         | |
+| | t.Aproval       : ___ _______ ____________________                                          | |
+| | t.Ket           : ________________________________                                          | |
+| \---------------------------------------------------------------------------------------------/ |
+\-------------------------------------------------------------------------------------------------/
+
+FIELDS(master)
+tlmnobuk	PROTECT				INPUTRI 1 
+tlmsts		PROTECT				INPUTRI 2
+tlmdata		PROTECT	QPROTECT UNSEEN		INPUTRI	2 
+tlmplg		PROTECT				INPUTRI 3 
+lnama		PROTECT				INPUTRI 4
+tlmtgl		PROTECT				INPUTRI 5 
+tlmbisnis	NOCHANGE			INPUTRI 6
+tlmcab		PROTECT				INPUTRI	6
+lnamacab	PROTECT	SCROLL			INPUTRI 6
+tlmnoasal	ALLCAPS SCROLL			INPUTRI 8
+lnamacorp	PROTECT				INPUTRI 9
+tlmperdisd	PROTECT				INPUTRI 10
+tlmperdis	PROTECT				INPUTRI 10
+tlmtotdis	PROTECT				INPUTRI 10
+tlmtothrg	PROTECT				INPUTRI 10
+tlmtotal	NUMERIC				INPUTRI 11
+tlmperpph	NUMERIC				INPUTRI 12
+tlmstsapr	PROTECT				INPUTRI 13
+tlmusrapr	PROTECT				INPUTRI 14
+lnamasdm	PROTECT				INPUTRI 15
+tlmket		ALLCAPS SCROLL			INPUTRI 16
+
+CALCS()
+cthbl		THBLS(ststglprjgl)
+
+DEFAULTS(master)
+tlmkodeapr      INIT_ADD        "APR_PLAFONPIUEXP"
+lyturutapr      INIT            Y
+lnamafldsts     INIT            "tlmstsapr"
+lnamafldfak     INIT            "tlmnobuk"
+lnamaidxfak     INIT            "tlmbukidx"
+tlmsts		INIT_ADD	OPEN
+tlmscr		INIT_ADD	1418
+tlmsts		INIT_QUERY	INPG
+tlmplg		INIT_ADD	{g_usrkode}
+tlmplg		INIT_QUERY	{g_usrkode}
+tlmtgl		INIT_ADD	{g_tgltrn}
+tlmtgl		INIT_QUERY	{g_tgltrn}
+tlmdata		INIT_ADD	DTPLAFON
+tlmdata		INIT_QUERY	DTPLAFON
+tlmbisnis	DFALT_SCAN	CORP "CORPORATE"
+				PRRG "PERORANGAN"
+				PROJ "PROJEK"
+lEXPRESS	INIT		EXPRESS
+lblanks		INIT		BLANKS
+
+CALCS()
+cnobuk          "PLA" + THBLS(g_tgltrn)
+chanyaT          g_curcmd == 1
+cskipopen	tlmsts == "OPEN"
+cskipinpg	tlmsts == "INPG"
+ctambah		g_curcmd == 1
+cadaisi		tlmperpph >= 1
+
+EDITS(master)
+Silahkan Input jenis	tlmbisnis       MANDATORY
+Silahkan Input Kode	tlmnoasal       MANDATORY
+Silahkan Input Plafon	tlmtotal      	MANDATORY
+input Keterangan	tlmket       	MANDATORY_IF cadaisi
+e.Validate1		tlmplg  	VALIDATE psikodidx mpsi
+e.Validate2		tlmcab  	VALIDATE cabkodidx mcab
+e.Validate3		tlmusrapr  	VALIDATE psmkodidx mpsm2
+e.Validate Data Plgn    tlmnoasal	VALIDATE cmpsuptykod  mcmp scmp3 {PlEXPRESS} {Pltipe}
+
+MAP(mcab)
+cabkode		tlmcab		REPLACE
+cabnama		lnamacab	REPLACE
+
+MAP(mpsi)
+psikode		tlmplg		REPLACE
+psinama		lnama		REPLACE
+psicabskr	tlmcab		REPLACE_IF ctambah
+lblanks		ltipe		REPLACE
+tlmbisnis	ltipe		REPLACE
+
+MAP(mpsm2)
+psmkode		tlmusrapr	REPLACE
+psmnama		lnamasdm	REPLACE
+
+MAP(mcmp)
+cmpkode		tlmnoasal	REPLACE
+cmpnama		lnamacorp	REPLACE
+cmpdf3		tlmperdisd	REPLACE_IF chanyaT
+cmpdf5		tlmtotdis	REPLACE_IF chanyaT
+cmptop		tlmtothrg	REPLACE_IF chanyaT
+
+CALCS()
+ccorp		ppmplg == tlmnoasal
+
+MAP(mscanppm)
+ppmtotfak	tlmperdis	REPLACE_IF ccorp
+
+DBCALCS(dscanppm)
+DBC_COMMAND     SCANSCAN
+DBC_TARGET      ppmdatstsbuk   gv_dtpiu gv_F gv_INPG
+DBC_SUM_MAP     mscanppm
+
+MAP(mnobuk)
+cnobuk          tlmnobuk        DO_CALC_IF chanyaT
+cthbl		lthbl		DO_CALC
+
+HOOKS(master)
+AFTER_INPUT             cur_keybd=EN 	        DO_SCAN dscanppm
+AFTER_INPUT             cur_field=tlmnoasal     DO_MAP SHOW mnobuk
+AFTER_INPUT             cur_keybd=EN 	        DO_MAP SHOW mnobuk
+BEFORE_INPUT            cur_field=tlmperpph     DO_SKIP_IF cskipopen
+BEFORE_INPUT            cur_field=tlmket        DO_SKIP_IF cskipopen
+BEFORE_INPUT            cur_field=tlmbisnis     DO_SKIP_IF cskipinpg
+BEFORE_INPUT            cur_field=tlmtotal      DO_SKIP_IF cskipinpg
+BEFORE_INPUT            cur_field=tlmnoasal     DO_SKIP_IF cskipinpg
+
+MAP(maddtlm)
+tlmnobuk        tlmnobuk        REPLACE
+
+SPCALCS(saddtlm)
+        DO_LIB ap_dbclc(DNAME daddatlm,DCOMMAND ADD_SUBSTITUTE,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DMAP maddtlm);
+
+CALCS()
+cPMT_ta		g_grpnam == "ADH" || g_grpnam == "ADHHEAD" || g_grpnam == "RI" || g_grpnam == "RAS" || g_grpnam == "DATA" || g_grpnam == "B.EXPMNG"
+		|| g_grpnam == "B.EXPADH"
+cPMT_tu		(tlmsts == "OPEN" && tlmplg == g_usrkode) ||
+		(tlmsts == "INPG" && tlmstsapr == "IN" && (g_grpnam == "B.EXPMNG" || g_grpnam == "GMDIV"))
+cPMT_td		tlmsts == "OPEN" && tlmplg == g_usrkode
+
+PERMIT(master)
+PMT_ADD_COND	   	cPMT_ta
+PMT_UPDALL_COND        	cPMT_tu
+PMT_DEL_COND           	cPMT_td
+
+POSTING(master)
+        PST_SUB_ADDCMD          saddtlm
+
+END_SCREEN

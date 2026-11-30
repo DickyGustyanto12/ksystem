@@ -1,0 +1,45 @@
+SCREEN 4294 APP_TYPE  t.PostingResetSidikJari
+
+LOCAL
+PGM_FIELDS
+lnobuk	STRING		21
+lbuka	STRING		61
+lbukaok	STRING		61
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/-------------------------------------------------------------------------------\
+               t.NoBuk      : ______________
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS             INPUTRI     1
+
+DEFAULTS(master)
+lnobuk		INIT		{r_string1}
+
+EDITS(master)
+t.Validate	lnobuk VALIDATE hrmbukidx mnobuk
+
+CALCS()
+cCLSD		"CLSD"
+cstsOPEN	hrmsts=="OPEN" && hrmstsapr=="OK"
+cclsdok		hrmsts=="CLSD"
+cbuka           "rm /home/ksystem/Templates/"
+cbukaok          STRIP(lbuka) + STRIP(hrmnip1) + ".tmpl"
+
+MAP(mnobuk)
+hrmnobuk	lnobuk		REPLACE
+cbuka		lbuka		DO_CALC
+cbukaok		lbukaok		DO_CALC
+
+MAP(mupdhrm)
+cCLSD		hrmsts		DO_CALC_IF cstsOPEN
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dupdhrm,DCOMMAND UPDATE,DTARGET hrmprmidx hrmprm,DMAP mupdhrm);
+DO_LIB_IF cclsdok ap_systm(lbukaok);
+
+POSTING(master)
+	PST_COMMAND spmaster
+
+END_SCREEN

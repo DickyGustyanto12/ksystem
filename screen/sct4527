@@ -1,0 +1,75 @@
+SCREEN 4527 APP_TYPE  t.Nxt2505
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING 		21
+lnourt 		INT2 		2
+ltanggal 	DATE 		4
+lversi 		STRING 		21
+
+IMAGE(master)
+/--------------------------------------------------------------------------------------------------\
+ /------------------------------------------------------------------------------------------------\
+  i.NoBuk : _______________________________  i.No : _____  i.Tgl : ________  ____________________
+ \------------------------------------------------------------------------------------------------/
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk               ALLCAPS SCROLL                  INPUTRI 1
+lnourt               ALLCAPS SCROLL                  INPUTRI 2
+ltanggal             PROTECT {DD-MM-YYYY}            INPUTRI 3
+lversi 		     PROTECT 			     INPUTRI 4
+
+
+DEFAULTS(master)
+lnobuk      	INIT		{r_string1}
+lnourt 		INIT 		{r_count1}
+ltanggal	INIT		{r_date1}	
+lversi 		INIT 		v10112025.0830
+
+
+IMAGE(trans)
+|___ _________________________________ |
+
+FIELD(trans)
+cmpkode   		NOCHANGE SCROLL		INPUTRI	1
+cmpnama 		NOCHANGE SCROLL 	INPUTRI 2
+
+
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_TARGET
+	cmpkodidx	lnobuk   	
+
+
+CALCS()
+cOPE1		"OPE1"
+cINP1		"INP1"
+cDLP		"DLP"
+cinput		tlmsts == "OPEN" && (tlmstsapr == BLANKS || tlmstsapr == "TL")
+csdhOK		tlmsts == "OPE1" && tlmstsapr == "OK"
+csdhOK2		(tlmsts == "OPE1" && tlmstsapr == "OK") || tlmsts=="INP1" || tlmsts=="INPG"
+cDTPLG		"DTPLG"
+
+MAP(mupdtlm)
+cINP1 		tlmsts 		DO_CALC_IF csdhOK
+cOPE1 		tlmsts 		DO_CALC_IF cinput
+g_tgltrn 	tlmtgl2		REPLACE 
+
+MAP(mupdcmp)
+cDTPLG		cmpdataplg	DO_CALC_IF csdhOK2
+cDLP		cmpdatasup	DO_CALC_IF csdhOK2
+tlmsts		cmpsts 		REPLACE
+g_tgltrn 	cmptgl 		REPLACE 
+
+SPCALCS(sptrans)
+DO_LIB 		ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmbukidx lnobuk,DMAP mupdtlm);
+DO_LIB 		ap_dbclc(DNAME dupdcmp,DCOMMAND UPDATE,DTARGET cmpprmidx cmpprm,DMAP mupdcmp);
+
+
+POSTING(trans)
+	PST_COMMAND sptrans
+
+
+END_SCREEN

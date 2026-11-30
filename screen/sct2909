@@ -1,0 +1,347 @@
+SCREEN 2909 APP_TYPE  i.TambahGdt 
+
+LOCAL
+PGM_FIELDS
+lsupawl         STRING  	    21
+lsupakh         STRING  	    21
+lnofak          STRING  	    21
+lscr1           INT4                4
+lscr2           INT4                4
+lY              STRING  	    2 
+lgrpurtapr      INT2    	    2 
+lgrpurtapr2      INT2    	    2 
+lenter          STRING  	    21
+ldashboard      STRING  	    11
+ldum            INT2                2
+ldtembed	STRING		    11
+lembed		STRING		    21
+lDtype		STRING		    11
+lsumber		STRING		    21
+lbisnis		STRING		    21
+ldir            STRING               5
+lidx1  	        STRING              40
+lkond  	        STRING              40
+lfldtrg		STRING	 	    30
+lidxmst		STRING		    30
+/*lmapsbl		STRING		    30*/
+
+DBCALCS(djoingdt)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	gdtgpridx  grpnam lscr1 
+
+DBCALCS(djoingdt2)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	gdtgpridx  grpnam lscr2 
+
+DBCALCS(djoingdt3)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	gdtgpridx  lsupakh gdtprt 
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/--------------------------------------------------------------------------------------------------\
+ i.Enter  : __________ i.Sumber : ______   i.Bisnis : _____________
+ i.Grup   : __________ i.Sd   __________ 
+ i.UrtApr : ___  ___   i.Sct: _____      i.Sct: _____ i.Yt : __
+\--------------------------------------------------------------------------------------------------/
+
+
+FIELD(master)
+   lenter           NOCHANGE        NONE            1 
+   lsumber	    ALLCAPS 	    NONE	    1
+   lbisnis	    ALLCAPS 	    NONE	    1
+   lsupawl          ALLCAPS         NONE            1 
+   lsupakh          ALLCAPS         NONE            1 
+   lgrpurtapr       NUMERIC         NONE            1 
+   lgrpurtapr2      NUMERIC         NONE            1 
+   lscr1            ALLCAPS         NONE            3 
+   lscr2            ALLCAPS         NONE            3 
+   lY               NOCHANGE        NONE            4 
+
+EDITS(master)
+e.Mandatory lscr1 MANDATORY
+e.Validate lsupawl VALIDATE grpnamidx mgrp sgrp
+e.Validate lsupakh VALIDATE grpnamidx mgrp2 sgrp
+
+MAP(mgrp)
+grpnam   lsupawl  REPLACE
+
+MAP(mgrp2)
+grpnam   lsupakh  REPLACE
+
+
+DEFAULTS(master)
+lenter     DFALT_LIST  DASHBOARD HPS_DB ISIEMBED TAMBAH HAPUS KLONING UBAHURT 
+lsupawl    INIT   ACC           
+lsupakh    INIT   TRAINSPV   
+lgrpurtapr DUP_INIT   
+lsupawl    DUP_INIT
+lsupakh    DUP_INIT
+lY         DFALT_SCAN  Y T
+ldashboard INIT   DASHBOARD
+lembed		INIT	EMBED
+ldtembed	INIT	DTEMBED
+lDtype		INIT	DASHBOARD
+
+
+IMAGE(transg1) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=10}
+ _______________ ___________________________  
+
+FIELD(transg1)
+grpnam          NOCHANGE           NONE    2
+lscr1           PROTECT            NONE    3
+
+
+CALCS()
+ctambah     lenter =="TAMBAH"
+cOPEN       grpnam != "RI     "  && grpnam != "ROOT" && grpnam!="RI5"
+            && grpnam != "ABSEN2"  && grpnam != "DCOO" && grpnam !="COO"
+            && grpnam != "ABSEN"  && grpnam != "IT" && grpnam != "ANSYSUAT"
+            && grpnam != "DCOOADH"  && grpnam != "DCOOOPR" 
+            && grpnam !="DIREKTUR" && grpnam!="FINANCE" 
+            && grpnam !="FINDVH"   && grpnam!="ONLINE"
+            && grpnam !="BATAL"   
+            && ((grpurtapr >= lgrpurtapr && grpurtapr <= lgrpurtapr2 && lgrpurtapr !=0 && lgrpurtapr2 !=0) || (lgrpurtapr == 0 || lgrpurtapr2==0))
+  
+
+SUBFILE(transg1)
+SFL_COND    ctambah
+SFL_SELECT  cOPEN
+SFL_LINES(8) 
+
+SFL_TARGET_GTE
+grpnamidx   lsupawl {lsupakh} 
+
+IMAGE(trans) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=10}
+ _______________ ___________________________  
+
+FIELD(trans)
+grpnam          NOCHANGE           NONE    2
+grpdvs          PROTECT            NONE    3
+
+
+CALCS()
+chapus      lenter =="HAPUS"
+
+SUBFILE(trans)
+SFL_COND    chapus 
+SFL_SELECT  cOPEN
+SFL_LINES(8) 
+SFL_TARGET_GTE
+grpnamidx   lsupawl {lsupakh} 
+
+IMAGE(transg2) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=10}
+ _______________ ___________________________  
+
+FIELD(transg2)
+gdtgrp          NOCHANGE           NONE    2
+gdtprt          PROTECT            NONE    3
+
+
+CALCS()
+ckloning    lenter =="KLONING"
+
+SUBFILE(transg2)
+SFL_COND    ckloning 
+SFL_LINES(8) 
+SFL_TARGET
+gdtgpridx   lsupawl 
+
+IMAGE(trans2) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=10}
+ _______________ ___________________________  
+
+FIELD(trans2)
+gdtgrp          NOCHANGE           NONE    2
+gdtprt          PROTECT            NONE    3
+
+SUBFILE(trans2)
+SFL_LINES(8) 
+SFL_COND chapus
+SFL_TARGET
+gdtgpridx   grpnam lscr1  
+
+IMAGE(transg3) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=10}
+ _______________ ___________________________  
+
+FIELD(transg3)
+grpnam          NOCHANGE           NONE    2
+grpurtapr       PROTECT            NONE    3
+
+
+CALCS()
+cubahurt    lenter =="UBAHURT"
+cubahurtok  grpurtapr == lgrpurtapr 
+
+SUBFILE(transg3)
+SFL_COND    cubahurt
+SFL_SELECT  cubahurtok
+SFL_LINES(8) 
+
+SFL_TARGET_GTE
+grpnamidx   lsupawl {lsupakh} 
+
+IMAGE(transg4) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=10}
+ _______________ ___________________________ _________________________ 
+
+FIELD(transg4)
+gdfgrp          NOCHANGE           NONE    2
+gdfurl          PROTECT            NONE    3
+gdfid           PROTECT            NONE    3
+
+
+CALCS()
+cdashboard  lenter =="DASHBOARD"
+
+SUBFILE(transg4)
+SFL_COND    cdashboard
+SFL_LINES(8) 
+
+SFL_TARGET
+gdfdatgrpidx   ldashboard lsupawl 	
+
+IMAGE(transg5) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=10}
+ _______________ ___________________________ _________________________ 
+
+FIELD(transg5)
+tblcab          NOCHANGE           NONE    2
+tbldvs          PROTECT            NONE    3
+tblkettype      PROTECT            NONE    3
+
+CALCS()
+cisiembed       lenter == "ISIEMBED"
+csumbersama 	tblno == lsumber && (lbisnis == BLANKS || (lbisnis != BLANKS && tblcab == lbisnis))
+
+SUBFILE(transg5)
+SFL_COND cisiembed
+SFL_SELECT csumbersama
+SFL_LINES(8) 
+
+SFL_TARGET
+tbldtdtmkod		ldtembed  lembed
+
+IMAGE(transg6) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=10}
+ _______________ ___________________________ _________________________ 
+
+FIELD(transg6)
+gdfgrp          NOCHANGE           NONE    2
+gdfurl          PROTECT            NONE    3
+gdfid           PROTECT            NONE    3
+
+
+CALCS()
+chps_db     lenter =="HPS_DB"
+
+SUBFILE(transg6)
+SFL_COND    chps_db
+SFL_LINES(8) 
+
+SFL_TARGET
+gdfdatgrpidx   ldashboard lsupawl 	
+
+
+CALCS()
+cdjoingdt    djoingdt == 0 && djoingdt2 == 0 
+cdjoingdt3   djoingdt3 == 0 
+cBLANKS      BLANKS
+ctmptgr 	"ldashboard"
+cgdfidx         "gdfdatgrpidx"
+csupakh         gdfgrp == lsupakh
+
+MAP(mmap2)
+ctmptgr 	lfldtrg		DO_CALC
+cgdfidx   	lidxmst		DO_CALC
+cBLANKS		lidx1		DO_CALC
+cBLANKS		ldir		DO_CALC
+cBLANKS		lnofak          DO_CALC
+csupakh 	lkond  		DO_CALC
+
+
+MAP(mapmap)
+ldum         ldum        REPLACE 
+
+MAP(maddgdt)
+grpnam       gdtgrp      REPLACE 
+lscr1        gdtprt      REPLACE
+lY           gdtpst      REPLACE
+
+MAP(maddgdt2)
+lsupakh      gdtgrp      REPLACE 
+
+MAP(mupdgrp)
+lgrpurtapr2  grpurtapr      REPLACE 
+
+MAP(maddgdf)
+lsupakh      gdfgrp      REPLACE 
+
+CALCS()
+c227		tblno == "227"
+c191		tblno == "191"
+curldash	"https://dashboard.nusantara-sakti.co.id"
+curl191		"https://dashboard2.nusantara-sakti.co.id"
+
+MAP(maddgdf5)
+lsupawl		gdfgrp		REPLACE
+curldash	gdfurl		DO_CALC_IF c227
+curl191		gdfurl		DO_CALC_IF c191
+tbldvs		gdfbbm		REPLACE
+tblkettype	gdfid		REPLACE
+lDtype		gdfdata		REPLACE
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dmapmap3,DCOMMAND MAPMAP,DBC_MAP mmap2);
+/*DO_LIB_IF cdashboard ap_dlsfl(ldir,lfldtrg,lidxmst,lmapsbl,lkond,lnofak,lidx1,lidx1,lidx1,lidx1,lidx1,lidx1,lidx1,lidx1);*/
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DBC_MAP mapmap);
+
+SPCALCS(sptransg1)
+DO_LIB ap_dbclc(DNAME dmapmap2,DCOMMAND MAPMAP,DBC_MAP mapmap);
+DO_LIB_IF cdjoingdt ap_dbclc(DNAME daddgdt,DCOMMAND ADD,DFILE gdt,DMAP maddgdt);
+
+SPCALCS(sptransg2)
+DO_LIB_IF cdjoingdt3 ap_dbclc(DNAME daddgdt2,DCOMMAND ADD_NO_CLEAR,DBC_FILE gdt,DMAP maddgdt2);
+
+SPCALCS(sptransg3)
+DO_LIB ap_dbclc(DNAME dupdgrp,DCOMMAND UPDATE,DBC_TARGET grpprmidx grpprm,DMAP mupdgrp);
+
+SPCALCS(sptransg4)
+DO_LIB ap_dbclc(DNAME daddgdf,DCOMMAND ADD_NO_CLEAR,DBC_FILE gdf,DMAP maddgdf);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME ddelgdt,DCOMMAND DELETE,DBC_TARGET gdtprmidx gdtprm);
+
+SPCALCS(sptransg5)
+DO_LIB ap_dbclc(DNAME daddgdf5,DCOMMAND ADD,DFILE gdf,DMAP maddgdf5);
+
+SPCALCS(sptransg6)
+DO_LIB ap_dbclc(DNAME ddelgdf,DCOMMAND DELETE,DBC_TARGET gdfprmidx gdfprm);
+
+POSTING(master)
+   PST_COMMAND   spmaster
+
+POSTING(trans)
+   PST_COMMAND   sptrans
+
+POSTING(transg1)
+   PST_COMMAND   sptransg1
+
+POSTING(transg2)
+   PST_COMMAND   sptransg2
+
+POSTING(transg3)
+   PST_COMMAND   sptransg3
+
+POSTING(transg4)
+   PST_COMMAND   sptransg4
+
+
+POSTING(transg5)
+   PST_COMMAND   sptransg5
+
+POSTING(transg6)
+   PST_COMMAND   sptransg6
+
+POSTING(trans2)
+   PST_COMMAND   sptrans2
+
+
+END_SCREEN

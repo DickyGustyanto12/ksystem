@@ -1,0 +1,109 @@
+SCREEN 4812 APP_TYPE  t.Post130       
+
+LOCAL
+PGM_FIELDS
+lgdftype        STRING		2
+lusrgrp    	STRING		21 /*field untuk arsip*/
+lusrkode   	STRING		21 /*field untuk arsip*/
+ltglhmin1       DATE            4         
+ltglhmin2       DATE            4         
+ltglhmin3       DATE            4  
+ltglhmin4       DATE            4  
+lIN             STRING          5       
+ljamplg 	TIME		4
+ldum            INT2            2
+laprke		DFLOAT		8
+ltotapr		DFLOAT		8
+    
+IMAGE(master) 
+/--SCR4812----------------t.CekApr-----------------------------------------\
+| /-----------------------------------------------------------------------\|
+| | i.NoBuk : ____________________                                         |
+| \-----------------------------------------------------------------------/|
+|                                                                          |
+|                                                                          |
+|                                                                          |
+|                                                                          |
+|                                                                          |
+|                                                                          |
+|                                                                          |
+|                                                                          |
+|                                                                          |
+\--------------------------------------------------------------------------/
+
+FIELD(master)
+   lusrkode        ALLCAPS             INPUTRI  	3 
+
+
+CALCS()
+ctglhmin1    g_tgltrn - 1
+ctglhmin2    g_tgltrn - 2
+ctglhmin3    g_tgltrn - 3
+ctglhmin4    g_tgltrn - 4
+
+MAP(mtgl) 
+ctglhmin1     ltglhmin1   DO_CALC
+ctglhmin2     ltglhmin2   DO_CALC
+ctglhmin3     ltglhmin3   DO_CALC
+ctglhmin4     ltglhmin4   DO_CALC
+ldum   ldum         REPLACE
+
+
+HOOKS(master)
+AFTER_INPUT    	cur_field=lusrkode    	DO_MAP SHOW mtgl
+
+DEFAULTS(master)
+lgdftype       INIT	D
+lIN            INIT	IN
+lusrkode       INIT     {r_string1} 
+ljamplg        INIT     {r_time1} 
+
+
+IMAGE(trans) 
+|_________________|___________|
+
+FIELD(trans)
+   gdfcab        NOCHANGE SCROLL		INPUTRI     1 
+   gdfgrp        NOCHANGE SCROLL	INPUTRI     2 
+
+EDIT(trans)
+e.Validate gdfgrp VALIDATE usrkodidx musr 0
+
+CALCS()
+caprcabok    (aprtgl < g_tgltrn || (aprtgl==g_tgltrn && aprjam <= (ljamplg - 60))) && aprcab==gdfcab
+
+MAP(musr)
+usrkode    gdfgrp   REPLACE
+usrgrp     lusrgrp  REPLACE
+
+SUBFILE(trans)
+SFL_LINES(8)    /* Rumusnya : 23 - base_row trans */
+
+SFL_TARGET
+gdftygrpcab   lgdftype lusrkode
+
+MAP(mscanke)
+aprke		laprke		REPLACE_IF caprcabok
+
+CALCS()
+ctotapr		ltotapr + laprke
+c0		0
+
+MAP(mhasilscan)
+ctotapr		ltotapr		DO_CALC
+ltotapr		r_double1	REPLACE
+c0		laprke		DO_CALC
+
+
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dbscan1,DCOMMAND SCANSCAN,DTARGET aprgrsttgidx   lusrgrp lIN ,DBC_SUM_MAP mscanke,DBC_MAP mhasilscan); 
+/*
+DO_LIB ap_dbclc(DNAME dbscan1,DCOMMAND SCANSCAN,DTARGET aprgrsttgidx   lusrgrp lIN ,DBC_SUM_FIELD aprke,DBC_SCAN_COND caprcabok); 
+*/
+/*,DBC_MAP mhasilscan);*/
+
+POSTING(trans)
+PST_COMMAND	sptrans
+
+END_SCREEN

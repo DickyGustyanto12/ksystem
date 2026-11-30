@@ -1,0 +1,362 @@
+SCREEN 4836 APP_TYPE  t.Nxt880
+
+LOCAL
+PGM_FIELDS
+lnobuk          STRING          21
+lkunciabsen	STRING		11
+lblanks		STRING		5
+lVSPKADMPIU	STRING		11
+lADMPIU         STRING          11
+lsvistr1	STRING		21
+lsviyt1         STRING          3
+lsviyt2         STRING          3
+lsvitgl1	DATE		4
+lMANAGER        STRING          21
+lASSMAN         STRING          21
+lADH            STRING          21
+lthbl           STRING          21
+lnipadh		STRING		21
+ltotver		DFLOAT		8
+lspv1413        STRING          21
+lAREAKEL        STRING          21
+ltbdtblkode     STRING          21
+
+/*-----------------JOIN------------------------*/
+
+CALCS()
+cjkadh		abknoll == "ACCADH"
+cjkadho		abknoll == "ACCADHHEAD"
+cjkadhoa	abknoll == "ACCADHSPV"
+
+DBCALCS(djoinabk880)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatbukidx lkunciabsen tlmnobuk
+
+DBCALCS(djoinabk880adh)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatbukidx lkunciabsen tlmnobuk
+	DBC_SELECT	cjkadh
+
+DBCALCS(djoinabk880adho)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatbukidx lkunciabsen tlmnobuk
+	DBC_SELECT	cjkadho
+
+DBCALCS(djoinabk880adhoa)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatbukidx lkunciabsen tlmnobuk
+        DBC_SELECT      cjkadhoa
+
+CALCS()
+cstsOPEN	svists == "OPEN"
+
+MAP(mjoinsviADMPIU)
+svistr1         lsvistr1        REPLACE
+sviyt1          lsviyt1         REPLACE
+sviyt2          lsviyt2         REPLACE
+svitgl1		lsvitgl1	REPLACE
+
+DBCALCS(djoinsviADMPIU)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      svidatbuktyp tlmdata tlmnobuk lADMPIU
+        DBC_SELECT      cstsOPEN
+	DBC_MAP         mjoinsviADMPIU
+
+
+MAP(mjoinsgmadh)
+sgmstr5         lnipadh         REPLACE
+
+DBCALCS(djoinsgmadh)
+    DBC_COMMAND JOIN
+    DBC_TARGET  sgmdatstrbrg gv_dtpiccab tlmdvs lADH lthbl tlmcab tlmcab
+    DBC_MAP     mjoinsgmadh
+
+
+MAP(mjointbd)
+tbdkettype        lspv1413        REPLACE
+
+DBCALCS(djointbd)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tbddatkodidx    gv_dttabel lAREAKEL ltbdtblkode tlmkode
+        DBC_MAP         mjointbd
+
+/*-----------------------SCANSCAN------------------------------*/
+
+CALCS()
+cnil1		1
+ctdkbyr		(svistr1 == "TOKO_TDK_BYR" || (svistr1 == "TOKO_BYR" && (sviyt1 == "T" || sviyt2 == "T")))
+
+MAP(mscansviADMPIU)
+cnil1		ltotver		DO_CALC_IF ctdkbyr
+
+DBCALCS(dbscansviADMPIU)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      svidatbuktyp tlmdata tlmnobuk lADMPIU
+        DBC_SUM_MAP     mscansviADMPIU
+
+
+IMAGE(master)
+/------------------------------------------------------------------------------\
+ /----------------------------------------------------------------------------\
+  i.Nobuk : _______________________________  
+ \----------------------------------------------------------------------------/
+\------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk               ALLCAPS SCROLL                  INPUTRI 1
+
+CALCS()
+cthbl           THBLS(g_tgltrn)
+
+DEFAULTS(master)
+lnobuk          INIT            {r_string1}
+lkunciabsen	INIT		KUNCIABSEN
+lblanks		INIT		BLANKS
+lVSPKADMPIU	INIT		VSPKADMPIU
+lADMPIU		INIT		ADMPIU
+lMANAGER        INIT            MANAGER
+lASSMAN         INIT            ASSMAN
+lADH            INIT            ADH
+lthbl           INIT            {cthbl}
+lAREAKEL	INIT		AREAKEL
+
+IMAGE(trans)
+|____________________ ____________________  ______ |
+
+FIELD(trans)
+tlmnobuk                NOCHANGE SCROLL         INPUTRI 1
+tlmplg                  NOCHANGE SCROLL         INPUTRI 2
+tlmcab                  NOCHANGE SCROLL         INPUTRI 3
+
+EDITS(trans)
+e.ValidateCab tlmcab VALIDATE cabkodidx mcab 0
+
+MAP(mcab)
+cabkode         cabkode         REPLACE
+cabkdfak        cabkdfak        REPLACE
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_TARGET tlmbukidx       lnobuk
+
+
+IMAGE(trans2)
+|__________________|______________|________|
+
+FIELD(trans2)
+svinobuk        NOCHANGE        INPUTRI     1
+svidata         NOCHANGE        INPUTRI     2
+svitype         NOCHANGE        INPUTRI     3
+
+CALCS()
+cstsopen	svists == "OPEN"
+ckondet2	(tlmsts == "CLSD" || (tlmsts == "INPG" && (tlmsts2 == "VER1" || tlmsts2 == "VER2")))
+
+SUBFILE(trans2)
+SFL_LINES(2)
+SFL_COND   ckondet2
+SFL_SELECT cstsopen
+SFL_TARGET svidatbuktyp tlmdata tlmnobuk lADMPIU
+
+/*---------------------MAP & KONDISI---------------------------*/
+
+CALCS()
+cADH            "ADH"
+cADHO		"ADHO"
+cMGR            "MGR"
+cVER1		"VER1"
+cVER2		"VER2"
+cNTOK		"NTOK"
+
+cdjoinsviADMPIU	djoinsviADMPIU == 1
+cdbscansviADMPIU dbscansviADMPIU >= 0
+
+cadaabk		tlmsts == "CLSD" && djoinabk880 == 1
+cadaabkver	(tlmsts == "INPG" && (tlmsts2 == "VER1" || tlmsts2 == "VER2"))
+csystime	SYSTIME
+ckonjam		tlmsts == "CLSD"
+ckoninpg	tlmsts == "OPEN" && tlmytppn != BLANKS
+ckonadh1	(tlmsts == "OPEN" && tlmytppn == "Y") || (tlmsts == "INPG" && tlmsts2 == "MGRU" && tlmytppn == "Y") || 
+		(tlmsts == "INPG" && (tlmsts2 == "VER1" || tlmsts2 == "VER2"))
+
+ckonadho	tlmsts == "INPG" && tlmsts2 == "ADH" && lsviyt1 != BLANKS
+
+ctdkbisatlpn	tlmsts == "OPEN" && tlmytppn == "T" 
+ckonclsd1	tlmsts == "INPG" && tlmsts2 == "ADHO" && lsvistr1 == "TOKO_BYR" && lsviyt1 == "Y" && lsviyt2 == "Y"
+ckonver1	(tlmsts == "INPG" && tlmsts2 == "ADHO" && lsvistr1 == "TOKO_TDK_BYR" && lsviyt1 == "Y" && lsviyt2 == "Y" && ltotver == 1) ||
+		(tlmsts == "INPG" && tlmsts2 == "ADHO" && lsvistr1 == "TOKO_BYR" && lsviyt1 != BLANKS && lsviyt2 != BLANKS && tlmtgl2 != 0 && ltotver == 1)
+
+ckonver2	(tlmsts == "INPG" && tlmsts2 == "ADHO" && lsvistr1 == "TOKO_TDK_BYR" && lsviyt1 == "Y" && lsviyt2 == "Y" && ltotver == 2) ||
+		(tlmsts == "INPG" && tlmsts2 == "ADHO" && lsvistr1 == "TOKO_BYR" && lsviyt1 != BLANKS && lsviyt2 != BLANKS && tlmtgl2 != 0 && ltotver == 2)		
+
+ckonntok	(tlmsts == "INPG" && tlmsts2 == "ADHO" && lsvistr1 == "TOKO_TDK_BYR" && lsviyt1 == "Y" && lsviyt2 == "Y" && ltotver > 2) ||
+		(tlmsts == "INPG" && tlmsts2 == "ADHO" && lsvistr1 == "TOKO_BYR" && lsviyt1 != BLANKS && lsviyt2 != BLANKS && tlmtgl2 != 0 && ltotver > 2) ||
+		(tlmsts == "INPG" && tlmsts2 == "MGRU" && tlmytppn == "T")
+
+ckonclsd2	tlmsts2 == "CLSD" || tlmsts2 == "NTOK"
+
+cUBHTELP       "UBHTELP"
+cWA_FIN        "WA_FIN"
+cAPR_UPDNOTELP "APR_UPDNOTELP"
+cnobuk873       "UT" + STRIP(cabkdfak) + THBLS(g_tgltrn)  + "-"
+c873            "873"
+cket873         "UPDATE NO TLPN TOKO"
+ctdkbstrhbng    tlmsts == "INPG" && tlmsts2 == "MGR"
+
+cdjoinsgmadh    djoinsgmadh == 1
+c880		"880"
+cket880a	"ACC HASIL CALL ADH"
+cket880b	"ACC HASIL CALL ADHHO"
+cadhreview      tlmsts == "INPG" && tlmsts2 == "ADH" && djoinabk880adh == 0
+cadhhoreview    tlmsts == "INPG" && tlmsts2 == "ADHO" && djoinabk880adho == 0
+cadhhoreview2   tlmsts == "INPG" && tlmsts2 == "ADHO" && djoinabk880adhoa == 0
+c1072189        "1072189"
+c1515918        "1515918"
+cACCADH		"ACCADH"
+cACCADHO	"ACCADHHEAD"
+cACCADHOa	"ACCADHSPV"
+chisver880	"HISVER880"
+
+c1413           STRIP(tlmcab) + STRIP(tlmdvs)
+cdjointbd	djointbd == 1
+cbesok		g_tgltrn + 1
+ctkbyrfu	lsvistr1 == "TOKO_BYR" && tlmtgl2 != 0
+ckonfu		tlmsts2 == "VER1" || tlmsts2 == "VER2"
+
+MAP(mmapmap)
+lblanks		lsviyt1		REPLACE
+lsviyt1		lsviyt1		REPLACE_IF cdjoinsviADMPIU
+lblanks		lsviyt2		REPLACE
+lsviyt2		lsviyt2		REPLACE_IF cdjoinsviADMPIU
+lblanks		lsvistr1	REPLACE
+lsvistr1	lsvistr1	REPLACE_IF cdjoinsviADMPIU
+lblanks		lsvitgl1	REPLACE
+lsvitgl1	lsvitgl1	REPLACE_IF cdjoinsviADMPIU
+lblanks		ltotver		REPLACE
+ltotver		ltotver		REPLACE_IF cdbscansviADMPIU
+
+MAP(mupdtlm)
+gv_CLSD		tlmsts2		REPLACE_IF ckonclsd1
+cADH		tlmsts2		DO_CALC_IF ckonadh1
+cADHO		tlmsts2		DO_CALC_IF ckonadho
+DEBUG cMGR            tlmsts2         DO_CALC_IF ctdkbisatlpn
+cVER2		tlmsts2		DO_CALC_IF ckonver2
+cVER1		tlmsts2		DO_CALC_IF ckonver1
+cNTOK		tlmsts2		DO_CALC_IF ckonntok
+
+
+DEBUG gv_CLSD		tlmsts		REPLACE_IF ckonclsd2
+gv_INPG		tlmsts		REPLACE_IF ckoninpg
+csystime	tlmjam2		DO_CALC_IF ckonjam
+
+MAP(mupdtglfu)
+lblanks		tlmtgl2		REPLACE_IF ckonfu
+
+MAP(mupdabk880)
+gv_CLSD		abksts		REPLACE
+
+MAP(mupdabk880ver)
+gv_RINP		abksts		REPLACE
+lsvitgl1	abktgl		REPLACE
+tlmtgl2		abktgl		REPLACE_IF ctkbyrfu
+
+MAP(mmap873)
+cnobuk873       tkmnobuk        DO_CALC
+c1413           ltbdtblkode     DO_CALC
+lblanks         lspv1413        REPLACE
+lspv1413        lspv1413        REPLACE_IF cdjointbd
+lblanks         lnipadh         REPLACE
+lnipadh         lnipadh         REPLACE_IF cdjoinsgmadh
+
+
+MAP(maddtkm873)
+tkmnobuk        tkmnobuk        REPLACE
+lspv1413        tkmlok1         REPLACE
+gv_OPEN         tkmsts          REPLACE
+tlmplg          tkmplg          REPLACE
+cUBHTELP        tkmdata         DO_CALC
+cWA_FIN         tkmtype         DO_CALC
+cAPR_UPDNOTELP  tkmbuk1         DO_CALC
+g_tgltrn        tkmtgl          REPLACE
+tlmnobuk        tkmnobuk2       REPLACE
+tlmcab          tkmcab          REPLACE
+
+MAP(maddabk873)
+lkunciabsen     abkdata         REPLACE
+gv_RINP         abksts          REPLACE
+tkmlok1         abkkym          REPLACE
+c873            abkscr          DO_CALC
+cbesok          abktgl          DO_CALC
+tkmnobuk        abknobuk        REPLACE
+cket873         abkkym2         DO_CALC
+tlmnobuk        abknoll         REPLACE
+
+MAP(maddabk880adh)
+lkunciabsen     abkdata         REPLACE
+gv_INPG         abksts          REPLACE
+lnipadh         abkkym          REPLACE
+c880            abkscr          DO_CALC
+g_tgltrn        abktgl          REPLACE
+tlmnobuk        abknobuk        REPLACE
+cket880a        abkkym2         DO_CALC
+cACCADH         abknoll         DO_CALC
+
+MAP(maddabk880adhho1)
+lkunciabsen     abkdata         REPLACE
+gv_INPG         abksts          REPLACE
+c1072189        abkkym          DO_CALC
+c880            abkscr          DO_CALC
+g_tgltrn        abktgl          REPLACE
+tlmnobuk        abknobuk        REPLACE
+cket880b        abkkym2         DO_CALC
+cACCADHO        abknoll         DO_CALC
+
+MAP(maddabk880adhho2)
+lkunciabsen     abkdata         REPLACE
+gv_INPG         abksts          REPLACE
+c1515918        abkkym          DO_CALC
+c880            abkscr          DO_CALC
+g_tgltrn        abktgl          REPLACE
+tlmnobuk        abknobuk        REPLACE
+cket880b        abkkym2         DO_CALC
+cACCADHOa       abknoll         DO_CALC
+
+MAP(maddhisver)
+tlmnobuk        aktkode         REPLACE
+g_usrkode       aktkode2        REPLACE
+g_tgltrn        akttgl          REPLACE
+tlmtgl2		akttgl2		REPLACE
+chisver880      aktdata         DO_CALC
+chisver880      akttype         DO_CALC
+tlmsts          aktlok          REPLACE
+tlmsts2         aktcab          REPLACE
+c880            aktscr          DO_CALC
+csystime        aktjam          DO_CALC
+
+MAP(mupdsvi880)
+gv_CLSD		svists		REPLACE
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+DO_LIB ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmprmidx   tlmprm,DMAP mupdtlm);
+DO_LIB_IF cadaabk ap_dbclc(DNAME dupdabk880,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen tlmnobuk,DMAP mupdabk880);
+DO_LIB_IF cadaabkver ap_dbclc(DNAME dupdabk880ver,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen tlmnobuk,DMAP mupdabk880ver);
+DO_LIB ap_dbclc(DNAME dmapmap873,DCOMMAND MAPMAP,DMAP mmap873);
+DO_LIB_IF ctdkbstrhbng ap_dbclc(DNAME daddtkm873,DCOMMAND ADD,DFILE tkm,DLTARGET tkmbukidx tkmnobuk,DLLEN {stspjbuk},DMAP maddtkm873);
+DO_LIB_IF ctdkbstrhbng ap_dbclc(DNAME daddabk873,DCOMMAND ADD,DFILE abk ,DMAP maddabk873);
+DO_LIB_IF cadhreview ap_dbclc(DNAME daddabk880adh,DCOMMAND ADD,DFILE abk ,DMAP maddabk880adh);
+DO_LIB_IF cadhhoreview ap_dbclc(DNAME daddabk880adhho1,DCOMMAND ADD,DFILE abk ,DMAP maddabk880adhho1);
+DO_LIB_IF cadhhoreview2 ap_dbclc(DNAME daddabk880adhho2,DCOMMAND ADD,DFILE abk ,DMAP maddabk880adhho2);
+DO_LIB ap_dbclc(DNAME daddakthisver880,DCOMMAND ADD,DFILE akt,DMAP maddhisver);
+DO_LIB ap_dbclc(DNAME dupdtglfu,DCOMMAND UPDATE,DTARGET tlmprmidx tlmprm,DMAP mupdtglfu);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME dupdsvi880,DCOMMAND UPDATE,DTARGET sviprmidx sviprm,DMAP mupdsvi880);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+
+END_SCREEN

@@ -1,0 +1,509 @@
+SCREEN 2523 QUERY_TYPE t.RequstPickup
+SCR_FILE ppm
+SCR_LOGFLD ppmnobuk
+SCR_JOIN_FILE1 amtdatotoidx gv_dtpiu ppmnobuk
+SCR_JOIN_FILE2 amtdatotoidx gv_dtvocer ppmnobuk
+SCR_NXT_POSTING 4727
+SCR_NXT_MAP mnext
+SCR_NXT_COND cbolehpos
+SCR_NXT_MSG  IF ckond1 Status Kirim Sudah Berubah
+	     IF ckond2 Detail Belum Di Isi
+
+LOCAL
+PGM_FIELDS
+lversi		STRING		31
+lnamatlcasl	STRING		61
+lnamatlctjn	STRING		61
+linfoexp	STRING		21
+ldigit1         STRING          2
+ldigit2         STRING          3
+ldigit3         STRING          2
+ldigit4         STRING          2
+ldigit5         STRING          2
+lT1             INT2            2
+lT2             INT2            2
+lT3             INT2            2
+lT4             INT2            2
+lT5             INT2            2
+lT6             INT2            2
+lT7             INT2            2
+l17		INT2		2
+ltomdet_1d	STRING		21
+lppdnourt       INT2            2
+ldum		STRING		5
+lxpdc		STRING		11
+lProp		STRING		21
+ldtkota		STRING		11
+ldtkota21	STRING		21
+lblanks		STRING		5
+lsystime	TIME		4
+l1400		TIME		4
+lhplus2		DATE		4
+
+MAP(mnext)
+ppmnobuk        r_string1       REPLACE
+g_scrnumstr	r_string2	REPLACE
+
+/*-----------------JOIN---------------*/
+
+DBCALCS(djoincmp)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      cmptsmsidx g_usrkode
+
+
+MAP(mjoinppd)
+ppdnourt        lppdnourt       REPLACE
+
+DBCALCS(djoinppd)
+        DBC_COMMAND     JOIN_LAST_SFL
+        DBC_TARGET      ppdbukurtidx    ppmnobuk
+        DBC_MAP         mjoinppd
+
+
+
+CALCS()
+cbolehpos	ppmsts == "OPEN" && ppmscr == "2523" && ppmstskrm == BLANKS && djoinppd == 1
+ckond1		ppmstskrm != BLANKS
+ckond2		djoinppd == 0
+
+cada		djoincmp == 1
+
+IMAGE(master)
+/------------------------------------------\
+|/----------------------------------------\|
+||t.Pilihan    : ________________________ ||       
+||t.Awb	       : ________________________ ||__ _ _
+||t.StsReq     : ________________________ ||_ 
+||t.Tgl        : __________               ||__ _
+||t.KdCorp     : ________________________ ||
+||t.TlcAsal    : ____  __________________ ||_ _
+||t.TlcTujuan  : ____  __________________ ||
+||t.NmPnrm     : ________________________ ||
+||t.AlamatPnrm : ________________________ ||
+||t.Prop       : ________________         ||
+||t.Kota       : ________________         ||
+||t.Kec        : ________________         ||
+||t.Kel        : ________________         ||
+||t.Telp2      : _________________        ||
+||t.TglReqPckup: __________               ||
+||t.TglReqKrm  : __________               ||
+|\----------------------------------------/|
+|/----------------------------------------\|
+||t.Koli       : ________                 ||
+||t.Volume     : __._____ t.M3		  ||
+||t.Berat      : __._____ t.Kg		  ||
+|\----------------------------------------/|
+|_____________                             |
+\------------------------------------------/
+
+FIELD(master)
+ppmdvs 		ALLCAPS				INPUTRI	1
+ppmnobuk	PROTECT MEDIUM			INPUTRI	2
+ppmscr		PROTECT QPROTECT UNSEEN         INPUTRI 3
+ppmsts		PROTECT UNSEEN INPUTRI	3
+ppmstskrm	PROTECT UNSEEN  INPUTRI	3
+ppmnama		PROTECT 	 		INPUTRI	4
+ppmcab		PROTECT UNSEEN  INPUTRI	4
+ppmtglfak	PROTECT {DD-MM-YYYY}		INPUTRI	6
+ppmdata		PROTECT QPROTECT UNSEEN         INPUTRI 7
+ppmsales        PROTECT QPROTECT UNSEEN         INPUTRI 8
+ppmplg		NOCHANGE 			INPUTRI 9
+ppmnpwp		PROTECT				INPUTRI 10
+lnamatlcasl	PROTECT SCROLL UNSEEN INPUTRI 11
+amtket_1        PROTECT SCROLL UNSEEN   	INPUTRI 12
+amtalamat_1     PROTECT SCROLL 			INPUTRI 13
+ppmmua          PROTECT SCROLL                  INPUTRI 14
+lnamatlctjn     PROTECT SCROLL                  INPUTRI 15
+amtket2_1       ALLCAPS SCROLL                  INPUTRI 16
+amtalamat2_1    TEXTAREA ALLCAPS               	INPUTRI 17
+lProp		ALLCAPS				INPUTRI 18
+ppmnopjk        ALLCAPS                 	INPUTRI 19
+ppmpst          ALLCAPS                		INPUTRI 20
+ppmktp          ALLCAPS                 	INPUTRI 21
+ppmpry          DIGITS                  	INPUTRI 22
+ppmtglbyrakh	NONE {DD-MM-YY}			INPUTRI 23
+ppmtglkrm	NONE {DD-MM-YY}			INPUTRI 24
+ppmjmlctk2	PROTECT				INPUTRI 25
+ppmperdis2	PROTECT				INPUTRI 26
+ppmangbln 	PROTECT				INPUTRI 27
+
+ltomdet_1d	TOMBOL				INPUTRI 27
+
+DEFAULTS(master)
+ppmdvs 			DFALT_SCAN		IFUR EKSTERNAL
+ppmfr                   INIT_ADD                F
+ppmsts                  INIT_ADD                OPEN
+ppmsts                  INIT_QUERY              OPEN
+ppmtglfak               INIT_ADD                {g_tgltrn}
+ppmtglfak               INIT_QUERY              {g_tgltrn}
+ppmtglfak               INIT_UPDATE             SYSDATE
+ppmscr                  INIT_ADD                {g_scrnumstr}
+ppmscr                  INIT_QUERY              {g_scrnumstr}
+amtdata_1               INIT_ADD                DTPIU
+ppmdata                 INIT_ADD                DTPIU
+ppmdata                 INIT_QUERY              DTPIU
+ppmperppn               INIT_ADD                1
+ppmsales                INIT_ADD                {g_usrkode}
+ppmsales                INIT_UPDATE             {g_usrkode}
+IF cada ppmsales        INIT_QUERY              {g_usrkode}
+ppmnobrgsjl		INIT_ADD		PAKET_BIASA
+ppmtk			INIT_ADD		K
+linfoexp                INIT                    INFOEXP
+l17			INIT			17
+ltomdet_1d		INIT			"1d.Informasi"
+lxpdc			INIT			XPDC
+lT1                     INIT                    1
+lT2                     INIT                    2
+lT3                     INIT                    3
+lT4                     INIT                    4
+lT5                     INIT                    5
+lT6                     INIT                    6
+lT7                     INIT                    7
+ldtkota			INIT			DTKOTA
+ldtkota21		INIT			DTKOTA
+lblanks			INIT			BLANKS
+ppmkodeapr              INIT_ADD                "APR_JUAL_EXP_PROJEK"
+lsystime        	INIT            	SYSTIME
+l1400			INIT			1400
+lversi			INIT			v2.160725.0901
+
+CALCS()
+chplus2		ppmtglbyrakh + 2
+
+EDITS(master)
+e.Mandatory ppmplg	 MANDATORY
+e.Mandatory ppmnpwp      MANDATORY
+e.Mandatory amtket_1     MANDATORY
+e.Mandatory amtalamat_1  MANDATORY
+e.Mandatory amtket2_1	 MANDATORY
+e.Mandatory amtalamat2_1 MANDATORY
+Silahkan Isi Provinsi  		lProp		MANDATORY
+Silahkan Isi Kode Kota  	ppmnopjk	MANDATORY
+Silahkan Isi Kode Kelurahan     ppmktp          MANDATORY
+Silahkan Isi Kode Kecamatan     ppmpst          MANDATORY
+e.Mandatory             ppmpry          MANDATORY
+Isi Tanggal Request Pickup ppmtglbyrakh MANDATORY
+Isi Tanggal Request Kirim ppmtglkrm MANDATORY
+e.ValidateCabang        ppmcab          VALIDATE cabstsushkod mcab 0 {Pgv_INPG} {Plxpdc}
+e.Validate  		ppmsales        VALIDATE_DUP cmptsmsidx mcmp
+t.ValidateTlcAsl        ppmnpwp         VALIDATE tbddatkodidx mtbdtlcasl stbd {Pgv_dttabel} {Plinfoexp} {Pgv_kotaex21}
+t.ValidateTlcTjn        ppmmua          VALIDATE tbddatkodidx mtbdtlctjn stbd {Pgv_dttabel} {Plinfoexp} {Pgv_kotaex21}
+t.Validate              lProp           VALIDATE dtmdtkodidx mdtmx sdtm {Pldtkota}
+t.ValidateKota          ppmnopjk        VALIDATE tbldtdtmkod mtblx stbl {Pldtkota} {PlProp}
+t.ValidateKecamatan     ppmpst          VALIDATE tbddatkodidx mtbdx stbd     {Pldtkota} {PlProp} {Pppmnopjk}
+t.ValidateKelurahan     ppmktp          VALIDATE tbtdattypkod mtbtx stbt {Pldtkota} {Pldtkota21} {PlProp} {Pppmnopjk} {Pppmpst}
+
+
+MAP(mcab)
+cabkode         ppmcab          REPLACE
+cabkdfak        ppmnpwp         REPLACE
+
+MAP(mtbdtlcasl)
+tbdkode         ppmnpwp         REPLACE
+tbdket          lnamatlcasl     REPLACE
+tbdket		amtstr1_1	REPLACE
+
+MAP(mtbdtlctjn)
+tbdkode         ppmmua          REPLACE
+lblanks		lnamatlctjn	REPLACE
+tbdket          lnamatlctjn     REPLACE
+lblanks		lProp		REPLACE
+tbdkettype	lProp		REPLACE
+
+MAP(mcmp)
+cmpkode         ppmplg          REPLACE
+cmpnama2        amtalamat_1     REPLACE
+cmpnama         amtket_1        REPLACE
+cmptelpsms      ppmnoll         REPLACE
+cmpcab		ppmcab		REPLACE
+
+MAP(mdtmx)
+dtmkode         lProp           REPLACE
+
+MAP(mtblx)
+tblkode         ppmnopjk        REPLACE
+tblket          amtstr2_1       REPLACE
+tbldvs          ppmmua          REPLACE
+
+MAP(mtbdx)
+tbdkode         ppmpst          REPLACE
+
+MAP(mtbtx)
+tbtkode         ppmktp          REPLACE
+
+MAP(mdumok)
+ldum		ldum		REPLACE
+
+MAP(mtgl)
+chplus2		lhplus2		DO_CALC
+
+CALCS()
+cnomer          STRIP(ppmnpwp) + THBLS(ppmtglfak) + STRIP(ldigit1) + STRIP(ldigit2) + STRIP(ldigit3) + STRIP(ldigit4)  + STRIP(ldigit5)
+/*cbuktiY         stsotobukti == "Y"*/
+chanyaT         g_curcmd == 1
+clbhjam2	(lsystime <= l1400 && ppmtglbyrakh == g_tgltrn) || (lsystime > l1400 && ppmtglbyrakh > g_tgltrn)
+clbh2hari	ppmtglkrm >= lhplus2
+
+MAP(mnomor)
+cnomer          ppmnobuk        DO_CALC_IF chanyaT
+
+HOOKS(master)
+BEFORE_INPUT    cur_field=ppmplg     	DO_MAP SHOW mcab
+BEFORE_INPUT    cur_field=ppmplg     	DO_MAP SHOW mcmp
+AFTER_INPUT     cur_keybd=EN            DO_LIB ap_amstr(g_usrkode,lT5,lT1,&ldigit1);
+AFTER_INPUT     cur_keybd=EN            DO_LIB ap_amstr(ppmnoll,lT4,lT2,&ldigit2);
+AFTER_INPUT     cur_keybd=EN            DO_LIB ap_amstr(ppmcab,lT6,lT1,&ldigit3);
+AFTER_INPUT     cur_keybd=EN            DO_LIB ap_amstr(g_usrkode,lT7,lT1,&ldigit4);
+AFTER_INPUT     cur_keybd=EN            DO_LIB ap_amstr(ppmpry,lT3,lT1,&ldigit5);
+AFTER_INPUT     cur_field=ppmcab        DO_MAP SHOW mnomor
+AFTER_INPUT     cur_keybd=EN            DO_MAP SHOW mnomor
+AFTER_INPUT     cur_field=ppmtglbyrakh  DO_MAP SHOW mtgl
+
+AFTER_INPUT     cur_keybd=EN DO_MAP SHOW
+                IF clbhjam2 mdumok
+                ELSE HKCURSOR STAY 
+                HKMSG Jika Jam Lebih Dari 14:00 Tanggal Pickup Tidak Boleh Hari Ini / Jika Jam Kurang Dari 14:00 Tanggal Pickup Tidak Boleh Kurang Dari Hari Ini
+
+AFTER_INPUT     cur_keybd=EN DO_MAP SHOW
+                IF clbh2hari mdumok
+                ELSE HKCURSOR STAY
+                HKMSG Tanggal Request Kirim Max H+2 Dari Tanggal Request Pickup
+
+MAP(maddsub_ppm)
+ppmnobuk        ppmnobuk        REPLACE
+
+IMAGE(master2)
+/------------------------------------------\
+|/----------------------------------------\|
+||t.Awb        :_________________________ ||__
+||i.Sts        :_______ _____             ||
+||t.StsReq     :_________________________ ||
+||t.Cab        :_______ t.Dvs    ________ ||
+||t.Tgl        :___________               ||__
+||t.KdCorp     :_________________________ ||
+||t.TlcAsal    :_____ ___________________ ||
+||t.NmPngr     :_________________________ ||
+||t.AlamatPngr :_________________________ ||
+||t.TlcTujuan  :_____ ___________________ ||
+||t.NmPnrm     :_________________________ ||
+||t.AlamatPnrm :_________________________ ||
+||t.Telp2      :______________            ||
+|\----------------------------------------/|
+\------------------------------------------/
+
+FIELD(master2)
+ppmnobuk        PROTECT SCROLL MEDIUM           INPUTRI 1
+ppmscr          PROTECT QPROTECT UNSEEN         INPUTRI 2
+ppmsts          PROTECT SCROLL  UNSEEN          INPUTRI 3
+ppmstskrm       PROTECT SCROLL  UNSEEN          INPUTRI 3
+ppmnama         PROTECT SCROLL                  INPUTRI 3
+ppmcab          PROTECT SCROLL                  INPUTRI 4
+ppmdvs		PROTECT SCROLL			INPUTRI	5
+ppmtglfak       PROTECT {DD-MM-YYYY}            INPUTRI 6
+ppmdata         PROTECT QPROTECT UNSEEN         INPUTRI 7
+ppmplg          PROTECT SCROLL                  INPUTRI 8
+ppmnpwp         PROTECT SCROLL                  INPUTRI 9
+lnamatlcasl     PROTECT SCROLL                  INPUTRI 10
+amtket_1        PROTECT SCROLL                  INPUTRI 11
+amtalamat_1     PROTECT SCROLL                  INPUTRI 12
+ppmmua		PROTECT SCROLL			INPUTRI 13
+lnamatlctjn	PROTECT SCROLL			INPUTRI 14
+amtket2_1       PROTECT SCROLL                  INPUTRI 15
+amtalamat2_1    PROTECT SCROLL                  INPUTRI 16
+ppmpry          PROTECT SCROLL                  INPUTRI 17
+
+/*--------------------DETAIL----------------------*/
+
+IMAGE(transt)
+/---------------------------------------\
+ i.No          ___                
+ t.BrtKg       _________________
+ t.Pjgcm       _________________
+ t.Lbcm        _________________
+ t.Tgcm        _________________
+ t.Volum       _________________
+ t.Ket         _________________
+ t.Nofakfdlp   _________________
+\---------------------------------------/
+IMAGE(trans)
+
+FIELD(transt)
+   ppdnourt       PROTECT            INPUTRI       1  /* No urut */
+   ppdperdis1     NUMERIC            INPUTRI       3  /* Berat */
+   ppdperdis2     NUMERIC            INPUTRI       4  /* Panjang */
+   ppdperdis3     NUMERIC            INPUTRI       5  /* Lebar */
+   ppdperdis4     NUMERIC            INPUTRI       6  /* Tinggi */
+   ppdperdis5     PROTECT            INPUTRI       7  /* Volume */
+   ppdket         ALLCAPS SCROLL     INPUTRI       9  /* Keterangan */
+   ppdkat         ALLCAPS SCROLL     INPUTRI       10 /* Faktur Furni */
+
+CALCS()
+cbkneks		ppmdvs  != "EKSTERNAL"
+
+EDITS(transt)
+e.Mandatory             ppdperdis1      MANDATORY
+t.Mandatory             ppdperdis2      MANDATORY
+t.Mandatory             ppdperdis3      MANDATORY
+t.Mandatory             ppdperdis4      MANDATORY
+e.Mandatory             ppdket          MANDATORY
+e.Mandatory             ppdkat          MANDATORY_IF cbkneks
+
+CALCS()
+cno1            1
+cno2            lppdnourt + 1
+cjoinppd0       djoinppd == 0 && g_curcmd == 1
+cjoinppd1       djoinppd == 1 && g_curcmd == 1
+csubawb         STRIP(ppmnobuk) + FLD_TO_STRING(ppdnourt)
+chitungvolcm	ppdperdis2 * ppdperdis3 * ppdperdis4 
+chitungvolm3	((ppdperdis2 * ppdperdis3 * ppdperdis4) / 1000000)
+cT		"T"
+cnil1		1
+
+MAP(misinourt)
+cno1            ppdnourt        DO_CALC_IF cjoinppd0
+cno2            ppdnourt        DO_CALC_IF cjoinppd1
+csubawb         ppdnobuk2       DO_CALC
+ppdnobuk2       ppdbrg          REPLACE
+
+MAP(mbrg)
+csubawb         ppdnobuk2       DO_CALC
+ppdnobuk2       ppdbrg          REPLACE
+ppdperdis1	ppdjml		REPLACE
+
+MAP(mdum)
+ldum		ldum		REPLACE
+
+MAP(mhitungvol)
+chitungvolcm	ppdperdis5	DO_CALC
+chitungvolm3	ppdtotdism	DO_CALC
+cT		ppdtybuk2	DO_CALC
+cnil1		ppdhrgbp	DO_CALC
+
+CALCS()
+cberatKosong    ppdperdis1 > 0.00
+charusisi       (ppdperdis2 != 0 && ppdperdis3 !=0 && ppdperdis4 !=0)
+
+HOOKS(transt)
+BEFORE_INPUT    cur_field=ppdperdis2    DO_MAP SHOW misinourt
+AFTER_INPUT     cur_keybd=EN            DO_MAP SHOW mbrg
+AFTER_INPUT     cur_keybd=EN            DO_MAP SHOW mhitungvol
+
+AFTER_INPUT     cur_keybd=EN             DO_MAP SHOW
+                IF charusisi     mdum
+                ELSE HKCURSOR STAY
+                HKMSG t.PanjangLebarTinggiIsi
+
+AFTER_INPUT     cur_keybd=EN             DO_MAP SHOW
+                IF cberatKosong   mdum
+                ELSE HKCURSOR STAY
+                HKMSG t.BeratMasihKosong
+
+SUBFILE(trans)
+SFL_LINES(1)
+SFL_ADD_OK
+SFL_ADD_ENTER
+SFL_TITLE(transt)
+SFL_TARGET
+ppdbukurtidx   ppmnobuk
+
+SFL_MAP
+    ppmnobuk             ppdnobuk      REPLACE
+    ppmtglfak            ppdtglfak     REPLACE
+    ppmsts               ppdsts        REPLACE
+    ppmcab               ppdcab        REPLACE
+    ppmnpwp              ppdgrup       REPLACE
+    ppmnpwp              ppdlok        REPLACE
+    ppmmua               ppdsat        REPLACE
+    ppmktp               ppddvs        REPLACE
+    ppmsales             ppdsup        REPLACE
+    ppmscr               ppdscr        REPLACE
+    ppmbyrtmp            ppdhpp        REPLACE
+    ppmtotdis2           ppdperdism    REPLACE
+    ppmdata              ppdnopsn      REPLACE
+    ppmnpwp              ppdlok        REPLACE
+
+CALCS()
+cberatadd	ppdperdis1 + ppmjmlctk3
+cberatupd	((ppmjmlctk3 - ~ppdperdis1) + ppdperdis1)
+cberatdel	ppmjmlctk3 - ppdperdis1
+ckoliadd	1 + ppmjmlctk2
+ckolidel	ppmjmlctk2 - 1
+
+cvolumeaddcm     ppdperdis5 + ppmperdis4
+cvolumeaddm3     ppdtotdism + ppmperdis2
+cvolumeupdcm     ((ppmperdis4 - ~ppdperdis5) + ppdperdis5)
+cvolumeupdm3     ((ppmperdis2 - ~ppdtotdism) + ppdtotdism)
+cvolumedelcm     ppmperdis4 - ppdperdis5
+cvolumedelm3     ppmperdis2 - ppdtotdism
+cberataddkg	ppdperdis1 + ppmangbln
+cberatupdkg	((ppmangbln - ~ppdperdis1) + ppdperdis1)
+cberatdelkg	ppmangbln - ppdperdis1
+
+MAP(mupdppmadd)
+cberatadd	ppmjmlctk3	DO_CALC
+ppmjmlctk3	ppmbltke	REPLACE
+cvolumeaddcm	ppmperdis4	DO_CALC
+ppmperdis4	ppmperpph	REPLACE
+cvolumeaddm3	ppmperdis2	DO_CALC
+cberataddkg	ppmangbln	DO_CALC
+DEBUG ckoliadd	ppmjmlctk2	DO_CALC
+
+MAP(mupdppmupd)
+cberatupd	ppmjmlctk3	DO_CALC
+ppmjmlctk3	ppmbltke	REPLACE
+cvolumeupdcm	ppmperdis4	DO_CALC
+ppmperdis4	ppmperpph	REPLACE
+cvolumeupdm3	ppmperdis2	DO_CALC
+cberatupdkg	ppmangbln	DO_CALC
+
+MAP(mupdppmdel)
+cberatdel       ppmjmlctk3      DO_CALC
+ppmjmlctk3      ppmbltke        REPLACE
+cvolumedelcm    ppmperdis4      DO_CALC
+ppmperdis4      ppmperpph       REPLACE
+cvolumedelm3    ppmperdis2      DO_CALC
+cberatdelkg	ppmangbln	DO_CALC
+ckolidel	ppmjmlctk2	DO_CALC
+
+/*--------------------POSTING---------------------*/
+
+SPCALCS(saddsub_ppm)
+DO_LIB /*_IF cbuktiY*/     ap_dbclc(DNAME daddsub_ppm,DCOMMAND ADD_SUB,DFILE ppm,DLTARGET ppmbukidx ppmnobuk,DLLEN {l17},DMAP maddsub_ppm);
+
+
+SPCALCS(sptransadd)
+DO_LIB ap_dbclc(DNAME dupdppmadd,DCOMMAND UPDATE,DTARGET ppmbukidx ppmnobuk,DMAP mupdppmadd);
+
+SPCALCS(sptransupd)
+DO_LIB ap_dbclc(DNAME dupdppmupd,DCOMMAND UPDATE,DTARGET ppmbukidx ppmnobuk,DMAP mupdppmupd);
+
+SPCALCS(sptransdel)
+DO_LIB ap_dbclc(DNAME dupdppmdel,DCOMMAND UPDATE,DTARGET ppmbukidx ppmnobuk,DMAP mupdppmdel);
+
+POSTING(master)
+        PST_SUB_ADDCMD  saddsub_ppm
+
+POSTING(trans)
+	PST_ADDCMD sptransadd
+	PST_UPDCMD sptransupd
+	PST_DELCMD sptransdel
+
+/*--------------------PERMIT---------------------*/
+
+CALCS()
+cboleh		djoincmp == 1 || g_grpnam == "RI" || g_grpnam == "IT"
+ctdkblh		0
+cjkopen		ppmsts == "OPEN" && ppmstskrm == BLANKS && (g_usrkode == ppmsales || g_grpnam == "RI" || g_grpnam == "IT")
+
+PERMIT(master)
+ 	PMT_ADD_COND    cboleh
+        PMT_DEL_COND    ctdkblh
+        PMT_UPDALL_COND cjkopen
+
+PERMIT(trans)
+        PMT_ADD_COND    cjkopen
+        PMT_DEL_COND    cjkopen
+        PMT_UPDALL_COND cjkopen
+
+
+END_SCREEN

@@ -1,0 +1,503 @@
+SCREEN 645 QUERY_TYPE Pengajuan Peminjaman Faktur Putih
+
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk
+
+
+SCR_NXT_POSTING 4632
+SCR_NXT_MAP mnext
+SCR_NXT_COND cstsOPEN
+SCR_NXT_MSG IF cstsCLSD t.SudahClosed
+            IF clebih0 t.MasihadaFakturyangbelumkembali
+            IF ccon3   t.MasihAdaStatusFakturYgBelumCLSD
+            
+
+
+MAP(mnext)
+tlmnobuk          r_string1    REPLACE
+tlmsts		        r_string2    REPLACE
+tlmdata		        r_string3    REPLACE
+tlmsts2	          r_string4    REPLACE
+tlmtgl     	      r_date1      REPLACE
+
+tlmdari           r_string5    REPLACE
+tlmgrup           r_string6    REPLACE
+tlmgrup2          r_string7    REPLACE
+tlmkode           r_string9    REPLACE
+
+
+
+
+LOCAL
+PGM_FIELDS
+
+lversi		         STRING		            21
+lDTPIU 	         STRING		            11
+lnamapgw           STRING               20
+lnamatok           STRING               20
+lnamatokd          STRING               20
+ltombol1d          STRING               31
+ltombol2d          STRING               31
+ltombol3d          STRING               31
+ldum               INT2                  2
+lf                 STRING                3
+lareakel           STRING               21
+lcabdvs            STRING               21
+lnamapic           STRING               21
+lnamaadh           STRING               21
+lnamakdh           STRING               21
+lstsskrg           STRING               21
+
+
+lDTPICCAB          STRING               11
+lthbl11            STRING               11
+lADH               STRING               21
+lPIC               STRING               21
+lGMDIV             STRING               21
+ltlmgrup           STRING               21
+ltlmgrup2          STRING               21
+ltlmgrup3          STRING               21
+ljmlsts            INT2                  2
+ljmlsts2           INT2                  2
+
+
+CALCS()
+c0              0
+c1              1
+c02             0
+c12             1
+cstskon1        lstsskrg == "INPG" && tldsts == "INPG" && tldgrup != BLANKS && tldket != BLANKS
+cstskon2        lstsskrg == "CLSD" && tldsts == "INPG" && tldgrup == BLANKS && tldket == BLANKS
+cstskon12       ppmsts == "INPG" && ppmgrup2 != BLANKS && ppmcabon != BLANKS
+cstskon22       ppmsts == "CLSD" && ppmgrup2 == BLANKS && ppmcabon == BLANKS
+clebih0         ljmlsts > 0 || ljmlsts2 > 0
+ccon3           ljmlsts == 0 || ljmlsts2 == 0
+
+
+MAP(mscansts)
+c0              ljmlsts           DO_CALC
+c1              ljmlsts           DO_CALC_IF cstskon1
+c1              ljmlsts           DO_CALC_IF cstskon2
+
+MAP(mscansts2)
+c02            ljmlsts2           DO_CALC
+c12            ljmlsts2           DO_CALC_IF cstskon12
+c12            ljmlsts2           DO_CALC_IF cstskon22
+
+MAP(mjoinsgm)
+sgmstr5		     ltlmgrup		        REPLACE
+
+MAP(mjoinsgm2)
+sgmstr5		     ltlmgrup2		      REPLACE
+
+MAP(mjoinsgm3)
+sgmstr5		     ltlmgrup3		      REPLACE
+
+
+DBCALCS(dscantld)
+    DBC_COMMAND SCANSCAN
+    DBC_TARGET  tldbukurtidx tlmnobuk
+    DBC_SUM_MAP mscansts
+
+
+DBCALCS(dscanppm)
+    DBC_COMMAND SCANSCAN
+    /*DBC_TARGET  ppmbukidx tlmnobuk*/
+    DBC_TARGET  ppmstsplgidx  gv_INPG tlmplg lf
+    DBC_SUM_MAP mscansts2
+
+
+DBCALCS(djoinsgm)
+	  DBC_COMMAND	JOIN
+	  DBC_TARGET	sgmdatplgth lDTPICCAB tlmdvs tlmcab lthbl11 lPIC
+	  DBC_MAP		mjoinsgm
+
+
+DBCALCS(djoinsgm2)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	sgmdatplgth lDTPICCAB tlmdvs tlmcab lthbl11 lADH
+	DBC_MAP		mjoinsgm2
+
+DBCALCS(djoinsgm3)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	sgmdatplgth lDTPICCAB tlmdvs tlmcab lthbl11 lGMDIV
+	DBC_MAP		mjoinsgm3
+
+
+IMAGE(master)
+/-------------------------------------------------------------------------------------------------------------\
+|    /------------------------------------------------------------------------------------------------------\ |
+|    | t.NoBuk             : ____________________                                 _______                   | |
+|    | t.Tgl               : ___________                                                                    | |
+|    | t.Status            : ___________                                                                    | |
+|    | t.Cabang            : ___________                                                                    | |
+|    | t.Divisi            : ___________                                                                    | |
+|    | t.JenisPengajuan    : ___________                                                                    | |
+|    |                       t.PinjamFaktur                                                                 | |
+|    |                       t.TagihPiutang                                                                 | |
+|    | t.NipPeminjam       : ____________           t.NamaPeminjam:_______________                          | |
+|    | t.TglSelesaiPinjam  : ____________                                                                   | |
+|    | t.KodeToko          : ____________           t.NamaToko    :_______________                          | |
+|    | t.NipPic            : ____________           t.NamaPic     :_______________                          | |
+|    | t.Nipadh            : ____________           t.NamaAdh     :_______________                          | |
+|    | t.NipGMDiv          : ____________           t.NamaGMDiv   :_______________                          | |
+|    |                                                                                                      | |
+|    |                                                                                                      | |
+|    |    _____________    _____________   ____________                                                     | |
+|    \------------------------------------------------------------------------------------------------------/ |
+\-------------------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+tlmnobuk        PROTECT                     INPUTRI      1
+tlmdata         PROTECT QPROTECT                     INPUTRI      1
+tlmtgl          PROTECT {DD-MM-YY}          INPUTRI      2
+tlmsts          PROTECT                     INPUTRI      3
+tlmcab          ALLCAPS                     INPUTRI      4
+tlmdvs          ALLCAPS                     INPUTRI      5
+tlmsts2         NONE                        INPUTRI      6
+tlmdari         ALLCAPS SCROLL              INPUTRI      7
+lnamapgw        PROTECT ALLCAPS             INPUTRI      8
+tlmtgl2         NONE {DD-MM-YY}             INPUTRI      9
+tlmplg          ALLCAPS                     INPUTRI      10
+lnamatok        PROTECT                     INPUTRI      11
+tlmgrup         PROTECT ALLCAPS             INPUTRI      12
+lnamapic        PROTECT                     INPUTRI      13
+tlmgrup2        PROTECT ALLCAPS             INPUTRI      14
+lnamaadh        PROTECT                     INPUTRI      15
+tlmkode	        PROTECT                     INPUTRI      16
+lnamakdh	      PROTECT                     INPUTRI      17
+
+
+ltombol1d       TOMBOL                      INPUTRI      18
+ltombol2d       TOMBOL                      INPUTRI      19
+ltombol3d       TOMBOL                      INPUTRI      20
+
+
+
+DEFAULT(master)
+lversi          INIT                        v.27.07.26.1450
+lDTPIU		INIT				DTPIU
+tlmdata         INIT_ADD                    FAKPUT
+tlmdata         INIT_UPDATE                 FAKPUT
+tlmdata         INIT_QUERY                  FAKPUT
+tlmtgl          INIT_ADD                    {g_tgltrn}
+tlmtgl          INIT_QUERY                  {g_tgltrn}
+tlmtgl          INIT_UPDATE                 {g_tgltrn}
+tlmsts          INIT                        OPEN
+tlmsts2         DFALT_SCAN                  BLANKS
+                                            1 "Pinjam Faktur"
+                                            2 "Tagih Piutang"
+/*tlmdari         INIT                        {g_usrkode}*/
+ltombol1d       INIT                        "1d. Pinjam Faktur"
+ltombol2d       INIT                        "2d. Tagih  Piutang"
+ltombol3d       INIT                        "3d. Tagih  Piutang V2"
+lf              INIT                        F                                     /*F untuk  Penjualan barang, R untuk Retur barang*/
+lareakel        INIT                        AREAKEL
+lDTPICCAB	      INIT		                    DTPICCAB
+lADH     	      INIT	                      ADH
+lPIC     	      INIT	                      ASSMAN
+lGMDIV   	      INIT	                      GMDIV
+
+
+
+CALCS()
+ctlmnobuk         "FP" + THBLS_YYYY(g_tgltrn) + THBLS_MM(g_tgltrn) + THBLS_DD(g_tgltrn)+ "-"
+cisi1             tlmsts2 == "1"
+cisi2             tlmsts2 == "2"
+ctglakhir         (tlmsts2 == "1" && tlmtgl2 - tlmtgl <= 14) || (tlmsts2 == "2" && tlmtgl2 - tlmtgl <= 30)
+ctdklbhmns        tlmtgl2 - tlmtgl >= 0                           
+cgabungcabdvs     STRIP(tlmcab) + STRIP(tlmdvs)
+cthblini          THBLS(g_tgltrn) 
+cjoinsgm1         djoinsgm  == 1
+cjoinsgm2         djoinsgm2 == 1
+cjoinsgm3         djoinsgm3 == 1
+
+cstsOPEN          tlmsts == "OPEN" || ((tlmsts == "INPG" && ((dscantld == 0 || dscantld == 1) &&  ljmlsts > 0))) || ((tlmsts == "INPG" && ((dscanppm == 0 || dscanppm == 1) &&  ljmlsts2 > 0)))
+
+cstsCLSD          tlmsts == "CLSD"
+cotY       	      stsotobukti == "Y"
+ctypadd    	      g_curcmd  == 1
+
+cdibolehkanM      (g_grpnam == "ADM" || g_grpnam == "ADH" || g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD" || g_grpnam == "RI"|| g_grpnam == "IT") && tlmsts != "CLSD"
+cdibolehkanM2     (g_grpnam == "RI"|| g_grpnam == "IT") && tlmsts != "CLSD"
+ckosong		BLANKS
+
+/*capprove        DO_LIB ap_aprmt(tlmnobuk,gv_aprumum,tlmcab, ppmkodeapr,llimitapr,lnamafldsts,lnamafldfak,lnamaidxfak,ppmjmltlk,lyturutapr,g_usrstr,g_usrstr);*/
+
+
+
+
+EDITS(master)     
+e.Mandatory           tlmcab       MANDATORY
+e.ValidateCab         tlmcab       VALIDATE           cabstskodidx mcab scab {Pgv_INPG}
+e.Mandatory           tlmdvs       MANDATORY
+e.ValidateDvs         tlmdvs       VALIDATE_DUP       cadcabdtidx  mcabdvs scadUM {Ptlmcab} {Pgv_cabbis} {Ptlmcab}
+e.Mandatory           tlmsts2      MANDATORY  
+e.Mandatory           tlmtgl2      MANDATORY
+e.Mandatory           tlmplg       MANDATORY_IF       cisi2
+e.tokotdkada          tlmplg       VALIDATE_IF cisi2  cmpkodidx    misinmtoko  scmp
+e.validatenmusr       tlmdari      VALIDATE           psikodidx    mcarinamausr     spsiINPG
+/*e.validatenipKdh      tlmdari      VALIDATE           amtdatotoidx mcarikdh {Pgv_dtplengkap}*/
+e.validatenippic      tlmgrup      VALIDATE           psmkodidx    mcarinamapic     0
+e.validatenipadh      tlmgrup2     VALIDATE           psmkodidx    mcarinamaadh     0
+e.validatenipkdh      tlmkode      VALIDATE           psmkodidx    mcarinamakdh     0   
+
+
+
+MAP(misinmtoko)
+ckosong		lnamatok	DO_CALC_IF cisi1
+cmpnama       lnamatok      REPLACE_IF cisi2
+
+MAP(mcarinamausr)
+psinama       lnamapgw      REPLACE
+
+MAP(mcarinamapic)
+psmnama       lnamapic      REPLACE
+
+MAP(mcarinamaadh)
+psmnama       lnamaadh      REPLACE
+
+MAP(mcarinamakdh)
+psmnama       lnamakdh      REPLACE
+
+
+MAP(mcab)
+cabkode       tlmcab        REPLACE
+cthblini      lthbl11       DO_CALC
+ltlmgrup      tlmgrup       REPLACE_IF cjoinsgm1
+ltlmgrup2     tlmgrup2      REPLACE_IF cjoinsgm2
+ltlmgrup3     tlmkode       REPLACE_IF cjoinsgm3
+
+
+MAP(mcabdvs)
+cadkode       tlmdvs        REPLACE
+cgabungcabdvs lcabdvs       DO_CALC
+
+/*
+MAP(mcarikdh)
+amtstr1       tlmkode       REPLACE
+amtstr3       lnamakdh      REPLACE
+*/
+
+MAP(mtlmnobuk)
+ctlmnobuk     tlmnobuk      DO_CALC_IF ctypadd
+
+
+MAP(maddsub)
+tlmnobuk      tlmnobuk      REPLACE
+
+
+MAP(mdum)
+ldum          ldum          REPLACE
+
+
+HOOKS(master)
+BEFORE_INPUT   	  cur_field=tlmnobuk   	  DO_SKIP_IF cotY  
+AFTER_INPUT       cur_field=tlmcab        DO_MAP SHOW mtlmnobuk
+BEFORE_INPUT      cur_field=tlmplg        DO_SKIP_IF cisi1
+AFTER_INPUT       cur_field=tlmtgl2       DO_MAP SHOW 
+                                          IF ctglakhir mdum
+                                          ELSE HKCURSOR STAY
+                                          HKMSG "Tanggal tidak boleh lebih dari 14 hari untuk pilihan 1 dan
+                                                 Tanggal tidak boleh lebih dari 30 hari untuk pilihan 2"
+
+AFTER_INPUT       cur_field=tlmtgl2       DO_MAP SHOW 
+                                          IF ctdklbhmns mdum
+                                          ELSE HKCURSOR STAY
+                                          HKMSG "Tanggal akhir tidak boleh lebih kecil dari tanggal input"
+                                          
+
+
+SPCALCS(sadd)
+DO_LIB	ap_dbclc(DNAME daddsub,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN 15,DMAP maddsub);
+
+
+
+POSTING(master)
+  PST_SUB_ADDCMD sadd
+
+PERMIT(master)
+  PMT_ADD_COND          cdibolehkanM
+  PMT_UPDALL_COND       cdibolehkanM
+  PMT_DEL_COND          cdibolehkanM2
+
+/*****************************************************/
+/* DETAIL 1 : PINJAM FAKTUR                          */
+/*****************************************************/
+
+IMAGE(transt)
+/--------t-----------------t-----------t--------t-------------t--------t--------t--------t----------t----------t------------\
+|t.KdToko|t.NamaToko       |t.NoFaktur |t.JnsFak|t.SisaPiutang|t.Cabang|t.Divisi|t.STSFkt|t.StsSkrg |t.Ceklist |t.Keterangan|
+\--------.-----------------.--------------------.-------------.--------.--------.--------.----------.----------.------------/
+
+IMAGE(trans)
+
+|________|_________________|___________|________|_____________|________|________|________|__________|__________|____________|
+
+
+FIELD(trans)
+
+tldplg        PROTECT ALLCAPS      INPUTRI      1
+lnamatokd     PROTECT              INPUTRI      2
+tldnobbm      ALLCAPS              INPUTRI      3
+tldstr1       ALLCAPS              INPUTRI      3
+tldjml        PROTECT              INPUTRI      4
+tldcab        PROTECT              INPUTRI      5
+tlddvs        PROTECT              INPUTRI      6
+lstsskrg      PROTECT              INPUTRI      7
+tldsts        PROTECT              INPUTRI      8
+tldgrup       ALLCAPS              INPUTRI      9
+tldket        ALLCAPS              INPUTRI     10
+
+DEFAULT(trans)
+tldgrup       DFALT_SCAN           BLANKS
+                                   OK
+                                   NOT_OK
+
+
+CALCS()
+cjns1       tlmsts2  == "1"
+cadd        g_curcmd ==  1
+cstsmshOPEN	tlmsts == "OPEN"
+
+
+MAP(mppmnobuk)
+ppmplg      tldplg            REPLACE   
+ppmnama     lnamatokd         REPLACE
+ppmnobuk    tldnobbm          REPLACE                 /*sebaiknya menggunakan tldnobuk atau tldnobbm untuk menampung tlmnobuk?*/
+ppmsisa     tldjml            REPLACE
+ppmcab      tldcab            REPLACE
+ppmdvs      tlddvs            REPLACE
+ppmsts      tldsts            REPLACE_IF cadd
+ppmsts      lstsskrg          REPLACE
+tlmsts2     tldstr1           REPLACE
+
+
+/*MAP(misinmtokod)
+cmpnama     lnamatokd         REPLACE*/
+
+
+EDITS(trans)
+e.fakturtidakada tldnobbm   VALIDATE  ppmdatstsbuk   mppmnobuk  sppmcabdiv {PlDTPIU} {Plf} {Pgv_INPG}
+/*e.namatidakada   tldplg   VALIDATE  cmpkodidx   misinmtokod*/
+
+
+HOOKS(trans)
+BEFORE_INPUT   	  cur_field=tldgrup    	  DO_SKIP_IF cstsmshOPEN
+BEFORE_INPUT   	  cur_field=tldket     	  DO_SKIP_IF cstsmshOPEN
+
+SUBFILE(trans)
+SFL_LINES(6)
+SFL_TITLE(transt)
+SFL_COND cjns1
+SFL_TARGET 
+         tldbukurtidx tlmnobuk
+
+SFL_MAP
+      tlmnobuk    tldnobuk  REPLACE
+
+
+/*****************************************************/
+/* DETAIL 2 : TAGIH PIUTANG PT/CV                    */
+/*****************************************************/
+
+IMAGE(transat)
+/---------------t-------------t--------t--------t--------t--------t----------t--------------\
+| t.NoFaktur    |t.SisaPiutang|t.JnsFak|t.Cabang|t.Divisi|t.StsFkt|t.Ceklist |t.Keterangan  |
+\---------------.-------------.--------.--------.--------.--------.----------.--------------/
+
+IMAGE(transa)
+
+|_______________|_____________|________|________|________|________|__________|______________|
+
+
+
+FIELD(transa)
+ppmnobuk          PROTECT           INPUTRI     1
+ppmsisa           PROTECT           INPUTRI     2
+tlmsts2           PROTECT           INPUTRI     3
+ppmcab            PROTECT           INPUTRI     4
+ppmdvs            PROTECT           INPUTRI     5
+ppmsts            PROTECT           INPUTRI     6
+ppmgrup2          NONE              INPUTRI     7
+ppmcabon          NONE              INPUTRI     8   
+
+/* ppmgrup2 dan ppmcabon masih belum final untuk menjadi field */
+
+DEFAULT(transa)
+ppmgrup2          DFALT_SCAN        BLANKS
+                                    OK
+                                    NOT_OK
+
+CALCS()
+cjns2             tlmsts2  == "2"   && tlmsts == gv_OPEN
+cdibolehkan       (g_grpnam == "ADM" || g_grpnam == "ADH" || g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD" || g_grpnam == "RI" || g_grpnam == "IT") && tlmsts != "CLSD"
+
+
+
+SUBFILE(transa)
+SFL_LINES(6)
+SFL_TITLE(transat)
+SFL_COND cjns2
+SFL_TARGET 
+         ppmstsplgidx  gv_INPG tlmplg lf
+
+
+
+/*****************************************************/
+/* DETAIL 3 : TAGIH PIUTANG PT/CV    versi tld       */
+/*****************************************************/
+
+IMAGE(transag1t)
+/---------------t-------------t--------t--------t--------t--------t----------t---------------\
+| t.NoFaktur    |t.SisaPiutang|t.JnsFak|t.Cabang|t.Divisi|t.StsFkt|t.Ceklist |t.Keterangan   |
+\---------------.-------------.--------.--------.--------.--------.----------.---------------/
+
+IMAGE(transag1)
+
+|_______________|_____________|________|________|________|________|__________|_______________|
+
+
+FIELD(transag1)
+
+tldnobbm        ALLCAPS           INPUTRI     1
+tldjml          PROTECT           INPUTRI     2
+tldstr1         PROTECT           INPUTRI     3
+tldcab          PROTECT           INPUTRI     4
+tlddvs          PROTECT           INPUTRI     5
+tldsts          PROTECT           INPUTRI     6
+tldgrup         ALLCAPS           INPUTRI     7
+tldket          ALLCAPS           INPUTRI     8
+
+
+CALCS()
+cjns3             tlmsts2  == "2" && (tlmsts == gv_INPG || tlmsts == gv_CLSD)
+
+
+SUBFILE(transag1)
+SFL_LINES(6)
+SFL_TITLE(transag1t)
+SFL_COND cjns3
+SFL_TARGET 
+         tldbukurtidx   tlmnobuk
+
+
+
+
+PERMIT(trans)
+  PMT_UPDALL_COND       cdibolehkan
+  PMT_DEL_COND          cdibolehkanM2
+  PMT_ADD_COND          cdibolehkan
+
+PERMIT(transa)
+  PMT_UPDALL_COND       c0
+  PMT_DEL_COND          c0
+  PMT_ADD_COND          c0
+
+PERMIT(transag1)
+  PMT_UPDALL_COND       cdibolehkan
+  PMT_DEL_COND          cdibolehkan
+  PMT_ADD_COND          c0
+
+
+END_SCREEN

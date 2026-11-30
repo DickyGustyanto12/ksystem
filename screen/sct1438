@@ -1,0 +1,125 @@
+SCREEN 1438 APP_TYPE  t.Prosbbckeabb
+SCR_NXT_POSTING_IF clibur 1469 cmasuk 1439
+SCR_TGLTRN_PASS_OK
+
+LOCAL
+PGM_FIELDS
+ltglawl		DATE		4
+ltanggal	DATE		4
+l2003		STRING		11
+l4		INT2		2
+lTHBLTG		STRING		11
+lthbl_string	STRING		11
+ltgmtgl		DATE		4
+lharike		INT2		2
+ltgmtype	STRING		11
+
+CALCS()
+clibur		lharike == 6 || lharike == 0 || ltgmtype == "HL"
+cmasuk		lharike != 6 && lharike !=  0 && ltgmtype != "HL"
+
+
+MAP(mjointgm)
+tgmke		lharike		REPLACE
+tgmtype		ltgmtype	REPLACE
+
+
+DBCALCS(djointgm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	tgmdattglidx   gv_dttgl ltgmtgl 
+	DBC_MAP		mjointgm
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+               i.Tgl    : _________  _________
+               i.Tgl    : _________  _________
+| \----------------------------------------------------------------------------------------------/ |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+ltglawl		NONE {DD-MM-YYYY} 	NONE		4
+lthbl_string	ALLCAPS SCROLL		INPUTRI 	4
+ltanggal	NONE {DD-MM-YYYY} 	NONE		5
+ltgmtgl		PROTECT {DD-MM-YYYY}	INPUTRI 	5
+
+CALCS()
+ctgl1		g_tgltrn - 1
+ctanggal	g_tgltrn - 1
+cthblstring	THBLS(ltglawl)
+c4		4
+c2003		"2003"
+
+
+
+DEFAULTS(master)
+l4		INIT		4
+l2003		INIT		2003
+ltgmtgl		INIT		SYSDATE
+
+
+CALCS()
+cdjointgm1	djointgm == 1
+
+MAP(misi)
+ctgl1		ltglawl		DO_CALC
+ctanggal	ltanggal	DO_CALC
+cthblstring	lthbl_string	DO_CALC
+c4		l4		DO_CALC
+c2003		l2003		DO_CALC
+/*
+g_tgltrn	ltgmtgl		REPLACE
+*/
+lharike		lharike		REPLACE_IF cdjointgm1
+ltgmtype	ltgmtype	REPLACE_IF cdjointgm1
+
+HOOKS(master)
+BEFORE_INPUT	cur_field=ltglawl		DO_MAP SHOW misi
+
+
+IMAGE(trans) 
+| _____________________ | _______ | _____________ |
+
+FIELD(trans)
+bbcno			NOCHANGE	INPUTRI 2
+bbcthbl			PROTECT SCROLL	INPUTRI 4
+bbcbbantu		PROTECT SCROLL	INPUTRI 5
+
+SUBFILE(trans)
+SFL_SORT_BY_FIELD bbcno
+SFL_LINES(15)    
+
+SFL_TARGET
+bbcdatthcab   gv_dtbln  lthbl_string
+
+DBCALCS(djoinabb) 
+DBC_COMMAND     JOIN
+DBC_TARGET       abbdatnothcb   gv_dttgl bbcno lTHBLTG bbccab bbcdvs 
+
+CALCS()
+cdjoinabb     djoinabb==0
+
+MAP(maddabb)
+gv_dttgl           	abbdata		REPLACE
+bbcno	           	abbno		REPLACE
+bbccab	           	abbcab		REPLACE
+lTHBLTG		   	abbthbl		REPLACE
+bbcbbmno          	abbbbmno	REPLACE
+bbcdvs			abbdvs		REPLACE
+bbcbbantu		abbbisnis	REPLACE
+
+bbcsdawlbl		abbsdawlbl	REPLACE
+bbcmtdebbl		abbmtdebbl	REPLACE
+bbcmtkrebl		abbmtkrebl	REPLACE
+bbcsdakhbl		abbsdakhbl	REPLACE
+
+
+SPCALCS(sptrans)
+DO_LIB ap_thbln (ltanggal,lTHBLTG,l4);
+DO_LIB_IF cdjoinabb ap_dbclc(DNAME daddabb1,DCOMMAND ADD,DFILE abb,DMAP maddabb);
+
+POSTING(trans)
+   PST_COMMAND     sptrans
+
+
+END_SCREEN

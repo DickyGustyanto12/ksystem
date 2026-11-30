@@ -1,0 +1,448 @@
+SCREEN 3903 APP_TYPE api_poahassdlp
+
+LOCAL
+PGM_FIELDS
+lnamfil                 STRING          31
+lrequestreply           STRING          31
+lmsttitle               STRING          31
+ldettitle               STRING          31
+linplabels              STRING          801
+linpfields              STRING          801
+ldetlabels		STRING		801
+ldetfields		STRING		801
+linpmap                 STRING          21
+ldetnamamap		STRING		31
+lsavedata               INT2            2
+
+lPOAHASS		STRING		11
+lPOAHASSDLP		STRING		21
+lAHASS			STRING		21
+lCABAHASS		STRING		21
+
+ltbdlv1_po		STRING		21
+ltbdlv2_po		STRING		21
+lAHMAKI			STRING		21
+lAHMBAN			STRING		21
+lAHMOLI			STRING		21
+lAHMPART		STRING		21
+l11			INT2		4
+
+/*lbedacab		STRING		21*/
+lsdhPO_BATT		STRING		21
+lsdhPO_TIRE		STRING		21
+lsdhPO_OLI 		STRING		21
+lsdhPO_PART		STRING		21
+
+lnobukpo_BATT		STRING		21
+lnobukpo_TIRE		STRING		21
+lnobukpo_OLI 		STRING		21
+lnobukpo_PART		STRING		21
+
+lBATT			STRING		21
+lTIRE			STRING		21
+lOLI 			STRING		21
+lPART			STRING		21
+ldum			STRING		21
+lVERSI			STRING		21
+
+IMAGE(master)
+/--------------------------------------------------------\
+| /----------------------------------------------------\ |
+| |i.NoBuk   : ____________________                    | |
+| \----------------------------------------------------/ |
+\--------------------------------------------------------/
+
+FIELDS(master)
+   ftmnofak 	ALLCAPS           INPUTRI          1
+
+
+DEFAULTS(master)
+lVERSI		INIT		20072026
+lPOAHASS	INIT		POAHASS
+lPOAHASSDLP	INIT		POAHASSDLP
+lnamfil   	INIT     	{r_string1}
+/*lnobuk		INIT		{r_string2}*/
+lrequestreply   INIT 	        "reply"
+lmsttitle    	INIT            "Master PO AHASS"
+ldettitle    	INIT            "Detail PO AHASS"
+lsavedata    	INIT            1
+
+linplabels	INIT		"TipeRequest+noPo+kategori+barang+oto+status+cabang+satuan+tanggal+jumlah+harga+subtot+katBarang+groupBarang"
+linpfields	INIT		"ftmnofak+ftmkode1+ftmkode2+ftmno2+ftmno4+ftmsts+ftmcab+ftmtype1+ftmtgl1+ftmjml1+ftmhrg1+ftmsubtot1+ftmtype2+ftmtype3"
+
+ldetlabels	INIT		"TipeRequest+noPo+kategori+barang+oto+status+cabang+satuan+tanggal+jumlah+harga+subtot+katBarang+groupBarang"
+ldetfields	INIT		"ftmnofak+ftmkode1+ftmkode2+ftmno2+ftmno4+ftmsts+ftmcab+ftmtype1+ftmtgl1+ftmjml1+ftmhrg1+ftmsubtot1+ftmtype2+ftmtype3"
+
+linpmap		INIT		"mftm"
+ldetnamamap	INIT		"mftm"
+l11		INIT		11
+
+lAHASS		INIT		AHASS
+lCABAHASS	INIT		CABAHASS
+lAHMAKI		INIT		AHMAKI
+lAHMBAN		INIT		AHMBAN
+lAHMOLI		INIT		AHMOLI
+lAHMPART	INIT		AHMPART
+lBATT		INIT		BATT	
+lTIRE		INIT		TIRE
+lOLI 		INIT		OLI
+lPART		INIT		PART
+
+MAP(mftm)
+lPOAHASS	ftmdata		REPLACE
+
+HOOKS(master)
+BEFORE_INPUT cur_field=ftmnofak DO_LIB ap_rdjsn(lnamfil,linplabels,linpfields,linpmap,ldetlabels,ldetfields,ldetnamamap,lsavedata);
+
+
+IMAGE(transt)
+/-t--------------------\
+| |i.NoBukti           |
+\-.--------------------/
+
+IMAGE(trans)
+|____________________|
+
+FIELD(trans)
+ftmkode1           NOCHANGE             INPUTRI           1
+
+
+MAP(mjointbd_poahass)
+tbdlv1		ltbdlv1_po	REPLACE
+tbdlv2		ltbdlv2_po	REPLACE
+
+DBCALCS(djointbd_poahass)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tbddatkodidx	gv_dttabel lAHASS lCABAHASS ftmcab 
+	DBC_MAP		mjointbd_poahass
+
+MAP(mjoinaktpo_BATT)
+aktkode2	lnobukpo_BATT	REPLACE
+
+DBCALCS(djoinaktpo_BATT)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      aktkodtypidx    ftmcab      lPOAHASS   lBATT g_tgltrn 
+        DBC_MAP         mjoinaktpo_BATT
+
+MAP(mjoinaktpo_TIRE)
+aktkode2        lnobukpo_TIRE   REPLACE
+
+DBCALCS(djoinaktpo_TIRE)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      aktkodtypidx    ftmcab      lPOAHASS   lTIRE g_tgltrn   
+        DBC_MAP         mjoinaktpo_TIRE
+
+MAP(mjoinaktpo_OLI)
+aktkode2        lnobukpo_OLI   REPLACE
+
+DBCALCS(djoinaktpo_OLI)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      aktkodtypidx    ftmcab      lPOAHASS   lOLI g_tgltrn   
+        DBC_MAP         mjoinaktpo_OLI
+
+MAP(mjoinaktpo_PART)
+aktkode2        lnobukpo_PART   REPLACE
+
+DBCALCS(djoinaktpo_PART)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      aktkodtypidx    ftmcab      lPOAHASS   lPART g_tgltrn   
+        DBC_MAP         mjoinaktpo_PART
+
+/*
+DBCALCS(djoinmtspo_BATT)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	mtsbukidx	lnobukpo_BATT
+
+DBCALCS(djoinmtspo_TIRE)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	mtsbukidx	lnobukpo_TIRE
+
+DBCALCS(djoinmtspo_OLI)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	mtsbukidx	lnobukpo_OLI
+
+DBCALCS(djoinmtspo_PART)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	mtsbukidx	lnobukpo_PART
+*/
+
+DBCALCS(djoinbrg_DLP)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	brgstsdatbrg	gv_INPG	gv_dtbarang ftmno2
+
+
+CALCS()
+cadaPO		ftmjml4 < 1 && ftmtgl1 == g_tgltrn
+cPOAHASSDLP	ftmnofak == "POAHASSDLP"
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_TITLE(transt)
+SFL_COND cPOAHASSDLP
+SFL_SELECT cadaPO
+SFL_TARGET
+        ftmdatbukidx   lPOAHASS lPOAHASSDLP
+
+
+CALCS()
+cBLANKS			BLANKS
+cT			"T"
+c1			1
+cdjointbd_poahass1	djointbd_poahass == 1
+ckatBATT		ftmtype2 == "BATT" && djoinaktpo_BATT == 1 && djoinbrg_DLP == 1
+ckatTIRE		ftmtype2 == "TIRE" && djoinaktpo_TIRE == 1 && djoinbrg_DLP == 1
+ckatOLI 		(ftmtype2 == "OLI" || ftmtype2 == "OIL") && djoinaktpo_OLI == 1 && djoinbrg_DLP == 1
+ckatPART		ftmtype2 == "PART" && djoinaktpo_PART == 1 && djoinbrg_DLP == 1
+
+cnobukpo		"PA21" + THBLS(g_tgltrn)
+
+csdhPO_BATT		ftmtype2 == "BATT" && djoinaktpo_BATT == 0 && djoinbrg_DLP == 1
+csdhPO_TIRE		ftmtype2 == "TIRE" && djoinaktpo_TIRE == 0 && djoinbrg_DLP == 1
+csdhPO_OLI 		ftmtype2 == "OLI"  && djoinaktpo_OLI  == 0 && djoinbrg_DLP == 1
+csdhPO_PART		ftmtype2 == "PART" && djoinaktpo_PART == 0 && djoinbrg_DLP == 1
+
+cdjoinaktpo_BATT0	ftmtype2 == "BATT" && djoinaktpo_BATT == 0 && djoinbrg_DLP == 1
+cdjoinaktpo_TIRE0	ftmtype2 == "TIRE" && djoinaktpo_TIRE == 0 && djoinbrg_DLP == 1
+cdjoinaktpo_OLI0	ftmtype2 == "OLI" && djoinaktpo_OLI == 0 && djoinbrg_DLP == 1
+cdjoinaktpo_PART0	ftmtype2 == "PART" && djoinaktpo_PART == 0 && djoinbrg_DLP == 1
+cdjoinaktpo_BATT1	djoinaktpo_BATT == 1
+cdjoinaktpo_TIRE1	djoinaktpo_TIRE == 1
+cdjoinaktpo_OLI1	djoinaktpo_OLI == 1
+cdjoinaktpo_PART1	djoinaktpo_PART == 1
+
+/*chargatotal		ftmhrg1 + mtstotal
+
+cdjoinmtspo_BATT1	ftmtype2 == "BATT" && djoinmtspo_BATT == 1 && djoinbrg_DLP == 1
+cdjoinmtspo_TIRE1	ftmtype2 == "TIRE" && djoinmtspo_TIRE == 1 && djoinbrg_DLP == 1
+cdjoinmtspo_OLI1	(ftmtype2 == "OLI" || ftmtype2 == "OIL") && djoinmtspo_OLI == 1 && djoinbrg_DLP == 1
+cdjoinmtspo_PART1	ftmtype2 == "PART" && djoinmtspo_PART == 1 && djoinbrg_DLP == 1
+*/
+
+cdjoinbrg_DLP0		djoinbrg_DLP == 0
+
+MAP(mapmapApi)
+ltbdlv1_po	ltbdlv1_po	REPLACE_IF cdjointbd_poahass1
+ltbdlv2_po	ltbdlv2_po	REPLACE_IF cdjointbd_poahass1
+cnobukpo	mtsnobuk	DO_CALC
+DEBUG	ldum	ldum	REPLACE
+
+MAP(maddmtspoahs_BATT)
+mtsnobuk	mtsnobuk	REPLACE
+ftmkode1	mtsnoasal	REPLACE
+lPOAHASS	mtsdata		REPLACE
+g_tgltrn	mtstgl		REPLACE
+gv_OPEN		mtssts		REPLACE
+ftmcab		mtscab		REPLACE
+ltbdlv1_po	mtsplg		REPLACE
+ltbdlv2_po	mtsgrup2	REPLACE
+lAHMAKI		mtsdvs		REPLACE
+ftmtype2	lsdhPO_BATT	REPLACE
+
+MAP(maddmtspoahs_TIRE)
+mtsnobuk        mtsnobuk        REPLACE
+ftmkode1        mtsnoasal       REPLACE
+lPOAHASS        mtsdata         REPLACE
+g_tgltrn        mtstgl          REPLACE
+gv_OPEN         mtssts          REPLACE
+ftmcab          mtscab          REPLACE
+ltbdlv1_po      mtsplg          REPLACE
+ltbdlv2_po      mtsgrup2        REPLACE
+lAHMBAN         mtsdvs          REPLACE
+ftmtype2	lsdhPO_TIRE	REPLACE
+
+MAP(maddmtspoahs_OLI)
+mtsnobuk        mtsnobuk        REPLACE
+ftmkode1        mtsnoasal       REPLACE
+lPOAHASS        mtsdata         REPLACE
+g_tgltrn        mtstgl          REPLACE
+gv_OPEN         mtssts          REPLACE
+ftmcab          mtscab          REPLACE
+ltbdlv1_po      mtsplg          REPLACE
+ltbdlv2_po      mtsgrup2        REPLACE
+lAHMOLI         mtsdvs          REPLACE
+ftmtype2	lsdhPO_OLI 	REPLACE
+
+MAP(maddmtspoahs_PART)
+mtsnobuk        mtsnobuk        REPLACE
+ftmkode1        mtsnoasal       REPLACE
+lPOAHASS        mtsdata         REPLACE
+g_tgltrn        mtstgl          REPLACE
+gv_OPEN         mtssts          REPLACE
+ftmcab          mtscab          REPLACE
+ltbdlv1_po      mtsplg          REPLACE
+ltbdlv2_po      mtsgrup2        REPLACE
+lAHMPART        mtsdvs          REPLACE
+ftmtype2	lsdhPO_PART	REPLACE
+
+MAP(maddmtdpoahs_BATT)
+lPOAHASS	mtddata		REPLACE
+lnobukpo_BATT  	mtdnobuk	REPLACE
+gv_OPEN		mtdsts		REPLACE
+mtsplg		mtdplg		REPLACE
+mtsgrup2	mtdgrup2	REPLACE
+mtsdvs		mtddvs		REPLACE
+mtsnoasal	mtdnoll		REPLACE
+ftmno2		mtdbrg		REPLACE
+ftmno4		mtdukrwrn	REPLACE	
+ftmtype1	mtdsat		REPLACE
+ftmjml1		mtdjml		REPLACE
+ftmjml1		mtdjml2		REPLACE
+ftmcab		mtdcab		REPLACE
+g_tgltrn	mtdtglfak	REPLACE
+ftmoto		mtdlok2		REPLACE
+
+MAP(maddmtdpoahs_TIRE)
+lPOAHASS        mtddata         REPLACE
+lnobukpo_TIRE   mtdnobuk        REPLACE
+gv_OPEN		mtdsts		REPLACE
+mtsplg		mtdplg		REPLACE
+mtsgrup2	mtdgrup2	REPLACE
+mtsdvs		mtddvs		REPLACE
+mtsnoasal	mtdnoll		REPLACE
+ftmno2          mtdbrg          REPLACE
+ftmno4		mtdukrwrn	REPLACE	
+ftmtype1        mtdsat          REPLACE
+ftmjml1         mtdjml          REPLACE
+ftmjml1		mtdjml2		REPLACE
+ftmcab		mtdcab		REPLACE
+g_tgltrn	mtdtglfak	REPLACE
+ftmoto		mtdlok2		REPLACE
+
+MAP(maddmtdpoahs_OLI)
+lPOAHASS        mtddata         REPLACE
+lnobukpo_OLI    mtdnobuk        REPLACE
+gv_OPEN		mtdsts		REPLACE
+mtsplg		mtdplg		REPLACE
+mtsgrup2	mtdgrup2	REPLACE
+mtsdvs		mtddvs		REPLACE
+mtsnoasal	mtdnoll		REPLACE
+ftmno2          mtdbrg          REPLACE
+ftmno4		mtdukrwrn	REPLACE	
+ftmtype1        mtdsat          REPLACE
+ftmjml1         mtdjml          REPLACE
+ftmjml1		mtdjml2		REPLACE
+ftmcab		mtdcab		REPLACE
+g_tgltrn	mtdtglfak	REPLACE
+ftmoto		mtdlok2		REPLACE
+
+MAP(maddmtdpoahs_PART)
+lPOAHASS        mtddata         REPLACE
+lnobukpo_PART   mtdnobuk        REPLACE
+gv_OPEN		mtdsts		REPLACE
+mtsplg		mtdplg		REPLACE
+mtsgrup2	mtdgrup2	REPLACE
+mtsdvs		mtddvs		REPLACE
+mtsnoasal	mtdnoll		REPLACE
+ftmno2          mtdbrg          REPLACE
+ftmno4		mtdukrwrn	REPLACE	
+ftmtype1        mtdsat          REPLACE
+ftmjml1         mtdjml          REPLACE
+ftmjml1		mtdjml2		REPLACE
+ftmcab		mtdcab		REPLACE
+g_tgltrn	mtdtglfak	REPLACE
+ftmoto		mtdlok2		REPLACE
+
+MAP(maddaktpo_BATT)
+ftmcab          aktkode         REPLACE
+lPOAHASS        aktdata         REPLACE
+lBATT           akttype         REPLACE
+g_tgltrn        akttgl          REPLACE
+mtsnobuk        aktkode2        REPLACE
+
+MAP(maddaktpo_TIRE)
+ftmcab          aktkode         REPLACE
+lPOAHASS        aktdata         REPLACE
+lTIRE           akttype         REPLACE
+g_tgltrn        akttgl          REPLACE
+mtsnobuk        aktkode2        REPLACE
+
+MAP(maddaktpo_OLI)
+ftmcab          aktkode         REPLACE
+lPOAHASS        aktdata         REPLACE
+lOLI            akttype         REPLACE
+g_tgltrn        akttgl          REPLACE
+mtsnobuk        aktkode2        REPLACE
+
+MAP(maddaktpo_PART)
+ftmcab          aktkode         REPLACE
+lPOAHASS        aktdata         REPLACE
+lPART           akttype         REPLACE
+g_tgltrn        akttgl          REPLACE
+mtsnobuk        aktkode2        REPLACE
+
+
+MAP(mmapPO)
+cBLANKS		lnobukpo_BATT	DO_CALC
+cBLANKS		lnobukpo_TIRE	DO_CALC
+cBLANKS		lnobukpo_OLI 	DO_CALC
+cBLANKS		lnobukpo_PART	DO_CALC
+
+lnobukpo_BATT	lnobukpo_BATT	REPLACE_IF cdjoinaktpo_BATT1
+lnobukpo_TIRE	lnobukpo_TIRE	REPLACE_IF cdjoinaktpo_TIRE1
+lnobukpo_OLI 	lnobukpo_OLI 	REPLACE_IF cdjoinaktpo_OLI1
+lnobukpo_PART	lnobukpo_PART	REPLACE_IF cdjoinaktpo_PART1
+DEBUG	ldum	ldum		REPLACE
+
+/*
+MAP(mupdmtspo_BATT)
+chargatotal	mtstotal	DO_CALC
+DEBUG	ldum	ldum		REPLACE
+
+MAP(mupdmtspo_TIRE)
+chargatotal	mtstotal	DO_CALC
+DEBUG	ldum	ldum		REPLACE
+
+MAP(mupdmtspo_OLI)
+chargatotal	mtstotal	DO_CALC
+DEBUG	ldum	ldum		REPLACE
+
+MAP(mupdmtspo_PART)
+chargatotal	mtstotal	DO_CALC
+DEBUG	ldum	ldum		REPLACE
+*/
+
+MAP(mupdftm_DLP)
+cT		ftmyt1		DO_CALC
+
+MAP(mupdftm_DLP2)
+c1		ftmjml4		DO_CALC
+
+
+SPCALCS(sptrans)
+	DO_LIB                  ap_dbclc(DNAME dmapmapApia, DCOMMAND MAPMAP, DMAP mapmapApi);
+
+	DO_LIB_IF csdhPO_BATT ap_dbclc(DNAME daddmtspoahs_BATT, DCOMMAND ADD, DFILE mts, DLTARGET mtsbukidx mtsnobuk, DLLEN {l11}, DMAP maddmtspoahs_BATT);
+	DO_LIB_IF csdhPO_TIRE ap_dbclc(DNAME daddmtspoahs_TIRE, DCOMMAND ADD, DFILE mts, DLTARGET mtsbukidx mtsnobuk, DLLEN {l11}, DMAP maddmtspoahs_TIRE);
+	DO_LIB_IF csdhPO_OLI  ap_dbclc(DNAME daddmtspoahs_OLI, DCOMMAND ADD, DFILE mts, DLTARGET mtsbukidx mtsnobuk, DLLEN {l11}, DMAP maddmtspoahs_OLI);
+	DO_LIB_IF csdhPO_PART ap_dbclc(DNAME daddmtspoahs_PART, DCOMMAND ADD, DFILE mts, DLTARGET mtsbukidx mtsnobuk, DLLEN {l11}, DMAP maddmtspoahs_PART);
+
+
+	DO_LIB_IF cdjoinaktpo_BATT0  ap_dbclc(DNAME daddaktpo_BATT, DCOMMAND ADD, DFILE akt, DMAP maddaktpo_BATT);
+	DO_LIB_IF cdjoinaktpo_TIRE0  ap_dbclc(DNAME daddaktpo_TIRE, DCOMMAND ADD, DFILE akt, DMAP maddaktpo_TIRE);
+	DO_LIB_IF cdjoinaktpo_OLI0   ap_dbclc(DNAME daddaktpo_OLI, DCOMMAND ADD, DFILE akt, DMAP maddaktpo_OLI);
+	DO_LIB_IF cdjoinaktpo_PART0  ap_dbclc(DNAME daddaktpo_PART, DCOMMAND ADD, DFILE akt, DMAP maddaktpo_PART);
+
+	DO_LIB                ap_dbclc(DNAME dmapmapPO, DCOMMAND MAPMAP, DMAP mmapPO);
+	DO_LIB_IF ckatBATT    ap_dbclc(DNAME daddmtdpoahs_BATT, DCOMMAND ADD, DFILE mtd, DMAP maddmtdpoahs_BATT);
+	DO_LIB_IF ckatTIRE    ap_dbclc(DNAME daddmtdpoahs_TIRE, DCOMMAND ADD, DFILE mtd, DMAP maddmtdpoahs_TIRE);
+	DO_LIB_IF ckatOLI     ap_dbclc(DNAME daddmtdpoahs_OLI, DCOMMAND ADD, DFILE mtd, DMAP maddmtdpoahs_OLI);
+	DO_LIB_IF ckatPART    ap_dbclc(DNAME daddmtdpoahs_PART, DCOMMAND ADD, DFILE mtd, DMAP maddmtdpoahs_PART);
+
+/*
+	DO_LIB_IF cdjoinmtspo_BATT1 ap_dbclc(DNAME dupdmtspo_BATT, DCOMMAND UPDATE,DTARGET mtsbukidx lnobukpo_BATT, DMAP mupdmtspo_BATT);
+	DO_LIB_IF cdjoinmtspo_TIRE1 ap_dbclc(DNAME dupdmtspo_TIRE, DCOMMAND UPDATE,DTARGET mtsbukidx lnobukpo_TIRE, DMAP mupdmtspo_TIRE);
+	DO_LIB_IF cdjoinmtspo_OLI1 ap_dbclc(DNAME dupdmtspo_OLI, DCOMMAND UPDATE,DTARGET mtsbukidx lnobukpo_OLI, DMAP mupdmtspo_OLI);
+	DO_LIB_IF cdjoinmtspo_PART1 ap_dbclc(DNAME dupdmtspo_PART, DCOMMAND UPDATE,DTARGET mtsbukidx lnobukpo_PART, DMAP mupdmtspo_PART);
+*/
+
+	DO_LIB_IF cdjoinbrg_DLP0 ap_dbclc(DNAME dupdftm_DLP, DCOMMAND UPDATE,DTARGET ftmprmidx ftmprm, DMAP mupdftm_DLP);
+	DO_LIB			 ap_dbclc(DNAME dupdftm_DLP2, DCOMMAND UPDATE,DTARGET ftmprmidx ftmprm, DMAP mupdftm_DLP2);
+
+
+POSTING(trans)
+   PST_COMMAND     sptrans
+
+
+END_SCREEN
+
+

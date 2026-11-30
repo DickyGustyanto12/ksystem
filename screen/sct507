@@ -1,0 +1,141 @@
+SCREEN 507 QUERY_TYPE t.UplSl
+SCR_NXT_POSTING 4411
+SCR_NXT_MAP mnext
+SCR_FILE tlm
+SCR_JRNFLD tlmnobuk tlmtgl   
+SCR_LOGFLD tlmnobuk 
+SCR_DOCUPLFLD tlmnobuk
+SCR_DOCUPLFLD_DBCALCS dupdtlm
+SCR_NXT_COND cbknopen 
+SCR_NXT_MSG IF cbknopen1 Status Harus INPG
+            IF cbknopen2 Nama File Tidak Boleh Kosong
+
+LOCAL
+PGM_FIELDS
+ldtsup		STRING		11
+lDN		STRING		11
+
+
+
+MAP(mnext)
+tlmnobuk  	r_string1    	REPLACE
+tlmket    	r_string2    	REPLACE
+tlmplg    	r_string3    	REPLACE
+tlmcab		r_string5	REPLACE
+
+CALCS()
+cbknopen       tlmsts2 == "INPG" && tlmket != BLANKS 
+cbknopen1      tlmsts2 != "INPG"
+cbknopen2      tlmket == BLANKS 
+cnamafile      "docupload/" + STRIP(tlmnobuk) + "/dataps.txt"
+
+
+MAP(mupdtlm)
+gv_INPG         tlmsts2         REPLACE
+cnamafile       tlmket          DO_CALC
+
+DBCALCS(dupdtlm)
+DBC_COMMAND  UPDATE
+DBC_TARGET tlmprmidx tlmprm 
+DBC_MAP mupdtlm
+
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+ /--------------------------------------\
+  t.NoDo  : ________________   
+  i.Tgl   : __________                                
+  i.Sts   : __________                                
+  i.Cab   : __________
+  t.Supl  : __________                                
+ \--------------------------------------/ 
+ /--------------------------------------\
+  t.Usr	  : __________ 
+  i.Sts   : __________                                
+  i.Ket   : ____________________________              
+ \--------------------------------------/ 
+ /--------------------------------------\ 
+  ________________
+  t.CaraDo
+  i.Cara2a
+ \--------------------------------------/ 
+ /-------s.DOCUPLOAD--------------------\
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+  
+                         
+ \--------------------------------------/
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+   tlmnobuk       PROTECT            INPUTRI       	1 
+   tlmtgl         NOCHANGE {DD-MM-YY} NOLIMIT   INPUTRI 	2 
+   tlmsts         PROTECT             INPUTRI   	3
+   tlmcab         ALLCAPS SCROLL     INPUTRI   		5
+   tlmplg         ALLCAPS SCROLL     INPUTRI   		5
+   tlmscr         PROTECT            INPUTRI   		6
+   tlmsts2        PROTECT            INPUTRI   		6
+   tlmket         PROTECT            INPUTRI   		7
+   tlmdata	  PROTECT QPROTECT	INPUTRI		8
+
+DEFAULT(master)
+tlmdata		INIT		DTPS
+tlmdata		INIT_QUERY	DTPS
+tlmsts        	INIT           	OPEN     
+tlmsts        	INIT_QUERY  	OPEN     
+tlmtgl		INIT		{g_tgltrn}
+tlmtgl		INIT_QUERY	{g_tgltrn}
+ldtsup		INIT		DTSUP
+lDN		INIT		DN
+tlmscr		INIT		{g_usrkode}
+
+CALCS()
+cotY            stsotobukti == "Y"
+cnomer          "DTPS"+THBLS(g_tgltrn)+"-"
+cadd            g_curcmd == 1
+
+EDITS(master)
+e.Mandatory 	tlmcab MANDATORY
+e.Mandatory	tlmplg MANDATORY
+e.Validate       tlmcab   VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+e.ValidateSup    tlmplg   VALIDATE cmpsuptykod mcmp scmp {Pldtsup} {PlDN}
+
+MAP(mcab)
+cabkode		tlmcab		REPLACE
+
+MAP(mcmp)
+cmpkode		tlmplg		REPLACE
+
+MAP(mnomer)
+cnomer          tlmnobuk        DO_CALC_IF cadd
+
+MAP(maddsub)
+tlmnobuk        tlmnobuk        REPLACE
+
+HOOKS(master)
+AFTER_INPUT            cur_field=tlmcab		DO_MAP SHOW mnomer   
+AFTER_INPUT            cur_field=tlmplg		DO_MAP SHOW mnomer   
+
+
+SPCALCS(saddsub)
+        DO_LIB_IF cotY  ap_dbclc(DNAME daddsub,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {stspjbuk},DMAP maddsub);
+
+POSTING(master)
+	PST_SUB_ADDCMD saddsub
+
+
+CALCS()
+ctambah		g_usrkode =="1007749" || g_grpnam =="RI" || g_grpnam =="ROOT"
+cubhhps		(g_usrkode =="1007749" || g_grpnam =="RI" || g_grpnam =="ROOT") && tlmsts =="OPEN"
+
+
+PERMIT(master)
+    PMT_ADD_COND      ctambah
+    PMT_UPDFLD_COND   cubhhps 
+    PMT_DEL_COND      cubhhps
+
+
+END_SCREEN
+

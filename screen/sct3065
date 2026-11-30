@@ -1,0 +1,173 @@
+SCREEN 3065 APPLICATION_TYPE Program untuk xmlrpc
+SCR_VOIDPST /* SCR_BATALPST-->g_batalpst = 1, SCR_VOIDPST-->g_batalpst == 2*/
+
+SCR_NXT_POSTING 3550
+SCR_NXT_MAP mnext
+SCR_NXT_COND cTgagal
+
+MAP(mnext)
+btlno         r_string10   REPLACE
+
+
+LOCAL
+PGM_FIELDS
+/* doda symbol name	field type 	field length */
+   	lnamfil               	STRING          31
+   	lfields               	STRING          201
+   	ldatetype             	INT2            2
+   	lnamafield    	 	STRING		21
+   	l14			INT2 		2
+	ljmlgagal		INT2		2
+	lpgmbukidx		STRING		21
+	lnamamap		STRING		100
+	lnamacalc               STRING          100
+	lOK                     STRING          3
+        lisi0                   INT2            2
+        lisi1                   INT2            2
+ 	ltanda                  STRING          2
+	lgagal			STRING		3
+	lketgagal               STRING          40
+	lpiksts			STRING		5
+	ldatagagal              INT2            2
+	lhariini		DATE		4	
+	lsysdate		DATE		4
+	lpgmgate		STRING		21
+	lpgmnobuk		STRING		21
+	lbkmcab			STRING		21
+	lpgmtglreq		DATE		4
+
+MAP(misipgm)
+pgmgate		lpgmgate	REPLACE
+pgmnobuk	lpgmnobuk	REPLACE
+pgmtglreq	lpgmtglreq	REPLACE
+
+DBCALCS(djoinpgm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      pgmfakstsgat pgmnofak gv_INPG
+	DBC_MAP		misipgm
+
+MAP(misibkm)
+bkmcab		lbkmcab		REPLACE
+
+DBCALCS(djoinbkm)
+	DBC_COMMAND	JOIN	
+	DBC_TARGET	bkmbukidx	lpgmnobuk
+	DBC_MAP		misibkm
+
+MAP(misipik)
+piksts		lpiksts		REPLACE
+
+DBCALCS(djoinpik)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      pikdatbukidx gv_dtpiu pgmnofak
+	DBC_MAP		misipik
+
+CALCS()
+cprefix         "BTPOS" + THBLS(g_tgltrn)
+clastnum        DO_LIB ap_lsnum(lnamafield,lpgmbukidx,l14);
+cdjoinpik       djoinpik == 1
+
+MAP(maddmst)
+        cprefix         pgmnobuk        DO_CALC
+        clastnum        pgmnobuk        DO_CALC
+        gv_CLSD         pgmsts          REPLACE
+
+IMAGE(master) {BASE_ROW=2} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/--------------------------------------------------------------------------------------------------\
+		Baru Nama file yang dibaca: ___________    
+   ___________________________________________________________________
+   Tipe Tanggal: _  1.DDMMYY 2.MMDDYY 3.YYMMDD 4.YYYYMMDD
+
+\--------------------------------------------------------------------------------------------------/
+
+FIELDS(master)
+  lnamfil   NONE         INPUTRI 1
+  lfields   PROTECT      NONE    2
+  ldatetype NOCHANGE     INPUTRI 3
+
+DEFAULTS(master) 
+ lnamfil   		INIT     	{r_string1} 
+  ldatetype     	DFALT_LIST 4 1 2 3 
+  lfields       	INIT    pgmnofak+pgmketke+pgmtglreq+pgmunixkod+pgmtotal+pgmagen
+  lnamamap		INIT	maddmst
+  lnamacalc		INIT	cdjoinpik
+  lpgmbukidx      	INIT    "pgmbukidx"
+  lnamafield      	INIT    "pgmnobuk"
+  l14			INIT	14
+  ltanda		INIT	|
+  lisi0			INIT	0
+  lOK			INIT	00
+  ldatagagal    	INIT    0
+  lhariini              INIT    {g_tgltrn}
+  lsysdate		INIT	SYSDATE
+
+EDITS(master)
+  Nama file yang dibaca harus diisi lnamfil MANDATORY
+
+HOOKS(master)
+        BEFORE_INPUT    cur_field=lnamfil    DO_LIB ap_imtab(lnamfil,lfields,ldatetype,lnamamap,lnamacalc,&ljmlgagal);
+
+CALCS()
+c05             "05"
+cgagal05        djoinpgm == 0 || (djoinpgm == 1 && lpgmnobuk != "POS")
+cketgagal05     "Nomer tidak ditemukan" 
+cisi1           1
+cYgagal         ldatagagal > 0
+cTgagal		ldatagagal == 0 && djoinpgm == 1 && lpgmtglreq == lhariini && lpgmnobuk == "POS"
+creversal	"Reversal"
+c203		"203"
+c3501		"3501"
+cadabkm		djoinpgm == 1 && djoinbkm == 1
+
+MAP(mmapmap)
+   	c05             lgagal          DO_CALC_IF cgagal05
+	cketgagal05     lketgagal       DO_CALC_IF cgagal05
+	cisi1           ldatagagal      DO_CALC_IF cgagal05
+
+DBCALCS(dmapmap)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmap
+
+CALCS()
+cdrpos          pgmagen == "0000001" || pgmagen == BLANKS
+cdrbni          pgmagen == "0090000" || pgmagen == "0090704"
+cdrpedia        pgmagen == "9990000"
+cdrshopee       pgmagen == "8510000"
+cBNI            "BNI"
+cPEDIA          "TOKOPEDIA"
+cSHOPEE         "SHOPEE"
+cKANTORPOS	"KANTORPOS"
+
+MAP(mupdpgm)
+cKANTORPOS      pgmgate         DO_CALC_IF cdrpos
+cBNI            pgmgate         DO_CALC_IF cdrbni
+cPEDIA          pgmgate         DO_CALC_IF cdrpedia
+cSHOPEE         pgmgate         DO_CALC_IF cdrshopee
+creversal	pgmkode		DO_CALC
+
+DBCALCS(dupdpgm)
+        DBC_COMMAND     UPDATE
+        DBC_TARGET      pgmbukidx       pgmnobuk
+        DBC_MAP         mupdpgm
+
+MAP(maddbtl)
+pgmnobuk	btlno		REPLACE
+lpgmnobuk	btlnobuk	REPLACE
+c203		btlscrtrn	DO_CALC
+g_tgltrn	btltgl		REPLACE
+gv_OPEN		btlsts		REPLACE
+c3501		btlscr		DO_CALC
+lbkmcab		btlcab		REPLACE_IF cadabkm
+
+/*---------------------------------------------------------------*/
+SPCALCS(spcal1)
+   dmapmap
+   dupdpgm
+   DO_LIB_IF cYgagal ap_xmlst(lgagal,ltanda,lisi0);
+   DO_LIB_IF cYgagal ap_xmlst(lketgagal,ltanda,lisi0);
+   DO_LIB_IF cTgagal ap_dbclc(DNAME daddbtl,DCOMMAND ADD,DFILE btl,DMAP maddbtl);
+   DO_LIB_IF cTgagal ap_xmlst(lOK,ltanda,lisi1);
+POSTING(master)
+   PST_COMMAND     spcal1       
+				
+END_SCREEN

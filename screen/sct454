@@ -1,0 +1,893 @@
+SCREEN 454 QUERY_TYPE t.Packing
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk 
+SCR_NXT_POSTING 4895
+SCR_NXT_MAP mnext
+SCR_NXT_COND ctlm453 
+SCR_NXT_MSG  IF ctlm4531  t.StsTdk453 
+             IF ctlm4532  t.UbhDlUtkIsiPacker
+             IF ctlm4534  t.JmlBrgTdkSmDgnYgDiPacking
+             IF ctlm4535  t.NoDusKsgIsiDlDiPacking  
+             IF ctlm4536  t.KoliMshKsg 
+	     IF ctlm4537  Jumlah Koli 1D Dan 3D Tidak sama
+	     IF ctlm4538  Belum Cetak Barcode, Tekan O
+	     IF ctlm4539  Berat Belum Di Isi
+	     IF ctlm453a  Belum Cetak Resi Expedisi , Tekan O
+
+
+LOCAL
+PGM_FIELDS
+ltomdet_d    	STRING		20
+ltomdet_2d    	STRING		20
+ltomdet_3d	STRING		20
+ltomdet_4d	STRING		20
+ltomboli        STRING          5
+lnamabarang    	STRING		50
+lPICKING      	STRING		11
+lPACKING      	STRING		11
+l453s         	STRING		5 
+l457           	STRING		5 
+lDTPIU     	STRING		11
+lkardus      	STRING		21
+lpptdf1         DFLOAT          8
+lpptjml         DFLOAT          8
+lpptjml2        DFLOAT          8
+lppdjml2        DFLOAT          8
+ltlmnobuk31  	STRING		31
+ldum            INT2            2
+ltomdet2_d 	STRING		31
+lpptnopol	STRING		21
+l1a		DFLOAT		1
+lU		STRING		2
+lD              STRING          2
+lppmsup		STRING		21
+lblanks		STRING		5
+ltotkoli	DFLOAT		8
+lDTRKPDUS	STRING		11
+ltotkoli3d	DFLOAT		8
+lnildus		INT2		2
+lpptwarna	STRING		21
+lKOLI		STRING		11
+lbrgscan	STRING		21
+ldusscan	STRING		21
+ltipedus	STRING		21
+lnourtdus	INT2		2
+lkodebrg	STRING		21
+ltipebrg	STRING		31
+lurut		INT2		21
+lppdnobuk	STRING		21
+lppdoto		STRING		21
+lppdplg		STRING		21
+lppdjasbrg	STRING		3
+ljmlbrgppd	DFLOAT		8
+lTIPEDUS	STRING		11
+lkolidus	INT2		2
+lpcsdus		INT2		2
+lhslkoli        DFLOAT          8
+lisiberat	INT2		2
+ltotisibrt	INT2		2
+lpil		INT2		2
+lvolumecm       DFLOAT          8
+lvolumem3       DFLOAT          8
+ljmlbrt		DFLOAT		8
+ljmlbrgscan	DFLOAT		8
+ltotbrgscan	DFLOAT		8
+lnamatoko	STRING		21
+lversi		STRING		21
+
+MAP(mnext)
+tlmnobuk        r_string1	REPLACE
+l453s	        r_string2	REPLACE
+tlmplg  	r_string3	REPLACE
+l453s   	r_string4	REPLACE
+
+
+/*------------------JOIN------------------*/
+MAP(mjoinppt)
+pptdf1   		lpptdf1   	REPLACE
+pptnopol		lpptnopol	REPLACE
+
+
+DBCALCS(djoinppt)
+   	DBC_COMMAND     JOIN
+   	DBC_TARGET      pptrmidx	tlmnobuk 
+   	DBC_MAP         mjoinppt    
+
+MAP(mjoinppm603)
+ppmsup          lppmsup         REPLACE
+ppmperdis4      lvolumecm       REPLACE
+ppmperdis2      lvolumem3       REPLACE
+
+
+DBCALCS(djoinppm603)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      ppmbukidx tlmnoasal
+        DBC_MAP         mjoinppm603
+
+
+DBCALCS(djointkdrkpdus)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tkddatbukll lDTRKPDUS tlmnobuk pptwarna
+
+
+CALCS()
+ctlm453         (tlmsts == "453" && tlmtype1 == "PACKING" && tlmuntuk != BLANKS && 
+		lpptjml2 == lppdjml2 && ltotkoli > 0 && ltotkoli == ltotkoli3d && (( tlmbisnis == "AHMOLI" || tlmbisnis == "AHMBAN" || tlmbisnis == "FO" ||
+		tlmbisnis == "PTMN")  || (djoinppt == 1 && lpptnopol != BLANKS))) ||
+		(tlmsts == "453" && tlmtype1 == "PACKING" && tlmuntuk != BLANKS && lpptjml2 == lppdjml2 && tlmcab == "SBL11" && (( tlmbisnis == "AHMOLI" || tlmbisnis == "AHMBAN" || tlmbisnis == "FO" ||
+                tlmbisnis == "PTMN")  || (djoinppt == 1 && lpptnopol != BLANKS))) ||
+		(tlmsts == "453" && tlmtype1 == "PACKINGCTK" && tlmjml2 != 0) || 
+	        (tlmsts == "453" && tlmtype1 == "PACKISIBRT" && lisiberat == ltotisibrt && tlmjmlctk != 0)
+
+
+
+ctlm4531        tlmsts != "453"
+ctlm4532        tlmuntuk == BLANKS
+ctlm4534        lppdjml2 != lpptjml2 
+ctlm4535        ((djoinppt == 1 && lpptnopol == BLANKS) && tlmbisnis != "AHMOLI" && tlmbisnis != "AHMBAN" && tlmbisnis != "FO" && tlmbisnis != "PTMN") || djoinppt == 0 
+ctlm4536	ltotkoli == 0
+ctlm4537	ltotkoli != ltotkoli3d
+ctlm4538	tlmtype1 == "PACKINGCTK" && tlmjml2 == 0
+ctlm4539	tlmtype1 == "PACKISIBRT" && lisiberat != ltotisibrt
+ctlm453a	tlmtype1 == "PACKISIBRT" && tlmjmlctk == 0
+
+/*-----------------SCANSCAN------------------------*/
+
+MAP(mscanppt)
+pptjml   		lpptjml   	REPLACE
+
+DBCALCS(dbscanppt)
+   	DBC_COMMAND     SCANSCAN
+   	DBC_TARGET      pptbukotodat	ppdnobuk ppdoto 
+   	DBC_SUM_MAP     mscanppt    
+
+MAP(mscantkdrkpdus)
+tkdjml		ltotkoli3d	REPLACE
+
+DBCALCS(dbscantkdrkpdus)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      tkddatbukll lDTRKPDUS tlmnobuk 
+	DBC_SUM_MAP	mscantkdrkpdus
+
+CALCS()
+cnil1		1
+cdussama	pptwarna == lpptwarna
+cdusok          pptwarna == tldnoll && pptsup == tldkat && pptnourt == tldnourt
+cadabrt		ppthrg > 0
+ckontlddus	tlddata == "TIPEDUS"
+
+MAP(mscanppt2)
+pptjml   	lpptjml2   	REPLACE
+pptdf1		ltotkoli	REPLACE
+cnil1		lnildus		DO_CALC_IF cdussama
+pptdf1		lkolidus	REPLACE_IF cdusok
+pptjml		lpcsdus		REPLACE_IF cdusok
+cnil1		lisiberat	DO_CALC_IF cadabrt
+ppthrg		ljmlbrt		REPLACE
+
+DBCALCS(dbscanppt2)
+   	DBC_COMMAND     SCANSCAN
+   	DBC_TARGET      pptbukotodat	tlmnoasal 
+   	DBC_SUM_MAP     mscanppt2    
+
+MAP(mscanppd2)
+ppdjml   		lppdjml2   	REPLACE
+
+DBCALCS(dbscanppd2)
+   	DBC_COMMAND     SCANSCAN
+   	DBC_TARGET      ppdbukurtidx	tlmnoasal 
+   	DBC_SUM_MAP     mscanppd2    
+
+
+MAP(mscantlddus)
+cnil1		ltotisibrt	DO_CALC
+
+DBCALCS(dbscantlddus)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      tldbukurtidx    tlmnobuk
+	DBC_SELECT      ckontlddus
+        DBC_SUM_MAP     mscantlddus
+
+
+IMAGE(master) 
+/--------------------------------------\
+|/------------------------------------\|
+||i.NoBuk      : _____________        ||                               
+||i.Sts	       : _____  __________    ||
+||t.NoFak      : ___________________  ||
+||t.Cabang     : ___________________  ||
+||t.Divisi     : ___________________  ||
+||t.Toko       : _______ ___________  ||
+||i.Tanggal    : ___________________  ||
+||t.Packer     : ___________________  ||
+||i.Data       : ___________________  ||
+||t.JmlDtl     : ____  ____           ||
+||t.Koli       : ____  ____  __       ||
+||t.Vlm        : __________t.Cm       ||
+||               ____._____t.M3       ||
+||t.TotBrt     : ____t.Kg             || 
+||t.Cetak      : __ __                ||
+|\------------------------------------/|
+| __________________ __________________| 
+| __________________ __________________| 
+\--------------------------------------/
+
+FIELD(master)
+   tlmnobuk      PROTECT SCROLL   INPUTRI          1 /* No Faktur */
+   tlmsts        PROTECT SCROLL   INPUTRI          2 /* No Faktur */
+   tlmtype1      PROTECT SCROLL   INPUTRI          3  /* No Faktur */
+   tlmnoasal     PROTECT SCROLL   INPUTRI          4 /* No Faktur */
+   tlmcab        PROTECT SCROLL   INPUTRI          5 /* No Faktur */
+   tlmbisnis     PROTECT SCROLL   INPUTRI          6 /* No Faktur */
+   tlmplg        NOCHANGE SCROLL  INPUTRI          7 /* Toko */
+   lnamatoko     PROTECT SCROLL   INPUTRI          7 /* Toko */
+   tlmtgl        PROTECT {DD-MM-YY}  INPUTRI       8 /* Tanggal Faktur */
+   tlmuntuk      PROTECT SCROLL   INPUTRI          9 /* No Faktur */
+   tlmdata       PROTECT SCROLL   INPUTRI          10 /* No Faktur */
+   lppdjml2      PROTECT SCROLL   INPUTRI          11 /* No Faktur */
+   lpptjml2      PROTECT SCROLL   INPUTRI          12 /* No Faktur */
+   ltotkoli      PROTECT SCROLL   INPUTRI          13 /* No Faktur */
+   ltotkoli3d    PROTECT SCROLL   INPUTRI          14 /* No Faktur */
+   ltomboli      TOMBOL           INPUTRI          15
+
+   lvolumecm     PROTECT SCROLL   INPUTRI          18 
+   lvolumem3     PROTECT SCROLL   INPUTRI          19
+   ljmlbrt	 PROTECT SCROLL   INPUTRI	   20
+   tlmjml2	 PROTECT QPROTECT INPUTRI	   21
+   tlmjmlctk	 PROTECT QPROTECT INPUTRI	   22
+
+   ltomdet_d  	 TOMBOL	      	  INPUTRI	   23 /* Tombol Detil d*/
+   ltomdet_2d  	 TOMBOL	      	  INPUTRI	   24 /* Tombol Detil d*/
+   ltomdet_3d  	 TOMBOL	      	  INPUTRI	   25 /* Tombol Detil d*/
+   ltomdet_4d  	 TOMBOL	      	  INPUTRI	   26 /* Tombol Detil d*/
+
+EDITS(master)
+e.Validate  tlmplg  VALIDATE cmpkodidx mcmp 0
+t.ValidateFak tlmnoasal VALIDATE ppmbukidx mppm 0
+
+CALCS()
+cdbscanppt2    dbscanppt2==1
+cdbscanppd2    dbscanppd2==1
+cdbscantkd     dbscantkdrkpdus == 1
+cdjoinppm      djoinppm603 == 1
+cdbscantlddus  dbscantlddus == 1
+
+MAP(mcmp)
+lblanks	    lnamatoko	  REPLACE
+cmpnama	    lnamatoko	  REPLACE
+tlmnobuk    ltlmnobuk31   REPLACE
+lpptjml2    lpptjml2      REPLACE_IF cdbscanppt2
+ltotkoli    ltotkoli      REPLACE_IF cdbscanppt2
+ltotkoli3d  ltotkoli3d	  REPLACE_IF cdbscantkd 
+lppdjml2    lppdjml2      REPLACE_IF cdbscanppd2
+ljmlbrt	    ljmlbrt       REPLACE_IF cdbscanppt2
+lblanks	    lisiberat	  REPLACE
+lisiberat   lisiberat	  REPLACE_IF cdbscanppt2
+lblanks     ltotisibrt    REPLACE
+ltotisibrt  ltotisibrt    REPLACE_IF cdbscantlddus
+
+lblanks         lvolumecm       REPLACE
+lvolumecm       lvolumecm       REPLACE_IF cdjoinppm
+lblanks         lvolumem3       REPLACE
+lvolumem3       lvolumem3       REPLACE_IF cdjoinppm
+
+MAP(mppm)
+ppmnobuk	tlmnoasal	REPLACE
+ppmsts		ppmsts		REPLACE
+ppmpry		ppmpry		REPLACE
+
+
+CALCS()
+cjam		SYSTIME
+
+DEFAULTS(master)
+lkardus		INIT		"KARDUS"
+ltomdet_d    	INIT   		"1d.Packing Barang"
+ltomdet_2d    	INIT   		"2d.Informasi Barang"
+ltomdet_3d	INIT		"3d.CekList Dus"
+ltomdet_4d	INIT		"4d.Isi Berat"
+ltomboli        INIT            "I"
+lDTPIU 		INIT      	DTPIU
+lPICKING 	INIT      	PICKING
+lPACKING 	INIT      	PACKING
+tlmdata 	INIT_QUERY	GUDANG 
+tlmsts  	INIT_QUERY	453    
+tlmtgl  	INIT_QUERY	{g_tgltrn}    
+tlmuntuk	INIT_UPDATE	{g_usrkode}
+tlmjam1		INIT_UPDATE	{cjam}
+l453s 		INIT		453
+l457		INIT		457
+l1a		INIT		1
+lU		INIT		U
+lD              INIT            D
+lblanks		INIT		BLANKS
+lDTRKPDUS	INIT		DTRKPDUS
+lKOLI		INIT		KOLI
+lversi		INIT		v.10.04.26.1655
+lTIPEDUS	INIT		TIPEDUS
+
+CALCS()
+chnyaHO         (g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD" || g_grpnam == "ADHDVH" || g_grpnam == "RI" || g_grpnam == "IT" || g_grpnam == "ADH")
+
+MAP(mupdtlmI)
+lblanks         tlmstspst       REPLACE
+
+SPCALCS(supdtlmI)
+DO_LIB_IF chnyaHO ap_dbclc(DNAME dupdtlmI,DCOMMAND UPDATE,DTARGET tlmbukidx tlmnobuk,DMAP mupdtlmI);
+
+HOOKS(master)
+CLICKED        cur_field=ltomboli    DO_SPCALCS supdtlmI
+
+
+IMAGE(master2)
+/--------------------------------------\
+|/------------------------------------\|
+||i.NoBuk      : _____________        ||
+||i.Sts        : _____  __________    ||
+||t.NoFak      : ___________________  ||
+||t.JmlDtl     : ____  ____           ||
+||t.Koli       : ____  ____           ||
+|\------------------------------------/|
+\--------------------------------------/
+
+FIELD(master2)
+tlmnobuk      PROTECT SCROLL   INPUTRI          1 
+tlmsts        PROTECT SCROLL   INPUTRI          2 
+tlmtype1      PROTECT SCROLL   INPUTRI          3 
+tlmnoasal     PROTECT SCROLL   INPUTRI          4 
+lppdjml2      PROTECT SCROLL   INPUTRI          5 
+lpptjml2      PROTECT SCROLL   INPUTRI          6
+ltotkoli      PROTECT SCROLL   INPUTRI          7 
+ltotkoli3d    PROTECT SCROLL   INPUTRI          8 
+
+
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(transt)
+/----------------------------------------------\
+|____________________                          |
+|--------- t--------t-------t-------t----------|
+|t.TipeDus |t.Type  |t.Koli |t.Pcs  |t.NoUrtDus|
+\----------.--------.-------.-------.----------/
+FIELD(transt)
+ltomdet2_d               TOMBOL                          INPUTRI 1
+
+DEFAULTS(transt)
+ltomdet2_d              INIT            "d.UntukMelihatDetil"
+
+IMAGE(trans)
+|__________|________|_______|_______|__________|
+
+FIELD(trans)
+   tldnoll	ALLCAPS	      INPUTRI     1 
+   tldkat      NOCHANGE      INPUTRI     2
+   lkolidus	PROTECT	      INPUTRI     3
+   lpcsdus	PROTECT	      INPUTRI	  4
+   tldnourt	PROTECT	      INPUTRI	  5
+
+MAP(mjointkdu)
+tldnourt        lurut           REPLACE
+
+DBCALCS(djointldu)
+        DBC_COMMAND     JOIN_LAST_SFL
+        DBC_TARGET      tldbukurtidx tlmnobuk
+        DBC_MAP         mjointkdu
+
+
+CALCS()
+ctotdus		dbscanppt2 >= 0 && tldnoll != BLANKS
+cjointldu0	djointldu == 0
+cjointldu1	djointldu == 1
+cisi1a		1
+ctipedus	tlddata == "TIPEDUS"
+curuta          lurut + 1
+
+ckondet2    (((ppmpry == "KLIKNSS" || ppmpry == "KLIKTOKO" || ppmpry == "KLIKORG") && ppmsts == "CLSD") ||
+            (ppmpry != "KLIKNSS" && ppmpry != "KLIKTOKO" && ppmpry != "KLIKORG"))
+
+
+DEFAULTS(trans)
+tldkat		DFALT_LIST	BLANKS FULLDUS MIXDUS ECER
+
+
+EDITS(trans)
+t.Type Dus Tidak Ada tldnoll VALIDATE tbddatkodidx  mdos 0 {Pgv_dttabel} {Pgv_barang} {Plkardus}
+e.Tipe Dus Harus Di Isi tldkat MANDATORY
+
+MAP(mdos)
+tbdkode         tldnoll		REPLACE
+lblanks		lkolidus	REPLACE
+lkolidus    	lkolidus      	REPLACE_IF ctotdus
+lblanks		lpcsdus		REPLACE
+lpcsdus    	lpcsdus      	REPLACE_IF ctotdus
+
+MAP(murut2)
+cisi1a          tldnourt        DO_CALC_IF cjointldu0
+curuta          tldnourt        DO_CALC_IF cjointldu1
+
+HOOKS(trans)
+AFTER_INPUT     cur_field=tldnoll	DO_MAP SHOW murut2
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_TITLE(transt)
+/*SFL_AUTO_ADD
+SFL_QRCODE_ENTER*/
+SFL_SORT_BY_FIELD tldnourt
+SFL_SORT_UPDOWN UP
+SFL_COND ckondet2
+SFL_SELECT ctipedus
+SFL_TARGET tldbukurtidx tlmnobuk
+
+SFL_MAP
+tlmnobuk        tldnobuk        REPLACE
+lTIPEDUS        tlddata         REPLACE
+
+IMAGE(trans2t) 
+/----------------------------------------------\
+|t.BilaJmlKoliSlhHpsDlTbhLg453                 |
+|----t------t---------t---------t----t----t----|
+|t.Ds|t.Type|i.Brg    |i.Nama   |t.Kl|t.P1|t.No|
+\----.------.---------.---------.----.----.----/
+IMAGE(trans2) 
+|____|______|_________|_________|____|____|____|
+
+FIELD(trans2)
+   pptwarna          PROTECT             INPUTRI     1
+   pptbpkb           NOCHANGE            INPUTRI     2
+   pptbrg            ALLCAPS             INPUTRI     3
+   lnamabarang       PROTECT SCROLL      INPUTRI     5 
+   pptdf1            ALLCAPS SCROLL      INPUTRI     6 
+   pptjml            ALLCAPS SCROLL      INPUTRI     7 
+   pptnopol          ALLCAPS             INPUTRI     8 
+
+
+/*---------------JOIN PPD BARANG--------------*/
+
+CALCS()
+cisiksg		ppdnomst2 == BLANKS 
+
+MAP(mjoinppdbrg)
+ppdnobuk        lppdnobuk       REPLACE
+ppdoto          lppdoto         REPLACE
+ppdplg          lppdplg         REPLACE
+ppdjml		ljmlbrgppd	REPLACE
+ppdjasbrg	lppdjasbrg	REPLACE
+
+DBCALCS(djoinppdbrg)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      ppdbukbrgidx tlmnoasal lDTPIU pptcab
+	DBC_SELECT	cisiksg
+        DBC_MAP         mjoinppdbrg
+
+
+
+/*-------------JOIN PPT------------------------*/
+
+CALCS()
+ccekdus		pptwarna == ldusscan && pptsup == ltipedus && pptnourt == lnourtdus
+ccekbrg		pptcab == lkodebrg && pptnambpkb == ltipebrg
+
+DBCALCS(djoinpptbrg)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      pptbukotosts tlmnoasal
+	DBC_SELECT	ccekdus
+
+
+MAP(mhitcekbrg)
+pptjml		ljmlbrgscan	REPLACE
+
+DBCALCS(dscanpptbrg)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      pptbukotosts tlmnoasal
+        DBC_SELECT      ccekbrg
+	DBC_SUM_MAP	mhitcekbrg
+
+CALCS()
+c0		0
+cGUDANG         "GUDANG"
+cnondus		pptjns != "DUS"
+cdjoinppm603	djoinppm603 == 1
+cscandet	dbscanppt2 >= 0
+
+cdjoinppdbrg	djoinppdbrg == 1
+cdscanpptbrg	dscanpptbrg >= 0
+
+cisikoli	djoinppdbrg == 1 && djoinpptbrg == 0  && (pptsup == "MIXDUS" || pptsup == "ECER")
+cisikoli2	djoinppdbrg == 1 && pptsup == "FULLDUS"
+
+chitkoli	ljmlbrgppd / brgjmlsat
+cbulatkoli      DO_LIB ap_bulat(lhslkoli,l1a,&lhslkoli,lD);
+
+cisi1		1
+chitpcs		pptdf1 * brgjmlsat
+
+cdusmix		pptsup == "MIXDUS"
+cdusmix2	pptsup == "MIXDUS" && pptbpkb == "FULLDUS"
+cbkndusmix	pptsup != "MIXDUS"
+
+DEFAULT(trans2)
+pptdata         INIT_ADD                {cGUDANG}
+pptwarna        INIT_ADD                {tldnoll}
+pptsup          INIT_ADD                {tldkat}
+pptnopol        INIT_ADD                {tldnourt}
+pptnourt        INIT_ADD                {tldnourt}
+ppttglsl        INIT_ADD                {g_tgltrn}
+pptsts          INIT                    INPG
+pptjml          INIT_ADD                1
+pptbpkb         DFALT_LIST              BLANKS FULLDUS ECER
+
+
+EDITS(trans2)
+e.Mandatorydos   pptwarna MANDATORY
+e.MandatoryType   pptbpkb MANDATORY_IF cdusmix
+e.MandatoryKode Barang   pptbrg MANDATORY
+e.Mandatoryjml   pptjml   MANDATORY
+e.Mandatory      pptnopol MANDATORY_IF cnondus
+t.Type Dus Tidak Ada    pptwarna VALIDATE tbddatkodidx  mdos2 0 {Pgv_dttabel} {Pgv_barang} {Plkardus}
+/*e.Kode Barang Tidak Ada pptbrg VALIDATE brgstsdatbrg mbrgppt 0 {Pgv_INPG} {Pgv_dtbarang}*/
+e.Kode Barang Tidak Ada pptbrg VALIDATE_DUP brgpreurt2id mbrgppt 0
+
+
+MAP(mdos2)
+tbdkode         pptwarna        REPLACE
+pptwarna        lpptwarna       REPLACE
+lnildus         lnildus         REPLACE_IF cscandet
+
+MAP(mbrgppt)
+brgfrefik2	pptbrg		REPLACE
+brgkode		pptcab		REPLACE
+brgnama         lnamabarang	REPLACE
+brgkat          pptnobbm        REPLACE
+brgjmlsat	brgjmlsat	REPLACE
+lblanks		lppmsup		REPLACE
+lppmsup		lppmsup		REPLACE_IF cdjoinppm603
+lblanks		lppdnobuk	REPLACE
+lppdnobuk       pptnobuk        REPLACE_IF cdjoinppdbrg
+lblanks		lppdoto		REPLACE
+lppdoto         pptppdoto       REPLACE_IF cdjoinppdbrg
+lblanks		lppdplg		REPLACE
+lppdplg         pptmesin        REPLACE_IF cdjoinppdbrg
+lblanks		lppdjasbrg	REPLACE
+lppdjasbrg	pptnambpkb	REPLACE_IF cdjoinppdbrg
+lblanks		ljmlbrgppd	REPLACE
+ljmlbrgppd	ljmlbrgppd	REPLACE_IF cdjoinppdbrg
+
+lblanks         lbrgscan        REPLACE
+pptcab          lbrgscan        REPLACE
+lblanks		ldusscan	REPLACE
+pptwarna	ldusscan	REPLACE
+lblanks		ltipedus	REPLACE
+pptsup		ltipedus	REPLACE
+lblanks		lnourtdus	REPLACE
+pptnourt	lnourtdus	REPLACE
+lblanks		lkodebrg	REPLACE
+pptcab		lkodebrg	REPLACE
+lblanks		ltipebrg	REPLACE
+pptnambpkb	ltipebrg	REPLACE
+
+lblanks		ljmlbrgscan	REPLACE
+ljmlbrgscan	ljmlbrgscan	REPLACE_IF cdscanpptbrg
+
+cisi1           pptdf1          DO_CALC_IF cisikoli
+chitkoli        lhslkoli        DO_CALC_IF cisikoli2
+cbulatkoli      pptdf1          DO_CALC_IF cisikoli2
+chitpcs		pptjml		DO_CALC_IF cisikoli2
+brgjmlsat	pptjml		REPLACE_IF cdusmix2
+
+MAP(mdum)
+ldum		ldum  	 	REPLACE
+
+CALCS()
+cdjoinppt      djoinppt ==1 && lpptdf1 > 0
+ckondus        pptwarna == tldnoll && pptsup == tldkat && pptnourt == tldnourt
+ckonambil      ljmlbrgscan < ljmlbrgppd
+
+HOOKS(trans2)
+BEFORE_INPUT    cur_field=pptwarna      DO_SCAN dbscanppt    
+BEFORE_INPUT    cur_field=pptwarna      DO_SCAN dbscanppt2    
+BEFORE_INPUT 	cur_field=pptbpkb 	DO_SKIP_IF cbkndusmix
+BEFORE_INPUT 	cur_field=pptdf1 	DO_SKIP_IF cdjoinppt 
+
+AFTER_INPUT     cur_field=pptbrg        DO_MAP SHOW
+                IF cdjoinppdbrg mdum
+                ELSE HKCURSOR STAY
+                HKMSG Kode Barang Ini Tidak Ada Di Penjualan Faktur Ini
+
+
+AFTER_INPUT     cur_keybd=EN        DO_MAP SHOW
+                IF ckonambil mdum
+                ELSE HKCURSOR STAY
+                HKMSG Jumlah Kode Barang Yang Di Scan Sudah Terpenuhi
+
+
+SUBFILE(trans2)
+SFL_LINES(10)
+SFL_TITLE(trans2t)
+SFL_AUTO_ADD
+SFL_QRCODE_ENTER
+SFL_SELECT ckondus
+SFL_TARGET pptbukotodat	tlmnoasal
+
+SFL_MAP
+tlmnobuk	pptrangka      REPLACE
+
+
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(transat)
+/------------------------------------------------------\
+|____________________                                  |
+|----t-------------t-----------------------t-----t-----|
+|t.Tp|i.Brg        |i.Nama                 |t.Pcs|t.Scn|
+\----.-------------.-----------------------.-----.-----/
+FIELD(transat)
+ltomdet2_d               TOMBOL                          INPUTRI 1
+
+DEFAULTS(transat)
+ltomdet2_d              INIT            "d.UntukMelihatDetil"
+
+IMAGE(transa)
+|____|_____________|________________________|_____|____|
+
+FIELD(transa)
+  ppdjasbrg	     PROTECT SCROLL	 INPUTRI     1
+   ppdbrg            PROTECT SCROLL      INPUTRI     2 
+   lnamabarang       PROTECT             INPUTRI     3 
+   ppdjml            NOCHANGE            INPUTRI     4 
+   ltotbrgscan	     NOCHANGE		 INPUTRI     5
+
+
+CALCS()
+ccekbrg2	pptcab == ppdbrg && pptnambpkb == ppdjasbrg
+
+MAP(mhitcekbrg2)
+pptjml          ltotbrgscan     REPLACE
+
+DBCALCS(dscanpptbrg2)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      pptbukotosts tlmnoasal
+        DBC_SELECT      ccekbrg2
+        DBC_SUM_MAP     mhitcekbrg2
+
+
+CALCS()
+cdscanpptbrg2	dscanpptbrg2 >= 0
+
+EDITS(transa)
+e.ValidateppdBrg ppdbrg VALIDATE brgstsdatbrg mbrg sbrg {Pgv_INPG} {Pgv_dtbarang}
+
+MAP(mbrg)
+brgkode         ppdbrg          REPLACE
+brgnama         lnamabarang     REPLACE
+lblanks		ltotbrgscan	REPLACE
+ltotbrgscan	ltotbrgscan	REPLACE_IF cdscanpptbrg2
+
+CALCS()
+cppdjmlada  ppdjml > 0
+ckondet     (((ppmpry == "KLIKNSS" || ppmpry == "KLIKTOKO" || ppmpry == "KLIKORG") && ppmsts == "CLSD") ||
+            (ppmpry != "KLIKNSS" && ppmpry != "KLIKTOKO" && ppmpry != "KLIKORG"))
+
+
+SUBFILE(transa)
+SFL_LINES(5)
+SFL_TITLE(transat)
+SFL_COND ckondet
+SFL_SELECT  cppdjmlada
+SFL_TARGET
+ppdbukurtidx   tlmnoasal
+
+
+IMAGE(transbt)
+/------------t------------t---------\
+|t.NoFak     |t.TipeDus   |t.TtlKol |
+\------------.------------.---------/
+
+IMAGE(transb)
+|____________|____________|_________|
+
+FIELD(transb)
+   tkdjwbstr1        PROTECT SCROLL      INPUTRI     1
+   tkdnoll           PROTECT SCROLL      INPUTRI     2
+   tkdjml            NUMERIC             INPUTRI     3
+
+
+SUBFILE(transb)
+SFL_LINES(5)
+SFL_TITLE(transbt)
+SFL_TARGET tkddatbukll lDTRKPDUS tlmnobuk
+
+
+
+/*--------------------ISI BERAT DUS--------------*/
+
+IMAGE(transct)
+/------------t-------t----------t------t---------\
+|t.TipeDus   |t.Type |t.NoUrtDus|t.Koli|t.TotBrt |
+\------------.-------.----------.------.---------/
+
+IMAGE(transc)
+|____________|_______|__________|______|______.__|
+
+FIELD(transc)
+   pptwarna          PROTECT SCROLL      INPUTRI     1 /* Kode Brg */
+   pptsup            PROTECT SCROLL      INPUTRI     2 /* Kode Brg */
+   pptnopol          PROTECT SCROLL      INPUTRI     3 /* Kode Brg */
+   pptdf1            PROTECT SCROLL      INPUTRI     4 /* Kode Brg */
+   ppthrg            NUMERIC             INPUTRI     5 /* Kode Brg */
+
+CALCS()
+cdjoinppt2    djoinppt ==1
+cadadus       pptnopol != BLANKS
+
+SUBFILE(transc)
+SFL_LINES(6)
+SFL_TITLE(transct)
+SFL_COND cdjoinppt2
+SFL_REKAP  pptnopol
+SFL_SELECT cadadus
+SFL_TARGET pptrmidx   tlmnobuk
+
+
+
+
+/*============MAP DAN KONDISI=================*/
+
+CALCS()
+cbelumada	djointkdrkpdus == 0
+cnildus0	lnildus == 0
+
+cjksdhklop	ljmlbrgscan + pptjml == ljmlbrgppd
+
+cjksdhklop2	ljmlbrgscan == 0
+
+MAP(mupdppdu)
+tlmnobuk		ppdnomst2		REPLACE_IF cjksdhklop
+DEBUG ldum	ldum	REPLACE
+
+MAP(mupdppdu2)
+lblanks                ppdnomst2               REPLACE_IF cjksdhklop2
+DEBUG ldum	ldum	REPLACE
+
+
+MAP(maddtkdrekapdus)
+tlmnobuk	tkdnobuk	REPLACE
+tlmnoasal	tkdjwbstr1	REPLACE
+lDTRKPDUS	tkddata		REPLACE
+pptwarna	tkdnoll		REPLACE
+
+/*-----------------------------POSTING---------------------------------*/
+
+SPCALCS(sptrans2add)
+DO_LIB ap_dbclc(DNAME dupdppdupd,DCOMMAND UPDATE,DTARGET ppdbukbrgidx pptnobuk lDTPIU pptcab pptppdoto, DMAP mupdppdu);
+DO_LIB_IF cbelumada ap_dbclc(DNAME daddtkdrkpdus,DCOMMAND ADD,DFILE tkd, DMAP maddtkdrekapdus);
+
+SPCALCS(sptrans2del)
+DO_LIB ap_dbclc(DNAME dupdppdupd2,DCOMMAND UPDATE,DTARGET ppdbukbrgidx pptnobuk lDTPIU ~pptcab ~pptppdoto, DMAP mupdppdu2);
+DO_LIB_IF cnildus0 ap_dbclc(DNAME ddeltkd,DCOMMAND DELETE,DTARGET tkddatbukll lDTRKPDUS tlmnobuk pptwarna );
+
+POSTING(trans2)
+PST_ADDCMD sptrans2add
+PST_DELCMD sptrans2del
+
+
+/*----------------PERMIT---------------------*/
+CALCS()
+csts453	      (tlmsts == "453" && tlmtype1 == "PACKING" && (g_grpnam == "ADH" || g_grpnam == "ADHHEAD" || g_grpnam == "ADHSPV" || g_grpnam == "LOADER" || g_grpnam == "ADM" || 
+	      g_grpnam == "EKSSPV" || g_grpnam == "RI" || g_grpnam == "RAS"))
+cboleh	      g_grpnam == "RI"
+csts453a      (tlmsts == "453" && (g_grpnam == "ADH" || g_grpnam == "ADHHEAD" || g_grpnam == "ADHSPV" || g_grpnam == "LOADER" || g_grpnam == "ADM" ||
+              g_grpnam == "EKSSPV" || g_grpnam == "RI" || g_grpnam == "RAS")) || (g_grpnam == "RI" || g_grpnam == "ADHHEAD" || g_grpnam == "ADHSPV")
+
+
+csts453del   (tlmsts == "453" && tlmtype1 == "PACKING" && (g_grpnam == "ADH" || g_grpnam == "ADHHEAD" || g_grpnam == "ADHSPV" || g_grpnam == "LOADER" || g_grpnam == "ADM" ||
+              g_grpnam == "EKSSPV" || g_grpnam == "RI" || g_grpnam == "RAS")) || g_usrkode == "1819033" || g_usrkode == "1072189"
+
+
+csts453b     tlmsts == "453" && tlmtype1 == "PACKISIBRT"
+
+PERMIT(master)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+
+PERMIT(trans)
+        PMT_ADD_COND    csts453
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    csts453del
+
+PERMIT(trans2)
+        PMT_ADD_COND    csts453
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    csts453
+
+PERMIT(transa)
+	PMT_ADD_COND	c0
+	PMT_UPDALL_COND	c0
+	PMT_DEL_COND	c0
+
+PERMIT(transb)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND csts453a
+        PMT_DEL_COND    cboleh
+
+PERMIT(transc)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND csts453b
+        PMT_DEL_COND    c0
+
+
+IMAGE(report)
+/------------------------------------------------------------------------------\
+|               i.NoBuk     : ________________                                 |
+|		t.Pil	    : ____                                             | 
+\------------------------------------------------------------------------------/
+
+FIELD(report)
+tlmnobuk        NOCHANGE                INPUTRI         1
+lpil	        NOCHANGE                INPUTRI         2
+
+DEFAULTS(report)
+tlmnobuk        INIT            {tlmnobuk}
+r_previewcetak  INIT            2
+
+lpil            DFALT_SCAN      BLANKS
+                                1 "Cetakan Barcode"
+                                2 "Cetakan Resi Expedisi"
+
+
+MAP(mparam)
+tlmnobuk        tlmnobuk        REPLACE
+
+CALCS()
+ctam1           tlmjml2 + 1
+ctam2		tlmjmlctk + 1
+cCETAK		"CETAK"
+
+/*
+cpil1		lpil == 1 
+cpil2		lpil == 2
+*/
+
+cpil1           (lpil == 1 && tlmtype1 == "PACKINGCTK") ||
+                (lpil == 1 && (g_usrkode == "1006998" || g_usrkode == "1000794" || g_usrkode == "1807739" || g_usrkode == "1606513" || g_usrkode == "1042313" ||
+                g_usrkode == "1921661" || g_usrkode == "1000799" || g_usrkode == "1005098" || g_grpnam == "RI" || g_grpnam == "IT" || g_grpnam == "RAS" || g_grpnam == "ADHHEAD"))
+
+
+cpil2           (lpil == 2 && tlmtype1 == "PACKISIBRT" && tlmjml2 != 0) ||
+                (lpil == 2 && tlmjmlctk > 0 && tlmjml2 != 0 && (g_usrkode == "1006998" || g_usrkode == "1000794" || g_usrkode == "1807739" || g_usrkode == "1606513" || g_usrkode == "1042313" ||
+                g_usrkode == "1921661" || g_usrkode == "1000799" || g_usrkode == "1005098" || g_grpnam == "RI" || g_grpnam == "IT" || g_grpnam == "RAS" || g_grpnam == "ADHHEAD"))
+
+MAP(mupdlap)
+ctam1		tlmjml2          DO_CALC
+
+MAP(mupdlap2)
+ctam2           tlmjmlctk        DO_CALC
+
+MAP(mupdtkdctk)
+cCETAK		tkdstr1		DO_CALC
+g_tgltrn	tkdtgl		REPLACE
+
+SPCALCS(spsdhctk1)
+DO_LIB  ap_dbclc(DNAME dupdlap,DCOMMAND UPDATE, DTARGET tlmprmidx tlmprm,DMAP mupdlap);
+DO_LIB  ap_dbclc(DNAME dupdtkdctk,DCOMMAND UPDATE_RANGE, DTARGET tkddatllidx lKOLI tlmnobuk,DMAP mupdtkdctk);
+
+SPCALCS(spsdhctk2)
+DO_LIB  ap_dbclc(DNAME dupdlap2,DCOMMAND UPDATE, DTARGET tlmprmidx tlmprm,DMAP mupdlap2);
+
+RTREE(report1)
+RT_COND cpil1
+USES_SCRIPT(scr453-p1a2x.rptdesign)
+RT_SPCALCS spsdhctk1
+RT_MAP   mparam
+RT_HTML
+
+RTREE(report2)
+RT_COND cpil2
+USES_SCRIPT(scr4551-p1.rptdesign)
+RT_SPCALCS spsdhctk2
+RT_MAP   mparam
+RT_HTML
+
+END_SCREEN

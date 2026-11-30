@@ -1,0 +1,376 @@
+SCREEN 1415 QUERY_TYPE t.MasterTarget
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk 
+SCR_NXT_POSTING 4650
+SCR_NXT_MAP mnext
+SCR_NXT_COND cposting
+SCR_NXT_MSG IF 	cposting1 Status Harus Open Ya
+	    IF	cposting2 Approval Harus Ok Ya
+SCR_APR capprove
+SCR_APRFLD tlmnobuk
+SCR_APR_COND cmshopen
+SCR_APR_MSG IF	capr1 Sudah Minta Approval
+	    IF	capr2 Status Sudah Tidak Open
+
+SCR_UPLFLD tlmnobuk            /* Nama Upload Foto  */
+SCR_UPL_DIRFLD tlmtgl          /* Nama Upload Foto  */
+SCR_UPLFLD_DBCALCS dupdtlmupl  /* Update Nil Upload */
+SCR_UPL_DELCOND c0
+SCR_QRY_SCAN dbscantld
+
+MAP(mnext)
+tlmnobuk	r_string1	REPLACE
+tlmcab		r_string2	REPLACE
+tlmdvs		r_string3	REPLACE
+tlmnoasal	r_string4	REPLACE
+tlmstsapr	r_string5	REPLACE
+tlmtgljtp	r_date1		REPLACE
+tlmtgljtp2	r_date2		REPLACE
+
+CALCS()
+cisi1          tlmjml + 1
+c0             0
+
+MAP(mupdtlmupl)
+cisi1          tlmjml             DO_CALC
+
+DBCALCS(dupdtlmupl)
+        DBC_COMMAND     UPDATE
+        DBC_TARGET      tlmprmidx       tlmprm
+        DBC_MAP         mupdtlmupl
+
+LOCAL
+PGM_FIELDS
+lgirocs		STRING		11
+lnamafldsts     STRING          30
+lnamafldfak     STRING          30
+lnamaidxfak     STRING          30
+lyurutapr       STRING          3
+ltotal          DFLOAT          8
+lINFOUMUM 	STRING		21
+lnamacab  	STRING		21
+lnamadvs  	STRING		21
+lTHBL     	STRING		21
+lDTTABEL   	STRING		11
+lTOKO      	STRING		21
+lAREA      	STRING		21
+ljmltgt         DFLOAT          8
+ltipe		STRING		21
+lnipsales1413	STRING		21
+lAREAKEL	STRING		21
+lcabdiv		STRING		21
+lcabdivthbl	STRING		21
+lblanks		STRING		5
+lTARGETJL	STRING		11
+lJUAL           STRING          11
+lversi   	STRING		21
+
+
+CALCS()
+cposting        tlmsts == "OPEN" || (tlmsts == "OPEN" && tlmsts2 == "OK" && tlmstsapr == "OK")
+cposting1       tlmsts != "OPEN"
+cposting2       tlmsts != "OPEN" || tlmsts2 != "OK" || tlmstsapr != "OK"
+
+MAP(mdbscantld)
+tldjml   		ljmltgt  	REPLACE
+
+DBCALCS(dbscantld)
+   	DBC_COMMAND     SCANSCAN
+   	DBC_TARGET      tldbukurtidx   tlmnobuk
+   	DBC_SUM_MAP     mdbscantld
+
+
+MAP(mjointbd1413)
+tbdket          lnipsales1413             REPLACE
+
+DBCALCS(djointbd1413)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tbddatkodidx gv_dttabel lAREAKEL lcabdiv tldnobbm
+        DBC_MAP         mjointbd1413
+
+
+DBCALCS(djoincad1415)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      caddatkodcab lTARGETJL lcabdivthbl tldnobbm lnipsales1413
+
+
+IMAGE(master) 
+/--------------------------------------------------------\
+| /----------------------------------------------------\ |
+| | t.NoBuk	_______________________ ________ _____ | |
+| | t.Thbl      __________		    __________ | |	
+| | t.PeriodeJL __________ t.sd ___________            | |
+| | t.Cabang    __________                             | |
+| | t.NamaCabang_______________________	               | |
+| | t.Divisi    __________                             | |
+| | t.NamaDivisi_______________________	               | |
+| | t.CabBis    _______________________	               | |
+| | t.TargetTtl ______________________.____            | |
+| | t.TargetDtl ______________________.____            | |
+| | t.Apr	__________ ___ __________________  ___ | |
+| \----------------------------------------------------/ |
+\--------------------------------------------------------/
+
+FIELD(master)
+tlmnobuk	PROTECT			INPUTRI		1	/* Nomor bukti */
+tlmdata		PROTECT	QPROTECT	INPUTRI		2	/* GIROBK */
+tlmsts          PROTECT                 INPUTRI         3	/* Status */
+tlmgrup 	ALLCAPS SCROLL  	INPUTRI		4	/* GIROBK */
+tlmtgl		PROTECT {DD-MM-YYYY}    INPUTRI		5       /* Tanggal */
+tlmtgljtp	NONE NOLIMIT {DD-MM-YYYY}    INPUTRI		5       /* Tanggal */
+tlmtgljtp2	NONE NOLIMIT {DD-MM-YYYY}    INPUTRI		5       /* Tanggal */
+tlmcab     	ALLCAPS SCROLL          INPUTRI         6	/* No cek */
+lnamacab   	PROTECT SCROLL          INPUTRI         7	/* No cek */
+tlmdvs     	ALLCAPS SCROLL          INPUTRI         8	/* No cek */
+lnamadvs   	PROTECT SCROLL          INPUTRI         9	/* No cek */
+tlmnoasal  	PROTECT SCROLL          INPUTRI         9	/* No cek */
+tlmtotal   	NUMERIC SCROLL          INPUTRI         10	/* No cek */
+ljmltgt    	PROTECT SCROLL          INPUTRI         10	/* No cek */
+
+tlmusrapr	PROTECT 		INPUTRI		11	/* Nip approval */
+tlmstsapr	PROTECT			INPUTRI		12	/* Status approval */
+tlmkodeapr	PROTECT			INPUTRI		13	/* Kode approvl */
+tlmsts2   	PROTECT			INPUTRI		13	/* Kode approvl */
+
+
+DEFAULTS(master)
+lDTTABEL	INIT		DTTABEL
+lTOKO   	INIT		TOKO
+lAREA   	INIT		AREA
+lINFOUMUM	INIT		INFOUMUM
+lTHBL		INIT		THBL
+tlmdata         INIT            TARGETJL
+tlmdata         INIT_QUERY      TARGETJL
+tlmsts		INIT		OPEN
+tlmtgl		INIT_ADD	{g_tgltrn}
+tlmtgl		INIT_QUERY	{g_tgltrn}
+lgirocs		INIT		GIROBK
+tlmkodeapr	INIT		APR_TGTJL
+lnamafldsts     INIT		"tlmstsapr"
+lnamafldfak     INIT		"tlmnobuk"
+lnamaidxfak     INIT		"tlmbukidx"
+lyurutapr       INIT		Y
+ltotal          INIT		1
+lAREAKEL	INIT		AREAKEL
+lblanks		INIT		BLANKS
+lTARGETJL	INIT		TARGETJL
+lJUAL           INIT            JUAL
+lversi		INIT		v11062026
+
+CALCS()
+capprove        DO_LIB ap_aprmt(tlmnobuk,gv_aprumum,tlmcab,tlmkodeapr,ltotal,lnamafldsts,lnamafldfak,lnamaidxfak,tlmjmltlk,lyurutapr,g_usrstr,g_usrstr);
+cmshopen        tlmstsapr == BLANKS && tlmsts == "OPEN" 
+capr1		tlmstsapr != BLANKS
+capr2		tlmsts != "OPEN"
+ctipe		STRIP(tlmcab) + STRIP(tlmdvs) + STRIP(tlmgrup)
+
+EDITS(master)
+e.MandatoryNo tlmcab MANDATORY
+e.MandatoryNo2 tlmdvs MANDATORY
+e.ValidateCab tlmcab VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+e.Validatethbl	tlmgrup  VALIDATE tbddatkodidx mtbd stbd {Pgv_dttabel} {PlINFOUMUM} {PlTHBL}
+e.ValidateDvs tlmdvs VALIDATE cadcabdtidx mcad scadUM {Ptlmcab} {Pgv_cabbis} {Ptlmcab}
+
+MAP(mcad)
+cadkode		tlmdvs		REPLACE
+cadket 		lnamadvs	REPLACE
+
+MAP(mtbd)
+tbdkode		tlmgrup 	REPLACE
+ctipe		ltipe		DO_CALC
+
+MAP(mcab)
+cabkode		tlmcab 		REPLACE
+cabnama		lnamacab	REPLACE
+
+CALCS()
+cotY		g_curcmd==1
+ckode		"TGT" + THBLS(tlmtgl)
+cbisdis		STRIP(tlmcab)+STRIP(tlmdvs)
+
+MAP(mnomer)
+ckode		tlmnobuk	DO_CALC_IF cotY
+cbisdis		tlmnoasal	DO_CALC
+
+HOOKS(master)
+AFTER_INPUT    	cur_field=tlmdvs  	DO_MAP SHOW IF cotY mnomer
+
+IMAGE(transt) 
+/-----------------t----------------t------------------------t------------------------\
+|t.Area           |t.AreaBsr       |t.TargetJL              |t.TargetLK              |
+\-----------------.----------------.------------------------.------------------------/
+
+IMAGE(trans) 
+|_________________|________________|____________________.__ |____________________.__ |
+
+    
+FIELD(trans)
+tldnobbm             ALLCAPS SCROLL       INPUTRI     1
+tldkat               PROTECT SCROLL       INPUTRI     2
+tldjml               NUMERIC SCROLL       INPUTRI     3
+tldtmp1              NUMERIC SCROLL       INPUTRI     4
+
+EDITS(trans)
+t.MandatoryArea tldnobbm MANDATORY
+t.MandatoryTgt tldjml MANDATORY
+t.ValidateAreaCmd    tldnobbm VALIDATE tbddatkodidx mtbdg stbd {PlDTTABEL} {PlTOKO} {PlAREA} 
+
+MAP(mtbdg)
+tbdkode		tldnobbm	REPLACE
+tbdkettype	tldkat		REPLACE
+
+DEFAULT(trans)
+tldnourt	INIT		9
+tldsts		INIT		OPEN
+
+CALCS()
+cjkubah		g_curcmd == 2
+
+HOOKS(trans)
+BEFORE_INPUT    cur_field=tldnobbm  DO_SKIP_IF cjkubah
+
+
+SUBFILE(trans)
+SFL_LINES(5)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(transt)
+SFL_TARGET
+tldbukurtidx   tlmnobuk 
+
+SFL_MAP
+tlmnobuk	tldnobuk
+tlmdata		tlddata
+tlmsts		tldsts
+tlmtgl		tldtglfak
+tlmcab		tldcab
+tlmdvs		tlddvs
+tlmgrup		tldthbl
+
+IMAGE(trans2t) 
+/----------t------t----------------t----------------t------t---------------------t---------------------\
+|t.GrupToko|t.Prio|t.ActJual       |t.AreaJual      |t.pJL |t.TargetJL           |t.TargetJLupdate     |
+\----------.------.----------------.----------------.------.---------------------.---------------------/
+
+IMAGE(trans2) 
+|__________|______|_____________.__|_____________.__|__.___|_________________.__ |_________________.__ |
+
+    
+FIELD(trans2)
+sgdexin              ALLCAPS SCROLL       INPUTRI     2
+sgdkode2             PROTECT SCROLL       INPUTRI     2
+sgdjml               PROTECT SCROLL       INPUTRI     2
+sgdjml2              PROTECT SCROLL       INPUTRI     2
+sgdjml3              PROTECT SCROLL       INPUTRI     2
+sgdjml4              NUMERIC SCROLL       INPUTRI     2
+sgdjml5              NUMERIC SCROLL       INPUTRI     2
+
+CALCS()
+csama		sgdthbrg == tldnobbm
+
+SUBFILE(trans2)
+SFL_LINES(5)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(trans2t)
+SFL_SELECT csama
+SFL_TARGET
+sgddatbuktyp   lJUAL tldnobuk
+
+
+
+IMAGE(transat)
+/----------t----------------t----------------t------------------------\
+|t.Sales   |t.Area          |t.Tipe	     |t.TargetJL              |
+\----------.----------------.----------------.------------------------/
+
+IMAGE(transa)
+|__________|________________|________________|____________________.__ |
+
+
+FIELD(transa)
+cadkdcab             ALLCAPS SCROLL       INPUTRI     1
+cadkode              ALLCAPS SCROLL       INPUTRI     2
+cadtype              ALLCAPS SCROLL       INPUTRI     3
+cadtot1              NUMERIC SCROLL       INPUTRI     4
+
+
+SUBFILE(transa)
+SFL_LINES(5)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(transat)
+SFL_TARGET caddatkodcab lTARGETJL ltipe
+
+SFL_MAP
+tlmdata         chddata
+
+
+
+/*---------------MAP-----------------*/
+
+CALCS()
+ccabdiv         STRIP(tlmcab) + STRIP(tlmdvs) 
+ccabdivthbl     STRIP(tlmcab) + STRIP(tlmdvs) + STRIP(tlmgrup)
+cdjointbd1413   djointbd1413 == 1
+cdjoincad1415	djoincad1415 == 1
+
+MAP(maddbuk)
+tlmnobuk        tlmnobuk        REPLACE
+
+MAP(mmaptrgt)
+lblanks         lcabdiv         REPLACE
+ccabdiv         lcabdiv         DO_CALC
+lblanks         lcabdivthbl     REPLACE
+ccabdivthbl     lcabdivthbl     DO_CALC
+lblanks         lnipsales1413   REPLACE
+lnipsales1413   lnipsales1413   REPLACE_IF cdjointbd1413
+
+MAP(maddcadtrgt)
+lnipsales1413   cadkdcab        REPLACE
+tlddata         caddata         REPLACE
+ccabdivthbl     cadtype         DO_CALC
+tlmgrup         cadthbl         REPLACE
+tldnobbm        cadkode         REPLACE
+tldjml          cadtot1         REPLACE
+
+
+SPCALCS(sadd)
+DO_LIB_IF cotY          ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {stspjbuk},DMAP maddbuk);
+
+SPCALCS(sptransadd)
+DO_LIB ap_dbclc(DNAME dmaptrgt,DCOMMAND MAPMAP,DMAP mmaptrgt);
+DO_LIB_IF cdjoincad1415 ap_dbclc(DNAME ddelcadtrgt1,DCOMMAND DELETE_RANGE,DTARGET caddatkodcab lTARGETJL lcabdivthbl tldnobbm lnipsales1413);
+DO_LIB ap_dbclc(DNAME daddcadtrgt,DCOMMAND ADD,DFILE cad,DMAP maddcadtrgt);
+
+SPCALCS(sptransupd)
+DO_LIB ap_dbclc(DNAME dmaptrgt2,DCOMMAND MAPMAP,DMAP mmaptrgt);
+DO_LIB ap_dbclc(DNAME ddelcadtrgt2,DCOMMAND DELETE_RANGE,DTARGET caddatkodcab lTARGETJL lcabdivthbl tldnobbm lnipsales1413);
+DO_LIB ap_dbclc(DNAME daddcadtrgt2,DCOMMAND ADD,DFILE cad,DMAP maddcadtrgt);
+
+SPCALCS(sptransdel)
+DO_LIB ap_dbclc(DNAME dmaptrgt3,DCOMMAND MAPMAP,DMAP mmaptrgt);
+DO_LIB ap_dbclc(DNAME ddelcadtrgt3,DCOMMAND DELETE_RANGE,DTARGET caddatkodcab lTARGETJL lcabdivthbl tldnobbm lnipsales1413);
+
+
+
+POSTING(master)
+PST_SUB_ADDCMD  sadd
+
+POSTING(trans)
+PST_ADDCMD	sptransadd
+PST_UPDCMD	sptransupd
+PST_DELCMD	sptransdel
+
+CALCS()
+cBolehU		tlmsts == "OPEN"
+cbolehya	g_grpnam == "RAS" || g_grpnam == "MANAGER" || g_grpnam == "GMDIV" || g_grpnam == "ASSMAN" || g_grpnam == "RI" || g_grpnam == "IT"
+cbolehdel	g_usrkode=="1004315" || g_usrkode=="1028725"
+
+PERMIT(master)
+        PMT_UPDALL_COND cBolehU
+        PMT_DEL_COND c0
+
+PERMIT(trans)
+	PMT_UPDALL_COND cbolehya
+	PMT_DEL_COND cbolehdel
+PERMIT(trans2)
+        PMT_ADD_COND cbolehya
+        PMT_UPDALL_COND cbolehya
+        PMT_DEL_COND cbolehdel
+
+END_SCREEN

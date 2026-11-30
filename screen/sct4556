@@ -1,0 +1,183 @@
+SCREEN 4556 APP_TYPE  s.Nxt453pack
+
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		 21 
+lcab   		STRING		 21 
+ltoko  		STRING		 21 
+l453s  		STRING		 5 
+lkode  		STRING		 21 
+lDTPIU	STRING		 11 
+l20    		INT2  		 2 
+lisi1  		INT2  		 2 
+
+
+/*---------------djointlm--------*/
+/*
+DBCALCS(djointlm)
+DBC_COMMAND	JOIN
+DBC_TARGET      tlmbukidx lkode
+*/
+
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            i.NoBuk    : ______________                                                       | |
+| |                       : ______________                                                       | |
+| |                       : ______________                                                       | |
+| |                       : ______________     __                                                | |
+| \----------------------------------------------------------------------------------------------/ |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	3 
+lcab     	ALLCAPS             INPUTRI  	3 
+ltoko    	ALLCAPS             INPUTRI  	3 
+l453s    	ALLCAPS             INPUTRI  	3 
+lisi1    	PROTECT             INPUTRI  	3 
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+lcab  		INIT	{r_string2}
+ltoko  		INIT	{r_string3}
+l453s  		INIT	{r_string4}
+l20		INIT	20
+lDTPIU		INIT	DTPIU
+
+/*
+MAP(mnomer)
+ckode           lkode    	DO_CALC
+
+HOOKS(master)
+AFTER_INPUT    cur_field=lnobuk         DO_MAP SHOW mnomer
+*/
+
+IMAGE(trans) 
+|_______________|_____________|____________|____________|
+
+FIELD(trans)
+ppdnobuk		NOCHANGE	INPUTRI 1
+ppdplg  		PROTECT 	INPUTRI 1
+ppdbrg  		PROTECT 	INPUTRI 1
+ppdjml     		PROTECT 	INPUTRI 1
+
+EDITS(trans)
+e.ValidateCmpPD ppdplg VALIDATE cmpplgkodidx mcmpPLG scmpDTPLG {Pgv_dtplg}
+
+MAP(mcmpPLG)
+cmpkode		ppdplg		REPLACE
+ 
+SUBFILE(trans)
+SFL_LINES(2)    
+
+SFL_TARGET
+ppdbuk2bbmid	lnobuk
+
+
+IMAGE(trans2) 
+|_______________|_____________|____________|______|_____|
+
+FIELD(trans2)
+pptnobuk		NOCHANGE	INPUTRI 1
+pptbrg  		PROTECT 	INPUTRI 1
+pptwarna		PROTECT 	INPUTRI 1
+pptdf1     		PROTECT 	INPUTRI 1
+pptjml     		PROTECT 	INPUTRI 1
+
+SUBFILE(trans2)
+SFL_LINES(2)    
+
+SFL_TARGET
+pptbukotodat	ppdnobuk ppdoto 
+
+
+CALCS()
+cGUDANG		"GUDANG"
+cPENALIAN	"PENALIAN"
+cOPEN		"OPEN"
+/*cblmada		djointlm == 0 */
+cINPG		"INPG"
+ckode		"E" + STRIP(lcab) + THBLS(g_tgltrn)
+
+
+MAP(mupdtlm0)
+cINPG		tlmsts		DO_CALC
+
+MAP(mmapmap)
+ckode		lkode		DO_CALC
+lkode   	tlmnobuk	REPLACE
+
+MAP(maddtlm)
+tlmnobuk	tlmnobuk	REPLACE
+cGUDANG 	tlmdata		DO_CALC
+cPENALIAN	tlmtype1	DO_CALC
+cOPEN		tlmsts		DO_CALC
+~tlmcab		tlmcab		REPLACE	
+~tlmbisnis	tlmbisnis	REPLACE
+~tlmplg		tlmplg		REPLACE
+g_tgltrn	tlmtgl		REPLACE
+
+/*======================================================*/
+CALCS()
+cSYSTIME		SYSTIME
+c453			"453"
+c455			"455"
+cjmlsdhsama		ppdperdis7 >= ppdjml
+cisi7			ppdperdis7 + pptjml
+cPACKING		"PACKING"
+cisi1			1
+cklisi0			lisi1 == 0
+cSELESAI		"SELESAI"
+
+MAP(mmapmapA)
+cisi1		lisi1		DO_CALC
+tlmnobuk	tlmnobuk	REPLACE
+
+MAP(mmapmap2)
+tlmnobuk	tlmnobuk	REPLACE
+
+MAP(mupdppdu)
+tlmnobuk		ppdnopsn		REPLACE
+cisi7			ppdperdis7		DO_CALC
+
+MAP(maddakt)
+pptnobuk		aktkode			REPLACE
+cPACKING		aktdata			DO_CALC
+c453    		akttype			DO_CALC
+pptbrg			aktbrg 			REPLACE
+ppdtglfak		akttgl			REPLACE
+g_tgltrn		aktcrttgl		REPLACE
+ppdplg			aktkode2		REPLACE
+pptdf1			akttotal		REPLACE
+pptjml    		aktjml			REPLACE
+ppdlok			aktlok			REPLACE
+g_usrkode		aktcrtusr		REPLACE
+cSELESAI		aktket			DO_CALC
+cSYSTIME		aktjam			DO_CALC
+ppdoto   		aktnobuk		REPLACE
+
+MAP(mupdppdu2)
+c455   			ppdsts  		DO_CALC_IF cjmlsdhsama
+tlmnobuk		ppdnopsn		REPLACE
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP, DMAP mmapmap);
+DO_LIB_IF cklisi0  ap_dbclc(DNAME daddtlm,DCOMMAND ADD,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {l20},DMAP maddtlm);	
+DO_LIB ap_dbclc(DNAME dmapmapA,DCOMMAND MAPMAP, DMAP mmapmapA);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME dupdtlm0,DCOMMAND UPDATE,DTARGET tlmbukidx lnobuk, DMAP mupdtlm0);
+DO_LIB ap_dbclc(DNAME dmapmap2,DCOMMAND MAPMAP, DMAP mmapmap2);
+DO_LIB ap_dbclc(DNAME dupdppdupd,DCOMMAND UPDATE,DTARGET ppdbukbrgidx pptnobuk lDTPIU pptbrg pptppdoto, DMAP mupdppdu);
+DO_LIB ap_dbclc(DNAME daddakt,DCOMMAND ADD,DFILE akt, DMAP maddakt);
+DO_LIB ap_dbclc(DNAME dupdppdupd2,DCOMMAND UPDATE,DTARGET ppdbukbrgidx pptnobuk lDTPIU pptbrg pptppdoto, DMAP mupdppdu2);
+
+POSTING(trans)
+PST_COMMAND sptrans	
+
+POSTING(trans2)
+PST_COMMAND sptrans2	
+
+END_SCREEN

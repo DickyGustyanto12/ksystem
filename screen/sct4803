@@ -1,0 +1,190 @@
+SCREEN 4803 APP_TYPE api_cekbrdpartsns
+
+LOCAL
+PGM_FIELDS
+lversi			STRING	21
+lurut			INT2	2
+lDTBARANG		STRING	11
+lINKN    		STRING	5 
+ldum            	INT2    2
+lftmnofak31		STRING	31
+lSTOKNSPART31		STRING	31
+   lerror    		STRING	51
+   lerrormsg    	STRING	201
+   lno    		INT2   	2
+   lnamfil              STRING  31
+   lrequestreply        STRING  31
+   lmsttitle            STRING  31
+   ldettitle            STRING  31
+   lmstlabels           STRING  201
+   ldetlabels           STRING  201
+   lmstfields           STRING  201
+   ldetfields           STRING  201
+   lmstnamamap          STRING  31
+   ldetnamamap          STRING  31
+   ldatetype            INT2    2
+   lmapnam		STRING	21
+   lcalcnam             STRING  21
+   lsavedata		INT2	2
+   lTELP		STRING	11
+/*lmstlabelspk    	STRING  1000
+lmstfieldsspk   	STRING  1000*/
+lKGW21   		STRING	21
+/*lmnext                  STRING  31
+lnoscr                  INT2    2*/
+lmnext1                 STRING  31
+lnoscr1                  INT2    2
+lSTOKNSPART		STRING	11
+lINPG			STRING	5
+lcab21			STRING	21
+lTipeRequest		STRING	21
+lDTPIU			STRING	11
+lppmplg			STRING	21
+lppmcab			STRING	21
+lppmdvs			STRING	21
+lppmtotfak		DFLOAT	8
+lppmsts			STRING	5
+lppmstskrm		STRING	5
+lppmnobuk		STRING	21
+lbrdhrg			DFLOAT	8
+lbrdsisprc		DFLOAT	8
+lbrchrgjl		DFLOAT	8
+
+MAP(mscanbrd)
+brdsisprc          lbrdsisprc         REPLACE
+
+DBCALCS(dscanbrd)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      brdbrglokoto   lINKN brgkode
+        DBC_SUM_MAP	mscanbrd
+
+MAP(mjoinbrd)
+brdhrg          lbrdhrg         REPLACE
+
+DBCALCS(djoinbrd)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      brdbrglokoto   gv_INPG brgkode
+        DBC_MAP         mjoinbrd
+
+MAP(mjoinbrc)
+brchrgjl        lbrchrgjl       REPLACE
+
+DBCALCS(djoinbrc)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      brcdtbrgidx gv_dtbarang brgkode lKGW21 brgkode
+        DBC_MAP         mjoinbrc
+
+
+
+IMAGE(master) 
+/----------------------------------------\
+| i.NoBuk   : ____________________       |
+\----------------------------------------/
+
+FIELDS(master)
+  ftmnofak            NONE           INPUTRI          1 
+
+DEFAULTS(master)
+  lDTBARANG	INIT	DTBARANG
+  lTELP		INIT	TELP
+  lINKN		INIT	INKN
+  lnamfil   INIT     {r_string1}
+  ldatetype INIT	1
+  lmapnam    INIT  BLANKS
+  lcalcnam    INIT  BLANKS
+lTipeRequest		INIT	STOKNSPART
+lmstlabels              INIT    "TipeRequest+PageNumber"
+lmstfields              INIT     "ftmkode4+ftmnofak"
+ldetlabels              INIT     "TipeRequest+KodeBrg+Namabrg+Satuan+HET+Stok"
+ldetfields              INIT     "lTipeRequest+brgkode+brgnama+brgsat+lbrchrgjl+lbrdsisprc"
+lDTPIU		INIT	DTPIU
+  lrequestreply    INIT   "reply"
+  lmsttitle    INIT 	   "master" /* changed to master, error in json_tokenise  */
+  ldettitle    INIT 	   "detail"
+  ldetnamamap   INIT      "mdetail"
+  lmstnamamap   INIT      "mmaster"
+lsavedata	INIT	1
+lno          INIT             3
+lno          INIT_UPDATE      3
+lerror	        INIT "SALAH"
+lerrormsg	INIT	"TESTERORR"
+lKGW21		INIT	KGW21
+lSTOKNSPART	INIT	STOKNSPART
+lSTOKNSPART31	INIT	STOKNSPART31
+lINPG		INIT	INPG
+lversi		INIT	v22122025
+
+MAP(mdetail)
+	ftmnofak	ahmnofak	REPLACE
+	ftmnofak	ahmnofak2	REPLACE
+	ftmcab		ahmcab		REPLACE
+	lSTOKNSPART31 	ahmno1  	REPLACE
+	lSTOKNSPART  	ahmdata 	REPLACE
+        gv_INPG		ahmsts		REPLACE
+        ftmoto		ahmnobuk3	REPLACE
+
+MAP(mmaster)
+	lSTOKNSPART   	ftmdata 	REPLACE
+        gv_INPG		ftmsts		REPLACE
+
+EDITS(master)
+No Bukti tidak ada ftmnofak VALIDATE_DUP ftmdatbukidx mftmok {PlSTOKNSPART}
+
+MAP(mftmok)
+   ftmnofak     ftmnofak        REPLACE
+   ftmnofak     lftmnofak31     REPLACE
+   ftmcab       lcab21          REPLACE
+
+HOOKS(master)
+   BEFORE_INPUT cur_field=ftmnofak DO_LIB ap_rdjsn(lnamfil,lmstlabels,lmstfields,lmstnamamap,ldetlabels,ldetfields,ldetnamamap,lsavedata);
+
+IMAGE(transt) 
+/---------------t-----------------------------------t--------t---------------------t------\
+|t.pelanggan    | i.Keterangan                      |  Dk    |    i.Cabang         |t.page|
+\---------------.-----------------------------------.--------.---------------------.------/
+
+IMAGE(trans) 
+|_____________ | __________________________________ |        | ________________.__ | ____ |
+     
+FIELD(trans)
+   brgkode           ALLCAPS             INPUTRI           1
+   brgnama           ALLCAPS             INPUTRI           2
+   brgkat            PROTECT             NONE              3
+   brgbbmsst	     PROTECT		 INPUTRI	   4
+
+SUBFILE(trans)
+SFL_LINES(8)  
+SFL_TITLE(transt)
+SFL_TARGET
+brgstscabsst   gv_INPG ftmnofak
+
+CALCS()
+cjoinbrd	djoinbrd == 1
+cscanbrd	dscanbrd >= 0
+cjoinbrc	djoinbrc == 1
+
+MAP(mmapdet)
+lbrdhrg		lbrdhrg		REPLACE_IF cjoinbrd
+lbrdsisprc	lbrdsisprc	REPLACE_IF cscanbrd
+lbrchrgjl	lbrchrgjl	REPLACE_IF cjoinbrc
+MAP(mmapmap)
+ldum	ldum	REPLACE
+
+SPCALCS(spmaster)
+DO_LIB		ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+DO_LIB		ap_jsnmt(lrequestreply,lmsttitle,lmstlabels,lmstfields);
+
+SPCALCS(sptrans)
+DO_LIB         	ap_dbclc(DNAME dmapmap1,DCOMMAND MAPMAP,DMAP mmapdet);
+DO_LIB		ap_jsndt(ldettitle,ldetlabels,ldetfields);
+
+POSTING(master)
+   PST_COMMAND     spmaster       
+
+POSTING(trans)
+  PST_COMMAND	   sptrans
+
+END_SCREEN
+
+
+

@@ -1,0 +1,236 @@
+SCREEN 4656 APP_TYPE t.PostinputanCRM
+SCR_NXT_POSTING_IF cjoinket1 4810 
+SCR_NXT_MAP mnext
+
+LOCAL
+PGM_FIELDS
+lnobuk		STRING		21
+lthbls          STRING          21
+lDTCRMIN	STRING		11
+lDTANSWER	STRING		11
+lDESK		STRING		21
+lDTQUEST	STRING		11
+lindikasi	STRING		21
+lHSLAUDIT	STRING		11
+ldvs		STRING		21
+lbisnis		STRING		21
+lcab		STRING		21
+lfaktur		STRING		21
+ltlmgrup2	STRING		21
+ltlmdari	STRING		21
+lscr		STRING		11
+lket1		STRING		3
+lWA		STRING		11
+
+lurl			STRING	50
+lheaderfield		STRING	80
+lpesan			STRING	800
+lto			STRING	25
+lreturnlabel		STRING	50
+lexpectedreturnvalue	STRING	50
+lreqmstlabels		STRING	301
+lreqmstfields		STRING	301
+
+ltoken                       STRING             80
+lreqmsttitle                 STRING             21
+lrplmstlabels                STRING            201
+lrplmstfields                STRING            201
+lmstnamamap                  STRING            51
+lrpldetlabels                STRING            201
+lrpldetfields                STRING            201
+ldetnamamap                  STRING            51
+lsaveflg                     INT2             2
+lreqhdrlabels                STRING            201
+lreqhdrfields                STRING            201
+lsecret                      STRING          11
+lretry                       STRING          11
+lisGroup                     STRING          11
+lstatus                 STRING          11
+lmessage                STRING          101
+
+
+MAP(mnext)
+lnobuk  r_string1       REPLACE
+lscr	r_string2	REPLACE
+
+MAP(mjoinket)
+ketyt1		lket1		REPLACE
+
+DBCALCS(djoinketjwb)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      ketdatbuktgl   lDTCRMIN	lnobuk lDTANSWER
+	DBC_MAP		mjoinket
+
+CALCS()
+cjoinket1	(djoinketjwb == 1  && lket1 == "Y")
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            t.NoBuk    : _________________________                                            | |
+| \----------------------------------------------------------------------------------------------/ |
+|                                                                                                  |
+\--------------------------------------------------------------------------------------------------/
+
+FIELDS(master)
+lnobuk          NOCHANGE         INPUTRI 1
+
+CALCS()
+cthbls		THBLS(g_tgltrn)
+
+DEFAULT(master)
+lnobuk                  INIT            {r_string1}
+lindikasi		INIT		{r_string2}
+ldvs    		INIT		{r_string3}   
+lbisnis			INIT		{r_string4}   
+lcab    		INIT		{r_string5}
+lfaktur  		INIT		{r_string6}
+ltlmgrup2		INIT		{r_string7}
+ltlmdari		INIT		{r_string9} 
+lscr			INIT		"847"
+lWA			INIT		"WA"
+
+lDTCRMIN		INIT		DTCRMIN
+lDTANSWER		INIT		DTANSWER
+lthbls          	INIT            {cthbls}
+lDESK			INIT		"DESK AUDIT"
+lDTQUEST		INIT		DTQUEST
+lHSLAUDIT		INIT		HSLAUDIT
+
+IMAGE(trans) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=8}
+| __________ __________ |
+
+FIELD(trans)
+tlmnobuk                NOCHANGE                INPUTRI 1
+tlmdata                 PROTECT                 INPUTRI 1
+
+CALCS()
+csel		tlmscr == "2911" || tlmscr == "3083" || tlmscr == "847"
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_SELECT	csel
+SFL_TARGET
+tlmbukidx     lnobuk                       
+
+DBCALCS(djointlm)
+DBC_COMMAND	JOIN
+DBC_TARGET	tlmbukidx   lnobuk
+
+IMAGE(trans2) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=8}
+| __________ __________ ______ |
+
+FIELD(trans2)
+chdnobuk		NOCHANGE		INPUTRI	1
+chdtype			PROTECT			INPUTRI	2
+lto			PROTECT			INPUTRI	3
+
+DEFAULTS(trans2)
+lto			INIT	{chdkode2}
+lpesan			INIT	{chdket}
+   lurl                 INIT    "https://solo.wablas.com/api/v2/send-message"
+   lreqhdrlabels        INIT    "Authorization"
+   lreqhdrfields        INIT    "ltoken"
+   ltoken               INIT    "3Qpl4ftcG8BQuPXuvVK2MGInMFS8GBD9LdFXBmRFEKxdliQiFKjPwhHM5cPj4D9A"
+   lheaderfield         INIT    "lreqhdrfields"
+   lreturnlabel         INIT    "status" /*"succes"*/
+   lexpectedreturnvalue INIT    "true" /* "true"*/
+   lsecret              INIT    ""
+   lretry               INIT    ""
+   lisGroup             INIT    ""
+   lreqmsttitle         INIT    "data"
+   lreqmstlabels        INIT    "phone+message+secret+retry+isGroup"
+   lreqmstfields        INIT    "lto+lpesan+lsecret+lretry+lisGroup"
+   lrplmstlabels        INIT    "status+message"
+   lrplmstfields        INIT    "lstatus+lmessage"
+   lmstnamamap          INIT    ""
+   lrpldetlabels        INIT    ""
+   lrpldetfields        INIT    ""
+   ldetnamamap          INIT    ""
+   lsaveflg             INIT    0
+
+
+CALCS()
+cWA		tlmdari == "WA" && tlmbrdoto != "KONFIRMASI"
+copenaja	chdtype == "KIRIM" && chdsts == "OPEN"
+
+SUBFILE(trans2)
+SFL_LINES(1)
+SFL_COND        cWA
+SFL_SELECT	copenaja
+SFL_TARGET
+        chdbukdaturt   tlmnobuk lWA
+
+/*
+DBCALCS(djoin850)
+DBC_COMMAND	JOIN
+DBC_TARGET	tlmdatstsasl  lDTCRMIN gv_OPEN lnobuk
+*/
+CALCS()
+cdjointlm	djointlm == 1
+cnobuk          "HAI" + STRIP(lthbls)
+cRCLS		(tlmdari == "CABANG" && lindikasi == "FRAUD" && djoinketjwb == 1 && lket1  == "Y") || 
+		(tlmdari != "CABANG" && lindikasi == "FRAUD") 						/* && djoin850 == 0   */
+c14hr		g_tgltrn + 14
+
+MAP(mmapmap)
+cnobuk          tlmnobuk        DO_CALC
+DEBUG		lnobuk	lnobuk	REPLACE
+
+
+MAP(maddtlm)
+tlmnobuk           tlmnobuk            REPLACE
+lHSLAUDIT          tlmdata              REPLACE
+ldvs               tlmdvs               REPLACE
+lbisnis            tlmbisnis            REPLACE
+gv_OPEN            tlmsts               REPLACE
+lcab               tlmcab               REPLACE
+g_tgltrn           tlmtgl               REPLACE
+c14hr              tlmtgljtp            DO_CALC
+lDESK		   tlmdari		REPLACE
+lnobuk		   tlmnoasal		REPLACE
+lfaktur  	   tlmket		REPLACE
+ltlmgrup2	   tlmnobbm		REPLACE
+ltlmdari	   tlmgrup		REPLACE
+DEBUG		lnobuk	lnobuk	REPLACE
+
+MAP(mupdtlm)
+gv_CLSD		tlmsts		REPLACE
+DEBUG	lnobuk	lnobuk		REPLACE
+
+MAP(mupdchd)
+gv_CLSD		chdsts		REPLACE
+DEBUG	lnobuk	lnobuk		REPLACE
+
+MAP(mupdtlmx)
+gv_CLSD		tlmsts		REPLACE_IF csel
+
+MAP(mmapmap2)
+lstatus		lstatus		REPLACE
+lmessage	lmessage	REPLACE
+
+DBCALCS(dmapmap2)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmap2
+
+CALCS()
+ctlmclsd	tlmpst != BLANKS && tlmsts == "CLSD" && tlmdari == "WA"
+  
+SPCALCS(supd)
+	DO_LIB_IF cdjointlm ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmbukidx tlmnobuk,DMAP mupdtlm);
+	DO_LIB_IF ctlmclsd  ap_dbclc(DNAME dupdtlmx,DCOMMAND UPDATE_RANGE,DTARGET tlmstsbbmcab gv_OPEN tlmpst, DBC_SELECT csel, DMAP mupdtlmx);
+        DO_LIB_IF cRCLS	ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+        DO_LIB_IF cRCLS ap_dbclc(DNAME daddtlm,DCOMMAND ADD,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {stspjbuk},DMAP maddtlm);
+
+SPCALCS(sptrans2)
+	dmapmap2
+ 	DO_LIB_IF ctlmclsd ap_rqjsp(lurl,lreqmsttitle,lreqmstlabels,lreqmstfields,lreturnlabel,lexpectedreturnvalue,lrplmstlabels,lrplmstfields,lmstnamamap,lrpldetlabels,lrpldetfields,ldetnamamap,lsaveflg,lreqhdrlabels,lreqhdrfields);
+	DO_LIB		ap_dbclc(DNAME dupdchd,DCOMMAND UPDATE_RANGE,DTARGET chdbukdaturt lnobuk lWA,DMAP mupdchd);
+
+POSTING(trans)
+PST_COMMAND supd
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+
+END_SCREEN

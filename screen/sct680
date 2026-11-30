@@ -1,0 +1,234 @@
+SCREEN 680 QUERY_TYPE t.GradingToko
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk 
+SCR_NXT_POSTING 4690
+SCR_NXT_MAP mnext
+SCR_NXT_COND cposting
+SCR_UPLFLD tlmnobuk
+SCR_UPL_DELCOND cnotOK
+SCR_UPL_DIRFLD tlmtgl  /* Nama Upload Foto */
+SCR_UPLFLD_DBCALCS dupdtlmfoto
+SCR_UPL_CAMERAONLY
+
+MAP(mnext)
+tlmnobuk	r_string1	REPLACE
+tlmcab		r_string2	REPLACE
+tlmdvs		r_string3	REPLACE
+tlmnoasal	r_string4	REPLACE
+tlmstsapr	r_string5	REPLACE
+tlmuntuk 	r_string6	REPLACE
+tlmgrup  	r_string7	REPLACE
+tlmtgljtp	r_date1		REPLACE
+tlmtgljtp2	r_date2		REPLACE
+
+LOCAL
+PGM_FIELDS
+lDTTABEL   	STRING		11
+lGRADING   	STRING		21
+lversi  	STRING		21
+lnilaiada	DFLOAT		8
+ltomdet_1d    	STRING		30
+ldumstr         INT2         	2
+
+
+CALCS()
+c1		1
+csoalisi	aktjml != 0
+cnotOK          tlmtypbrg == BLANKS
+
+MAP(mdbscanakt)
+c1    			lnilaiada	DO_CALC_IF csoalisi
+
+DBCALCS(dbscanakt)
+   	DBC_COMMAND     SCANSCAN
+   	DBC_TARGET      aktbukotoidx   tlmnobuk
+   	DBC_SUM_MAP     mdbscanakt 
+
+
+CALCS()
+cposting        (tlmsts == "OPEN" && tlmytppn == "Y") || (tlmsts == "OPEN" && tlmytppn == "T" && tlmtypbrg == "OK")  || ((tlmsts == "INPG" && dbscanakt != 1 && lnilaiada == tlmtotpph) && tlmtypbrg == "OK")
+
+IMAGE(master) 
+/--------------------------------------------------------\
+| /----------------------------------------------------\ |
+| | t.NoBuk	___________________ ________ _____ ___ | |
+| | t.Grup        ________		    __________ | |	
+| | t.TypeToko    ________		               | |	
+| | i.Prov        ____________________________________ | |
+| | t.KetemuOwner ____________________________________ | |
+| \----------------------------------------------------/ |
+|                 _________________                      |
+| /--UPLOAD--------------------------------------------\ |
+| |                                                    | |
+| |                                                    | |
+| |                                                    | |
+| |                                                    | |
+| |                                                    | |
+| |                                                    | |
+| |                                                    | |
+| |                                                    | |
+| \----------------------------------------------------/ |
+\--------------------------------------------------------/
+
+FIELD(master)
+tlmnobuk	PROTECT			INPUTRI		1	/* Nomor bukti */
+tlmdata		PROTECT	QPROTECT	INPUTRI		2	/* GIROBK */
+tlmsts          PROTECT                 INPUTRI         3	/* Status */
+tlmtypbrg       PROTECT                 INPUTRI         4	/* Status */
+tlmplg  	ALLCAPS SCROLL  	INPUTRI		5	/* GIROBK */
+tlmtgl		PROTECT {DD-MM-YYYY}    INPUTRI		6       /* Tanggal */
+tlmtype2  	NOCHANGE SCROLL  	INPUTRI		7	/* GIROBK */
+tlmdari   	ALLCAPS SCROLL  	INPUTRI		8	/* GIROBK */
+tlmytppn  	NOCHANGE SCROLL  	INPUTRI		9	/* GIROBK */
+ltomdet_1d  	TOMBOL	          	INPUTRI     	50
+/*
+tlmcab  	ALLCAPS SCROLL  	INPUTRI		4
+tlmdvs  	ALLCAPS SCROLL  	INPUTRI		4
+tlmjml		PROTECT                 INPUTRI		6      
+*/
+
+CALCS()
+csystime	SYSTIME
+cBARU		tlmtype2 == "BARU"
+cOK		"OK"
+
+DEFAULTS(master)
+lDTTABEL	INIT		DTTABEL
+lGRADING	INIT		GRADING
+tlmdata         INIT            GRADING
+tlmdata         INIT_QUERY      GRADING
+tlmsts		INIT		OPEN
+tlmtgl		INIT_ADD	{g_tgltrn}
+tlmgrup2	INIT_ADD	{g_usrkode}
+tlmjam2 	INIT_ADD	{csystime}
+tlmtgl		INIT_QUERY	{g_tgltrn}
+tlmtype2	DFALT_SCAN	BLANKS
+				LAMA
+				BARU
+tlmytppn	DFALT_SCAN	BLANKS
+				Y   
+				T   
+ltomdet_1d    	INIT   		"1d.Isian grading"
+lversi		INIT		v.24.02.25.1413
+
+
+EDITS(master)
+e.MandatoryP  tlmplg MANDATORY
+e.MandatoryT  tlmtype2 MANDATORY
+e.MandatoryY  tlmytppn MANDATORY
+e.MandatoryV  tlmdari MANDATORY_IF cBARU
+e.ValidatePlg tlmplg VALIDATE cmpplgkodidx mcmpPLG scmpgrup0 {Pgv_dtplg} 
+/*
+e.MandatoryC  tlmcab MANDATORY
+e.MandatoryD  tlmdvs MANDATORY
+e.ValidateCab tlmcab VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+e.ValidateDvs tlmdvs VALIDATE cadcabdtidx mcadDV scadUM {Ptlmcab} {Pgv_cabbis} {Ptlmcab}
+
+
+MAP(mcab)
+cabkode        	tlmcab	 	REPLACE   
+
+MAP(mcadDV)
+cadkode		tlmdvs		REPLACE
+*/
+
+MAP(mcmpPLG)
+cmpkode      	tlmplg       	REPLACE
+
+MAP(mupdtlmfoto)
+cOK             tlmtypbrg       DO_CALC
+
+DBCALCS(dupdtlmfoto)
+	DBC_COMMAND	UPDATE
+	DBC_TARGET	tlmprmidx	tlmprm
+	DBC_MAP		mupdtlmfoto
+
+CALCS()
+cotY		g_curcmd==1
+ckode		"GRAD" + THBLS(tlmtgl)
+clama		tlmtype2 == "LAMA"
+
+MAP(mnomer)
+ckode		tlmnobuk	DO_CALC_IF cotY
+
+HOOKS(master)
+AFTER_INPUT    	cur_field=tlmplg    	DO_MAP SHOW IF cotY mnomer
+BEFORE_INPUT   	cur_field=tlmdari   	DO_SKIP_IF clama
+
+IMAGE(transt) 
+/--------------------t------t----------------------------t----------------\
+|i.Kode              |i.Kode|i.Ket                       |t.Nilai         |
+\--------------------.------.----------------------------.----------------/
+
+IMAGE(trans) 
+|____________________|______|____________________________|______________ _|
+    
+FIELD(trans)
+aktkode        PROTECT SCROLL        INPUTRI     1
+aktbrg         NOCHANGE SCROLL       INPUTRI     2
+aktket         PROTECT SCROLL       INPUTRI     2
+aktdf1         NUMERIC SCROLL        INPUTRI     3
+aktlok         PROTECT SCROLL        INPUTRI     3
+/*
+aktjml         NUMERIC SCROLL        INPUTRI     3
+*/
+
+CALCS()
+cnobuksama	aktnobuk == tlmnobuk
+cBLANKS		BLANKS
+ccekisi		(aktlok == "BATAS" && aktdf1 >= aktdf2 && aktdf1 <= aktdf3) || aktlok != "BATAS"
+
+EDITS(trans)
+t.Validate  aktbrg   VALIDATE tbddatkodidx  mtbd stbd {Pgv_dttabel} {PlGRADING} {Paktkode}
+
+MAP(mtbd)
+cBLANKS		aktket		DO_CALC
+tbdket 		aktket		REPLACE
+tbdkode		aktbrg		REPLACE
+tbddf1 		aktjml		REPLACE
+tbddf2 		aktdf2 		REPLACE
+tbddf3 		aktdf3 		REPLACE
+tbdlv2		aktlok		REPLACE
+
+MAP(mdumstr)
+ldumstr         ldumstr      	REPLACE
+
+HOOKS(trans)
+AFTER_INPUT	cur_keybd=EN  		DO_MAP SHOW 
+                IF ccekisi mdumstr
+                ELSE HKCURSOR STAY
+                     HKMSG Nilai yang diinput kurang atau melebihi batasan yg dipilih
+
+SUBFILE(trans)
+SFL_LINES(5)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(transt)
+SFL_SELECT cnobuksama
+SFL_TARGET
+akttgltypidx   tlmtgl tlmdata tlmplg
+
+
+/*---------------MAP-----------------*/
+MAP(maddbuk)
+tlmnobuk        tlmnobuk        REPLACE
+
+SPCALCS(sadd)
+DO_LIB_IF cotY          ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {stspjbuk},DMAP maddbuk);
+
+POSTING(master)
+PST_SUB_ADDCMD  sadd
+
+CALCS()
+cBolehU		tlmsts == "OPEN"
+cBolehUi	tlmsts == "OPEN" || tlmsts == "INPG"
+c0		0
+
+PERMIT(master)
+        PMT_UPDALL_COND cBolehU
+        PMT_DEL_COND c0
+
+PERMIT(trans)
+        PMT_ADD_COND c0
+        PMT_UPDALL_COND cBolehUi
+        PMT_DEL_COND c0
+
+END_SCREEN

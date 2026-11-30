@@ -1,0 +1,367 @@
+SCREEN 4804 APP_TYPE  s.Lanjutan1508   
+SCR_TGLTRN_PASS_OK
+
+LOCAL
+PGM_FIELDS
+lthbl  		STRING		 11 
+ltgl   		DATE   	 	 8 
+ltglawl		DATE   	 	 8 
+ltglakh		DATE   	 	 8 
+ljrnnobuk	STRING		 21 
+ljrnD    	DFLOAT		 8 
+ljrnK    	DFLOAT		 8 
+lJRNBEDA        STRING           11
+lBBGKSNG        STRING           11
+lCEKJRN         STRING           11
+lREKKSNG        STRING           11
+lDVSKSNG        STRING           11
+lCABKSNG        STRING           11
+lADDCAB         STRING           11
+lBBCKSNG        STRING           11
+lidx1  	        STRING           40
+lkond  	        STRING           40
+lfldtrg		STRING	 	 30
+lidxmst		STRING		 30
+ldir            STRING           5
+lmapsbl		STRING		 30
+lnofak   	STRING		 21
+lbbggol1        STRING           21
+lpil            INT2             2
+lcekjrn         STRING           11
+lit             STRING           21
+lpjscreen       STRING           21
+ltbdket         STRING           21
+
+/*------------------djoinbbc--------------*/
+DBCALCS(djoinbbc)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	bbcdatnoth   gv_dtbln jrnnobbm jrnthbl jrncab jrndvs 
+
+/*------------------djoinbbg--------------*/
+MAP(mbbg2)
+bbggol1   lbbggol1      REPLACE
+
+DBCALCS(djoinbbg)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      bbgnoidx     jrnnobbm     
+        DBC_MAP         mbbg2 
+
+/*------------------djoincab--------------*/
+DBCALCS(djoincab)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      cabkodidx    jrncab       
+
+MAP(mjointbd)
+tbdket    ltbdket    REPLACE
+
+DBCALCS(djointbd)
+DBC_COMMAND     JOIN
+DBC_TARGET      tbddatkodidx    gv_dttabel lit lpjscreen rptkode2
+DBC_MAP         mjointbd
+
+CALCS()
+cjrnD		jrndk == "D" && jrnnobbm != "133.00.2001"
+cjrnK		jrndk == "K" && jrnnobbm != "133.00.2001"
+cbeda		((jrnnobuk != ljrnnobuk) || (jrnnobbm == BLANKS))  
+csp2_bedaDK	jrnnobuk != ljrnnobuk && ljrnD != ljrnK  /* csp2_ menggunakan batasan stsnolsp2 */
+cjoinbbc02 	djoinbbc == 0
+cbbg_kosong     djoinbbg == 0
+crekkosong      jrnnobbm == BLANKS 
+cdivkosong      djoinbbg == 1 && (lbbggol1 == "05" || lbbggol1 == "04") && jrndvs == BLANKS 
+ccabkosong      jrncab   == BLANKS 
+cjoincab0       djoincab == 0      
+cjoincab1       djoincab == 1      
+cjoinbbc0 	djoinbbc == 0 && djoinbbg == 1
+cdjoinbbg1      djoinbbg == 1
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/--------------------------------------------------------------------------\
+|spasi                                                                     |
+|         /--------------------------------------------------------\       |
+|         | t.Pil      : _____                                     |       |
+|         | t.Tgl      : ___________  t.s/d ___________            |       |
+|         | t.Thbl4    : _____                                     |       |
+|         \--------------------------------------------------------/       |
+\--------------------------------------------------------------------------/
+
+FIELD(master)
+lpil            NOCHANGE            INPUTRI      1
+ltglawl         NONE     {DD-MM-YY}    INPUTRI      2
+ltglakh         NONE     {DD-MM-YY}    INPUTRI      3
+lthbl           PROTECT            INPUTRI      4
+
+CALCS()
+cthbl           THBLS(g_tgltrn)
+cpil1           lpil == 1
+/*ctglawal        ststglprjgl+1*/
+
+DEFAULTS(master)
+lit             INIT           IT
+lpjscreen       INIT           PJSCREEN
+lpil            DFALT_SCAN      1 "proses koreksi neraca"
+                                2 "proses koreksi neraca"
+lJRNBEDA	INIT	JRNBEDA	
+lCEKJRN         INIT	CEKJRN  
+lBBGKSNG        INIT    BBGKSNG    
+lREKKSNG        INIT    REKKSNG
+lDVSKSNG        INIT    DVSKSNG     
+lCABKSNG        INIT    CABKSNG    
+lADDCAB         INIT    ADDCAB   
+lBBCKSNG        INIT    BBCKSNG 
+lthbl           INIT    {cthbl}
+lcekjrn         INIT    CEKJRN
+ltgl            INIT    {g_tgltrn}
+
+CALCS()
+ctgl1     ltgl - 1
+
+MAP(mtgl)
+ctgl1    	ltglawl  	DO_CALC
+ltgl     	ltglakh 	REPLACE
+
+HOOKS(master)
+AFTER_INPUT    cur_field=lpil    DO_MAP SHOW mtgl
+
+IMAGE(trans) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=8} 
+| _______________   | _______________ | _________ |_______________.__|_____________________|_______|
+
+FIELD(trans)
+   jrnnobuk      NOCHANGE		INPUTRI     1 
+   jrnnobbm      PROTECT SCROLL		INPUTRI     2 
+   jrntgl        PROTECT SCROLL		INPUTRI     3 
+   jrnjml        PROTECT        	INPUTRI     4 
+   jrnket        PROTECT        	INPUTRI     5 
+   jrncab        PROTECT        	INPUTRI     5 
+
+EDITS(trans)
+. jrnnobbm VALIDATE_IF cdjoinbbg1  bbgnoidx mbbg sbbg 
+. jrncab   VALIDATE_IF cjoincab1  cabkodidx mcab 0
+
+MAP(mcab)
+cabpst		cabpst		REPLACE
+
+MAP(mbbg)
+bbggol1		bbggol1		REPLACE
+bbggol2		bbggol2		REPLACE
+bbgdk  		bbgdk  		REPLACE
+bbgbbmno	bbgbbmno	REPLACE
+
+SUBFILE(trans)
+SFL_COND cpil1
+SFL_LINES(15)    
+SFL_TARGET_GTE
+    jrntglidx    ltglawl {ltglakh}	
+
+IMAGE(transg1) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=8} 
+|__________ | ____________________ | _____ | _________ | ________________
+
+FIELD(transg1)
+   rptdata       NOCHANGE		INPUTRI     1 
+   rpttype1      PROTECT SCROLL		INPUTRI     2 
+   rptkode2      PROTECT SCROLL		INPUTRI     3 
+   rptoto        PROTECT SCROLL		INPUTRI     3 
+   ltbdket       PROTECT SCROLL		INPUTRI     3 
+
+EDITS(transg1)
+e.Validate rptoto VALIDATE rptotoidx mrpt 0
+
+CALCS()
+cdjointbd       djointbd == 1
+ctbdket         djointbd == 1 && ltbdket != BLANKS
+
+MAP(mrpt)
+rptoto   rptoto   REPLACE
+ltbdket  ltbdket  REPLACE_IF cdjointbd
+
+CALCS()
+cpil2      lpil == 2
+
+SUBFILE(transg1)
+SFL_COND cpil2
+SFL_LINES(15)    
+SFL_TARGET
+rptdttypkod   lcekjrn
+
+CALCS()
+ctmptgr 	"lCEKJRN"
+crptidx         "rptdttypkod"
+cBLANKS		BLANKS
+
+MAP(mmapmap)
+ctmptgr 	lfldtrg		DO_CALC
+crptidx   	lidxmst		DO_CALC
+cBLANKS		lidx1		DO_CALC
+cBLANKS		ldir		DO_CALC
+cBLANKS 	lkond  		DO_CALC
+
+CALCS()
+cCEKJRN 		"CEKJRN"
+
+MAP(mmapmap2)
+jrnnobuk	ljrnnobuk	REPLACE
+
+MAP(maddrpt1)
+   lJRNBEDA      	rptth   	REPLACE
+   cCEKJRN       	rptdata 	DO_CALC
+   jrnnobuk         	rpttype1	REPLACE
+   jrndvs           	rpttype2	REPLACE
+   jrncab           	rpttype3	REPLACE
+   jrnnobbm		rptkode1 	REPLACE
+   jrnscrtrn 		rptkode2 	REPLACE
+   g_tgltrn             rpttgl          REPLACE
+   jrntgl               rpttgl2         REPLACE
+   ljrnD                rptbl1          REPLACE		    /*saldo akhir BBC */
+   ljrnK          	rptbl2          REPLACE	    /*saldo akhir Buku Bantu*/
+   jrnscr   		rptkode3 	REPLACE
+
+
+MAP(maddrpt2)
+   lBBGKSNG          	rptth   	REPLACE
+   cCEKJRN       	rptdata 	DO_CALC
+   jrnnobuk         	rpttype1	REPLACE
+   jrndvs           	rpttype2	REPLACE
+   jrncab           	rpttype3	REPLACE
+   jrnnobbm		rptkode1 	REPLACE
+   jrnscrtrn 		rptkode2 	REPLACE
+   g_tgltrn             rpttgl          REPLACE
+   jrntgl               rpttgl2         REPLACE
+   ljrnD                rptbl1          REPLACE		    /*saldo akhir BBC */
+   ljrnK          	rptbl2          REPLACE		    /*saldo akhir Buku Bantu*/
+   jrnscr   		rptkode3 	REPLACE
+
+
+MAP(maddrpt3)
+   lREKKSNG      	rptth   	REPLACE
+   cCEKJRN       	rptdata 	DO_CALC
+   jrnnobuk         	rpttype1	REPLACE
+   jrndvs           	rpttype2	REPLACE
+   jrncab           	rpttype3	REPLACE
+   jrnnobbm		rptkode1 	REPLACE
+   jrnscrtrn 		rptkode2 	REPLACE
+   g_tgltrn             rpttgl          REPLACE
+   jrntgl               rpttgl2         REPLACE
+   ljrnD                rptbl1          REPLACE		    /*saldo akhir BBC */
+   ljrnK          	rptbl2          REPLACE		    /*saldo akhir Buku Bantu*/
+   jrnscr   		rptkode3 	REPLACE
+
+
+MAP(maddrpt4)
+   lDVSKSNG      	rptth   	REPLACE
+   cCEKJRN       	rptdata 	DO_CALC
+   jrnnobuk         	rpttype1	REPLACE
+   jrndvs           	rpttype2	REPLACE
+   jrncab           	rpttype3	REPLACE
+   jrnnobbm     	rptkode1 	REPLACE
+   jrnscrtrn 		rptkode2 	REPLACE
+   g_tgltrn             rpttgl          REPLACE
+   jrntgl               rpttgl2         REPLACE
+   ljrnD                rptbl1          REPLACE		    /*saldo akhir BBC */
+   ljrnK          	rptbl2          REPLACE		    /*saldo akhir Buku Bantu*/
+   jrnscr   		rptkode3 	REPLACE
+
+
+MAP(maddrpt5)
+   lCABKSNG      	rptth   	REPLACE
+   cCEKJRN       	rptdata 	DO_CALC
+   jrnnobuk         	rpttype1	REPLACE
+   jrndvs           	rpttype2	REPLACE
+   jrncab           	rpttype3	REPLACE
+   jrnnobbm		rptkode1 	REPLACE
+   jrnscrtrn 		rptkode2 	REPLACE
+   g_tgltrn             rpttgl          REPLACE
+   jrntgl               rpttgl2         REPLACE
+   ljrnD                rptbl1          REPLACE		    /*saldo akhir BBC */
+   ljrnK          	rptbl2          REPLACE		    /*saldo akhir Buku Bantu*/
+   jrnscr   		rptkode3 	REPLACE
+
+
+MAP(maddrpt6)
+   lADDCAB       	rptth   	REPLACE
+   cCEKJRN       	rptdata 	DO_CALC
+   jrnnobuk         	rpttype1	REPLACE
+   jrndvs           	rpttype2	REPLACE
+   jrncab           	rpttype3	REPLACE
+   jrnnobbm		rptkode1 	REPLACE
+   jrnscrtrn 		rptkode2 	REPLACE
+   g_tgltrn             rpttgl          REPLACE
+   jrntgl               rpttgl2         REPLACE
+   ljrnD                rptbl1          REPLACE		    /*saldo akhir BBC */
+   ljrnK          	rptbl2          REPLACE		    /*saldo akhir Buku Bantu*/
+   jrnscr   		rptkode3 	REPLACE
+
+MAP(maddrpt7)
+   lBBCKSNG             rptth           REPLACE
+   cCEKJRN       	rptdata 	DO_CALC
+   jrnnobuk             rpttype1        REPLACE
+   jrndvs           	rpttype2	REPLACE
+   jrncab           	rpttype3	REPLACE
+   jrnnobbm             rptkode1        REPLACE
+   jrnscrtrn            rptkode2        REPLACE
+   g_tgltrn             rpttgl          REPLACE
+   jrntgl               rpttgl2         REPLACE
+   ljrnD                rptbl1          REPLACE             /*saldo akhir BBC */
+   ljrnK                rptbl2          REPLACE             /*saldo akhir Buku Bantu*/
+   jrnscr               rptkode3        REPLACE
+
+
+MAP(mscanjrn)
+jrnjml		ljrnD		REPLACE_IF cjrnD
+jrnjml		ljrnK		REPLACE_IF cjrnK
+
+MAP(maddbbc)
+gv_dtbln	bbcdata		REPLACE
+jrnnobbm 	bbcno		REPLACE
+jrnthbl 	bbcthbl		REPLACE
+jrncab 		bbccab		REPLACE
+jrnbisnis 	bbcbisnis	REPLACE
+jrndvs 		bbcdvs		REPLACE
+bbggol1		bbcgol1		REPLACE
+bbggol2		bbcgol2		REPLACE
+bbgdk  		bbcdk  		REPLACE
+bbgbbmno	bbcbbmno	REPLACE
+cabpst		bbcpst		REPLACE
+
+CALCS()
+ckunciabsen     "KUNCIABSEN"
+c1027490        "1028725"
+cnobuk          "CJ" + STRIP(rpttype1)
+c109            "109"
+
+MAP(maddabk)
+cnobuk          abknobuk	DO_CALC
+ckunciabsen      abkdata		DO_CALC
+ltbdket 	abkkym		REPLACE_IF cdjointbd
+c1027490	abkkym2		DO_CALC
+g_tgltrn	abktgl		REPLACE
+gv_INPG		abksts		REPLACE
+c109    	abkscr		DO_CALC
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dmapmap, DCOMMAND MAPMAP, DMAP mmapmap);
+DO_LIB_IF cpil1 ap_dlsfl(ldir,lfldtrg,lidxmst,lmapsbl,lkond,lnofak,lidx1,lidx1,lidx1,lidx1,lidx1,lidx1,lidx1,lidx1);
+
+SPCALCS(sptrans)
+DO_LIB_IF cbeda  ap_dbclc(DNAME dbscanjrn,DCOMMAND SCANSCAN,DTARGET jrnbukidx jrnnobuk,DBC_SUM_MAP mscanjrn);
+DO_LIB_IF csp2_bedaDK ap_dbclc(DNAME daddrpt,DCOMMAND ADD,DFILE rpt,DMAP maddrpt1);
+DO_LIB_IF cbbg_kosong ap_dbclc(DNAME daddrpt2,DCOMMAND ADD,DFILE rpt,DMAP maddrpt2);
+DO_LIB_IF crekkosong  ap_dbclc(DNAME daddrpt3,DCOMMAND ADD,DFILE rpt,DMAP maddrpt3);
+DO_LIB_IF cdivkosong  ap_dbclc(DNAME daddrpt4,DCOMMAND ADD,DFILE rpt,DMAP maddrpt4);
+DO_LIB_IF ccabkosong  ap_dbclc(DNAME daddrpt5,DCOMMAND ADD,DFILE rpt,DMAP maddrpt5);
+DO_LIB_IF cjoincab0   ap_dbclc(DNAME daddrpt6,DCOMMAND ADD,DFILE rpt,DMAP maddrpt6);
+DO_LIB_IF cjoinbbc02  ap_dbclc(DNAME daddrpt7,DCOMMAND ADD,DFILE rpt,DMAP maddrpt7);
+DO_LIB_IF cjoinbbc0 ap_dbclc(DNAME daddbbc,DCOMMAND ADD,DFILE bbc,DMAP maddbbc);
+DO_LIB ap_dbclc(DNAME dmapmap2, DCOMMAND MAPMAP, DMAP mmapmap2);
+
+SPCALCS(sptransg1)
+DO_LIB_IF ctbdket ap_dbclc(DNAME daddabk,DCOMMAND ADD,DFILE abk,DMAP maddabk);
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(transg1)
+PST_COMMAND sptransg1
+
+END_SCREEN

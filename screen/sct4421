@@ -1,0 +1,166 @@
+SCREEN 4421 APP_TYPE t.Posting128
+SCR_NXT_POSTING_IF ckondisiok 4422
+SCR_NXT_MAP mnext
+
+MAP(mnext)
+tlmnobuk        r_string1       REPLACE
+
+LOCAL
+PGM_FIELDS
+lnobuk			STRING	21
+lkunciabsen		STRING	11
+lsehatmasker		STRING	21
+lsehattangan		STRING	21
+lkdjam			STRING	11
+laudit			STRING	21
+ljabmasker		STRING	21
+ljabsrgtgn		STRING	21
+ltime			TIME	4
+laprfoto		STRING	21
+lamtdata                STRING  11
+lamtbukoto              STRING  21
+lshariini               STRING  11
+lhariini                DATE    4
+lamtbukoto1             STRING  21
+
+
+DBCALCS(djoinabk) 
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	abkdatbukidx   lkunciabsen lnobuk
+
+DBCALCS(djointldupl1)
+	DBC_COMMAND     JOIN
+	DBC_TARGET      tldstsbrgukr    tlmdata gv_OPEN tlmnobuk lsehatmasker
+
+DBCALCS(djointldupl2)
+	DBC_COMMAND     JOIN
+	DBC_TARGET      tldstsbrgukr    tlmdata gv_OPEN tlmnobuk lsehattangan
+
+MAP(mjoincab)
+cabkdjam		lkdjam		REPLACE
+
+DBCALCS(djoincab)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	cabkodidx	tlmcab
+	DBC_MAP		mjoincab
+
+DBCALCS(djointbd1)
+DBC_COMMAND     JOIN
+DBC_TARGET      tbddatkodidx    gv_dttabel laudit ljabmasker tlmgrup
+
+DBCALCS(djointbd2)
+DBC_COMMAND     JOIN
+DBC_TARGET      tbddatkodidx    gv_dttabel laudit ljabsrgtgn tlmgrup
+
+DBCALCS(djoinamt)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      amtdatotoidx    lamtdata lamtbukoto
+
+DBCALCS(djoinamt1)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      amtdatotoidx    lamtdata lamtbukoto1
+
+CALCS()
+ckondisiok      djoinamt == 0
+
+IMAGE(master) 
+/-------------------------------------------------------------------------------------------------\
+|             No. Faktur   : ______________                                                       |
+|                                                                                                 |
+|-------------------------------------------------------------------------------------------------|
+\-------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+   lnobuk           ALLCAPS                   INPUTRI    8 
+
+EDITS(master)
+e.Validate  lnobuk VALIDATE tlmbukidx mtlm 0
+
+MAP(mtlm)
+tlmnobuk    lnobuk   REPLACE
+
+DEFAULTS(master)
+lnobuk          INIT	{r_string1}
+ltime		INIT	SYSTIME
+lkunciabsen     INIT    KUNCIABSEN
+lsehatmasker	INIT	SEHATMASKER
+lsehattangan	INIT	SEHATTANGAN
+laudit          INIT	AUDIT
+ljabmasker      INIT	JABMASKER
+ljabsrgtgn      INIT	JABSRGTGN
+laprfoto	INIT	"APR_FOTO"
+
+lamtdata        INIT    DATASDM
+lhariini        INIT    {g_tgltrn}
+lamtbukoto1     INIT    1000001
+
+CALCS()
+chariini        "1000001" + lshariini
+
+MAP(misitanggal)
+lhariini        lshariini       REPLACE
+chariini        lamtbukoto      DO_CALC
+
+HOOKS(master)
+AFTER_INPUT     cur_field=lnobuk        DO_MAP  SHOW    misitanggal
+
+IMAGE(trans) 
+ _____________ _________ ________________
+
+FIELD(trans)
+   tlmnobuk          NOCHANGE SCROLL         NONE      1 
+   tlmplg      	     NOCHANGE SCROLL         NONE      2
+   tlmkode           PROTECT SCROLL          NONE      3
+
+SUBFILE(trans)
+SFL_LINES(9)   
+SFL_TARGET
+tlmbukidx	lnobuk 
+
+CALCS()
+cinpg		tlmsts == "OPEN" && (tlmstsapr == "IN" || tlmstsapr == "TL") && ((djointbd1 == 1 && djointldupl1 == 1) || (djointbd2 == 1 && djointldupl2 == 1))
+cclsd		tlmsts == "OPEN" && tlmnobbm == BLANKS && djointbd1 == 0 && tlmstsapr == BLANKS
+cinpgcab2	tlmsts == "OPEN" && tlmstsapr == "OK" && ((djointbd1 == 1 && djointldupl1 == 1) || (djointbd2 == 1 && djointldupl2 == 1)) 
+cclsdcab	tlmsts == "OPEN" && tlmstsapr == "OK" && tlmnobbm == "APR_FOTO" && ((djointbd1 == 1 && djointldupl1 == 1) || (djointbd2 == 1 && djointldupl2 == 1)) 
+cjoinabk	(djointbd1 == 0 && tlmsts == "CLSD" && djoinabk == 1) || (djointbd1 == 1 && tlmsts == "OPEN" && tlmstsapr == "IN" && tlmnobbm == "APR_FOTO")  || 
+		(djointbd1 == 1 && tlmsts == "CLSD" && tlmstsapr == "OK" && tlmnobbm == "APR_FOTO") || 
+		(djointbd1 == 1 && tlmsts == "OPEN" && tlmstsapr == "TL" && tlmnobbm == "APR_FOTO")	
+
+	
+
+
+/*cWIB		SYSTIME*/
+cWITA		ltime + 60
+cWIT		ltime + 120
+
+cWIBx		tlmsts == "OPEN" && djoincab == 1 && (lkdjam == "WIB" || lkdjam == BLANKS)
+cWITAx		tlmsts == "OPEN" && djoincab == 1 && lkdjam == "WITA"
+cWITx		tlmsts == "OPEN" && djoincab == 1 && lkdjam == "WIT "
+
+MAP(mupdtlm)
+ltime		tlmjam1		REPLACE_IF cWIBx
+cWITA		tlmjam1		DO_CALC_IF cWITAx
+cWIT		tlmjam1		DO_CALC_IF cWITx
+DEBUG gv_CLSD	tlmsts          REPLACE_IF cclsd
+laprfoto	tlmnobbm	REPLACE_IF cinpgcab2
+gv_CLSD		tlmsts		REPLACE_IF cclsdcab
+laprfoto	tlmnobbm	REPLACE_IF cinpg
+
+/* gv_INPG		tlmsts 		REPLACE_IF cinpg */
+
+MAP(mupdabk)
+gv_CLSD	        abksts          REPLACE
+
+CALCS()
+cadaamt1        djoinamt1 == 1
+
+/*---------------SETIAP GANTI NO FAKTUR DIPROSES--------------*/
+SPCALCS(spcal)
+DO_LIB ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmprmidx tlmprm,DMAP mupdtlm);
+DO_LIB_IF cjoinabk ap_dbclc(DNAME dupdabk,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen tlmnobuk,DMAP mupdabk);
+DO_LIB_IF cadaamt1 ap_dbclc(DNAME ddelamt,DCOMMAND DELETE,DTARGET amtdatotoidx lamtdata lamtbukoto1);
+
+POSTING(trans)		
+    	PST_COMMAND 	spcal
+				
+END_SCREEN

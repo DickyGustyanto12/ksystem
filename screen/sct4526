@@ -1,0 +1,255 @@
+SCREEN 4526 APP_TYPE  t.Nxt872
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING 		21
+lnourt 		INT2 		2
+ltanggal 	DATE 		4
+lDTSPK          STRING          11
+lDTJADWAL       STRING          11
+lgptnourt       INT2            2
+ladapiut        INT2            2
+lpiutkcl14      DFLOAT          8
+lpiutbsr14      DFLOAT          8
+lpiuttotal      DFLOAT          8
+lKUNCIABSEN     STRING          11
+l878            STRING          5
+lgptoto         STRING          21
+ltlmnoasal 	STRING 		21
+ltlmgrup 	STRING 		21
+lALAMAT         STRING          11
+l1              INT2            2
+lalmlat         DFLOAT          8
+lalmlon         DFLOAT          8
+
+/* ------------------ djointlm --------------*/
+MAP(mjointlm)
+tlmnoasal 	ltlmnoasal	REPLACE
+tlmgrup		ltlmgrup 	REPLACE
+
+DBCALCS(djointlm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	tlmbukidx	tldnobuk
+        DBC_MAP         mjointlm
+
+/* ------------------ djoingpt --------------*/
+MAP(mjoingptspk)
+gptnourt        lnourt          REPLACE
+
+DBCALCS(djoingptspk)
+        DBC_COMMAND     JOIN_LAST_SFL
+        DBC_TARGET      gptbukurtidx  ltlmnoasal
+        DBC_MAP         mjoingptspk
+
+/* ------------------ djoinsvi --------------*/
+DBCALCS(djoinsvi)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      svidatbuktyp lDTSPK ltlmnoasal lDTSPK lgptnourt
+
+
+/* ------------------ djoingptB--------------*/
+MAP(mjoingptB)
+gptoto                  lgptoto         REPLACE
+
+DBCALCS(djoingptB)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      gptbukurtidx ltlmnoasal lgptnourt
+        DBC_MAP         mjoingptB
+
+
+/* ------------------ djoinabk--------------*/
+DBCALCS(djoinabk)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatbukidx lKUNCIABSEN lgptoto
+
+/* ------------------ djoinalm --------------*/
+MAP(mjoinalm)
+almlat                  lalmlat         REPLACE
+almlon                  lalmlon         REPLACE
+
+DBCALCS(djoinalm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      almdatotourt    lALAMAT tldbrg l1
+        DBC_MAP         mjoinalm
+
+/* ------------------ djoingph --------------*/
+DBCALCS(djoingph)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      gphbukotoidx    gptoto
+
+
+
+IMAGE(master)
+/--------------------------------------------------------------------------------------------------\
+ /------------------------------------------------------------------------------------------------\
+  i.Nobuk : _______________________________  i.No : _____          i.Tanggal : ________     
+ \------------------------------------------------------------------------------------------------/
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk               ALLCAPS SCROLL                  INPUTRI 1
+lnourt               ALLCAPS SCROLL                  INPUTRI 1
+ltanggal             PROTECT {DD-MM-YYYY}            INPUTRI 2
+
+
+
+DEFAULTS(master)
+lnobuk      	INIT		{r_string1}
+lnourt 		INIT 		{r_count1}
+ltanggal	INIT		{r_date1}	
+lKUNCIABSEN 	INIT 		KUNCIABSEN
+lDTSPK 		INIT 		DTSPK
+lDTJADWAL 	INIT 		DTJADWAL
+lALAMAT         INIT            ALAMAT
+l1              INIT            1
+
+
+IMAGE(trans)
+|___ _________________________________ |
+
+FIELD(trans)
+tldnourt		NOCHANGE SCROLL		INPUTRI	1
+tldnobuk 		NOCHANGE SCROLL 	INPUTRI 2
+
+
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_TARGET
+	tldbukurtidx 	lnobuk   	
+
+
+CALCS()
+cOPEN		"OPEN"
+cCLSD		"CLSD"
+condCLSD	tlmsts == "OPEN"
+c1              1
+curut           lnourt  + 1
+cjoingptspk0    djoingptspk == 0
+cjoingptspk1    djoingptspk == 1
+cjoingptB1      djoingptB == 1
+cNONRUTE        "NONRUTE"
+chitpiut        ppmsisa > 0.0
+cjtpbsr14       ppmdata == gv_dtpiu && ppmmua != "MSLH" && ppmmua != "KASUS" && (tldtglfak - ppmtgljtp) >= 14
+cjtpkcl14       ppmdata == gv_dtpiu && ppmmua != "MSLH" && ppmmua != "KASUS" && (tldtglfak - ppmtgljtp) < 14
+cY              "Y"
+cT              "T"
+cpiutY          ladapiut >= 1
+cpiutT          ladapiut == 0
+cket            "Selesaikan 878"
+
+chariini	djointlm == 1 && ltlmgrup == "TAMBAH_SPK_HARI_H "
+cbesok 		djointlm == 1 && ltlmgrup == "TAMBAH_SPK_HARI_H+1" 
+cjointlm1	djointlm == 1 && ltlmgrup == "TAMBAH_SPK_HARI_H " && djointlm == 1
+cjoinsvi0       djointlm == 1 && ltlmgrup == "TAMBAH_SPK_HARI_H " && djoinsvi == 0
+cjoinsvi1       djointlm == 1 && ltlmgrup == "TAMBAH_SPK_HARI_H " && djoinsvi == 1
+cjoinabk0	djointlm == 1 && ltlmgrup == "TAMBAH_SPK_HARI_H " && djoinabk == 0
+
+cjoinalm1       djoinalm == 1
+cjoingph0       djoingph == 0
+
+
+MAP(mmap1)
+ltlmnoasal	ltlmnoasal	REPLACE_IF cjointlm1
+
+
+MAP(maddcmd)
+tldnoll			cmdkode 		REPLACE                
+tldbrg			cmdcmpkode             	REPLACE
+lDTJADWAL		cmddata               	REPLACE
+cNONRUTE 		cmdkat 			DO_CALC 
+cOPEN			cmdsts 			DO_CALC_IF cbesok
+cCLSD			cmdsts 			DO_CALC_IF chariini
+tldcab			cmdcab                 	REPLACE
+tlddvs			cmddvs                 	REPLACE
+tldthbl			cmdthbl                	REPLACE
+tldkat 			cmdkat                 	REPLACE
+tldtotdis		cmdint2               	REPLACE
+tldperdis		cmdint1              	REPLACE
+tldjml			cmdjam               	REPLACE
+tldjml2			cmddurasi           	REPLACE
+tldlok			cmdarea            	REPLACE
+tldplg			cmdsales           	REPLACE
+
+
+
+MAP(mscanppm)
+c1              ladapiut        DO_CALC_IF chitpiut
+ppmsisa         lpiutkcl14      REPLACE_IF cjtpkcl14
+ppmsisa         lpiutbsr14      REPLACE_IF cjtpbsr14
+ppmsisa         lpiuttotal      REPLACE
+
+MAP(maddgpt)
+c1              gptnourt        DO_CALC_IF cjoingptspk0
+curut           gptnourt        DO_CALC_IF cjoingptspk1
+lDTSPK          gptdata         REPLACE
+cOPEN           gptsts          DO_CALC
+g_tgltrn        gpttgl          REPLACE
+ltlmnoasal      gptnobuk        REPLACE
+tldplg		gptnip          REPLACE
+tldbrg        	gptkode         REPLACE
+gptnourt        lgptnourt       REPLACE
+lalmlat         gptlat          REPLACE_IF cjoinalm1
+lalmlon         gptlon          REPLACE_IF cjoinalm1
+
+MAP(maddsvi)
+lDTSPK          svidata         REPLACE
+lDTSPK          svitype         REPLACE
+ltlmnoasal      svinobuk        REPLACE
+lgptnourt       svinourt        REPLACE
+tldtglfak       svitgl1         REPLACE
+tldplg          svidtmkode      REPLACE
+cNONRUTE        svitype2        DO_CALC
+tldbrg		svistr1         REPLACE
+tldcab          svistr2         REPLACE
+tlddvs          svistr3         REPLACE
+tldlok         	svistr4         REPLACE
+cY              sviyt2          DO_CALC_IF cpiutY
+cT              sviyt2          DO_CALC_IF cpiutT
+lpiutkcl14      svidf1          REPLACE
+lpiutbsr14      svidf2          REPLACE
+
+MAP(mupdsvi)
+lgptoto         svikode         REPLACE_IF cjoingptB1
+
+MAP(maddgph)
+lDTSPK          gphdata         REPLACE
+lgptoto         gphgptoto       REPLACE
+lgptoto         gphnobuk        REPLACE
+tldplg          gphnip          REPLACE
+g_tgltrn        gphtgl          REPLACE
+cOPEN           gphsts          DO_CALC
+lalmlat         gphlattar       REPLACE_IF cjoinalm1
+lalmlon         gphlontar       REPLACE_IF cjoinalm1
+
+MAP(maddabk)
+lKUNCIABSEN     abkdata         REPLACE
+gv_INPG         abksts          REPLACE
+tldplg          abkkym          REPLACE
+tldplg          abkkym2         REPLACE
+l878            abkscr          REPLACE
+tldtglfak       abktgl          REPLACE
+lgptoto         abknobuk        REPLACE
+cket            abkkym2         DO_CALC
+tldbrg        	abknoll         REPLACE
+
+MAP(mupdtlm)
+cCLSD 		tlmsts 		DO_CALC_IF condCLSD
+
+
+SPCALCS(sptrans)
+DO_LIB 			ap_dbclc(DNAME dmap1,DCOMMAND MAPMAP,DMAP mmap1);
+DO_LIB          	ap_dbclc(DNAME daddcmd,DCOMMAND ADD,DFILE cmd,DMAP maddcmd);
+DO_LIB          	ap_dbclc(DNAME daddgpt,DCOMMAND ADD,DFILE gpt,DMAP maddgpt);
+DO_LIB_IF cjoingph0     ap_dbclc(DNAME daddgph,DCOMMAND ADD,DFILE gph ,DMAP maddgph);
+DO_LIB_IF chariini      ap_dbclc(DNAME dbscanppm, DCOMMAND SCANSCAN, DTARGET ppmstsplgidx gv_INPG tldbrg, DLTARGET ppmstsplgidx gv_INPG tldbrg, DBC_SUM_MAP mscanppm);
+DO_LIB_IF cjoinsvi0     ap_dbclc(DNAME daddsvi,DCOMMAND ADD,DFILE svi,DMAP maddsvi);
+DO_LIB_IF cjoinsvi1     ap_dbclc(DNAME dupdsvi,DCOMMAND UPDATE,DTARGET  svidatbuktyp lDTSPK ltlmnoasal lDTSPK lgptnourt,DMAP mupdsvi);
+DO_LIB_IF cjoinabk0     ap_dbclc(DNAME daddabk,DCOMMAND ADD,DFILE abk ,DMAP maddabk);
+DO_LIB 			ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmbukidx tldnobuk,DMAP mupdtlm);
+
+POSTING(trans)
+	PST_COMMAND sptrans
+
+
+END_SCREEN

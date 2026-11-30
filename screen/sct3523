@@ -1,0 +1,196 @@
+SCREEN 3523 APP_TYPE t.SqlFIN                                                                                                          
+
+LOCAL
+PGM_FIELDS
+lpilawl         STRING          21
+lpil            INT2            2
+lDASHBOARDFIN   STRING          21
+lDBBPKB         STRING          11
+lfinancentax	STRING		21
+
+lnamadb         STRING          20
+lnamamapsql     STRING          20
+lnamamapmap     STRING          20
+lnoip           STRING          20
+ljam            TIME            4
+l2              INT2            2
+
+ltmpkode        STRING          21
+
+ltgl1           DATE            4
+ltgl2           DATE            4
+ltgl3           DATE            4
+lthbl           STRING          5
+
+lsgmdata        STRING          11
+lsgmthbl        STRING          11
+lsgmplg         STRING          21
+lsgmtype        STRING          21
+lsgmstr2        STRING          21
+
+lperintahsql    STRING          5000
+lnilai          DFLOAT          8
+ljumlah         DFLOAT          8
+ltotal          DFLOAT          8
+
+IMAGE(master)
+/-----------------------------------------------------\
+| /--------------------------------------------------\|
+| |i.Pil        : ________ _________ _____           ||
+   t.Tanggal    : ___________ t.sd : ___________
+   __________ _______________ _______ ______________
+| \--------------------------------------------------/|
+\-----------------------------------------------------/
+
+FIELD(master)
+lpil            ALLCAPS                 INPUTRI         1
+ltmpkode        ALLCAPS                 INPUTRI         2
+lpilawl		NOCHANGE		INPUTRI         3
+ltgl1           NONE {DD-MM-YYYY}       INPUTRI         4
+ltgl2           NONE {DD-MM-YYYY}       INPUTRI         5
+lsgmdata        ALLCAPS                 INPUTRI         10
+lsgmplg         ALLCAPS                 INPUTRI         11
+lsgmstr2        ALLCAPS                 INPUTRI         13
+lsgmtype        ALLCAPS                 INPUTRI         14
+
+CALCS()
+c0		0
+cpil3		lpil == 3
+
+DEFAULTS(master)
+ltmpkode	INIT		{r_string1}
+lpil		INIT		{r_long1}
+lpilawl		DFALT_SCAN	SQL
+lnoip		INIT		"198.168.2.217"
+lnamadb		INIT		"ksdbfin"
+lDASHBOARDFIN	INIT		DASHBOARDFIN
+lsgmdata        INIT            DTPICCAB
+ljam            INIT            SYSTIME
+lnamamapsql     INIT            "mmapsql"
+lnamamapmap     INIT            "mmapmap"
+l2              INIT            2
+lfinancentax    INIT            FINANCE&TAX
+lDBBPKB         INIT            DBBPKB
+ltgl1		INIT		{r_date1}
+ltgl2		INIT		{r_date2}
+ltgl3		INIT		{r_date3}
+
+CALCS()
+cthbl		THBLS(ltgl2)
+
+MAP(misi)
+r_date1		ltgl1		REPLACE
+r_date2		ltgl2		REPLACE
+r_date3		ltgl3		REPLACE
+cthbl		lthbl		DO_CALC
+lthbl		lsgmthbl	REPLACE
+lthbl		lsgmstr2	REPLACE
+
+HOOKS(master)
+BEFORE_INPUT	cur_field=lpil		DO_MAP SHOW misi
+
+IMAGE(transt)
+/---------------------t----------------------------------\
+| t.Kode              | t.Ket                            |
+\---------------------.----------------------------------/
+
+IMAGE(trans)
+|_____________________|__________________________________|
+
+FIELD(trans)
+tbtkode		ALLCAPS			INPUTRI	1
+tbtket		ALLCAPS SCROLL		INPUTRI	2
+
+CALCS()
+cfilter		tbttblkode == "PENDBPKB"
+
+MAP(mapmap)
+DEBUG	tbttype		lsgmplg		REPLACE
+
+SUBFILE(trans)
+SFL_LINES(8)            /* Jml record yang kelihatan di layar */
+SFL_TITLE(transt)
+SFL_SORT_BY_FIELD tbtnourt
+SFL_SELECT cfilter
+SFL_COND cpil3
+SFL_TARGET
+tbtdatkodtyp   gv_dttemplate lDASHBOARDFIN
+
+IMAGE(trans2)         /*      NASIONAL       */
+|_____________________________|
+
+FIELD(trans2)
+psikode		NOCHANGE SCROLL		INPUTRI	1
+
+CALCS()
+cfilter2	lpil == 3 && tbttblkode == "PENDBPKB"
+cpil3_1430	tbtkode == "1430"
+cpil3_202	tbtkode == "202"
+
+DEFAULTS(trans)
+IF cpil3_1430	lperintahsql     INIT	"select count(msg.msgnobuk)		as Jumlah,
+						{tbtdf1}			as Nilai,
+						count(msg.msgnobuk) * {tbtdf1}	as Menit
+					 from msg
+					 where	msg.msgsts = 'CLSD'	and
+						msg.msgdari = {psikode}	and
+						msg.msgtgl = curdate()	and
+						msg.msglayar = '1430'"
+IF cpil3_202	lperintahsql	INIT	"select count(distinct log.lognobuk)	as Jumlah,
+						{tbtdf1}			as Nilai,
+						count(distinct log.lognobuk) * {tbtdf1}	as Menit
+					 from log
+					 left join bkm on
+						bkm.bkmnobuk = log.lognobuk
+					 where	log.logusr = {psikode} 		and
+					    	log.logtgl = curdate()		and
+						log.logscr = '202'		and
+						log.logfile not in ('bkm','bkd','tcm')"
+
+MAP(mmapisi)
+c0		ljumlah		DO_CALC
+c0		lnilai		DO_CALC
+c0		ltotal		DO_CALC
+
+MAP(mmapsql)
+ljumlah		dsbjml1         REPLACE
+lnilai		dsbjml2         REPLACE
+ltotal		dsbjml3         REPLACE
+
+MAP(mmapmap)
+lDBBPKB         dsbdata         REPLACE
+ltmpkode        dsbtype1        REPLACE
+tbttblkode      dsbtype2        REPLACE
+tbtkode         dsbtype3        REPLACE
+tbtket          dsbtype4        REPLACE
+psikode         dsbkode1        REPLACE
+g_usrkode       dsbusrcrt       REPLACE
+g_tgltrn        dsbtglcrt       REPLACE
+ljam            dsbjamcrt       REPLACE
+g_tgltrn        dsbtgl1         REPLACE
+psinama         dsbket1         REPLACE
+
+SUBFILE(trans2)
+SFL_LINES(15)
+SFL_SORT_BY_FIELD	psikode
+SFL_SELECT      cfilter2
+SFL_COND        cpil3
+SFL_TARGET
+psistsdepkod    gv_INPG lfinancentax
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mapmap);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME dmapmap2,DCOMMAND MAPMAP,DMAP mmapisi);
+DO_LIB ap_dssql(lperintahsql,lnamamapsql,l2);
+DO_LIB ap_dsmap(lnamamapmap);
+DO_LIB ap_dsadd(lnoip,lnamadb);
+
+POSTING(trans)
+PST_COMMAND	sptrans
+
+POSTING(trans2)
+PST_COMMAND	sptrans2
+
+END_SCREEN

@@ -1,0 +1,496 @@
+SCREEN 480 QUERY_TYPE t.Picking
+SCR_FILE tkm
+SCR_LOGFLD tkmnobuk 
+SCR_QRYCMD_IGNORE_CABDVS
+SCR_NXT_POSTING_IF ckond1 4840 ckond2 4830
+SCR_NXT_MAP mnext
+SCR_NXT_MSG  IF ckon1 t.IsiDtl
+	     IF ckon2 Belum Scan Barang Di List Barang
+	     IF ckon3 Jumlah Barang Yang Di Scan Tidak Sama Dengan List Barang
+
+LOCAL
+PGM_FIELDS
+ltomdet_d    	STRING		20
+ltomdet_d2	STRING		20
+ltomdet_d2a	STRING		20
+ltomdet2_d    	STRING		20
+lcab		STRING		4
+lnamauser	STRING		21
+lblanks		STRING		5
+lDTPIU          STRING          11
+ltotbrgppd	DFLOAT		8
+ltotbrgtkd	DFLOAT		8
+lnamacabang	STRING		21
+lnamabarang	STRING		61
+l450		STRING		5
+lLISTFAK	STRING		11
+lLISTBRG	STRING		11
+ltotbrglistfak	DFLOAT		8
+ltldjml		DFLOAT		8
+ldum		STRING		5
+lkodebrg	STRING		21
+llokbrg		STRING		21
+lversi		STRING		21
+
+MAP(mnext)
+tkmnobuk  	r_string1    	REPLACE
+tkmscr	        r_string2    	REPLACE
+
+
+/*--------------JOIN----------------------------*/
+
+CALCS()
+cceklok		tkdstr1 == llokbrg
+
+DBCALCS(djointkdlistfak)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tkddatbukll lLISTFAK tkmnobuk
+
+DBCALCS(djointkd)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tkddatbukll tkmdata tkmnobuk
+
+DBCALCS(djointkd2)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tkddatbukll tkmdata tkmnobuk lkodebrg
+	DBC_SELECT	cceklok
+
+MAP(mjointldlistbrg)
+tldjml          ltldjml         REPLACE
+
+DBCALCS(djointldlistbrg)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tldbukbrglok tkmnobuk tkdnoll tkdstr1
+        DBC_MAP         mjointldlistbrg
+
+/*----------------SCAN-----------------------*/
+
+MAP(mscanppd)
+ppdjml		ltotbrgppd        REPLACE
+
+DBCALCS(dbscanppd)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      ppdbukurtidx ppmnobuk
+        DBC_SUM_MAP     mscanppd
+
+MAP(mscantkdlistbrg)
+tkdjml		ltotbrglistfak	REPLACE
+
+DBCALCS(dbscantkdlistfak)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      tkddatbukll lLISTFAK tkmnobuk
+        DBC_SUM_MAP     mscantkdlistbrg
+
+
+MAP(mscantkd)
+tkdjml          ltotbrgtkd      REPLACE
+
+DBCALCS(dbscantkd)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      tkddatbukll tkmdata tkmnobuk
+        DBC_SUM_MAP     mscantkd
+
+
+/*---------------KONDISI POSTING-----------------*/
+
+CALCS()
+ckond1	       tkmsts == "OPEN" && djointkdlistfak == 1
+ckond2         tkmsts == "INPG" && djointkdlistfak == 1 && djointkd == 1 && ltotbrglistfak == ltotbrgtkd
+
+ckon1	       tkmsts == "OPEN" && djointkdlistfak == 0
+ckon2	       tkmsts == "INPG" && djointkd == 0
+ckon3	       tkmsts == "INPG" && ltotbrglistfak != ltotbrgtkd
+
+IMAGE(master) 
+/--------------------------------------\
+|/------------------------------------\|
+||t.NoBuk   : __________________      ||_ 
+||t.usr     : __________ _____________||
+||i.Tanggal : __________ _____        ||_
+||t.Cabang  : ________  ______________||
+||t.Divisi  : ________________        ||
+||t.JmlBrg  : ____ ____               ||
+|\------------------------------------/|
+| _______________ _______________      |
+\--------------------------------------/
+
+FIELD(master)
+   tkmnobuk      	PROTECT SCROLL      INPUTRI       1 
+   tkmscr	 	PROTECT UNSEEN	    INPUTRI	   2
+   tkmkode       	PROTECT SCROLL      INPUTRI       3
+   lnamauser	 	PROTECT SCROLL      INPUTRI       4
+   tkmtgl        	PROTECT {DD-MM-YY}  INPUTRI       5 
+   tkmsts        	PROTECT SCROLL      INPUTRI       6 
+   tkmdata       	PROTECT UNSEEN      INPUTRI 	   7 
+   tkmcab        	ALLCAPS SCROLL      INPUTRI       8
+   lnamacabang   	PROTECT SCROLL      INPUTRI       9 
+   tkmdvs	 	ALLCAPS SCROLL      INPUTRI	   10
+
+   ltotbrglistfak	PROTECT SCROLL      INPUTRI	   11
+   ltotbrgtkd   	PROTECT SCROLL      INPUTRI	   12
+
+   ltomdet_d  	 TOMBOL	      	  INPUTRI	   15
+   ltomdet2_d  	 TOMBOL	      	  INPUTRI	   16 
+
+DEFAULTS(master)
+ltomdet_d       INIT            "1d.List Faktur"
+ltomdet2_d      INIT            "2d.List Barang"
+
+tkmdata         INIT            PICKING
+tkmdata         INIT_QUERY      PICKING
+tkmsts          INIT            OPEN
+tkmsts          INIT_QUERY      OPEN
+tkmscr          INIT_ADD        480
+tkmscr          INIT_QUERY      480
+tkmtgl          INIT            {g_tgltrn}
+tkmtgl          INIT_QUERY      {g_tgltrn}
+tkmkode         INIT            {g_usrkode}
+tkmkode         INIT_QUERY      {g_usrkode}
+lblanks		INIT		BLANKS
+lDTPIU          INIT            DTPIU
+l450		INIT		450
+lLISTFAK	INIT		LISTFAK
+lLISTBRG	INIT		LISTBRG
+lversi		INIT		v07012025
+
+CALCS()
+cdbscantkdlistfak dbscantkdlistfak >= 0
+cdbscantkd	dbscantkd >= 0
+
+EDITS(master)
+e.Kode Cabang Masih Kosong tkmcab MANDATORY
+e.Divisi Masih Kosong tkmdvs MANDATORY
+e.ValidatePsi tkmkode VALIDATE psikodidx mpsi
+e.ValidateCab tkmcab VALIDATE cabstskodidx mcab scab2 {Pgv_INPG}
+e.ValidateDvs tkmdvs VALIDATE cadcabdtidx mcadDV scadUM {Ptkmcab} {Pgv_cabbis} {Ptkmcab}
+
+MAP(mpsi)
+psikode		tkmkode		REPLACE
+lblanks		lnamauser	REPLACE
+psinama		lnamauser	REPLACE
+lblanks		ltotbrglistfak	REPLACE
+ltotbrglistfak	ltotbrglistfak	REPLACE_IF cdbscantkdlistfak
+lblanks		ltotbrgtkd	REPLACE
+ltotbrgtkd	ltotbrgtkd	REPLACE_IF cdbscantkd
+
+MAP(mcab)
+cabkode         tkmcab          REPLACE
+cabkode		lcab		REPLACE
+lblanks		lnamacabang	REPLACE
+cabnama		lnamacabang	REPLACE
+
+MAP(mcadDV)
+cadkode         tkmdvs          REPLACE
+
+CALCS()
+cnomer     	"PIC" + STRIP(lcab) + THBLS(g_tgltrn) + "-"
+cadd_otY	g_curcmd == 1 && stsotobukti == "Y"
+
+MAP(mnomer)
+cnomer    	 tkmnobuk   	DO_CALC_IF cadd_otY
+
+
+HOOKS(master)
+AFTER_INPUT    cur_field=tkmcab  DO_MAP SHOW mnomer
+
+
+MAP(maddsub)
+tkmnobuk        tkmnobuk         REPLACE
+
+
+IMAGE(master2)
+/--------------------------------------\
+|/------------------------------------\|
+||t.NoBuk   : __________________      ||_
+||t.Cabang  : ________  ______________||
+||t.Divisi  : ________________        ||
+|\------------------------------------/|
+\--------------------------------------/
+
+FIELD(master2)
+   tkmnobuk      PROTECT SCROLL      INPUTRI       1
+   tkmscr        PROTECT UNSEEN      INPUTRI       2
+   tkmcab        ALLCAPS SCROLL      INPUTRI       3
+   lnamacabang   PROTECT SCROLL      INPUTRI       4
+   tkmdvs        ALLCAPS SCROLL      INPUTRI       5
+
+
+/*---------------DETAIL------------------*/
+
+IMAGE(transt)
+/---------------------------------\
+|____________________             |
+|---------------t--------t--------|
+|t.NoFak        |t.Cabang|t.Divisi|
+\---------------.--------.--------/
+
+FIELD(transt)
+ltomdet_d2	TOMBOL		INPUTRI		1
+
+DEFAULTS(transt)
+ltomdet_d2	INIT            "d.UntukMelihatDetil"
+
+IMAGE(trans)
+|_______________|________|________|
+
+FIELD(trans)
+tkdnoll         ALLCAPS SCROLL          INPUTRI         1
+tkdstr1         NOCHANGE SCROLL         INPUTRI         2
+tkdstr2         PROTECT SCROLL          INPUTRI         3
+
+CALCS()
+cdbscanppd      dbscanppd >= 0
+
+EDITS(trans)
+t.ValidateFak tkdnoll VALIDATE ppmbukidx mppm 0
+
+MAP(mppm)
+ppmnobuk	tkdnoll		REPLACE
+ppmcab          tkdstr1         REPLACE
+ppmdvs          tkdstr2         REPLACE
+ppmplg          tkdstr3         REPLACE
+lblanks         ltotbrgppd      REPLACE
+ltotbrgppd      tkdjml          REPLACE_IF cdbscanppd
+
+MAP(mdum2)
+ldum            ldum            REPLACE
+
+CALCS()
+cceksts		ppmstskrm == "450"
+ccekdvs		tkdstr2 == tkmdvs
+ccekcab		tkdstr1	== tkmcab
+
+HOOKS(trans)
+AFTER_INPUT     cur_field=tkdnoll DO_MAP SHOW
+                IF cceksts mdum2
+                ELSE HKCURSOR STAY tkdnoll
+                HKMSG Status Faktur Belum 450
+
+AFTER_INPUT     cur_field=tkdnoll DO_MAP SHOW
+                IF ccekdvs mdum2
+                ELSE HKCURSOR STAY tkdnoll
+                HKMSG Divisi Faktur Tidak Sama Dengan Master
+
+AFTER_INPUT     cur_field=tkdnoll DO_MAP SHOW
+                IF ccekcab mdum2
+                ELSE HKCURSOR STAY tkdnoll
+                HKMSG Cabang Faktur Tidak Sama Dengan Master
+
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_TITLE(transt)
+SFL_TARGET tkddatbukll lLISTFAK tkmnobuk
+
+SFL_MAP
+tkmnobuk	tkdnobuk	REPLACE
+lLISTFAK	tkddata		REPLACE
+
+IMAGE(trans2t)
+/---------------t----------------t-----\
+|i.Brg          |i.Nama          |i.Jml|
+\---------------.----------------.-----/
+IMAGE(trans2)
+|_______________|________________|_____|
+
+FIELD(trans2)
+ppdbrg           PROTECT SCROLL     	INPUTRI         2 
+lnamabarang	 PROTECT SCROLL		INPUTRI		3
+ppdjml           PROTECT SCROLL         INPUTRI         3 
+
+EDITS(trans2)
+e.Kode Barang Tidak Ada ppdbrg VALIDATE brgstsdatbrg mbrg 0 {Pgv_INPG} {Pgv_dtbarang}
+
+MAP(mbrg)
+brgkode         ppdbrg          REPLACE
+lblanks		lnamabarang	REPLACE
+brgnama         lnamabarang     REPLACE
+
+
+SUBFILE(trans2)
+SFL_TITLE(trans2t)
+SFL_LINES(5)
+SFL_TARGET ppdbukurtidx tkdnoll
+
+
+IMAGE(transat)
+/-----------------------------------------------\
+|____________________                           |
+|--------t---------------t----------------t-----|
+|t.Lok   |i.Brg          |i.Nama          |i.Jml|
+\--------.---------------.----------------.-----/
+
+FIELD(transat)
+ltomdet_d2a     TOMBOL          INPUTRI         1
+
+DEFAULTS(transat)
+ltomdet_d2a     INIT            "d.UntukMelihatDetil"
+
+IMAGE(transa)
+|________|_______________|________________|_____|
+
+
+FIELD(transa)
+tldlok          PROTECT SCROLL          INPUTRI         1
+tldbrg          PROTECT SCROLL          INPUTRI         2
+lnamabarang     PROTECT SCROLL          INPUTRI         3
+tldjml          PROTECT SCROLL          INPUTRI         4
+
+CALCS()
+ctypelistbrg	tlddata == "LISTBRG"
+
+EDITS(transa)
+/*e.Kode Barang Tidak Ada tldbrg VALIDATE brgstsdatbrg mbrg2 0 {Pgv_INPG} {Pgv_dtbarang}*/
+e.Kode Barang Tidak Ada tldbrg VALIDATE_DUP brgpreurt2id mbrg2 0
+
+
+MAP(mbrg2)
+brgfrefik2      tldbrg          REPLACE
+lblanks         lnamabarang     REPLACE
+brgnama         lnamabarang     REPLACE
+
+
+SUBFILE(transa)
+SFL_LINES(5)
+SFL_TITLE(transat)
+SFL_SORT_BY_FIELD tldlok
+SFL_SORT_UPDOWN UP
+SFL_SELECT ctypelistbrg
+SFL_TARGET tldbukurtidx tkmnobuk
+
+
+IMAGE(transa2t)
+/-----------------------------------------------\
+|t.ScanBrgSesuaiLokasi                          |
+|--------t---------------t----------------t-----|
+|t.Lok   |i.Brg          |i.Nama          |i.Jml|
+\--------.---------------.----------------.-----/
+
+IMAGE(transa2)
+|________|_______________|________________|_____|
+
+FIELD(transa2)
+tkdstr1         PROTECT SCROLL          INPUTRI         1
+tkdnoll         ALLCAPS SCROLL          INPUTRI         2
+lnamabarang     NOCHANGE SCROLL         INPUTRI         3
+tkdjml          PROTECT SCROLL          INPUTRI         4
+
+CALCS()
+cloksama	tkdstr1 == tldlok
+cdjointldlistbrg djointldlistbrg == 1
+ctambah         g_curcmd == 1
+cbtsscan	djointkd2 == 0
+
+DEFAULT(transa2)
+tkdstr1         INIT_ADD                {tldlok}
+
+EDITS(transa2)
+e.Kode Barang Masih Kosong tkdnoll MANDATORY
+e.Kode Barang Tidak Ada tkdnoll VALIDATE_DUP brgpreurt2id mbrg3 0
+
+MAP(mbrg3)
+brgfrefik2      tkdnoll         REPLACE
+brgkode		tkdstr2		REPLACE
+lblanks         lnamabarang     REPLACE
+brgnama         lnamabarang     REPLACE
+lblanks		ltldjml		REPLACE
+ltldjml		tkdjml		REPLACE_IF cdjointldlistbrg
+
+MAP(mdum)
+ldum		ldum		REPLACE
+
+MAP(mcekbrg)
+tkdstr1		llokbrg		REPLACE
+tkdnoll		lkodebrg	REPLACE
+
+HOOKS(transa2)
+AFTER_INPUT     cur_field=tkdnoll DO_MAP SHOW IF ctambah mcekbrg
+
+AFTER_INPUT     cur_field=tkdnoll DO_MAP SHOW
+                IF cdjointldlistbrg mdum
+                ELSE HKCURSOR STAY tkdnoll
+                HKMSG Kode Barang Ini Tidak Ada Di Penjualan Faktur Ini / Lokasi Ini
+
+AFTER_INPUT     cur_field=tkdnoll DO_MAP SHOW
+                IF cbtsscan mdum
+                ELSE HKCURSOR STAY tkdnoll
+                HKMSG Kode Barang Ini Sudah Di Scan
+
+
+
+SUBFILE(transa2)
+SFL_LINES(5)
+SFL_TITLE(transa2t)
+SFL_AUTO_ADD
+SFL_QRCODE_ENTER
+SFL_SELECT cloksama
+SFL_TARGET tkddatbukll tkmdata tkmnobuk tldbrg
+
+SFL_MAP
+tkmnobuk	tkdnobuk      	REPLACE
+tkmdata		tkddata		REPLACE
+
+/*------------------MAP & KONDISI-----------------------*/
+
+CALCS()
+c450		"450"
+c451		"451"
+
+MAP(mupdppmadd)
+c451           	ppmstskrm       DO_CALC
+
+MAP(mupdppmdel)
+c450		ppmstskrm	DO_CALC
+
+/*---------------POSTING-----------------*/
+
+SPCALCS(sadd)
+DO_LIB ap_dbclc(DNAME daddsub,DCOMMAND ADD_SUB,DFILE tkm,DLTARGET tkmbukidx tkmnobuk,DLLEN {stspjbuk},DMAP maddsub);
+
+SPCALCS(sptransadd)
+DO_LIB ap_dbclc(DNAME dupdppmadd,DCOMMAND UPDATE,DBC_TARGET ppmbukidx tkdnoll, DMAP mupdppmadd);
+
+SPCALCS(sptransdel)
+DO_LIB ap_dbclc(DNAME dupdppmdel,DCOMMAND UPDATE,DBC_TARGET ppmbukidx tkdnoll, DMAP mupdppmdel);
+
+POSTING(master)
+PST_SUB_ADDCMD sadd
+
+POSTING(trans)
+PST_ADDCMD sptransadd
+PST_DELCMD sptransdel
+
+
+/*-----------------------------PERMIT----------------------------------*/
+CALCS()
+c0			0
+cboleh1                 tkmsts == "OPEN"
+cboleh2                 tkmsts == "INPG"
+
+PERMIT(master)
+        PMT_UPDALL_COND cboleh1
+        PMT_DEL_COND c0
+
+PERMIT(trans)
+        PMT_ADD_COND cboleh1
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND cboleh1
+	PMT_IGNDET_COND cboleh1
+
+PERMIT(trans2)
+        PMT_ADD_COND c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND c0
+
+PERMIT(transa)
+        PMT_ADD_COND c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND c0
+
+PERMIT(transa2)
+        PMT_ADD_COND cboleh2
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND cboleh2
+
+END_SCREEN
+

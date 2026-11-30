@@ -1,0 +1,152 @@
+SCREEN 4424 APP_TYPE api_jsonsup
+
+LOCAL
+PGM_FIELDS
+   lerror    		STRING		51
+   lerrormsg    	STRING		101
+   lnamfil              STRING          31
+   lrequestreply        STRING          31
+   lmsttitle         	STRING          31
+   ldettitle         	STRING          31
+   lmstlabels           STRING          201
+   ldetlabels           STRING          900
+   linplabels           STRING          201
+   linpfields           STRING          201
+   lmstfields           STRING          201
+   ldetfields           STRING          900
+   ldatetype            INT2            2
+   lmapnam		STRING		21
+   lcalcnam             STRING          21
+   lsavedata		INT2		2
+   lerr1		STRING		50
+   lpil			DFLOAT		8
+lnobuk			STRING	21	
+ltglawl			DATE	4
+ltglakh			DATE	4
+lKUNCIABSEN		STRING	11
+lkunci905		STRING	21
+l197			STRING	5
+
+IMAGE(master) 
+/-----------------------------------------------\
+|/---------------------------------------------\|
+||i.Nip  : ___ ___________ _________ _________ ||
+|\---------------------------------------------/|
+\-----------------------------------------------/
+
+FIELDS(master)
+lpil			NONE			INPUTRI	1		
+lnobuk			NONE    		INPUTRI	2
+ltglawl			NONE NOLIMIT {DD-MM-YY} INPUTRI	3
+ltglakh 		NONE NOLIMIT {DD-MM-YY} INPUTRI	4
+
+DEFAULTS(master)
+  lnamfil   		INIT     	{r_string1}
+  ldatetype 		INIT		1
+  lmapnam    		INIT  		BLANKS
+  lcalcnam    		INIT  		BLANKS
+  linplabels   		INIT     	"pilihan+nobuk+tglawl+tglakh"
+  linpfields   		INIT     	"lpil+lnobuk+ltglawl+ltglakh"
+  lmstlabels   		INIT     	"error+error_message+nobuk"
+  lmstfields   		INIT     	"lerror+lerr1+lnobuk"
+  lrequestreply    	INIT    	"reply"
+  lmsttitle    		INIT 	   	"" 
+  ldettitle    		INIT 	   	"detail"
+  lsavedata		INIT		0
+  lKUNCIABSEN		INIT		KUNCIABSEN
+  l197			INIT		197
+
+HOOKS(master)
+BEFORE_INPUT cur_field=lpil DO_LIB ap_rdjsn(lnamfil,linplabels,linpfields,g_strksg,g_strksg,g_strksg,g_strksg,lsavedata);
+
+IMAGE(trans)
+______________ ________ ________
+
+FIELDS(trans)
+abknobuk        NOCHANGE        INPUTRI 1
+abksts          NOCHANGE        INPUTRI 2
+abktgl          NOCHANGE        INPUTRI 2
+
+CALCS()
+cdari905	lpil==1
+cdetlabels	"nobuk+nipkunci"
+cdetfields	"abknobuk+abkkym"
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_COND        cdari905
+SFL_TARGET
+abkdatbukidx lKUNCIABSEN lnobuk
+
+IMAGE(transg1)
+______________ ________ ________
+
+FIELDS(transg1)
+abknobuk        NOCHANGE        INPUTRI 1
+abksts          NOCHANGE        INPUTRI 2
+abktgl          NOCHANGE        INPUTRI 2
+
+CALCS()
+cdari197        lpil==2
+cdetlabels2     "nobuk+nipkunci"
+cdetfields2     "abkkym2+abkkym"
+
+SUBFILE(transg1)
+SFL_LINES(8)
+SFL_COND        cdari197
+SFL_TARGET
+abkdatbukidx    lKUNCIABSEN  lnobuk
+
+CALCS()
+cok	g_jsonerrmsg == BLANKS 
+cTok	g_jsonerrmsg != BLANKS 
+cfalse	"false"
+ctrue	"true"
+cerr1	"Divisi tidak ditemukan"
+c1		1
+cclsd	"CLSD"
+
+/*---------------------------------------------------------------*/
+MAP(mmapmap)
+   cfalse	lerror	DO_CALC_IF cok
+   ctrue	lerror	DO_CALC_IF cTok
+   cerr1	lerr1	DO_CALC_IF cTok
+
+MAP(mmaptrans)
+cdetlabels		ldetlabels		DO_CALC
+cdetfields		ldetfields		DO_CALC
+
+MAP(mmaptransg1)
+cdetlabels2		ldetlabels		DO_CALC
+cdetfields2		ldetfields		DO_CALC
+
+MAP(mupdabk905)
+cclsd			abksts			DO_CALC
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+DO_LIB ap_jsnmt(lrequestreply,lmsttitle,lmstlabels,lmstfields);
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmaptrans,DCOMMAND MAPMAP,DMAP mmaptrans);
+DO_LIB ap_jsndt(ldettitle,ldetlabels,ldetfields);
+DO_LIB ap_dbclc(DNAME dupdabk905,DCOMMAND UPDATE,DTARGET abkotoidx abkoto,DMAP mupdabk905);
+
+SPCALCS(sptransg1)
+DO_LIB ap_dbclc(DNAME dmaptransg1,DCOMMAND MAPMAP,DMAP mmaptransg1);
+DO_LIB ap_jsndt(ldettitle,ldetlabels,ldetfields);
+DO_LIB ap_dbclc(DNAME dupdabk197,DCOMMAND UPDATE,DTARGET abkotoidx abkoto,DMAP mupdabk905);
+
+POSTING(master)
+   PST_COMMAND     spmaster       
+
+POSTING(trans)
+   PST_COMMAND     sptrans
+
+POSTING(transg1)
+   PST_COMMAND     sptransg1
+
+END_SCREEN
+
+
+

@@ -1,0 +1,243 @@
+SCREEN 3154 QUERY_TYPE t.MasterTelpKlik
+SCR_FILE tlm 
+SCR_LOGFLD tlmnobuk 
+
+SCR_APR_COND cstsOPENapr
+SCR_APR capr_trans
+SCR_APR_TRANS trans
+SCR_APRFLD tkmnobuk 
+
+LOCAL
+PGM_FIELDS
+lpsinama 	STRING 		61
+ltomboldet1	STRING 		21
+lupdhp    	STRING 		21
+ljml 		INT2		2
+lnourut		INT2		2
+lnamainput 	STRING 		61
+lyturutapr      STRING          3
+lnamafldsts     STRING          13
+lnamafldfak     STRING          13
+lnamaidxfak     STRING          13
+lnamfldapr_mst  STRING          30
+lnamfldtot_mst  DFLOAT          8
+llimitapr       DFLOAT          8
+lisi1           DFLOAT          8
+lnamfldmst      STRING          13
+lAKTIF 		STRING 		11
+lket 		STRING 		100
+lnohp 		STRING 		21
+ljmlhp 		INT2		2
+ldum 		INT2		2
+lENTER 		STRING 		11
+lversi 		STRING 		21
+
+CALCS()
+cisi1		1
+cplgbeda 	tkmlok1 != tkmnobuk 
+
+/* ---------------------------------------------------- */
+MAP(mdbscantkm)
+cisi1		ljml 		DO_CALC 
+
+DBCALCS(dbscantkm)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      tkmdatljltgl tlmdata tlmnobuk 
+/*tkmdatljltgl   tkmdata tkmlokjl tkmtgl tkmplg 	dup*/
+        DBC_SUM_MAP     mdbscantkm
+
+
+/* ---------------------------------------------------- */
+
+MAP(mdbscantlm)
+cisi1           ljmlhp		DO_CALC_IF cplgbeda
+
+DBCALCS(dbscantlm)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      tlmdatplgtgl tkmdata tkmplg  
+        DBC_SUM_MAP     mdbscantlm
+
+/* ---------------------------------------------------- */
+
+
+CALCS()
+cstsOPENapr     tkmstsapr == BLANKS 
+capr_trans     	DO_LIB ap_aprdt(tkmnobuk,gv_aprumum,tkmlok2,tkmkode,lisi1,lnamafldsts,lnamafldfak,lnamaidxfak,tkmjmltlk,lyturutapr,g_usrstr,g_usrstr,lnamfldmst,tlmnobuk);
+
+IMAGE(master)
+/------------------------------------\
+ /----------------------------------\
+  i.Sts      :__________                 
+  i.Hp       :______________________
+  t.Nama     :______________________
+  i.Tgl      :______________________
+  t.KodeKlik :______________________
+  i.Nip      :_______ ______________
+ \----------------------------------/
+  _____________    ________________
+\------------------------------------/
+
+FIELD(master)
+tlmtype1	NONE 			INPUTRI 1
+tlmplg  	NONE    		INPUTRI	2
+tlmket		NONE   			INPUTRI	4
+tlmtgl	 	NONE	{DD-MM-YYY}    	INPUTRI	5
+tlmnobuk 	NONE     		INPUTRI	1
+tlmdari         NONE 			INPUTRI	6
+lpsinama	NONE 	 		INPUTRI	10
+ltomboldet1	NONE 			INPUTRI 11
+tlmdata  	PROTECT			INPUTRI 12
+
+DEFAULTS(master)
+tlmdata		INIT_ADD	DTTELPKLIK
+tlmdata		INIT_QUERY	DTTELPKLIK
+tlmsts 		INIT 		KLIK 
+lAKTIF 		INIT 		AKTIF
+lENTER 		INIT 		ENTER 
+ltomboldet1	INIT 		"d.Ubah No Telp"
+lversi 		INIT 		v.18.08.23
+
+EDIT(master)
+e.ValidateNip1   tlmdari	VALIDATE psikodidx mpsi1 0
+
+MAP(mpsi1)
+psinama         lpsinama        REPLACE
+tlmplg 		lnohp 		REPLACE
+
+IMAGE(transt)
+/-------------------------------------\
+|/-----------------------------------\|
+||t.Ketdet3154                  ____ ||
+||i.NoBuk __________________________ ||
+||i.Sts   __________________________ ||
+||t.HpAwl __________________________ ||
+||t.UbhHp __________________________ ||
+||i.Tgl   _________                  ||
+||i.Nip   _______ __________________ ||
+||        _________ _________        ||
+||        __________________________ ||
+||spasi                              ||
+|\-----------------------------------/|
+\-------------------------------------/
+IMAGE(trans)
+
+FIELD(transt)
+tkmjml    	PROTECT         	INPUTRI  1
+tkmnobuk 	PROTECT 		INPUTRI  2
+tkmstsapr	PROTECT 		INPUTRI  3
+tkmbuk1 	PROTECT 		INPUTRI  4
+tkmplg   	DIGITS SCROLL		INPUTRI  5
+tkmtgl 		NOCHANGE {DD-MM-YYY}	INPUTRI  6
+tkmbuk2		PROTECT 		INPUTRI  7 
+lnamainput	PROTECT SCROLL		INPUTRI  8
+lENTER 		ALLCAPS 		INPUTRI  9
+lupdhp 		TOMBOL 			INPUTRI  10 
+lket            TEXTAREA 2 PROTECT      INPUTRI  11
+
+DEFAULTS(transt)
+tkmbuk2 		INIT_ADD	{g_usrkode}
+tkmtgl 			INIT_ADD 	{g_tgltrn}		
+tkmsts 			INIT 		KLIK 
+tkmkode                 INIT            APR_TELPKLIK
+tkmkode                 INIT_UPDATE     APR_TELPKLIK 
+tkmbuk1			INIT_ADD	{lnohp}
+llimitapr               INIT            1
+lisi1                   INIT            1
+lnamfldapr_mst          INIT            "tkmkode"
+lnamfldtot_mst          INIT            "llimitapr"
+lnamafldsts             INIT            "tkmstsapr"
+lnamafldfak             INIT            "tkmnobuk"
+lnamaidxfak             INIT            "tkmbukidx"
+lnamfldmst              INIT            "tkmnobuk"
+lupdhp 			INIT 		UPDATE_HP
+
+EDITS(transt)
+e.ValidateNip   tkmbuk2         VALIDATE psikodidx mpsi2 0
+
+CALCS()
+cscanubh 	tlmnobuk != BLANKS && dbscantkm == 0.0 
+curut1 		1
+cjml0 		ljml == 0 
+cjmlurut 	ljml + 1
+cjmllbh0 	ljml >  0
+cnobuk 		STRIP(tlmnobuk) + FLD_TO_STRING(lnourut)
+caprOK		tkmstsapr == "OK"
+cBLANKS 	BLANKS 
+condisiket 	tkmstsapr != "OK" && tkmplg != BLANKS 
+cisiket 	"aproval harus sampai OK kemudian klik tombol UPDATE_HP"
+chphrsbeda 	tlmplg != tkmplg 
+chptdkdup	ljmlhp == 0  	
+
+MAP(mpsi2)
+psinama         lnamainput      REPLACE
+ljml		ljml		REPLACE_IF cscanubh
+cBLANKS         lket            DO_CALC
+cisiket         lket            DO_CALC_IF condisiket
+
+
+
+MAP(misinourut)
+curut1		lnourut 		DO_CALC_IF cjml0
+cjmlurut	lnourut 		DO_CALC_IF cjmllbh0 		
+lnourut		tkmjml 			REPLACE
+cnobuk 		tkmnobuk 		DO_CALC
+
+MAP(mdum)
+ldum 		ldum 			REPLACE
+
+MAP(mupdtlm)
+lAKTIF		tlmtype1 		REPLACE
+tkmplg 		tlmplg 			REPLACE
+tkmbuk2 	tlmdari 		REPLACE
+
+
+SPCALCS(spupdatehp)
+DO_LIB_IF caprOK	ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmprmidx tlmprm,DMAP mupdtlm);
+
+HOOKS(transt)
+AFTER_INPUT	cur_field=tkmtgl 	DO_MAP SHOW misinourut
+AFTER_INPUT	cur_field=tkmtgl 	DO_SCAN dbscantlm
+CLICKED         cur_field=lupdhp        DO_SPCALCS spupdatehp
+
+AFTER_INPUT     cur_keybd=EN DO_MAP SHOW
+                   IF chphrsbeda mdum
+                   ELSE  HKCURSOR STAY
+                         HKMSG No. Hp tidak boleh sama dengan master !!!
+
+AFTER_INPUT     cur_keybd=EN DO_MAP SHOW
+                   IF chptdkdup  mdum
+                   ELSE  HKCURSOR STAY
+                         HKMSG No. Hp ini sudah digunakan pelanggan lain !!!
+
+SUBFILE(trans)
+SFL_LINES(1)
+SFL_TITLE(transt)
+SFL_TARGET_GTE 
+	tkmdatljltgl	tlmdata tlmnobuk {tlmdata} {tlmnobuk}
+
+SFL_MAP
+        tlmdata 	tkmdata
+	tlmnobuk	tkmlok1  
+	
+
+
+
+CALCS()
+c0              0
+cadd_master	g_grpnam == "RI" || g_grpnam == "IT" 
+cadd_trans 	g_grpnam == "RAS" || g_grpnam == "RI" || g_grpnam == "IT" 
+
+PERMIT(master)
+PMT_ADD_COND	cadd_master
+PMT_UPDALL_COND	c0
+PMT_DEL_COND	c0
+
+
+PERMIT(trans)
+PMT_ADD_COND    cadd_trans
+PMT_UPDALL_COND c0
+PMT_DEL_COND    c0
+
+
+
+END_SCREEN

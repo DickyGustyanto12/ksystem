@@ -1,0 +1,141 @@
+SCREEN 3089 APP_TYPE s.replyToJsonRequest
+
+LOCAL
+PGM_FIELDS
+   lnamfil              STRING          31
+   lrequestreply        STRING          31
+   lmsttitle         	STRING          31
+   ldettitle         	STRING          31
+   lmstlabels           STRING          201
+   ldetlabels           STRING          201
+   linplabels           STRING          201
+   linpfields           STRING          201
+   lmstfields           STRING          201
+   ldetfields           STRING          201
+   ldatetype            INT2            2
+   lmapnam		STRING		21
+   lcalcnam             STRING          21
+   lsavedata		INT2		2
+   linfoexp        	STRING          21
+   lkotaasal       	STRING          21
+   lkotatujuan     	STRING          21
+   lnumfail		INT2		2
+   lKOTAEX              STRING          21
+
+IMAGE(master) 
+/-------------------------------------\
+| /---------------------------------\ |
+| |i.NoBuk   : ___________________  | |
+| |i.Tgl     : ___________________  | |
+| |i.Asal    : ___________________  | |
+| |i.Tujuan  : ___________________  | |
+| |i.Service : ___________________  | |
+| \---------------------------------/ |
+\-------------------------------------/
+
+FIELDS(master)
+   ppmnobuk           NONE           		INPUTRI          1 
+   ppmtglfak          NONE    {DD-MM-YY}   	INPUTRI          3
+   ppmnpwp            PROTECT           	INPUTRI          5  
+   ppmmua             PROTECT           	INPUTRI          5 
+   ppmsup             PROTECT           	INPUTRI         14 
+
+DEFAULTS(master)
+  lnamfil   		INIT     	{r_string1}
+  ldatetype 		INIT		1
+  lmapnam    		INIT  		BLANKS
+  lcalcnam    		INIT  		BLANKS
+  linpfields   		INIT     	"junk+ppmnobuk"
+  lmstlabels   		INIT     	"id+kotaAsal+kotaTujuan+service+tanggal"
+  lmstfields   		INIT     	"ppmnobuk+lkotaasal+lkotatujuan+ppmsup+ppmtglfak"
+  ldetlabels  	 	INIT     	"idDetail+tanggalDetail+jamDetail+ketDetail"
+  ldetfields   		INIT     	"aktbrg+akttgl+aktjam+aktket"
+  lrequestreply    	INIT    	"reply"
+  lmsttitle    		INIT 	   	"" 
+  ldettitle    		INIT 	   	"tracking_detail"
+  lsavedata		INIT		0
+  linfoexp              INIT            INFOEXP
+  lKOTAEX               INIT            KOTAEX
+
+EDITS(master)
+No Bukti tidak ada 	ppmnobuk 	VALIDATE ppmbukidx mppmok 0 
+t.ValidateTlcAsl        ppmnpwp         VALIDATE tbddatkodidx mtbdtlc {Pgv_dttabel} {Plinfoexp} {PlKOTAEX}
+t.ValidateTlcTuj        ppmmua          VALIDATE tbddatkodidx mtbdtlc2 {Pgv_dttabel} {Plinfoexp} {PlKOTAEX}
+
+
+MAP(mppmok)
+   ppmnobuk	ppmnobuk 	REPLACE
+   ppmnpwp	ppmnpwp		REPLACE
+   ppmmua	ppmmua		REPLACE
+
+MAP(mtbdtlc)
+tbdkode         ppmnpwp         REPLACE
+tbdket          lkotaasal       REPLACE
+
+MAP(mtbdtlc2)
+tbdkode         ppmmua          REPLACE
+tbdket          lkotatujuan     REPLACE
+
+
+HOOKS(master)
+   BEFORE_INPUT cur_field=ppmnobuk DO_LIB ap_rdtab(lnamfil,linpfields,ldatetype,lmapnam,lcalcnam,&lnumfail);
+
+IMAGE(transt) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=3}
+/-----------------------------t---------t------\
+|    i.Ket                    | i.Tgl   |i.Jam |
+\-----------------------------.---------.------/
+
+IMAGE(trans) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=6}
+|_____________________________|_________|______|
+
+FIELD(trans)
+aktket          NOCHANGE                SMALL         1
+akttgl          NOCHANGE {DD-MM-YYYY}   SMALL         1
+aktjam          PROTECT {99:99}         SMALL         2
+
+CALCS()
+cdataok          aktdata == "TRMEXP" || (aktdata=="TPENUGASAN" && aktket !="ISI_BENSIN1" && aktket!="ISI_BENSIN2") || aktdata=="POD" || aktdata=="KIRIM"
+/* cdataok          aktdata == "TRMEXP" || aktdata=="PENUGASAN" || aktdata=="POD" || aktdata=="KIRIM" */
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_SELECT cdataok
+SFL_LINES(15)
+SFL_NO_BLANK_LINES
+SFL_SORT_BY_FIELD akttgl
+SFL_TARGET
+aktbrgtglidx   ppmnobuk
+
+MAP(mmapmap)
+   ppmnobuk	ppmnobuk	REPLACE
+   
+DBCALCS(dmapmap)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmap
+
+
+MAP(mmapmap1)
+aktbrg		aktbrg		REPLACE
+
+DBCALCS(dmapmap1)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmap1
+
+SPCALCS(spmaster)
+   dmapmap 
+   DO_LIB ap_jsnmt(lrequestreply,lmsttitle,lmstlabels,lmstfields);
+
+SPCALCS(spdet1)
+   dmapmap1
+   DO_LIB ap_jsndt(ldettitle,ldetlabels,ldetfields);
+
+POSTING(master)
+   PST_COMMAND     spmaster       
+
+POSTING(trans)
+   PST_COMMAND     spdet1
+
+END_SCREEN
+
+
+

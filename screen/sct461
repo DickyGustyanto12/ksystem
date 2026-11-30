@@ -1,0 +1,1178 @@
+SCREEN 461 QUERY_TYPE t.Pod
+SCR_FILE mtd
+SCR_CHECK_GPS
+SCR_LOGFLD mtdnobuk
+SCR_JOIN_FILE1 mtsbukidx mtdnobuk NOCHANGE 
+SCR_JOIN_FILE2 ppmbukidx mtdsat NOCHANGE 
+SCR_UPL_DIRFLD mtdtglfak
+SCR_NXT_POSTING 4567
+SCR_NXT_MAP mnext
+SCR_NXT_COND cmtd461
+SCR_NXT_MSG  /*IF cmtd4616 Driver Masih Ada Kiriman, Cek Kembali Urutan Pengiriman / Status Kirim Masih Ada Yg PKRM*/
+	     IF cmtd4617 Harus Posting Dari Urutan Paling Awal		
+	     IF cmtd4615 t.KlikDuluKirimAtauBalik
+	     IF cmtd4612 Belum Upload Foto Serah Terima Di 2D
+	     IF cmtd4620 Belum Tanda Tangan Konsumen Di 2D
+	     IF cmtd4621 Belum Isi Informasi Pengambil Barang Di 2D
+	     IF cmtd4622 Belum Upload Foto Dokumentasi Pengambilan Barang Di 2D
+	     IF cmtd4624 1 Toko Lebih Dari 1 Faktur AWB Wajib Klik Kirim / Balik Di 2D Tanda Tangan Konsumen 
+	     IF cmtd4625 Belum Upload Form Ambil Barang Di 2D
+	     IF cmtd4626 Belum Isi Verifikasi Toko Di 2D
+	     IF cmtd4627 Belum ACC ADHEHAD Di 3D
+	     IF cmtd4628 Belum ACC PIC Di 3D
+	     IF cmtd4629 Belum Isi Kode OTP Di Master, Tekan U Untuk Mengisi
+	     IF cmtd4630 Belum Cetak Surat Jalan , Tekan O
+	     IF cmtd4631 Belum Upload Cetakan Surat Jalan Di 2D
+	     IF cmtd4632 Belum Upload Bukti AWB TTD PENERIMA Di 2D
+	     IF cmtd4618 Wajib Isi Keterangan (Nama Penerima / Alasan Balik), Tekan U
+	     IF cmtd4623 Wajib Isi Bayar (Y/T), Tekan U Di Master
+	     IF cmtd4614 t.NipDriverYgPosting
+	     IF cmtd4613 t.HanyaBisaDrHp
+	     IF cmtd4611 t.StsTdk461   
+	     IF cmtd4619 t.LonHrsAdaIsinya
+
+LOCAL
+PGM_FIELDS
+lnamadriver	STRING		21
+lppmplg		STRING		21
+ltombolkirim	STRING		21
+ltombolbalik	STRING		21
+/*ltombolreset	STRING		21*/
+/*lmshjalan	INT2		2*/
+lalmlat         DFLOAT          8
+lalmlon         DFLOAT          8
+lalmdata        STRING          11
+ljarak		DFLOAT		8
+lblanks		STRING		5
+ltomdet_d	STRING		21
+ltomdet2_d	STRING		21
+ltomdet3_d	STRING		21
+ltomdet4_d	STRING		21
+ltomdet5_d	STRING		21
+ltomdet		STRING		21
+ltmppod		STRING		21
+lPODTTD		STRING		11
+lPODFOTO	STRING		11
+lPODTOKO	STRING		11
+lFORMBRG	STRING		11
+lSRTJLN		STRING		11
+lAWBTTD		STRING		11
+lACCTOKO	STRING		11
+lVERFTOKO	STRING		11
+l461		STRING		21
+lupload		STRING		21
+lttdkonsumen	STRING		21
+ltokoambil	STRING		21
+lupltoko	STRING		2
+luplformtoko	STRING		2
+luplsrtjln	STRING		2
+luplawbttd	STRING		2
+lacctoko	STRING		2
+lacctoko2	STRING		2
+lpanjang	INT2		2
+ln1             INT2            2
+ln2             INT2            2
+ld1             STRING          21
+ld16            STRING          21
+ldum		STRING		5
+lnama603	STRING		61
+lnamaamt	STRING		61
+lnamaterima	STRING		61
+/*lppmtotfak	DFLOAT		8*/
+lnexturt	DFLOAT		8
+ltotttdknsmn	DFLOAT		8
+lsdhklikttdknsm	DFLOAT		8
+llbhdri1	STRING		5
+ldumstr		STRING		5
+lverftoko	INT2		2
+lppmnpwp	STRING		21
+lisiotp		STRING		11
+lpil		INT2		2
+lCEKLISTDRS	STRING		11
+lCEKLISTTOKO	STRING		11
+lentr		STRING		11
+lentr2		STRING		11
+lALASAN         STRING          21
+lPODEX          STRING          11
+lALASANBALIKXPDC        STRING          21
+lalasanBLK      STRING          61
+lnama665      STRING          61
+lversi		STRING		21
+lnopngs		STRING		21
+ldtpiu		STRING		11
+ldtkaryawan	STRING		11
+lINPG		STRING		5
+ldtplg		STRING		11
+ldttabel	STRING		11
+lCLSD		STRING		5
+ldttemplate	STRING		11
+lalamat		STRING		11
+ltkmjam		TIME		4
+ltkmjam2	TIME		4
+ljamopr1	TIME		4
+ljamopr2	TIME		4
+/*-------------MAP------------------*/
+
+MAP(mnext)
+mtsnobuk_1  	r_string1    	REPLACE
+g_scrnumstr     r_string2    	REPLACE
+mtdoto		r_string3	REPLACE
+mtsuntuk_1	r_string4	REPLACE
+mtdbrg		r_string5	REPLACE
+mtdbisnis	r_string6	REPLACE
+mtdsts		r_string7	REPLACE
+
+/*---------------JOIN ALM--------------*/
+
+MAP(misialm)
+almlat          lalmlat         REPLACE
+almlon          lalmlon         REPLACE
+almnama		lnama665	REPLACE
+
+DBCALCS(djoinalm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      almdatotobuk    lalmdata mtdsat
+        DBC_MAP         misialm
+
+
+/*--------------JOIN MTD---------------*/
+
+CALCS()
+csdhselesai2          mtdsts == "461" || mtdsts == "PKRM"
+
+MAP(mmapmtdjalan)
+mtdnourt        lnexturt        REPLACE
+
+DBCALCS(djoinmtdjalan)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      mtdbukurtidx    mtdnobuk
+	DBC_SELECT	csdhselesai2
+        DBC_MAP         mmapmtdjalan
+
+
+/*------------SCAN AKT TTD KONSUMEN------------*/
+
+CALCS()
+chitung		1
+csdhklik2	aktcab != BLANKS
+csamapngs	aktnobuk == mtdnobuk
+
+MAP(mscanttdknsmn)
+chitung		ltotttdknsmn	DO_CALC
+chitung		lsdhklikttdknsm	DO_CALC_IF csdhklik2
+
+DBCALCS(dscanttdknsmn)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      aktkod2typid mtdbrg lPODTTD l461
+	DBC_SELECT	csamapngs
+        DBC_SUM_MAP     mscanttdknsmn
+
+
+/*---------------JOIN AKT-------------*/
+
+CALCS()
+cpngssama	aktnobuk == mtdnobuk
+
+MAP(mjoinaktpodfoto)
+aktlok          lupload         REPLACE
+
+DBCALCS(djoinaktpodfoto)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      aktkodtypidx mtdsat lPODFOTO l461
+	DBC_SELECT	cpngssama
+        DBC_MAP         mjoinaktpodfoto
+
+
+MAP(mjoinaktpodttd)
+aktlok          lttdkonsumen        REPLACE
+
+DBCALCS(djoinaktpodttd)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      aktkodtypidx mtdsat lPODTTD l461
+	DBC_SELECT      cpngssama
+        DBC_MAP         mjoinaktpodttd
+
+
+MAP(mjoinaktpodtoko)
+aktkode2       ltokoambil        REPLACE
+aktdk	       lupltoko		 REPLACE
+
+DBCALCS(djoinaktpodtoko)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      aktkodtypidx mtdsat lPODTOKO l461
+        DBC_MAP         mjoinaktpodtoko
+
+MAP(mjoinakttokoformbrg)
+aktdk          luplformtoko        REPLACE
+
+DBCALCS(djoinakttokoformbrg)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      aktkodtypidx mtdsat lFORMBRG l461
+        DBC_MAP         mjoinakttokoformbrg
+
+MAP(mjoinaktacctoko)
+aktdk          lacctoko        REPLACE
+akttype2       lacctoko2       REPLACE
+
+DBCALCS(djoinaktacctoko)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      aktkodtypidx mtdsat lACCTOKO l461
+        DBC_MAP         mjoinaktacctoko
+
+MAP(mjoinakttokosrtjln)
+aktdk          luplsrtjln        REPLACE
+
+DBCALCS(djoinakttokosrtjln)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      aktkodtypidx mtdsat lSRTJLN l461
+        DBC_MAP         mjoinakttokosrtjln
+
+MAP(mjoinaktawbttd)
+aktdk          luplawbttd        REPLACE
+
+DBCALCS(djoinaktawbttd)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      aktkodtypidx mtdsat lAWBTTD l461
+	DBC_SELECT      cpngssama
+        DBC_MAP         mjoinaktawbttd
+
+
+
+/*-------------JOIN PPM 603--------------*/
+
+CALCS()
+chnya603	ppmscr == "603"
+
+MAP(mppm603)
+ppmnama         lnama603         REPLACE
+ppmnpwp		lppmnpwp	 REPLACE
+
+DBCALCS(djoinppm603)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      ppmbukidx mtdsat
+	DBC_SELECT	chnya603
+        DBC_MAP         mppm603
+
+/*-----------JOIN AMT----------------*/
+
+MAP(mmapamt)
+amtket2         lnamaamt         REPLACE
+
+DBCALCS(djoinamt)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      amtdatotoidx ldtpiu  mtdsat
+        DBC_MAP         mmapamt
+
+/*-----------JOIN PPM 661-------------*/
+
+DBCALCS(djoinppm661)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      ppmbukidx mtdnoll
+
+/***********JOIN TKM****************/
+MAP(mjtkmopr)
+tkmjam          ltkmjam         REPLACE
+tkmjam2         ltkmjam2        REPLACE
+
+DBCALCS(djointkmopr)
+DBC_COMMAND     JOIN
+DBC_TARGET      tkmdtkdstlok    lalamat mtdbrg
+DBC_MAP         mjtkmopr
+
+/*-----------SCAN VERIFIKASI 461 ---------------*/
+
+CALCS()
+cnil1		1
+cadaisi		sviyt1 != BLANKS
+
+MAP(mscanverftoko)
+cnil1		lverftoko	DO_CALC_IF cadaisi
+
+DBCALCS(dscansvitokoverf)
+	DBC_COMMAND	SCANSCAN
+	DBC_TARGET	svidatkodtgl lVERFTOKO mtdsat
+	DBC_SUM_MAP	mscanverftoko
+
+/*-----------KONDISI---------------*/
+CALCS()
+cmtd461         ((mtdsts == "PKRM" && g_lon != BLANKS && mtdgrup == "POD" && mtdnomesin == "DRS" && (mtdbisnis == "DLPARTS" || mtdbisnis == "DLP" || mtdbisnis == BLANKS) &&
+		 mtdjasbrg != BLANKS && lupload == "Y" && lttdkonsumen == "Y" && g_mobile == 1 && mtshcex_1 == g_usrkode && mtdgrup2 == "IC" && mtdsisbrg == "OK" && 
+		luplawbttd == "Y" &&  mtdket != BLANKS && (mtdnourt == lnexturt) && ((llbhdri1 == "OK" && ltotttdknsmn == lsdhklikttdknsm) || llbhdri1 == BLANKS)) ||
+
+		(mtdsts == "PKRM" && g_lon != BLANKS && mtdgrup == "POD" && mtdnomesin == "DRS" && mtdbisnis != "DLPARTS" && mtdbisnis != "DLP" && mtdbisnis != BLANKS && 
+		mtdjasbrg != BLANKS && lupload == "Y" &&  lttdkonsumen == "Y" && g_mobile == 1 && mtshcex_1 == g_usrkode && mtdgrup2 == "IC" && mtdsisbrg == "OK" && 
+		luplawbttd == "Y" && mtdket != BLANKS && (mtdnourt == lnexturt)) ||
+
+		(mtdsts == "PKRM" && g_lon != BLANKS && mtdgrup == "POD" && mtdnomesin == "DRS" && lupload == "Y" && g_mobile == 1 && mtshcex_1 == g_usrkode && 
+		mtdgrup2 == "IC" && mtdsisbrg == "TL" && mtdket != BLANKS && mtdkat != BLANKS && (mtdnourt == lnexturt)) ||
+
+		(mtdsts == "PKRM" && mtdgrup == "POD" && mtdgrup2 == "EC" && mtdket != BLANKS && lupload == "Y" && g_mobile == 1 && mtdsisbrg != BLANKS && 
+		mtdnomesin == "FORWARDING") ||
+
+		(mtdsts == "PKRM" && mtdgrup == "POD" && mtdgrup2 == "EC" && mtdket != BLANKS && lupload == "Y" && g_mobile == 1 && ltokoambil != BLANKS && 
+		lttdkonsumen == "Y" && lupltoko == "Y" && luplformtoko == "Y" && lverftoko == 4 && lacctoko == "Y" && lacctoko2 == "Y"  && mtdjml3 > 0 && luplsrtjln == "Y" &&
+		mtdnobbm != BLANKS && mtdsisbrg != BLANKS && mtdnomesin == "TOKO_AMBIL" && mtdjasbrg != BLANKS ) ||
+
+		(mtdsts == "OTP" && mtdgrup == "POD" && mtdgrup2 == "EC" && mtdnomesin == "TOKO_AMBIL" && mtdnobbm == BLANKS)) || (mtdsts == "PKRM" || g_grpnam == "RI")
+		
+
+cmtd4611        mtdsts != "461"
+cmtd4612	lupload == BLANKS  && mtdsts == "PKRM"
+cmtd4620	(mtdsisbrg == "OK" && lttdkonsumen == BLANKS && mtdgrup2 == "IC" && mtdnomesin == "DRS") ||
+		(mtdsisbrg == "OK" && lttdkonsumen == BLANKS && mtdnomesin == "TOKO_AMBIL")
+
+cmtd4613	g_mobile == 0
+cmtd4614	mtshcex_1 != g_usrkode && mtdgrup2 == "IC" && mtdnomesin == "DRS"
+cmtd4615	mtdsisbrg == BLANKS && mtdsts == "461"
+/*cmtd4616	mtdsts == "PKRM" && dscanmtdjalan >= 0 && lmshjalan > 1 && mtdnomesin == "DRS"*/
+cmtd4617	mtdsts == "PKRM" && mtdnourt != lnexturt && mtdnomesin == "DRS"
+cmtd4618	mtdsts == "PKRM" && (mtdket == BLANKS || mtdkat == BLANKS)
+cmtd4619	g_lon == BLANKS
+cmtd4621	mtdsisbrg == "OK" && ltokoambil == BLANKS && mtdnomesin == "TOKO_AMBIL"
+cmtd4622	mtdsisbrg == "OK" && lupltoko == BLANKS && mtdnomesin == "TOKO_AMBIL"
+cmtd4623	(mtdsisbrg == "OK" && mtdjasbrg == BLANKS && (mtdnomesin == "DRS" || mtdnomesin == "TOKO_AMBIL"))
+cmtd4624	(mtdsts == "PKRM" && mtdnomesin == "DRS" && (mtdbisnis == "DLPARTS" || mtdbisnis == "DLP" || mtdbisnis == BLANKS) && 
+		llbhdri1 == "OK" && ltotttdknsmn != lsdhklikttdknsm)
+
+cmtd4625	mtdsisbrg == "OK" && luplformtoko == BLANKS && mtdnomesin == "TOKO_AMBIL"
+cmtd4626	mtdsisbrg == "OK" && lverftoko < 4 && mtdnomesin == "TOKO_AMBIL"
+cmtd4627	mtdsisbrg == "OK" && lacctoko == BLANKS && mtdnomesin == "TOKO_AMBIL"
+cmtd4628	mtdsisbrg == "OK" && lacctoko2 == BLANKS && mtdnomesin == "TOKO_AMBIL"
+cmtd4629	mtdsts == "POTP" && mtdnomesin == "TOKO_AMBIL"
+cmtd4630	mtdsisbrg == "OK" && lacctoko != BLANKS && lacctoko2 != BLANKS && mtdjml3 == 0 && mtdnomesin == "TOKO_AMBIL"
+cmtd4631        mtdsisbrg == "OK" && luplsrtjln == BLANKS && mtdnomesin == "TOKO_AMBIL"
+cmtd4632	mtdsisbrg == "OK" && luplawbttd == BLANKS && mtdnomesin == "DRS"
+
+IMAGE(master) 
+/---------------------------------------\
+|/-------------------------------------\|
+||i.Lat      : ____.____________       ||
+||t.Lon      : ____.____________       ||
+|\-------------------------------------/|
+|/-------------------------------------\|
+||i.NoBuk    : _________________       ||
+||i.Tanggal  : __________ 	       ||
+||t.TglTkTrm : __________              ||
+||t.Type     : _________________ ___ __||
+||t.Cabang   : ______                  ||
+||t.NoFak    : _________________       ||_
+||i.Sts      : _____                   ||
+||t.NamaPnrm : _________________       ||
+||t.Area     : _________________       ||_
+||t.JenisKrm : _________________       ||
+||i.Plg      : _________________       ||
+||t.Jambktk  : _________________       ||
+||i.jamttptk : _________________       ||
+|\-------------------------------------/|
+|/-------------------------------------\|
+||t.NipDriver: ________  ______________||
+||t.Upload   : __ __                   ||
+||t.UrtKrm   : ___		       ||
+||t.StKr     : ___ _____________       ||
+||t.Ket	     : _________________       ||
+||t.AlasanBlk: __ _____________________||
+||t.KdOtp    : _________________       ||
+||t.Bayar    : __  _____________       ||
+||t.Dibayar  : _________________       ||
+||	       _________________       ||
+||             ______ ______           ||
+||spasi                                ||
+|\-------------------------------------/|
+|_____________ _____________ ___________|
+|_____________ _____________            |
+|t.HanyaBisaDrHp                        |
+|t.GpsHrsNyala                          |
+|t.HanyaNipDriverYgBisaPst              |
+|t.BrktdanSlsKirimPakaiHpYgSama         |
+\---------------------------------------/
+
+FIELD(master)
+g_lat           PROTECT QPROTECT        INPUTRI 1
+g_lon   	PROTECT QPROTECT        INPUTRI 2
+mtdnobuk     	PROTECT SCROLL   	INPUTRI	3
+mtdtglfak	PROTECT {DD-MM-YY}	INPUTRI	4
+mtdtgl2         ALLCAPS {DD-MM-YYYY}    INPUTRI 5
+mtdgrup     	PROTECT QPROTECT   	INPUTRI	6
+mtdgrup2	PROTECT QPROTECT        INPUTRI 6
+mtdjml3		PROTECT QPROTECT        INPUTRI 7
+mtdcab		PROTECT SCROLL		INPUTRI 8
+mtdsat     	PROTECT SCROLL   	INPUTRI	8 
+mtdnoll    	NOCHANGE SCROLL   	INPUTRI	9 
+mtdsts       	PROTECT SCROLL   	INPUTRI	10
+lnamaterima	PROTECT SCROLL		INPUTRI 11
+mtdplg      	PROTECT SCROLL   	INPUTRI 12
+mtddata        	PROTECT UNSEEN    	INPUTRI	13
+mtdnomesin	PROTECT SCROLL		INPUTRI	13
+mtdbrg		PROTECT SCROLL		INPUTRI	13
+ljamopr1	PROTECT SCROLL		INPUTRI	13
+ljamopr2	PROTECT SCROLL		INPUTRI	15
+mtshcex_1	ALLCAPS SCROLL		INPUTRI 16
+lnamadriver	PROTECT SCROLL		INPUTRI 17
+lupload		PROTECT QPROTECT	INPUTRI 18
+lttdkonsumen	PROTECT QPROTECT	INPUTRI 20
+mtdnourt     	PROTECT SCROLL   	INPUTRI	19
+mtdsisbrg	PROTECT SCROLL		INPUTRI 21
+mtdlok2		PROTECT SCROLL		INPUTRI 22
+mtdket		ALLCAPS SCROLL		INPUTRI 23
+mtdkat          ALLCAPS SCROLL          INPUTRI 24
+lalasanBLK      PROTECT SCROLL          INPUTRI 25
+lisiotp		ALLCAPS SCROLL		INPUTRI 26
+mtdjasbrg	NOCHANGE		INPUTRI 27
+ppmtotfak       PROTECT		 	MEDIUM  28
+mtdtmp2		NUMERIC		 	MEDIUM  29
+mtdbisnis	PROTECT QPROTECT	INPUTRI 30
+ltombolkirim	TOMBOL			INPUTRI 31
+ltombolbalik	TOMBOL			INPUTRI 32
+ltomdet_d	TOMBOL			INPUTRI 33
+ltomdet2_d	TOMBOL			INPUTRI 34
+ltomdet3_d	TOMBOL			INPUTRI 35
+ltomdet4_d	TOMBOL			INPUTRI 35
+ltomdet5_d	TOMBOL			INPUTRI 36
+/*ltombolreset	TOMBOL			INPUTRI 36*/
+
+DEFAULTS(master)
+lPODEX          INIT            PODEX
+mtddata 	INIT_QUERY	DTTUGAS
+mtdsts  	INIT_QUERY	"461"
+mtdtglfak    	INIT_QUERY 	{g_tgltrn}
+mtshcex_1    	INIT_QUERY 	{g_usrkode}
+mtdgrup		INIT_QUERY	"POD" 
+ltombolkirim	INIT		"Kirim"
+ltombolbalik	INIT		"Balik"
+ltomdet_d	INIT		"1d.Informasi"
+ltomdet2_d	INIT		"2d.Foto & TTD"
+ltomdet3_d	INIT		"3d.ACC"
+ltomdet4_d	INIT		"4d.CEKLIST"
+ltomdet5_d	INIT		"5d.LinkUpload"
+/*ltombolreset	INIT		"Reset"*/
+lalmdata	INIT		ALAMAT
+lblanks		INIT		BLANKS
+ltmppod		INIT		TMPPOD
+lPODTTD		INIT		PODTTD
+lPODFOTO	INIT		PODFOTO
+lPODTOKO	INIT		PODTOKO
+lFORMBRG	INIT		FORMBRG
+lSRTJLN		INIT		SRTJLN
+lAWBTTD		INIT		AWBTTD
+lACCTOKO	INIT		ACCTOKO
+lVERFTOKO	INIT		VERFTOKO
+l461		INIT		461
+ln1		INIT		1
+ln2		INIT		16
+lversi		INIT		v090726.1522
+lALASAN		INIT		ALASAN
+lALASANBALIKXPDC	INIT	ALASANBALIKXPDC
+mtdjasbrg	DFALT_SCAN	BLANKS " "
+				Y "YA"
+				T "TIDAK"
+
+lCEKLISTDRS	INIT		CEKLISTDRS
+lCEKLISTTOKO	INIT		CEKLISTTOK
+lentr		INIT		ENTER
+lentr2		INIT		ENTER
+ldtpiu		INIT		DTPIU
+lINPG		INIT		INPG
+ldtkaryawan	INIT		DTKARYAWAN
+ldttabel	INIT		DTTABEL
+ldtplg		INIT		DTPLG
+ldttemplate	INIT		DTTEMPLATE
+lCLSD		INIT		CLSD
+lalamat		INIT		ALAMAT
+mtdtgl2         INIT_UPDATE     {g_tgltrn}
+
+CALCS()
+cjikabayar	mtdjasbrg == "Y" 
+ctdkfwd		mtdnomesin != "FORWARDING" && mtdsts == "PKRM"
+cdjoinppm661	djoinppm661 == 1
+cbalikdrs	mtdnomesin == "DRS"
+cjikaklik	lppmplg == "KLIKNSS"
+cbknklik	lppmplg != "KLIKNSS"
+cawbsama        mtdnoll == mtdsat && djoinamt == 1
+cawbbeda        mtdnoll != mtdsat
+cjtkmopr1	djointkmopr == 1
+cjkblk          mtdsisbrg == "TL" && mtdlok2 == "BALIK"
+cwajibtgltrm	mtdnomesin != "TOKO_AMBIL"
+
+EDITS(master)
+Wajib Isi Bayar Y/T  mtdjasbrg MANDATORY_IF ctdkfwd
+Dibayar Kosong Wajib Isi Jika Y mtdtmp2 MANDATORY_IF cjikabayar
+Wajib Isi Tgl Actual Kirim mtdtgl2 MANDATORY_IF cwajibtgltrm
+Balik wajib isi alasan mtdkat MANDATORY_IF cjkblk
+e.ValidateDriver mtshcex_1 VALIDATE psmdtkodidx mpsm1 spsm {Pldtkaryawan} {PlINPG}
+e.ValidateNobuk mtdnoll VALIDATE tlmbukidx mtlm 0
+e.ValidateCab mtdcab VALIDATE cabkodidx mcab 0
+e.ValidatePpm mtdnoll VALIDATE_IF cdjoinppm661 ppmbukidx mppm 0
+e.Validatetbd mtdkat VALIDATE_IF cbalikdrs tbddatkodidx mtbd stbd {Pldttabel} {PlALASAN} {PlALASANBALIKXPDC}
+e.Validatebrg665 mtdsat	VALIDATE_DUP_IF cjikaklik almotodatidx malmklik 0
+e.ValidateCmp mtdbrg VALIDATE_IF cbknklik  cmpplgkodidx mcmp 0 {Pldtplg}
+
+MAP(mcmp)
+cmpkode         mtdbrg             REPLACE
+lblanks         lnamaterima        REPLACE
+cmpnama         lnamaterima        REPLACE_IF cawbbeda
+lblanks         lnamaamt           REPLACE
+lnamaamt        lnamaterima        REPLACE_IF cawbsama
+lblanks         ljamopr1           REPLACE
+ltkmjam         ljamopr1           REPLACE_IF cjtkmopr1
+lblanks         ljamopr2           REPLACE
+ltkmjam2        ljamopr2           REPLACE_IF cjtkmopr1
+
+
+MAP(malmklik)
+almbukoto       mtdsat          REPLACE
+almnama         lnamaterima     REPLACE
+
+MAP(mtlm)
+tlmplg		lppmplg		REPLACE
+
+
+CALCS()
+cadaalm         djoinalm == 1
+cpodfoto	djoinaktpodfoto == 1
+cpodttd		djoinaktpodttd == 1
+cpodtoko	djoinaktpodtoko == 1
+cpodformtoko	djoinakttokoformbrg == 1
+cpodsrtjlntoko	djoinakttokosrtjln == 1
+cpodawbttd	djoinaktawbttd == 1
+cpodacctoko	djoinaktacctoko == 1
+cdjoinppm603	djoinppm603 == 1
+cdjoinamt	djoinamt == 1
+/*c603ksg		lnama603 == BLANKS
+c603ada		lnama603 != BLANKS*/
+cdjoinmtdjalan	djoinmtdjalan == 1
+cdscanttdknsmn	dscanttdknsmn >= 0 
+cnilok		"OK"
+clbhdri1	ltotttdknsmn > 1
+cdscansvitokoverf dscansvitokoverf >= 0
+
+MAP(mpsm1)
+psmkode         mtshcex         REPLACE
+lblanks		lnamadriver	REPLACE
+psmnama         lnamadriver     REPLACE
+
+MAP(mppm)
+ppmtotfak       mtdtmp1         REPLACE
+
+MAP(mcab)
+cabkode		cabkode		REPLACE
+lblanks         lalmlat         REPLACE
+lalmlat         lalmlat         REPLACE_IF cadaalm
+lblanks         lalmlon         REPLACE
+lalmlon         lalmlon         REPLACE_IF cadaalm
+lblanks         lupload         REPLACE
+lupload         lupload         REPLACE_IF cpodfoto
+lblanks         lttdkonsumen    REPLACE
+lttdkonsumen    lttdkonsumen    REPLACE_IF cpodttd
+lblanks         ltokoambil      REPLACE
+ltokoambil      ltokoambil      REPLACE_IF cpodtoko
+lblanks		lupltoko	REPLACE
+lupltoko	lupltoko	REPLACE_IF cpodtoko
+lblanks		luplformtoko	REPLACE
+luplformtoko	luplformtoko	REPLACE_IF cpodformtoko
+lblanks         luplsrtjln      REPLACE
+luplsrtjln      luplsrtjln      REPLACE_IF cpodsrtjlntoko
+lblanks         luplawbttd      REPLACE
+luplawbttd      luplawbttd      REPLACE_IF cpodawbttd
+lblanks		lacctoko	REPLACE
+lacctoko	lacctoko	REPLACE_IF cpodacctoko
+lblanks         lacctoko2        REPLACE
+lacctoko2       lacctoko2        REPLACE_IF cpodacctoko
+lblanks		lnama603	REPLACE
+lnama603	lnama603	REPLACE_IF cdjoinppm603
+lblanks		lnamaamt	REPLACE
+lnamaamt	lnamaamt	REPLACE_IF cdjoinamt
+lnama603	lnamaterima	REPLACE
+lnamaamt	lnamaterima	REPLACE
+lnexturt	lnexturt	REPLACE_IF cdjoinmtdjalan
+ltotttdknsmn	ltotttdknsmn	REPLACE_IF cdscanttdknsmn
+lsdhklikttdknsm	lsdhklikttdknsm	REPLACE_IF cdscanttdknsmn
+lblanks		llbhdri1	REPLACE
+cnilok		llbhdri1	DO_CALC_IF clbhdri1
+lverftoko	lverftoko	REPLACE_IF cdscansvitokoverf
+
+
+MAP(mtbd)
+tbdkode		mtdkat		REPLACE
+tbdket		lalasanBLK	REPLACE
+
+CALCS()
+csdhupload	 g_lat != BLANKS && g_lon != BLANKS && mtdsisbrg == BLANKS && (mtdnourt == lnexturt) && mtdsts == "461"
+/*csdhklik	 mtdsisbrg == "TL" && g_grpnam == "RI"*/
+
+csts461		mtdsts == "461"  
+csts461b	mtdsts == "461" || mtdsisbrg == "OK"
+/*cadaharga	djoinppm661 == 1 && mtdjasbrg == "Y"*/
+cbayart		mtdjasbrg == "T"
+cjikafwd	mtdnomesin == "FORWARDING"
+cotpsama	(mtdnobbm == lisiotp && mtdnomesin == "TOKO_AMBIL" && mtdsts == "POTP") || mtdnomesin != "TOKO_AMBIL" || mtdsts != "POTP"
+cstspotp	mtdsts == "POTP"
+cbknpotp	mtdsts != "POTP"
+
+
+
+/*MAP(mmapharga661)
+lblanks		lppmtotfak	REPLACE
+lppmtotfak	mtdtmp1		REPLACE_IF cadaharga*/
+
+MAP(mmapbayart)
+lblanks		mtdtmp1		REPLACE
+lblanks		mtdtmp2		REPLACE
+
+MAP(mdum1)
+ldum		ldum		REPLACE
+
+HOOKS(master)
+/*AFTER_INPUT     cur_field=mtdjasbrg     DO_MAP SHOW IF cadaharga mmapharga661*/
+AFTER_INPUT     cur_field=mtdjasbrg     DO_MAP SHOW IF cbayart mmapbayart
+BEFORE_INPUT    cur_field=mtdket	DO_SKIP_IF csts461
+BEFORE_INPUT    cur_field=mtdkat	DO_SKIP_IF csts461b
+BEFORE_INPUT    cur_field=mtdtmp2	DO_SKIP_IF cbayart
+BEFORE_INPUT    cur_field=mtdjasbrg	DO_SKIP_IF cjikafwd
+BEFORE_INPUT    cur_field=mtdtmp2	DO_SKIP_IF cjikafwd
+BEFORE_INPUT    cur_field=lisiotp	DO_SKIP_IF cbknpotp
+
+CLICKED         cur_field=ltombolkirim DO_SPCALCS IF
+                csdhupload spkirim
+                ELSE HKCURSOR STAY
+                HKMSG Upload belum lengkap
+
+CLICKED         cur_field=ltombolbalik DO_SPCALCS IF
+                csdhupload spbalik
+                ELSE HKCURSOR STAY
+                HKMSG Upload belum lengkap
+
+/*
+CLICKED         cur_field=ltombolreset DO_SPCALCS IF
+                csdhklik spreset
+                ELSE HKCURSOR STAY
+                HKMSG Belum Melakukan Klik 
+*/
+
+AFTER_INPUT    cur_keybd=EN DO_MAP SHOW
+                IF cotpsama mdum1
+                ELSE HKCURSOR STAY
+                HKMSG OTP Tidak Sesuai
+
+
+/*----------MAP---------------*/
+
+CALCS()
+cKIRIM		"KIRIM"
+c461		"461"
+cOK		"OK"
+cTL		"TL"
+cPKRM		"PKRM"
+cPRSKIRIM	"PROSES KIRIM"
+cBALIK		"BALIK"
+ctime      	SYSTIME
+cKRM		"KRM"
+cBLK		"BLK"
+cjarak		DO_LIB ap_dsGPS(gphlat,gphlon,gphlattar,gphlontar,&ljarak);
+cisisemua       g_lat != 0 && g_lon != 0 && lalmlat != 0 && lalmlon != 0
+
+MAP(mupdmtdkrm)
+cPKRM		mtdsts		DO_CALC
+cOK             mtdsisbrg       DO_CALC
+cPRSKIRIM	mtdlok2		DO_CALC
+
+MAP(mupdmtdblk)
+cPKRM		mtdsts		DO_CALC
+cTL             mtdsisbrg       DO_CALC
+cBALIK		mtdlok2		DO_CALC
+
+/*
+MAP(mupdmtdreset)
+c461            mtdsts          DO_CALC
+lblanks         mtdsisbrg       REPLACE
+lblanks         mtdlok2         REPLACE
+*/
+
+MAP(mmapnobuk)
+lblanks         lnopngs         REPLACE
+mtdnobuk        lnopngs         REPLACE
+
+MAP(maddaktkirim)
+mtdsat          aktkode         REPLACE
+cKIRIM	        aktdata         DO_CALC
+cKIRIM          aktket          DO_CALC
+c461            akttype         DO_CALC
+g_tgltrn        aktcrttgl       REPLACE
+g_tgltrn        akttgl          REPLACE
+mtsplg_1        aktkode2        REPLACE
+g_usrkode       aktcrtusr       REPLACE
+ctime           aktjam          DO_CALC
+mtdnobuk        aktnobuk        REPLACE
+g_lat           akttotal        REPLACE   
+g_lon           aktjml          REPLACE   
+
+
+MAP(maddaktbalik)
+mtdsat          aktkode         REPLACE
+cBALIK          aktdata         DO_CALC
+cBALIK          aktket          DO_CALC
+c461            akttype         DO_CALC
+g_tgltrn        aktcrttgl       REPLACE
+g_tgltrn        akttgl          REPLACE
+mtsplg_1        aktkode2        REPLACE
+g_usrkode       aktcrtusr       REPLACE
+ctime           aktjam          DO_CALC
+mtdnobuk        aktnobuk        REPLACE
+g_lat           akttotal        REPLACE   
+g_lon           aktjml          REPLACE
+
+MAP(maddgphkirim)
+mtdnobuk        gphgptoto       REPLACE
+mtdsat          gphnobuk        REPLACE
+lCLSD           gphsts          REPLACE
+lalmlat         gphlattar       REPLACE
+lalmlon         gphlontar       REPLACE
+g_usrkode       gphnip          REPLACE
+g_lat           gphlat          REPLACE
+g_lon           gphlon          REPLACE
+mtddata         gphdata         REPLACE
+g_tgltrn        gphtgl          REPLACE
+ctime           gphjam2         DO_CALC
+cjarak          gphjarak        DO_CALC_IF cisisemua
+DEBUG cKRM              gphstsak        DO_CALC
+
+MAP(maddgphbalik)
+mtdnobuk        gphgptoto       REPLACE
+mtdsat          gphnobuk        REPLACE
+lCLSD           gphsts          REPLACE
+lalmlat         gphlattar       REPLACE
+lalmlon         gphlontar       REPLACE
+g_usrkode       gphnip          REPLACE
+g_lat           gphlat          REPLACE
+g_lon           gphlon          REPLACE
+mtddata         gphdata         REPLACE
+g_tgltrn        gphtgl          REPLACE
+ctime           gphjam2         DO_CALC
+cjarak          gphjarak        DO_CALC_IF cisisemua
+cBLK            gphstsak        DO_CALC
+
+
+
+MAP(mupdmtdsts)
+c461		mtdsts		DO_CALC
+
+IMAGE(master2)
+/---------------------------------------\
+|/-------------------------------------\|
+||i.NoBuk    : _________________       ||
+||i.Tanggal  : __________              ||
+||t.NoFak    : _________________       ||
+||t.NamaPnrm : _________________       ||
+|\-------------------------------------/|
+\---------------------------------------/
+
+FIELD(master2)
+mtdnobuk        PROTECT SCROLL          INPUTRI 1
+mtdtglfak       PROTECT {DD-MM-YY}      INPUTRI 2
+mtdsat          PROTECT SCROLL          INPUTRI 3
+lnamaterima     PROTECT SCROLL          INPUTRI 4
+
+
+/*--------------DETAIL------------*/
+
+IMAGE(transt)
+/--------------t-----------t-----------t--------t--------t------------------t--------------------t-----t-----t-----------\
+|i.NoBuk       |t.NoFak    |t.NipDriver| i.Tgl  |  i.Jam |  i.Lat           |   i.Lon            |i.Sts|i.Sts|t.Jarak    |
+\--------------.-----------.-----------.--------.--------.------------------.--------------------.-----.-----.-----------/
+
+IMAGE(trans)
+|______________|___________|___________|________|___.____|______.___________|_______.____________|_____|_____|______.____|
+
+FIELD(trans)
+gphgptoto               PROTECT SCROLL                  INPUTRI 1
+gphnobuk                PROTECT SCROLL                  INPUTRI 1
+gphnip                  PROTECT SCROLL                  INPUTRI 1
+gphtgl                  PROTECT {DD-MM-YYYY}            INPUTRI 2
+gphjam2                 PROTECT                         INPUTRI 3
+gphlat                  NOCHANGE                        INPUTRI 4
+gphlon                  NOCHANGE                        INPUTRI 5
+gphsts                  NOCHANGE                        INPUTRI 6
+gphstsak                NOCHANGE                        INPUTRI 7
+gphjarak                PROTECT                         INPUTRI 8
+
+CALCS()
+cnopngsama      gphnobuk == mtdsat
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_TITLE(transt)
+SFL_SORT_BY_FIELD  gphtgl
+SFL_SORT_UPDOWN    UP
+SFL_SELECT cnopngsama
+SFL_TARGET gphbukotoidx mtdnobuk
+
+/*---------------TEMPLATE POD DRS----------------*/
+
+IMAGE(transat)
+/---------------------------------------\
+|____________________                   |
+|-------------t-------------------------|
+| i.Detil     | i.Keterangan            |
+\-------------.-------------------------/
+
+FIELD(transat)
+ltomdet         TOMBOL          INPUTRI         1
+
+DEFAULTS(transat)
+ltomdet        INIT            "d.UntukMelihatDetil"
+
+IMAGE(transa)
+|_________________|____________________________|
+
+FIELD(transa)
+tmpkode         NOCHANGE                        INPUTRI 1
+tmpket          PROTECT SCROLL                  INPUTRI 2
+
+SUBFILE(transa)
+SFL_LINES(7)      
+SFL_TITLE(transat)
+SFL_TRANS2_FIELD tmpisistr1
+SFL_TRANS2_FIELD2 tmpisistr2
+SFL_SORT_BY_FIELD tmpnourt
+SFL_SORT_UPDOWN UP
+SFL_TARGET tmpdatdvskod ldttemplate ltmppod
+
+
+SUBFILE(transag1)
+SFL_TEMPLATE(tmp_fotopod)
+
+SUBFILE(transag2)
+SFL_TEMPLATE(tmp_ttdpod)
+
+SUBFILE(transag3)
+SFL_TEMPLATE(tmp_tokoambilpod)
+
+SUBFILE(transag4)
+SFL_TEMPLATE(tmp_tokoformambilbrg)
+
+SUBFILE(transag5)
+SFL_TEMPLATE(tmp_tokoverifikasi)
+
+SUBFILE(transag6)
+SFL_TEMPLATE(tmp_tokosuratjln)
+
+SUBFILE(transag7)
+SFL_TEMPLATE(tmp_awbttdpenerima)
+
+SUBFILE(transag8)
+SFL_TEMPLATE(tmp_otptokoambilsndr)
+
+
+/*--------------ACC ADHHEAD TOKO------------------*/
+
+IMAGE(transbt)
+
+/-------------------------------------------\
+|/-----------------------------------------\|
+||i.NoBukti    : _________________         ||
+||t.AccAdhHead : ___  _______ ______       ||
+||t.AccPic     : ___  _______ ______       ||
+||t.Ket        : __________________________||
+|\-----------------------------------------/|
+\-------------------------------------------/
+
+IMAGE(transb)
+
+FIELD(transbt)
+aktbrg		PROTECT			INPUTRI	1
+aktdk		NOCHANGE       		INPUTRI 2
+aktcrtusr	PROTECT			INPUTRI 3
+lentr		NOCHANGE       		INPUTRI 4
+akttype2	NOCHANGE		INPUTRI 5
+aktlok		PROTECT			INPUTRI	6
+lentr2		NOCHANGE       		INPUTRI 7
+aktket		TEXTAREA ALLCAPS        INPUTRI 8
+
+CALCS()
+cbolehtoko      mtdsisbrg != BLANKS && mtdnomesin == "TOKO_AMBIL" && luplformtoko == "Y" && lverftoko == 4  &&
+		 (g_grpnam == "ADHHEAD" || g_grpnam == "RI" || g_grpnam == "MANAGER" || g_grpnam == "ASSMAN" || g_grpnam == "IT")
+
+caccY		aktdk == "Y"
+caccT		aktdk == "T"
+cusrbeda	g_grpnam != "MANAGER" && g_grpnam != "ASSMAN" && g_grpnam != "IT" && g_grpnam != "RI"
+cusrbeda3	g_grpnam == "MANAGER" || g_grpnam == "ASSMAN"
+cusrbeda2	aktcrtusr != g_usrkode && aktdk != BLANKS && aktcrtusr != BLANKS
+ckond1		aktdk == BLANKS
+
+DEFAULTS(transbt)
+aktdk          DFALT_SCAN      BLANKS ""
+			       Y "ACC"
+			       T "TACC"
+
+akttype2       DFALT_SCAN      BLANKS ""
+                               Y "ACC"
+                               T "TACC"
+
+
+EDITS(transbt)
+Wajib Isi ACC Y/T aktdk MANDATORY
+Wajib Isi Keterangan Jika ACC T aktket MANDATORY_IF caccT
+
+
+MAP(misiacc)
+g_usrkode	aktcrtusr	REPLACE
+
+MAP(misiacc2)
+g_usrkode       aktlok		REPLACE
+
+
+HOOKS(transbt)
+BEFORE_INPUT cur_field=aktdk  DO_SKIP_IF cusrbeda2
+BEFORE_INPUT cur_field=lentr  DO_SKIP_IF cusrbeda2
+BEFORE_INPUT cur_field=aktdk  DO_SKIP_IF cusrbeda3
+AFTER_INPUT  cur_field=aktdk  DO_MAP SHOW misiacc
+BEFORE_INPUT cur_field=aktket DO_SKIP_IF caccY
+
+BEFORE_INPUT cur_field=akttype2 DO_SKIP_IF cusrbeda
+BEFORE_INPUT cur_field=lentr2   DO_SKIP_IF cusrbeda
+BEFORE_INPUT cur_field=akttype2 DO_SKIP_IF ckond1
+AFTER_INPUT  cur_field=akttype2 DO_MAP SHOW misiacc2
+
+SUBFILE(transb)
+SFL_LINES(1)
+SFL_TITLE(transbt)
+SFL_COND cbolehtoko
+SFL_TARGET aktkodtypidx mtdsat lACCTOKO l461
+
+
+IMAGE(transct)
+/-------------------------------------------------------\
+|-------------------------t---t-------------------------|
+|t.Pertanyaan             |t.Y|t.Alasan                 |
+\-------------------------.----.------------------------/
+
+IMAGE(transc)
+|_________________________| __|_________________________|
+
+FIELD(transc)
+sviket          TEXTAREA 4 PROTECT     INPUTRI 1
+sviyt1          NOCHANGE               INPUTRI 2
+sviket2         TEXTAREA 4 ALLCAPS     INPUTRI 3
+
+CALCS()
+cblhisiceklist	(mtdnomesin == "DRS" || mtdnomesin == "TOKO_AMBIL") && (g_grpnam == "RI" || g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD")
+ccekdrs		mtdnomesin == "DRS"
+ccektoko	mtdnomesin == "TOKO_AMBIL"
+ccekY        	sviyt1 == "Y"
+ccekT        	((sviyt1 == "T" && sviket2 != BLANKS) || sviyt1 == "Y")
+
+
+DEFAULTS(transc)
+
+sviyt1          DFALT_SCAN     BLANKS ""
+                               Y ""
+                               T ""
+
+EDITS(transc)
+Wajib Isi Y/T sviyt1 MANDATORY
+
+MAP(mdumcek)
+ldumstr         ldumstr         REPLACE
+
+HOOKS(transc)
+BEFORE_INPUT cur_field=sviket2 DO_SKIP_IF ccekY
+
+AFTER_INPUT    cur_keybd=EN DO_MAP SHOW
+                IF ccekT mdumcek
+                ELSE HKCURSOR STAY
+                HKMSG Wajib Isi Alasan Jika T
+
+
+SUBFILE(transc)
+SFL_LINES(2)
+SFL_TITLE(transct)
+SFL_COND cblhisiceklist
+SFL_TARGET_IF ccekdrs svidatkodtgl lCEKLISTDRS mtdsat
+SFL_TARGET_IF ccektoko svidatkodtgl lCEKLISTTOKO mtdsat
+
+IMAGE(transdt)
+/---------------------------t-----------------------------\
+|t.Link1                    |t.Link2                      |
+\---------------------------.-----------------------------/
+
+IMAGE(transd)
+|___________________________|_____________________________|
+
+FIELD(transd)
+ketstr1         TEXTAREA PROTECT                INPUTRI 1
+ketstr2         TEXTAREA PROTECT                INPUTRI 2
+
+SUBFILE(transd)
+SFL_LINES(2)
+SFL_TITLE(transdt)
+SFL_TARGET
+ketdatbukkod   lPODEX mtdnobuk mtdsat
+
+
+/*--------------POSTING----------*/
+
+SPCALCS(spmaster)
+DO_LIB_IF cstspotp ap_dbclc(DNAME dupdmtdsts,DCOMMAND UPDATE,DTARGET mtdotoidx mtdoto,DMAP mupdmtdsts);
+
+SPCALCS(spkirim)
+DO_LIB ap_dbclc(DNAME dmapnobuk,DCOMMAND MAPMAP,DMAP mmapnobuk);
+DO_LIB_IF csdhupload ap_dbclc(DNAME daddaktkirim,DCOMMAND ADD,DFILE akt, DMAP maddaktkirim);
+DO_LIB_IF csdhupload ap_dbclc(DNAME daddgphkrm,DCOMMAND ADD,DFILE gph,DMAP maddgphkirim);
+DO_LIB_IF csdhupload ap_dbclc(DNAME dupdmtdkrm,DCOMMAND UPDATE,DTARGET mtdotoidx mtdoto ,DMAP mupdmtdkrm);
+
+SPCALCS(spbalik)
+DO_LIB ap_dbclc(DNAME dmapnobuk2,DCOMMAND MAPMAP,DMAP mmapnobuk);
+DO_LIB_IF csdhupload ap_dbclc(DNAME daddaktbalik,DCOMMAND ADD,DFILE akt, DMAP maddaktbalik);
+DO_LIB_IF csdhupload ap_dbclc(DNAME daddgphblk,DCOMMAND ADD,DFILE gph,DMAP maddgphbalik);
+DO_LIB_IF csdhupload ap_dbclc(DNAME dupdmtdblk,DCOMMAND UPDATE,DTARGET mtdbukurtidx mtdnobuk mtdnourt,DMAP mupdmtdblk);
+
+/*
+SPCALCS(spreset)
+DO_LIB_IF csdhklik ap_dbclc(DNAME dupdmtdreset,DCOMMAND UPDATE,DTARGET mtdbukurtidx mtdnobuk mtdnourt,DMAP mupdmtdreset);
+*/
+
+POSTING(master)
+   	PST_UPDCMD spmaster
+
+
+/*-----------PERMIT--------------*/
+
+CALCS()
+c0	0
+cblh	 mtdsts == "PKRM" 
+cblh2	 mtdsts == "PKRM" || mtdsts == "POTP"
+cblh3	 mtdsts != BLANKS
+
+PERMIT(master)
+	PMT_ADD_COND	c0
+        PMT_UPDALL_COND cblh2
+        PMT_DEL_COND    c0
+
+PERMIT(trans)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(transa)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(transag1)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(transag2)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+
+PERMIT(transag3)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND cblh
+        PMT_DEL_COND    c0
+
+PERMIT(transag4)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(transag5)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND cblh
+        PMT_DEL_COND    c0
+
+PERMIT(transag6)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(transag7)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+PERMIT(transag8)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+
+PERMIT(transb)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND cblh
+        PMT_DEL_COND    c0
+
+PERMIT(transc)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND cblh3
+        PMT_DEL_COND    c0
+
+PERMIT(transd)
+        PMT_ADD_COND    c0
+        PMT_UPDALL_COND c0   
+        PMT_DEL_COND    c0
+
+
+/*------------------------LAPORAN--------------------------*/
+
+IMAGE(report) {LSTFLD_ADVANCE} {BASE_ROW=2}
+/---------------------------------------\
+| /-----------------------------------\ |
+| |   t.Pilihan         : ___         | |
+| \-----------------------------------/ |
+\---------------------------------------/
+
+FIELD(report)
+      lpil           NOCHANGE                      INPUTRI    1
+
+CALCS()
+ccetak          mtdjml3 + 1
+cpil1           lpil == 1
+cctktoko	mtdnomesin == "TOKO_AMBIL"
+cblmacc3d	mtdnomesin == "TOKO_AMBIL" && lacctoko != BLANKS && lacctoko2 != BLANKS
+
+EDITS(report)
+e.Mandatory lpil MANDATORY
+
+DEFAULTS(report)
+r_previewcetak  INIT            2
+IF cctktoko lpil	DFALT_SCAN      1 "Cetakan Surat Jalan Toko Ambil Sendiri"
+
+MAP(mparam)
+mtdoto		mtdoto        	REPLACE
+
+MAP(mdumctk)
+ldum		ldum		REPLACE
+
+HOOKS(report)
+AFTER_INPUT     cur_field=lpil DO_MAP SHOW
+                IF cblmacc3d  mdumctk
+                ELSE HKCURSOR STAY
+                HKMSG Belum ACC 3D ,Tidak Bisa Cetak
+
+
+
+/*----------UPDATE CETAK LAPORAN-------*/
+MAP(mupdcetakan)
+ccetak          mtdjml3         DO_CALC
+
+DBCALCS(dupdcetakan)
+        DBC_COMMAND     UPDATE
+        DBC_TARGET      mtdprmidx mtdprm
+        DBC_MAP         mupdcetakan
+
+
+
+RTREE(report1)
+RT_COND cpil1
+USES_SCRIPT(scr461pil1.rptdesign)
+RT_MAP mparam
+RT_DBCALCS dupdcetakan
+RT_PRINT_BACKUP
+RT_HTML
+
+
+END_SCREEN
+

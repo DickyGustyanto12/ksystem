@@ -1,0 +1,658 @@
+SCREEN 4574 APP_TYPE  t.Nxt473
+
+LOCAL
+PGM_FIELDS
+lpng471         STRING          21
+lINP1           STRING          5
+lnipdriver      STRING          21
+lDRIVER		STRING		21
+lDTPNG		STRING		11
+lpsijabatan	STRING		21
+lnobuk          STRING          21
+lscreen         STRING          21
+ltlmnoasal	STRING		21
+ltlmdari	STRING		21
+ltlmcab		STRING		21
+ltlmplg		STRING		21
+ltlmpst		STRING		21
+ltlmperpph	DFLOAT		8
+ltlmtype1	STRING		21
+ltlmkode	STRING		21
+ltlmtgl		DATE		4
+ltlmsts         STRING          5
+lkunciabsen	STRING		11
+lblanks		STRING		5
+lnofaktur	STRING		21
+lBALIK          STRING          11
+lKIRIM          STRING          11
+l473            STRING          21
+lhasil		STRING		21
+
+lrekkas         STRING          21
+lrek2           STRING          21
+lrekppnklr	STRING		21
+lppmscr		STRING		11
+lppmtotfak      DFLOAT          8
+lppmtothut2     DFLOAT          8
+lppmcab         STRING          21
+lppmdvs         STRING          21
+lppmtglfak      DATE            4
+lppmbisnis      STRING          21
+lppmmua		STRING		21
+lD              STRING          2
+lK              STRING          2
+lPJ             STRING          11
+l1              INT2            2
+lnamamap        STRING          31
+lket            STRING          61
+lhslpenjualan	DFLOAT		8
+lhslppnklr	DFLOAT		8
+ldum		STRING		5
+
+lmtstotppn	DFLOAT		8
+lmtstotpph	DFLOAT		8
+
+lnoabk473	STRING		21
+lnoabk474drv	STRING		21
+lDTPOD		STRING		11
+
+lkotatujuan     STRING          21
+linfoexp        STRING          21
+lkotaex21       STRING          21
+lpenerima	STRING		61
+
+lnobuk478	STRING		21
+lXPDC		STRING		21
+lB.EXPMNG	STRING		21
+lnipbexpmng	STRING		21
+lthbl		STRING		21
+
+lPODTOKO	STRING		11
+lversi		STRING		21
+
+/*--------------------JOIN-------------------*/
+
+DBCALCS(djointkdkoli)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tkdbukidx tldbrg
+
+DBCALCS(djoinaktbalik)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      aktkodtypidx tldnoll lBALIK l473 g_tgltrn
+
+
+DBCALCS(djoinaktkirim)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      aktkodtypidx tldnoll lKIRIM l473 g_tgltrn
+
+MAP(mjoinppmexp)
+ppmscr          lppmscr         REPLACE
+ppmtotfak       lppmtotfak      REPLACE
+ppmtothut2      lppmtothut2     REPLACE
+ppmcab          lppmcab         REPLACE
+ppmtglfak       lppmtglfak      REPLACE
+ppmbisnis       lppmbisnis      REPLACE
+ppmdvs          lppmdvs         REPLACE
+ppmmua          lppmmua         REPLACE
+
+
+DBCALCS(djoinppmexp)
+DBC_COMMAND     JOIN
+DBC_TARGET      ppmbukidx tldukrwrn
+DBC_MAP		mjoinppmexp
+
+DBCALCS(djoinppmdlp)
+DBC_COMMAND     JOIN
+DBC_TARGET      ppmbukidx tldnoll
+
+
+MAP(mjointbdkotatujuan)
+tbdket          lkotatujuan       REPLACE
+
+DBCALCS(djointbdkotatujuan)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tbddatkodidx gv_dttabel linfoexp lkotaex21 lppmmua
+        DBC_MAP         mjointbdkotatujuan
+
+
+MAP(mjoinamt2)
+amtket2         lpenerima       REPLACE
+
+DBCALCS(djoinamt2)
+DBC_COMMAND     JOIN
+DBC_TARGET      amtdatotoidx gv_dtpiu tldukrwrn
+DBC_MAP         mjoinamt2
+
+MAP(mjoinmtspenugasan)
+mtstotppn	lmtstotppn	REPLACE
+mtstotpph	lmtstotpph	REPLACE
+mtshcex         lnipdriver      REPLACE
+
+DBCALCS(djoinmtspenugasan)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      mtsbukidx ltlmnoasal
+	DBC_MAP		mjoinmtspenugasan
+
+
+DBCALCS(djoinabk473)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatbukidx   lkunciabsen lnoabk473
+
+DBCALCS(djoinabk474driv)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatbukidx   lkunciabsen lnoabk474drv
+
+
+MAP(mjoinsgmbexpmng)
+sgmstr5         lnipbexpmng         REPLACE
+
+DBCALCS(djoinsgmbexpmng)
+    DBC_COMMAND JOIN
+    DBC_TARGET  sgmdatstrbrg gv_dtpiccab lXPDC lB.EXPMNG lthbl ltlmcab ltlmcab
+    DBC_MAP     mjoinsgmbexpmng
+
+DBCALCS(djointkdpodtoko)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tkddatbukll lPODTOKO ltlmnoasal ltlmplg
+
+MAP(mtlmpng)
+tlmdari		lpng471		REPLACE
+
+DBCALCS(djointlmpng)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tlmbukidx tldstr1
+	DBC_MAP		mtlmpng
+
+IMAGE(master)
+/--------------------------------------------------------------------------\
+| /----------------------------------------------------------------------\ |
+| |            i.NoBuk    : ______________ _________ ___________         | |
+| |                         ______________                               | |
+| \----------------------------------------------------------------------/ |
+\--------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS             INPUTRI     1
+lscreen         ALLCAPS             INPUTRI     2
+ltlmtype1	ALLCAPS		    INPUTRI	3
+lversi          ALLCAPS             INPUTRI     4
+
+CALCS()
+cthbl           THBLS(g_tgltrn)
+
+EDITS(master)
+e.Validate lnobuk VALIDATE tlmbukidx mtlm
+
+MAP(mtlm)
+tlmnobuk        tlmnobuk        REPLACE
+tlmnoasal	ltlmnoasal	REPLACE
+tlmdari		ltlmdari	REPLACE
+tlmcab		ltlmcab		REPLACE
+tlmplg		ltlmplg		REPLACE
+tlmpst		ltlmpst		REPLACE
+lblanks		ltlmperpph	REPLACE
+tlmperpph	ltlmperpph	REPLACE
+lblanks		ltlmtype1	REPLACE
+tlmtype1	ltlmtype1	REPLACE
+lblanks		ltlmkode	REPLACE
+tlmkode		ltlmkode	REPLACE
+tlmtgl		ltlmtgl		REPLACE
+tlmsts          ltlmsts         REPLACE
+
+MAP(mmapjrn)
+lppmdvs         jrndvs          REPLACE
+cabgrup         jrncom          REPLACE
+mtdnoll         jrnnobuk2       REPLACE
+
+DEFAULTS(master)
+lnobuk          INIT    {r_string1}
+lscreen         INIT    {r_string2}
+lthbl           INIT    {cthbl}
+lkunciabsen	INIT	KUNCIABSEN
+lDRIVER		INIT	DRIVER
+lDTPNG		INIT	DTPNG
+lblanks		INIT	BLANKS
+lnofaktur	INIT	BLANKS
+lBALIK          INIT    BALIK
+lKIRIM          INIT    KIRIM
+l473            INIT    473
+lD              INIT    D
+lK              INIT    K
+lPJ             INIT    PJ
+l1              INIT    1
+lnamamap        INIT    "mmapjrn"
+lDTPOD		INIT	DTPOD
+linfoexp        INIT    INFOEXP
+lkotaex21       INIT    KOTAEX
+lB.EXPMNG	INIT	B.EXPMNG
+lXPDC		INIT	XPDC
+lPODTOKO	INIT	PODTOKO
+lINP1           INIT    INP1
+lversi		INIT	v01.08.2026.0830
+
+IMAGE(trans)
+|_______________|_________________|___________________|___________________|____________|
+
+FIELD(trans)
+tldnobuk                NOCHANGE        INPUTRI 1
+tldnoll                 NOCHANGE        INPUTRI 2
+tldukrwrn               NOCHANGE        INPUTRI 3
+tldbrg                  NOCHANGE        INPUTRI 4
+tldplg                  PROTECT         INPUTRI 5
+
+EDITS(trans)
+e.Validate tldnoll   VALIDATE ppmbukidx mppm 0
+
+MAP(mppm)
+ppmnobuk        tldnoll         REPLACE
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_TARGET tldbukurtidx   lnobuk
+
+
+IMAGE(trans2)
+|_________________|______________|________________|___________
+
+FIELD(trans2)
+tkdstr1         NOCHANGE        INPUTRI     1
+tkdnoll         NOCHANGE        INPUTRI     2
+tkdstr2         NOCHANGE        INPUTRI     3
+tkdstr3         NOCHANGE        INPUTRI     4
+
+
+CALCS()
+ckonnopngs	tkdstr1 == tldstr1
+
+
+SUBFILE(trans2)
+SFL_LINES(10)
+SFL_SELECT ckonnopngs
+SFL_TARGET tkddatbukll lDTPOD tldukrwrn tldbrg
+
+
+/*------------------MAP & KONDISI---------------*/
+
+CALCS()
+cKRM		"KRM"
+cBLK		"BLK"
+cdjointkdkoli   djointkdkoli == 1
+
+cKIRIM          "KIRIM"
+cBALIK          "BALIK"
+cBLKDRV         "BALIK DRIVER"
+ctime           SYSTIME
+cjkkirim        tldgrup2 == "KIRIM" && djoinaktkirim == 0
+cjkbalik        tldgrup2 == "BALIK" && djoinaktbalik == 0
+cpodkirim	tldgrup2 == "KIRIM"
+cpodbalik	tldgrup2 =="BALIK"
+cpodbalik2	tldgrup2 =="BALIK" && djoinppmexp == 1 && tldukrwrn != tldnoll && tldnoll != lnofaktur
+cdjoinppmexp	djoinppmexp == 1 && tldnoll != lnofaktur
+cdjoinppmdlp	djoinppmdlp == 1 && tldnoll != lnofaktur
+ckonaddakt	tldnoll != lnofaktur
+cpng0		djointlmpng == 1 && lpng471 == BLANKS 
+
+c471		"471"
+c473		"473"
+c476		"476"
+cPENUGASAN	"PENUGASAN"
+cPOD		"POD"
+cketKRM           "BARANG TERKIRIM DI" + " " + STRIP(lkotatujuan) + " " + "DAN DITERIMA OLEH" + " " + STRIP(lpenerima)
+cketBLK           "BARANG GAGAL TERKIRIM"
+
+ctimestamp      DO_LIB ap_tmstm(akttgl,aktjam,&lhasil);
+c131.001.101    "131.001.101"
+c411.001.202    "411.001.202"
+crekppnklr      "231.001.101"
+cket            "Penjualan" + " " + STRIP(tldukrwrn)
+chitpenjualan   lppmtotfak / 1.011
+chitppnklr      lhslpenjualan * 1.1 / 100
+cnol		0
+ckonfaktur	tldnoll != lnofaktur
+
+cdjoinmtspenugasan	djoinmtspenugasan == 1
+ctotpod		 lmtstotpph + 1
+cpodsls		 lmtstotppn == lmtstotpph + 1 && djointkdpodtoko == 0
+c474		"474"
+
+cnobukabk473    "473-"+ STRIP(tldukrwrn)
+cadaabk473	djoinabk473 == 1
+
+cnobukabk474	"DRV-" + STRIP(ltlmnoasal)
+cketabk474	"DRIVER SLSKN 474"
+cdjoinabk474driv djoinabk474driv == 0
+
+cQR473		"QR473"
+cQR470		"QR470"
+cdjointbdkotatujuan djointbdkotatujuan == 1
+cdjoinamt2      djoinamt2 == 1
+
+cnomer		"RPD" + THBLS(g_tgltrn) + "-"
+ctipe478jrk	"POD_TDK_SESUAI_JRK"
+/*ctipe478blk	"POD_BARANG_BALIK"*/
+cREVIEWPOD	"REVIEWPOD"
+cdjoinsgmbexpmng djoinsgmbexpmng == 1
+cketabk478jrk	 "POD TDK SESUAI JRK"
+/*cketabk478blk	 "POD BARANG BALIK"*/
+c478		 "478"
+cjrktdksesuai	ltlmtype1 == "KIRIM" && ltlmperpph > 1
+/*cjkpodbalik	ltlmtype1 == "BALIK"*/
+/*cniprosy	"1515918"*/
+ctglhplus1	g_tgltrn + 1
+
+cdjointkdpodtoko djointkdpodtoko == 0
+
+cKONSUMEN	"KONSUMEN"
+
+c476a           ltlmsts == "473" && lscreen == "476"
+c473ok          ltlmsts == "473" && lscreen == "473"
+cbknbalik       lscreen != "476"
+
+
+MAP(maddtkdpodtoko)
+ltlmnoasal      tkdnobuk        REPLACE
+ltlmplg         tkdnoll         REPLACE
+lnobuk          tkdstr1         REPLACE
+lPODTOKO        tkddata         REPLACE
+
+MAP(mupdtlmpod)
+lINP1           tlmsts          REPLACE_IF c476a
+gv_CLSD		tlmsts		REPLACE_IF c473ok
+
+MAP(mupdabk)
+gv_CLSD         abksts          REPLACE
+
+MAP(mupdtldpod)
+cKRM            tldsts          DO_CALC_IF cpodkirim
+cBLK            tldsts          DO_CALC_IF cpodbalik
+
+MAP(mupdmtdpod)
+cKRM            mtdsts          DO_CALC_IF cpodkirim
+cKRM            mtdlok2         DO_CALC_IF cpodkirim
+cBLK            mtdsts          DO_CALC_IF cpodbalik
+cBLK            mtdlok2         DO_CALC_IF cpodbalik
+
+MAP(mupdtkdkoli)
+cKRM            tkdsts          DO_CALC_IF cpodkirim
+cBLK		tkdsts		DO_CALC_IF cpodbalik
+g_usrkode       tkdstr2         REPLACE
+cQR473          tkdjwbstr1      DO_CALC_IF cpodkirim
+cQR470		tkdjwbstr1	DO_CALC_IF cpodbalik
+
+MAP(mupdtlmgudang)
+gv_CLSD         tlmsts          REPLACE_IF cpodkirim
+c471            tlmsts          DO_CALC_IF cpodbalik
+cPENUGASAN      tlmtype1        DO_CALC_IF cpodbalik
+lblanks         tlmtype2        REPLACE_IF cpodbalik
+
+MAP(mupdppt)
+cKRM            pptsts          DO_CALC_IF cpodkirim
+c471            pptsts          DO_CALC_IF cpodbalik
+
+MAP(mupdppd)
+cKRM            ppdsts          DO_CALC_IF cpodkirim
+c471            ppdsts          DO_CALC_IF cpodbalik
+
+MAP(mupdppmdlp)
+cKRM            ppmstskrm       DO_CALC_IF cpodkirim
+c476            ppmstskrm       DO_CALC_IF cpodbalik
+
+MAP(mupdppmexp)
+cKRM            ppmstskrm       DO_CALC_IF cpodkirim
+cKONSUMEN	ppmcabpos	DO_CALC_IF cpodkirim
+c476            ppmstskrm       DO_CALC_IF cpodbalik
+cBLKDRV         ppmcabpos       DO_CALC_IF cpodbalik    /* update lokasi ppmcabpos */
+lblanks		ppmgrup2	REPLACE_IF cpodbalik
+DEBUG ldum      ldum            REPLACE
+
+cnol            ppmtotjs        DO_CALC_IF cpodbalik2
+cnol            ppmtotdis       DO_CALC_IF cpodbalik2
+cnol            ppmtotfak       DO_CALC_IF cpodbalik2
+cnol            ppmsisa         DO_CALC_IF cpodbalik2
+cnol            ppmsisprc       DO_CALC_IF cpodbalik2
+cnol            ppmtothut2      DO_CALC_IF cpodbalik2
+
+MAP(maddakt)
+tldnoll         aktkode         REPLACE
+cPOD            aktdata         DO_CALC
+cketKRM         aktket          DO_CALC_IF cpodkirim
+cketBLK         aktket          DO_CALC_IF cpodbalik
+c473            akttype         DO_CALC_IF cpodkirim
+c476            akttype         DO_CALC_IF cpodbalik
+g_tgltrn        aktcrttgl       REPLACE
+g_tgltrn        akttgl          REPLACE
+tldplg          aktkode2        REPLACE
+g_usrkode       aktcrtusr       REPLACE
+ctime           aktjam          DO_CALC
+tldnobuk        aktnobuk        REPLACE
+tldukrwrn       aktbrg          REPLACE
+ctimestamp      aktlok          DO_CALC
+tldstr1		aktkode3	REPLACE
+
+MAP(maddaktkirim)
+tldnoll         aktkode         REPLACE
+cKIRIM          aktdata         DO_CALC
+cKIRIM          aktket          DO_CALC
+c473            akttype         DO_CALC
+g_tgltrn        aktcrttgl       REPLACE
+g_tgltrn        akttgl          REPLACE
+g_usrkode       aktcrtusr       REPLACE
+ctime           aktjam          DO_CALC
+tldnobuk        aktnobuk        REPLACE
+g_lat           akttotal        REPLACE
+g_lon           aktjml          REPLACE
+tldstr1		aktbrg		REPLACE
+
+MAP(maddaktbalik)
+tldnoll         aktkode         REPLACE
+cBALIK          aktdata         DO_CALC
+cBALIK          aktket          DO_CALC
+c473            akttype         DO_CALC
+g_tgltrn        aktcrttgl       REPLACE
+g_tgltrn        akttgl          REPLACE
+g_usrkode       aktcrtusr       REPLACE
+ctime           aktjam          DO_CALC
+tldnobuk        aktnobuk        REPLACE
+g_lat           akttotal        REPLACE
+g_lon           aktjml          REPLACE
+tldstr1		aktbrg		REPLACE
+
+MAP(mmapmaprek)
+c131.001.101    lrekkas         DO_CALC
+c411.001.202    lrek2           DO_CALC
+crekppnklr      lrekppnklr      DO_CALC
+cket            lket            DO_CALC
+lblanks         lppmtotfak      REPLACE
+lppmtotfak      lppmtotfak      REPLACE_IF cdjoinppmexp
+lblanks         lppmtglfak      REPLACE
+lppmtglfak      lppmtglfak      REPLACE_IF cdjoinppmexp
+lblanks         lppmbisnis      REPLACE
+lppmbisnis      lppmbisnis      REPLACE_IF cdjoinppmexp
+lblanks         lppmdvs         REPLACE
+lppmdvs         lppmdvs         REPLACE_IF cdjoinppmexp
+lblanks         lppmscr         REPLACE
+lppmscr         lppmscr         REPLACE_IF cdjoinppmexp
+lblanks         lppmcab         REPLACE
+lppmcab         lppmcab         REPLACE_IF cdjoinppmexp
+lblanks         lppmmua         REPLACE
+lppmmua         lppmmua         REPLACE_IF cdjoinppmexp
+chitpenjualan   lhslpenjualan   DO_CALC
+chitppnklr      lhslppnklr      DO_CALC
+DEBUG ldum	ldum		REPLACE
+lblanks         lkotatujuan     REPLACE
+lkotatujuan     lkotatujuan     REPLACE_IF cdjointbdkotatujuan
+lblanks         lpenerima       REPLACE
+lpenerima       lpenerima       REPLACE_IF cdjoinamt2
+
+
+MAP(mmapfaktur)
+tldnoll         lnofaktur       REPLACE
+
+MAP(mmapjmltokpod)
+lblanks		lmtstotppn	REPLACE
+lmtstotppn	lmtstotppn	REPLACE_IF cdjoinmtspenugasan
+lblanks		lmtstotpph	REPLACE
+lmtstotpph	lmtstotpph	REPLACE_IF cdjoinmtspenugasan
+lblanks         lnipdriver      REPLACE
+lnipdriver      lnipdriver      REPLACE_IF cdjoinmtspenugasan
+
+MAP(mupdmtspenugasan)
+ctotpod		mtstotpph	DO_CALC_IF cdjointkdpodtoko
+c474		mtssts		DO_CALC_IF cpodsls
+
+MAP(mmapabk473)
+cnobukabk473    lnoabk473       DO_CALC
+
+MAP(mmapabk474drv)
+lblanks		lnoabk474drv	REPLACE
+cnobukabk474	lnoabk474drv	DO_CALC
+
+MAP(maddabkdriver474)
+ltlmdari         abkkym          REPLACE
+lkunciabsen     abkdata         REPLACE
+gv_INPG         abksts          REPLACE
+c474            abkscr          DO_CALC
+g_tgltrn        abktgl          REPLACE
+cnobukabk474    abknobuk        DO_CALC
+cketabk474      abkkym2         DO_CALC
+
+MAP(mmapnobuk478)
+cnomer           lnobuk478      DO_CALC
+lnobuk478        tlmnobuk       REPLACE
+lblanks         lnipbexpmng     REPLACE
+lnipbexpmng     lnipbexpmng     REPLACE_IF cdjoinsgmbexpmng
+
+MAP(maddtlm478jrk)
+tlmnobuk        tlmnobuk        REPLACE
+cREVIEWPOD      tlmdata         DO_CALC
+lnobuk          tlmnoasal       REPLACE
+gv_OPEN         tlmsts          REPLACE
+ctipe478jrk	tlmbisnis	DO_CALC
+ltlmdari	tlmuntuk	REPLACE
+lnipbexpmng	tlmdari		REPLACE
+g_tgltrn	tlmtgl		REPLACE
+ltlmplg		tlmplg		REPLACE
+ltlmpst		tlmpst		REPLACE
+
+MAP(maddabk478jrk)
+lnipbexpmng     abkkym          REPLACE
+lkunciabsen     abkdata         REPLACE
+gt_RINP         abksts          REPLACE
+c478            abkscr          DO_CALC
+ctglhplus1      abktgl          DO_CALC
+tlmnobuk        abknobuk        REPLACE
+cketabk478jrk   abkkym2         DO_CALC
+
+/*
+MAP(maddtlm478blk)
+tlmnobuk        tlmnobuk        REPLACE
+cREVIEWPOD      tlmdata         DO_CALC
+lnobuk          tlmnoasal       REPLACE
+gv_OPEN         tlmsts          REPLACE
+ctipe478blk     tlmbisnis       DO_CALC
+ltlmdari        tlmuntuk        REPLACE
+cniprosy        tlmdari         DO_CALC
+g_tgltrn        tlmtgl          REPLACE
+ltlmplg         tlmplg          REPLACE
+ltlmpst         tlmpst          REPLACE
+ltlmkode	tlmkode		REPLACE
+
+MAP(maddabk478blk)
+cniprosy        abkkym          DO_CALC
+lkunciabsen     abkdata         REPLACE
+gt_RINP         abksts          REPLACE
+c478            abkscr          DO_CALC
+ctglhplus1      abktgl          DO_CALC
+tlmnobuk        abknobuk        REPLACE
+cketabk478blk   abkkym2         DO_CALC
+*/
+MAP(mupdtlmpng)
+tldnobuk	tlmdari		REPLACE
+
+/*-----------------------------------3157----------------------------------------------*/
+
+CALCS()
+cnipsama                svinobuk == ltlmdari
+
+DBCALCS(djoinsvidrv)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      svidattglkod   lDTPNG ltlmtgl lDRIVER
+        DBC_SELECT      cnipsama
+
+MAP(mpsinipdrv)
+psijabatan      lpsijabatan     REPLACE
+
+DBCALCS(djoinpsi)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      psikodidx   ltlmdari
+        DBC_MAP         mpsinipdrv
+
+CALCS()
+cdjoinsvi	djoinsvidrv == 1 && djoinpsi == 1 && (lpsijabatan == "DRIVEREKSPRESS" || lpsijabatan == "DRIVERLOGISTIK")
+ctam1df4	svidf4 + 1
+ctam1df5       	svidf5 + 1
+
+MAP(mupdsvidrv)
+ctam1df4                svidf4          DO_CALC_IF cpodbalik
+ctam1df5                svidf5          DO_CALC_IF cpodkirim
+
+/*--------------------POSTING-------------------*/
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dupdtlmpod,DCOMMAND UPDATE,DTARGET tlmbukidx lnobuk, DMAP mupdtlmpod);
+DO_LIB ap_dbclc(DNAME dmapjmltokpod,DCOMMAND MAPMAP,DMAP mmapjmltokpod);
+DO_LIB ap_dbclc(DNAME dupdmtspenugasan,DCOMMAND UPDATE,DTARGET mtsbukidx ltlmnoasal, DMAP mupdmtspenugasan);
+DO_LIB_IF cdjointkdpodtoko ap_dbclc(DNAME daddtkdpodtoko,DCOMMAND ADD,DFILE tkd, DMAP maddtkdpodtoko);
+DO_LIB ap_dbclc(DNAME dmap474drv,DCOMMAND MAPMAP,DMAP mmapabk474drv);
+DO_LIB_IF cdjoinsvi ap_dbclc(DNAME dupdsvidrv460,DCOMMAND UPDATE_RANGE,DTARGET svidatbuktgl   lDTPNG ltlmdari ltlmtgl,DMAP mupdsvidrv);
+DO_LIB_IF cdjoinabk474driv ap_dbclc(DNAME daddabkdriver474,DCOMMAND ADD,DFILE abk, DMAP maddabkdriver474);
+
+DO_LIB ap_dbclc(DNAME dmapnobuk478, DCOMMAND MAPMAP, DMAP mmapnobuk478);
+DO_LIB_IF cjrktdksesuai ap_dbclc(DNAME daddtlm478jrk,DCOMMAND ADD ,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {stspjbuk},DMAP maddtlm478jrk);
+DO_LIB_IF cjrktdksesuai ap_dbclc(DNAME daddabk478jrk,DCOMMAND ADD,DFILE abk, DMAP maddabk478jrk);
+
+/*DO_LIB_IF cjkpodbalik ap_dbclc(DNAME daddtlm478blk,DCOMMAND ADD ,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {stspjbuk},DMAP maddtlm478blk);
+DO_LIB_IF cjkpodbalik ap_dbclc(DNAME daddabk478blk,DCOMMAND ADD,DFILE abk, DMAP maddabk478blk);
+*/
+
+/* auto posting 473 dan 476 di 2911 lpil==39 dan lpil==40 */
+
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmap473,DCOMMAND MAPMAP,DMAP mmapabk473);
+DO_LIB_IF cbknbalik ap_dbclc(DNAME dupdabk,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen lnobuk, DMAP mupdabk);
+DO_LIB_IF cadaabk473 ap_dbclc(DNAME dupdabk473,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen lnoabk473, DMAP mupdabk);
+DO_LIB ap_dbclc(DNAME dupdtldpod,DCOMMAND UPDATE,DTARGET tldprmidx tldprm, DMAP mupdtldpod);
+DO_LIB ap_dbclc(DNAME dupdmtdpod,DCOMMAND UPDATE,DTARGET mtdotoidx tldlok, DMAP mupdmtdpod);
+
+DO_LIB ap_dbclc(DNAME dmaprek2,DCOMMAND MAPMAP,DMAP mmapmaprek);
+DO_LIB_IF cpodbalik2 ap_adjrn(l1,lrekkas,tldukrwrn,lket,lK,lPJ,lppmtotfak,lppmtglfak,lppmscr,lppmcab,lppmbisnis,lppmdvs,g_strksg,l1,lnamamap);
+DO_LIB_IF cpodbalik2 ap_adjrn(l1,lrek2,tldukrwrn,lket,lD,lPJ,lhslpenjualan,lppmtglfak,lppmscr,lppmcab,lppmbisnis,lppmdvs,g_strksg,l1,lnamamap);
+DO_LIB_IF cpodbalik2 ap_adjrn(l1,lrekppnklr,tldukrwrn,lket,lD,lPJ,lhslppnklr,lppmtglfak,lppmscr,lppmcab,lppmbisnis,lppmdvs,g_strksg,l1,lnamamap);
+
+DO_LIB_IF ckonfaktur ap_dbclc(DNAME dupdtlmgudang1,DCOMMAND UPDATE,DTARGET tlmbukidx tldukrwrn,DMAP mupdtlmgudang);
+DO_LIB_IF ckonfaktur ap_dbclc(DNAME dupdppt1,DCOMMAND UPDATE_RANGE,DTARGET pptbukotosts tldnoll, DMAP mupdppt);
+DO_LIB_IF ckonfaktur ap_dbclc(DNAME dupdppd1,DCOMMAND UPDATE_RANGE,DTARGET ppdbukbrgidx tldnoll, DMAP mupdppd);
+DO_LIB_IF cdjoinppmexp ap_dbclc(DNAME dupdppmexp,DCOMMAND UPDATE,DTARGET ppmbukidx tldukrwrn, DMAP mupdppmexp);
+DO_LIB_IF cdjoinppmdlp ap_dbclc(DNAME dupdppmdlp,DCOMMAND UPDATE,DTARGET ppmbukidx tldnoll, DMAP mupdppmdlp);
+
+DO_LIB_IF cpng0	ap_dbclc(DNAME dupdtlm, DCOMMAND UPDATE, DTARGET tlmbukidx tldstr1, DMAP mupdtlmpng);
+DO_LIB_IF ckonaddakt ap_dbclc(DNAME daddakt1,DCOMMAND ADD,DFILE akt, DMAP maddakt);
+DO_LIB_IF cjkkirim ap_dbclc(DNAME daddaktkirim,DCOMMAND ADD,DFILE akt, DMAP maddaktkirim);
+DO_LIB_IF cjkbalik ap_dbclc(DNAME daddaktbalik,DCOMMAND ADD,DFILE akt, DMAP maddaktbalik);
+DO_LIB_IF cdjointkdkoli ap_dbclc(DNAME dupdtkdkoli,DCOMMAND UPDATE_RANGE,DTARGET tkdbukidx tldbrg, DMAP mupdtkdkoli);
+DO_LIB ap_dbclc(DNAME dmmapfaktur,DCOMMAND MAPMAP,DMAP mmapfaktur);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME ddeltkddetpod,DCOMMAND DELETE,DTARGET tkdprmidx tkdprm);
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+
+END_SCREEN

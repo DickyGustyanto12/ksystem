@@ -1,0 +1,187 @@
+SCREEN 3159 QUERY_TYPE t.TokoNoo
+SCR_FILE mts
+SCR_LOGFLD mtsnobuk 
+
+LOCAL
+PGM_FIELDS
+ltomdet_d    	STRING		20
+ltomdet_2d    	STRING		20
+lkettotal       STRING          16  
+lketdetil       STRING          16  
+lversi          STRING          21 
+lmapbtf         STRING          30   
+lnamtrnjml      STRING          21
+l11		INT2  		4
+lDTTABEL        STRING          11
+lAHASS          STRING          21
+lCABAHASS       STRING          21
+lDTSPK          STRING          11
+lxls            STRING          15
+lpil            INT2            2 
+ltglawl		DATE		4
+ltglakh		DATE		4
+   
+ 
+IMAGE(master) 
+/----------------------------------------------------\
+|/--------------------------------------------------\|
+||t.KdNoo   : __________________________ __________ ||
+||t.NmNoo   : __________________________ __________ ||
+||t.Alamat  : _____________________________________ ||
+||i.Prov    : _____________________________________ ||
+||i.Kota    : _____________________________________ ||
+||i.Kec     : _____________________________________ ||
+||i.Kel     : _____________________________________ ||
+||i.KdPos   : _____________________________________ ||
+||i.Telp    : _____________________________________ ||
+||t.Lon     : _________________________.___________ ||
+||t.Lat     : _________________________.___________ ||
+|\--------------------------------------------------/|   
+\----------------------------------------------------/
+
+
+FIELD(master)
+   mtsnobuk     PROTECT            	INPUTRI   1 
+   mtstgl      	PROTECT {DD-MM-YY} 	INPUTRI   2  
+   mtsuntuk    	PROTECT            	INPUTRI   2  
+   mtsdata     	PROTECT            	INPUTRI   2  
+   mtsket       ALLCAPS SCROLL     	INPUTRI   3 
+   mtstype1    	PROTECT 	        INPUTRI   4
+   mtstype2    	ALLCAPS SCROLL 		INPUTRI   5 
+   mtsgrup    	PROTECT            	INPUTRI   6
+   mtsgrup2    	PROTECT           	INPUTRI   7
+   mtshcex  	PROTECT SCROLL     	INPUTRI   8 
+   mtshcin  	ALLCAPS SCROLL     	INPUTRI   9 
+   mtstotppn   	ALLCAPS SCROLL      	INPUTRI   11 
+   mtstotpph   	ALLCAPS SCROLL      	INPUTRI   12 
+
+DEFAULTS(master)
+lversi		INIT		v.01.07.25.1121
+mtsdata		INIT		DATANOO
+mtsdata		INIT_QUERY	DATANOO
+ltomdet_d    	INIT   		"1d.Isi Barang"
+ltomdet_2d    	INIT   		"2d.Void"
+lkettotal   	INIT		TOTAL
+lketdetil   	INIT		TTLDETIL
+mtsscr       	INIT            {g_scrnumstr}
+mtstgl		INIT 		{g_tgltrn}
+mtstgl		INIT_UPDATE	{g_tgltrn}
+mtstgl		INIT_QUERY 	{g_tgltrn}
+mtssts		INIT 		OPEN
+lmapbtf		INIT		mapbtf
+l11    		INIT	        11 
+lDTTABEL	INIT		DTTABEL
+lAHASS		INIT		AHASS
+lCABAHASS	INIT		CABAHASS
+lDTSPK		INIT		DTSPK
+
+IMAGE(transt) 
+/-----------------------t---------t-----------t-----------t-----------\
+|t.NoSpk                |t.NipSdm |t.Kunjungan|t.TkDaftar |t.RncOrder |
+\-----------------------.---------.-----------.-----------.-----------/
+
+IMAGE(trans) 
+|_______________________|_________|___________|___________|___________|
+
+FIELD(trans)
+mtdbrg        	ALLCAPS SCROLL    INPUTRI      2 
+mtdlok     	PROTECT SCROLL    INPUTRI      3 
+mtdjasbrg   	PROTECT SCROLL    INPUTRI      4  
+mtddk       	PROTECT SCROLL    INPUTRI      4  
+mtdlok2     	PROTECT SCROLL    INPUTRI      4  
+
+EDITS(trans)
+t.Validatespk   mtdbrg  VALIDATE svidatbuktgl msvi {PlDTSPK} {Smtdtglfak}
+
+MAP(msvi)
+sviyt1		mtdjasbrg	REPLACE
+svistr32	mtddk		REPLACE
+svistr31	mtdlok2		REPLACE
+
+DEFAULT(trans)
+mtdsisbrg	INIT		{stssetsisbrg}
+lnamtrnjml	INIT		"mtdjml2"
+
+SUBFILE(trans)
+SFL_LINES(7)  
+SFL_TITLE(transt)
+SFL_TARGET mtdbukurtidx          mtsnobuk	
+
+SFL_MAP
+mtsnobuk     	mtdnobuk	
+mtstgl		mtdtglfak	
+mtssts         	mtdsts		
+mtsscr		mtdscr		
+mtsdata		mtddata		
+
+
+MAP(mmapmtd)
+mtdtmp1   	mtdtmp2  	REPLACE  /* Pada saat diisi Operator */
+
+DBCALCS(dmapmtd)
+DBC_COMMAND MAPMAP
+DBC_MAP     mmapmtd
+
+/*****************************************************************************/
+SPCALCS(sptransadd)
+dmapmtd
+
+POSTING(trans)
+PST_ADDCMD sptransadd
+
+
+CALCS()
+cstsOPEN_PMT	mtssts == "OPEN"
+cOPEN_det0      mtssts == "OPEN"
+
+PERMIT(master)
+  PMT_IGNDET_COND cOPEN_det0      
+  PMT_UPDALL_COND cstsOPEN_PMT 
+  PMT_DEL_COND cstsOPEN_PMT
+
+
+IMAGE(report) 
+/---------------------------------\
+
+   i.Pil       : ___       
+   i.Tgl       : _________  i.Sd _________
+   i.Xls       : _________
+\---------------------------------/
+
+
+FIELD(report)
+   lpil          ALLCAPS                      NONE            1    
+   ltglawl       NONE NOLIMIT {DD-MM-YY}      INPUTRI         2
+   ltglakh       NONE NOLIMIT {DD-MM-YY}      INPUTRI         3
+   lxls          NONE                         INPUTRI         4 
+
+CALCS()
+ctglawlbln      ststglprjgl+1
+cpil1a		lpil == 1 && lxls == "TIDAK"
+cpil1b		lpil == 1 && lxls == "YA"
+
+DEFAULTS(report)
+ltglawl         INIT            {ctglawlbln}
+ltglakh         INIT            {g_tgltrn}
+lxls            DFALT_LIST      TIDAK YA BLANKS
+lpil		DFALT_SCAN_BLANKS	1 "REPORT 3159 BY DATE"
+
+MAP(mparam)
+ltglawl		ltglawl		REPLACE
+ltglakh		ltglakh		REPLACE
+
+RTREE(report1a)
+RT_COND cpil1a
+USES_SCRIPT(scr3159-p1.rptdesign)
+RT_MAP   mparam
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(report1b)
+RT_COND cpil1b
+USES_SCRIPT(scr3159-p1.rptdesign)
+RT_MAP   mparam
+RT_XLSX
+RT_PRINT_BACKUP
+
+END_SCREEN

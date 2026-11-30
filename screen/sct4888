@@ -1,0 +1,141 @@
+SCREEN 4888 APP_TYPE api_jsonopartns
+
+LOCAL
+PGM_FIELDS
+lftmnofak31		STRING  31
+lBUKUTAMU31		STRING  31
+lBUKUTAMU21		STRING  21
+lerror    		STRING  51
+lerrormsg    	        STRING  201
+lno    		        INT2    2
+lnamfil                 STRING  31
+lrequestreply           STRING  31
+lmsttitle               STRING  31
+ldettitle               STRING  31
+lmstlabels              STRING  201
+ldetlabels              STRING  201
+lmstfields              STRING  201
+ldetfields              STRING  201
+lmstnamamap             STRING  31
+ldetnamamap             STRING  31
+ldatetype               INT2    2
+lmapnam		        STRING	21
+lcalcnam                STRING  21
+lsavedata               INT2	2
+lTELP                   STRING	11
+lKGW21   	        STRING  21
+lmnext                  STRING  31
+lnoscr                  INT2    2
+lBUKUTAMU		STRING	11
+lversi			STRING	21
+/*
+DBCALCS(djoincon)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	condathpidx   lTELP ppmnobuk 
+*/
+IMAGE(master) 
+/----------------------------------------\
+| i.NoBuk   : ____________________       |
+\----------------------------------------/
+
+FIELDS(master)
+   ftmnofak            NONE           INPUTRI          1 
+
+DEFAULTS(master)
+  lversi	INIT    V.27022026.1624 
+  lTELP		INIT    TELP
+  lnamfil       INIT    {r_string1}
+  ldatetype     INIT    1
+  lmapnam       INIT    BLANKS
+  lcalcnam      INIT    BLANKS
+
+lmstlabels      INIT    "Notelp+Nama+Soa+IklanDari+LokJual+Provinsi+Cabang+Divisi+Bisnis+TglJual+Ktp+Npwp+Sales+toko+RpTotal"
+lmstfields      INIT    "ftmnofak+ftmalamat1+ftmkode1+ftmkode2+ftmkode3+ftmkat+ftmcab+ftmdvs+ftmkode4+ftmtgl1+ftmnobuk1+ftmkode5+ftmno4+ftmnobuk4+ftmjml2"
+ldetlabels      INIT    "Nourut+KodeBrg+Jumlah+Harga+SubTotal+PerDisc+Disc+TtlStlhDisc"
+ldetfields      INIT    "ahmnourt+ahmnofak2+ahmjml1+ahmhrg1+ahmhrg2+ahmhrg3+ahmhrg4+ahmhrg5"
+/*
+lmstfields      INIT    "ftmnofak+ftmalamat1+ftmkode1+ftmkode2+ftmkode3+ftmcab+ftmdvs+ftmkode4+ftmtgl1+ftmplg+ftmtype4+ftmsup+ftmnama1+ftmnobuk1+ftmkode5+ftmno4+ftmjml2"
+lmstfields      INIT    "ppmdata+ppmnobuk+ppmpry+ppmmakelar+ppmgrup+ppmcab+ppmdvs+ppmbisnis+ppmtglfak+ppmplg+ppmtk+ppmsup+ppmnama+ppmktp+ppmnopjk+ppmsales+ppmtotfak"
+ldetfields      INIT    "ppdnourt2+ppdjasbrg+ppdkat+ppdbrg+ppdkb+ppdlok+ppdukrwrn+ppdsat+ppdjml+ppdhrg+ppdsubtot+ppdperdis+ppdtotdis+ppdtotfak"
+*/
+
+lrequestreply   INIT    "reply"
+lmsttitle       INIT 	"master" /* changed to master, error in json_tokenise  */
+ldettitle       INIT 	"detail"
+ldetnamamap     INIT    "mdetail"
+lmstnamamap     INIT    "mmaster"
+lsavedata	INIT	1
+lno             INIT    3
+lno             INIT_UPDATE     3
+lerror	        INIT    "SALAH"
+lerrormsg	INIT	"TESTERORR"
+lKGW21		INIT	KGW21
+lnoscr		INIT	4885
+lmnext		INIT	mnext
+lBUKUTAMU	INIT	BUKUTAMU
+lBUKUTAMU31	INIT	BUKUTAMU31
+lBUKUTAMU21	INIT	BUKUTAMU  
+
+MAP(mnext)
+ftmnofak	r_string2	REPLACE
+
+MAP(mdetail)
+	ftmnofak	ahmnofak	REPLACE
+	ftmcab		ahmcab		REPLACE
+	lBUKUTAMU31 	ahmno1  	REPLACE
+	lBUKUTAMU   	ahmdata 	REPLACE
+        gv_INPG		ahmsts		REPLACE
+        ftmoto		ahmnobuk3	REPLACE
+        ftmtgl1         ahmtgl1         REPLACE
+
+MAP(mmaster)
+	lBUKUTAMU   	ftmdata 	REPLACE
+        gv_INPG		ftmsts		REPLACE
+	lBUKUTAMU21	ftmno1		REPLACE
+	lBUKUTAMU21	ftmno2		REPLACE
+
+EDITS(master)
+No Bukti tidak ada ftmnofak VALIDATE_DUP ftmdatbukidx mftmok {PlBUKUTAMU} 
+
+MAP(mftmok)
+   ftmnofak	ftmnofak 	REPLACE
+   ftmnofak	lftmnofak31 	REPLACE
+
+
+HOOKS(master)
+   BEFORE_INPUT cur_field=ftmnofak DO_LIB ap_rdjsn(lnamfil,lmstlabels,lmstfields,lmstnamamap,ldetlabels,ldetfields,ldetnamamap,lsavedata);
+
+IMAGE(transt) 
+/-----t---------------t-----------------------------------t--------t---------------------\
+|i.Urt|i.Rek          | i.Keterangan                      |  Dk    |    i.Jumlah         |
+\-----.---------------.-----------------------------------.--------.---------------------/
+
+IMAGE(trans) 
+| ___ | _____________ |__________________________________ |        | ________________.__ |
+     
+FIELD(trans)
+ahmnourt        NUMERIC INPUTRI 1
+ahmnofak        ALLCAPS INPUTRI 2
+ahmno1          PROTECT NONE    4
+ahmjml1         NUMERIC INPUTRI 6
+
+SUBFILE(trans)
+SFL_LINES(8)  
+SFL_TITLE(transt) 
+SFL_TARGET
+ahmstsfakidx   gv_INPG lftmnofak31 lBUKUTAMU31
+
+SFL_MAP
+ftmnofak        ahmnofak        REPLACE
+lBUKUTAMU       ahmdata         REPLACE
+lBUKUTAMU31     ahmno1          REPLACE
+gv_INPG         ahmsts          REPLACE
+
+SPCALCS(spmaster)
+DO_LIB ap_jspok();  
+DO_LIB ap_nxpst(lnoscr,lmnext);
+
+POSTING(master)
+   PST_COMMAND     spmaster       
+
+END_SCREEN

@@ -1,0 +1,208 @@
+SCREEN 3511 QUERY_TYPE s.VoidKembali450
+SCR_LOGFLD btlnobuk 
+SCR_FILE btl
+SCR_VOIDPST  /* SCR_BATALPST-->g_batalpst = 1, SCR_VOIDPST-->g_batalpst == 2*/ 
+SCR_NXT_POSTING 3560 
+SCR_NXT_MAP mnext
+SCR_NXT_COND cbtlOPEN
+	
+
+LOCAL
+PGM_FIELDS 
+lCLSD           STRING       5
+lOPEN           STRING       5
+ldum      	STRING	     2 
+ldetail1	STRING		21
+ldetail2	STRING		21
+ldetail3	STRING		21
+lbtlscrtrn		STRING		11
+ltotal		DFLOAT		8
+
+MAP(mnext)
+btlnobuk         r_string10   REPLACE
+btlno            r_string11   REPLACE
+
+CALCS()
+cbtlOPEN	btlsts == "OPEN"
+
+IMAGE(master) 
+/-------------------------------------------------------------------------------------------\
+|/-----------------\/----------------------------------\/----------------------------------\|
+||i.Cab:__________ ||i.NoBtl  :________________        || i.Tgl :__________  i.Sts: _____  ||
+||i.Scr:__________ ||i.NoBuk  :________________        || i.Kode:___________ i.Scr: _____  ||
+||t.Kwi:__________ ||t.StsApr1:________________ ___ ___|| t.NoHL:_______________ _________ ||
+|\-----------------/\----------------------------------/\----------------------------------/|
+| _______________ ______________ ___________________ ____________________                   |
+\-------------------------------------------------------------------------------------------/
+
+FIELD(master)
+btlcab		ALLCAPS    			INPUTRI 1
+btlno		PROTECT 			INPUTRI 2
+btltgl		PROTECT NOLIMIT {DD-MM-YY} 	INPUTRI 3
+btlsts		PROTECT 			INPUTRI 4
+
+btlscrtrn	NOCHANGE   			INPUTRI 5
+btlnobuk	ALLCAPS    			INPUTRI 6
+btlkode		PROTECT         		INPUTRI 7
+btlscr		PROTECT QPROTECT           	INPUTRI 8
+btlexp		NOCHANGE			INPUTRI	9
+btlkodeapr      PROTECT				INPUTRI 10
+btlstsapr	PROTECT				INPUTRI 10
+btldvs		PROTECT				INPUTRI	11
+btlnobuk2	ALLCAPS				INPUTRI 11
+btljml		PROTECT				INPUTRI 11
+
+ldetail1	TOMBOL				INPUTRI	10
+ldetail2	TOMBOL				INPUTRI 11
+ldetail3	TOMBOL				INPUTRI 12
+ppmnoll  	NOCHANGE SCROLL          	INPUTRI 13
+
+DEFAULTS(master)
+btlsts   INIT_QUERY     OPEN
+btlscrtrn	DFALT_SCAN_BLANKS    450 "Ulang450"
+btljam		INIT	      SYSTIME 
+btltgl   	INIT	      {g_tgltrn}
+btlscr		INIT	      {g_scrnumstr}
+btlscr		INIT_QUERY    {g_scrnumstr}
+btlsts		INIT          OPEN 
+lCLSD           INIT          CLSD 
+lOPEN           INIT          OPEN 
+ldetail1	INIT		"1d.Detail"
+ldetail2	INIT		"2d.UploadBukti"
+ldetail3	INIT		"3d.AlasanBatal"
+
+CALCS()
+cadd	      	g_curcmd == 1
+cnomer        	"BTL" + STRIP(cabkdfak) + THBLS(btltgl) + "-"
+ctglok	      	(btlscrtrn == "614" && (THBLS(btltgl) == THBLS(ppmtglfak) || g_grpnam == "ADHDVH" || g_grpnam == "ADHHEAD" || g_usrkode == "1027490" || g_usrkode == "1000635")) || btlscrtrn != "614"
+cfakturok	g_grpnam == "RI"
+c201		"201"
+
+EDITS(master)
+e.MandatoryCab btlcab 	  MANDATORY
+e.MandatoryNoBuk btlnobuk MANDATORY
+e.MandatoryDrScr btlscrtrn MANDATORY
+e.ValidateCab btlcab 	  VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+e.ValidateNoBuk btlnobuk VALIDATE ppmbukidx mppm1 sppm3511 
+
+
+MAP(mppm1)
+ppmnobuk        btlnobuk        REPLACE
+ppmtk           ppmtk           REPLACE
+
+MAP(mcab)
+cabkode		btlcab		REPLACE
+btlscrtrn       lbtlscrtrn       REPLACE
+
+MAP(mscr)
+btlscrtrn       lbtlscrtrn      REPLACE
+
+MAP(mnomer)
+cnomer		btlno		DO_CALC_IF cadd	
+  
+MAP(mdum)
+ldum   	ldum  	REPLACE
+  
+
+HOOKS(master)
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW mnomer    
+BEFORE_INPUT  cur_field=btlscrtrn   DO_MAP SHOW mscr
+AFTER_INPUT  cur_field=btlscrtrn   DO_MAP SHOW mscr
+AFTER_INPUT  cur_field=btlnobuk    DO_MAP SHOW
+             IF cfakturok mdum
+             ELSE HKCURSOR STAY
+                  HKMSG t.BtlDhlByrKnsmn
+AFTER_INPUT  cur_field=btlnobuk    	DO_MAP SHOW
+             IF ctglok mdum
+             ELSE HKCURSOR STAY
+                  HKMSG Tahun Bulan(dari Bukti) harus = Tahun Bulan (saat ini), Jadi No.ini tidak bisa di Void
+
+IMAGE(transt) 
+/----t------t----t-------------t----t---------------t------------t---------------------------------\
+|i.No|i.CabT|i.FL|i.NoFak      |i.Ty|i.Jumlah       |i.RekDeb    |i.Keterangan                     |
+\----.------.----.-------------.----.---------------.------------.---------------------------------/
+
+IMAGE(trans) 
+|____|______| __ |_____________| __ |____________.__|____________|_________________________________|
+
+FIELD(trans)
+   bkdurt         PROTECT            INPUTRI       1 /* Kode Rekening */
+   bkdcabat       PROTECT  SCROLL     INPUTRI      2 /* Kode Rekening */
+   bkdfl          PROTECT  SCROLL    INPUTRI       3 /* Kode Rekening */
+   bkdbukll       PROTECT  SCROLL     INPUTRI      4 /* Kode Rekening */
+   bkdtype        PROTECT            INPUTRI       5
+   bkdtotal       NOCHANGE            INPUTRI      6 /* jumlah */
+   bkdnobbm       NOCHANGE SCROLL     INPUTRI      7 /* Kode Rekening */
+   bkdket         NOCHANGE  SCROLL    INPUTRI      10
+
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_APP_TYPE
+SFL_COND c201 
+SFL_LINES(11)   
+
+SFL_TARGET
+bkdbukurtidx   btlnobuk 
+
+IMAGE(transat)
+/--------------------------------------\
+|/----UPLOAD--------------------------\|
+||                                    ||
+||                                    ||
+||                                    ||
+||                                    ||
+||                                    ||
+||                                    ||
+||                                    ||
+|\------------------------------------/|
+\--------------------------------------/
+
+IMAGE(transa)
+
+CALCS()
+ctransa         btlsts == "OPEN"
+chapusfoto	g_usrkode == ""
+
+MAP(mupdfoto)
+ltotal          btltotal       REPLACE
+
+DBCALCS(dupdfoto)
+DCOMMAND        UPDATE
+DTARGET         btlnoidx btlno
+DMAP            mupdfoto
+
+SUBFILE(transa)
+SFL_TITLE(transat)
+SFL_LINES(1)
+SFL_UPLFLD btlno
+SFL_UPLFLD_DBCALCS dupdfoto
+SFL_UPL_COND    ctransa
+SFL_UPL_DELCOND chapusfoto
+SFL_TARGET	btlnoidx btlno 
+
+
+/********************PENAMBAHAN NOMOR OTOMATIS ****************/
+MAP(maddbuk)
+btlno    btlno   REPLACE
+
+SPCALCS(sadd)
+DO_LIB ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE btl,DLTARGET btlnoidx btlno,DLLEN {stspjbuk},DMAP maddbuk);
+
+
+/*------------------POSTING-------------------*/
+POSTING(master)
+   PST_SUB_ADDCMD sadd
+
+CALCS()
+cstsOPEN   btlsts == "OPEN" && btlstsapr == BLANKS
+csatu	   1
+ctambah    (g_grpnam=="ADHSPV" || g_grpnam=="RI")
+
+PERMIT(master)
+PMT_ADD_COND   ctambah 
+PMT_UPDALL_COND cstsOPEN
+PMT_DEL_COND cstsOPEN
+PMT_IGNDET_COND csatu      
+ 
+END_SCREEN

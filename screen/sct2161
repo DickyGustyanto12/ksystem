@@ -1,0 +1,93 @@
+SCREEN 2161 APPLICATION_TYPE t.CekHarga
+SCR_NO_REKAM_NOCLEAR
+SCR_NOLOGIN_OK
+
+LOCAL
+PGM_FIELDS 
+lkotaasal       STRING		 21 
+lkotatujuan     STRING		 21 
+lharga          DFLOAT           8
+l2590           INT2             2
+lm2590          STRING          15
+ltlcasl         STRING          21
+ltlctuj         STRING          21
+lrmdgab          STRING          61
+lhasil1          DFLOAT           8 
+lhasil2          DFLOAT           8 
+lhasil3          DFLOAT           8 
+lbts1            DFLOAT           8 
+lbts2            DFLOAT           8 
+lbts3            DFLOAT           8 
+lhasil1_txt        STRING           21
+lhasil2_txt        STRING           21
+lberat           DFLOAT           8 
+
+DBCALCS(djoinrmd1)
+DBC_COMMAND     JOIN
+DBC_TARGET      rmdstsgabidx   gv_INPG   lrmdgab
+
+IMAGE(master) 
+/---------------------------------------\
+|/-------------------------------------\|
+| t.Ket2161                            ||
+  spasi
+||t.KtAsl _____________________________|| 
+||t.KtTuj _____________________________|| 
+||t.BrtKg _______                      ||
+  spasi
+  spasi
+||t.Harga ________________________     || 
+ spasi
+|\-------------------------------------/|
+\---------------------------------------/
+
+FIELD(master)
+lkotaasal 	ALLCAPS              MEDIUM  1 
+lkotatujuan     ALLCAPS              MEDIUM  2 
+lberat          NUMERIC              MEDIUM  2
+lharga          NOCHANGE             MEDIUM  26
+
+
+DEFAULTS(master)
+l2590           INIT        	2590
+lm2590          INIT        	m2590
+lbts1           INIT            1
+lberat          INIT            1
+
+
+EDITS(master)
+t.ValidateKota  lkotaasal VALIDATE tbldtkodidx mtbl stbl {Pgv_dtkota}
+t.ValidateKota  lkotatujuan VALIDATE tbldtkodidx mtbl2 stbl {Pgv_dtkota} 
+
+CALCS()
+crmdgab      STRIP(ltlcasl) + STRIP(ltlctuj) + "REG"
+cdjoinrmd1   djoinrmd1 == 1
+ctothrg      lberat * lhasil1
+
+MAP(mtbl)
+tblkode  		lkotaasal     REPLACE
+tbldvs                  ltlcasl       REPLACE
+crmdgab                 lrmdgab        DO_CALC
+
+MAP(mtbl2)
+tblkode  		lkotatujuan   REPLACE
+tbldvs                  ltlctuj       REPLACE
+crmdgab                 lrmdgab       DO_CALC
+lhasil1                 lharga        REPLACE
+ctothrg                 lharga        DO_CALC
+
+MAP(mharga)
+ctothrg                 lharga        DO_CALC
+
+MAP(m2590)
+g_usrkode       r_string1  REPLACE
+g_scrnumstr     r_string2  REPLACE
+lkotaasal       r_string3  REPLACE
+tlmcab          r_string4  REPLACE
+
+HOOKS(master)
+AFTER_INPUT     cur_field=lkotatujuan       DO_LIB_IF cdjoinrmd1 ap_ambts(gv_INPG,lrmdgab,lbts1,lbts2,lbts3,&lhasil1,&lhasil2,&lhasil3,lhasil1_txt,lhasil2_txt);
+AFTER_INPUT     cur_field=lberat            DO_MAP SHOW mharga
+AFTER_INPUT 	cur_field=lberat            DO_LIB ap_nxpst(l2590,lm2590);   
+
+END_SCREEN

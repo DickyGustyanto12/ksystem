@@ -1,0 +1,887 @@
+SCREEN 132 QUERY_TYPE i.MasterJmlKry
+SCR_FILE hrm
+SCR_GRPMENU i.Recruitment
+SCR_LOGFLD hrmnobuk 
+SCR_QRY_SCAN dbscancad
+
+
+LOCAL
+PGM_FIELDS
+lTGTBRKS		STRING	11
+lthbl21a			STRING	21
+lcadprm			INT4	4
+lcadtot1		INT2	2
+lcadtot1x		INT2	2
+lcadarea		STRING	21
+lcadkolek	STRING	21
+ltldperdis1		DFLOAT	8
+ltldsat		 	STRING  21  
+ltldukrwrn	 	STRING  21  
+lpersento	     STRING 	21
+lakttgl2  	     DATE		4
+lakttgl2a  	     DATE		4
+lRESIGN		     STRING		11
+lSP    		     STRING		11
+lSBIN  		     STRING		11
+ljum_sp3aktif	     INT2		2
+ljum_sbin3aktif	     INT2		2
+ljum_md      	     INT2		2
+llevel		     STRING		11
+llevelakt	     STRING		11
+lIN		     STRING		21	
+lcabpos		     STRING		11
+ltotal_target	     INT2		2
+ltotal_tgt   	     INT2		2
+ltotalX      	     INT2		2
+lselisih     	     INT2		2
+lnamauser	     STRING		21
+lTAHUNBULAN	     STRING		21
+ltomdet_d    	     STRING		30
+ltomdet_2d    	     STRING		30
+ltomdet_3d    	     STRING		30
+ltomdet_4d    	     STRING		30
+ltomdet_5d    	     STRING		30
+ltomdet2_d    	     STRING		30
+lthbl21		     STRING		21
+lMPPDIV		     STRING		11
+lcabtwr		     STRING		21
+lalamat		     STRING		31
+lnamacab	     STRING		31
+lBISDEPT	     STRING		21
+lDIVISI21	     STRING		21
+lGROUPING	     STRING		21
+lMPPAWLBLN	     STRING		11
+ldum			STRING		2
+lhasil			STRING		5
+ln4			INT2		2
+ln2			INT2		2
+ltgtact 		DFLOAT		8
+ljabatan		STRING		21
+lpsists 		STRING		5 
+ltgtmpp			DFLOAT		8
+lmppawlbln2		DFLOAT		8
+ltbtdf1			DFLOAT		8
+lupd			STRING	11
+
+DBCALCS(djointbdgrup)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tbddatkodidx	gv_dttabel	gv_personal	lGROUPING	cadtype
+
+DBCALCS(djointbdgrup2)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tbddatkodidx    gv_dttabel      gv_personal     lGROUPING       aktkode2
+
+DBCALCS(djointld132)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tldstsbrgukr lTGTBRKS gv_CLSD lthbl21 cadarea cadkolek
+
+MAP(mjointbtpersento)
+tbtdf1			ltbtdf1		REPLACE
+
+DBCALCS(djointbtpersento)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tbtdattypkod   gv_dttabel gv_dttabel21 gv_personal lpersento tldukrwrn tldsat 
+	DBC_MAP		mjointbtpersento
+
+MAP(mjoinakt)
+akttgl2			lakttgl2	REPLACE
+
+DBCALCS(djoinakt)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	aktkodtypidx	hrmnip1	lSP lIN
+	DBC_MAP		mjoinakt
+
+MAP(mjoinakt2)
+akttgl2                 lakttgl2a        REPLACE
+
+DBCALCS(djoinakt2)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      aktkodtypidx    hrmnip1 lSBIN lIN
+        DBC_MAP         mjoinakt2
+
+MAP(mjoinpsi)
+psijabatan		ljabatan	REPLACE
+psists			lpsists		REPLACE
+
+DBCALCS(djoinpsi)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	psikodidx  hrmnip1               	
+	DBC_MAP		mjoinpsi
+
+DBCALCS(djoinpsddiv2)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	psddatpsmkod	lMPPDIV hrmnobuk psdkode
+
+DBCALCS(djointld)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tldplgbrgidx	gv_tgtmpp gv_CLSD hrmnobuk cadtype tldukrwrn
+
+DBCALCS(djoincad)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	cadcabdtidx     hrmnip1 gv_tgtmpp cadtype lthbl21             
+
+DBCALCS(djoinakt3)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      aktkodtypidx    hrmnip1 lMPPAWLBLN lthbl21
+
+CALCS()
+clevelsama	cadkolek==ltldsat 
+
+MAP(mjoincad1d)
+cadtot1			ltldperdis1		REPLACE_IF clevelsama
+
+DBCALCS(dbscancad1d)
+	DBC_COMMAND	SCANSCAN
+	DBC_TARGET      caddatcabare   gv_tgtmpp hrmnip1 ltldukrwrn lthbl21   
+	DBC_SUM_MAP	mjoincad1d
+
+MAP(mscancad)
+cadtot5			ltotal_tgt	REPLACE
+	
+DBCALCS(dbscancad)
+	DBC_COMMAND	SCANSCAN
+	DBC_TARGET	caddatkodidx	gv_tgtmpp hrmnip1 lthbl21
+	DBC_SUM_MAP	mscancad
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+| /------------------------------------------------------------------------------------------\     |
+| | t.Cab        : ______ ______________________     t.Sts     : ______  ___________________ |     |
+| | t.Kategori   : __________________                t.Type    : ________________            |     |
+| | t.Gedung     : ____________                      t.Thbl    : ________________            |     |
+| | t.Alamat     : ______________________________    t.Data    : __________                  |     |
+| | t.TotTgt     : _________                                                                 |     |
+| \------------------------------------------------------------------------------------------/     |
+| ___________________ __________________ ____________________ __________________________     	   |
+| ___________________										   |
+|                                                                                                  |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+   hrmnip1           ALLCAPS 			 INPUTRI	1
+   lnamacab	     PROTECT SCROLL		 INPUTRI 	2
+   hrmsts            PROTECT            	 INPUTRI        3 
+   hrmnobuk          PROTECT            	 INPUTRI        3 
+   hrmkep            PROTECT             	 INPUTRI        4 /*Kategori*/
+   hrmcab2	     PROTECT		 	 INPUTRI        5
+   lcabtwr	     PROTECT		 	 INPUTRI	6
+   hrmthbl	     ALLCAPS QNONMANDATORY 	 INPUTRI	7
+   lalamat	     PROTECT		INPUTRI			8  
+   hrmdata	     PROTECT QPROTECT 	INPUTRI			9
+   ltotal_tgt        PROTECT		INPUTRI			10
+   ltomdet_d	     TOMBOL	      INPUTRI	 11
+   ltomdet_2d	     TOMBOL	      INPUTRI	 12
+   ltomdet_3d	     TOMBOL	      INPUTRI	 13
+   ltomdet_4d	     TOMBOL	      INPUTRI	 13
+   ltomdet_5d	     TOMBOL	      INPUTRI	 13
+
+
+CALCS()
+cthbl21		THBLS(g_tgltrn)
+  
+DEFAULTS(master)
+ltomdet_d	INIT			"1d.Divisi Per Cabang"
+ltomdet_2d	INIT			"2d.Target Rekrutment"               
+ltomdet_3d	INIT			"3d.Target Berkas Aktif SDM"               
+ltomdet_4d	INIT			"4d.Target Main Dealer"                    
+ltomdet_5d	INIT			"5d.MPP Awal bulan"                    
+lMPPDIV		INIT			MPPDIV
+lTGTBRKS	INIT			TGTBRKS
+lthbl21a 	INIT			{cthbl21}
+lBISDEPT	INIT			BISDEPT
+lDIVISI21	INIT			DIVISI
+lpersento	INIT			PERSTO  
+hrmdata		INIT      		MPPCABANG
+hrmdata		INIT_UPDATE    		MPPCABANG
+/*hrmdata		INIT_QUERY		MPPCABANG
+*/
+lGROUPING	INIT			GROUPING
+ln4		INIT			4
+ln2		INIT			2
+lTAHUNBULAN	INIT			TAHUNBULAN
+lRESIGN    	INIT			RESIGN    
+lSP		INIT			SP
+lSBIN		INIT			SBIN
+lIN		INIT			IN
+lMPPAWLBLN	INIT			MPPAWLBLN
+hrmsts		INIT			{gv_INPG}
+lupd		INIT			22082022
+
+EDITS(master)
+t.Validate hrmnip1 VALIDATE cabkodidx mcab
+t.Dupkey hrmnobuk DUPKEY hrmbukidx
+
+MAP(mcab)
+cabkode		hrmnip1	REPLACE
+cabnama		lnamacab	REPLACE
+cabtwr		lcabtwr		REPLACE
+cabalamat	lalamat		REPLACE
+cabpos		lcabpos		REPLACE
+hrmthbl		lthbl21		REPLACE
+cabusaha	hrmcab2		REPLACE
+cablevel3	hrmkep		REPLACE
+
+
+MAP(mdum)
+ldum		ldum		REPLACE
+
+CALCS()
+cnobuk		STRIP(hrmnip1) + THBLS(g_tgltrn)
+
+MAP(mnobuk)
+cnobuk		hrmnobuk	DO_CALC
+
+HOOKS(master)
+AFTER_INPUT	cur_field=hrmthbl	DO_MAP SHOW mnobuk
+
+
+IMAGE(transt) 
+/---------------------t-\
+| _______________     | |
+|---------------------t-|
+|                     | |
+\---------------------.-/
+
+FIELD(transt)
+ltomdet2_d               TOMBOL         INPUTRI
+
+DEFAULTS(transt)
+ltomdet2_d              INIT            "d.UntukMelihatDetil"
+
+IMAGE(trans) 
+|_______________________|                                                       
+
+FIELD(trans)
+   psdkode      ALLCAPS         	INPUTRI          1
+
+EDITS(trans)
+t.Validate psdkode VALIDATE tbddatkodidx mtbd2 stbd {Pgv_dttabel} {Pgv_personal} {PlDIVISI21} 
+
+MAP(mtbd2)
+tbdkode		psdkode		REPLACE
+hrmthbl		lthbl21		REPLACE
+
+CALCS()
+c0		0
+cminus 		cadtot5 < 0                   
+cdiatas		cadtot2 > 0 && cadtot1 > 0 
+cblm_ada	djoinpsddiv2==0 || g_curcmd==2
+/*cbolehinput	((psdkode=="NEWMOTORCYCLE" || psdkode=="AHASS") && (lhasil=="21" || lhasil=="11")) || (lhasil!="21" && lhasil!="11") || hrmnip1=="PST30" */
+ctgtact		cadtot2 - cadtot1	
+ctgtrek		(cadtot2 - cadtot1) + cadtot3 + cadtot4
+	
+HOOKS(trans)
+AFTER_INPUT	cur_field=psdkode	DO_LIB ap_amstr(hrmnip1,ln4,ln2,&lhasil);
+AFTER_INPUT	cur_field=psdkode	DO_MAP SHOW
+		IF cblm_ada mdum
+		ELSE HKCURSOR STAY
+		HKMSG t.DataSdhAda
+
+/*
+AFTER_INPUT	cur_field=psdkode	DO_MAP SHOW
+		IF cbolehinput mdum
+		ELSE HKCURSOR STAY
+		HKMSG t.TdkBolehInput
+*/
+	
+SUBFILE(trans)
+SFL_LINES(10)   
+SFL_TITLE(transt)
+
+SFL_TARGET
+psddatpsmkod  lMPPDIV hrmnobuk  
+
+SFL_MAP
+lMPPDIV		psddata		REPLACE
+hrmnobuk	psdpsmkode	REPLACE
+hrmthbl		psdtype		REPLACE
+
+IMAGE(trans2t)
+/-------t-----------t-------------------t------------t---------t-----------\
+|t.Div  |t.Dep      |t.Jab              | t.Lvl      |t.Tgt    |t.act      |
+\-------.-----------.-------------------.------------.---------.-----------/
+
+IMAGE(trans2)
+|_______|___________|___________________|____________|_________|___________|
+
+FIELD(trans2)
+   cadarea      PROTECT SCROLL          INPUTRI          1
+   cadbrg       ALLCAPS SCROLL          INPUTRI          2
+   cadtype      ALLCAPS SCROLL          INPUTRI          3
+   cadkolek	PROTECT SCROLL		INPUTRI		 4
+   cadtot1      NUMERIC                 INPUTRI          5
+   cadtot2      NUMERIC                 INPUTRI          6
+
+
+DEFAULTS(trans2)
+cadarea  	INIT_ADD	{psdkode}
+
+EDITS(trans2)
+e.Mandatory cadarea   MANDATORY
+e.Mandatory cadbrg  MANDATORY
+e.Mandatory cadtype MANDATORY
+t.Validate cadarea   VALIDATE tbddatkodidx mtbdDiv {Pgv_dttabel} {Pgv_personal} {PlDIVISI21}
+t.Validate cadbrg  VALIDATE tbddtmstidx mtbdDep stbdSDEP {Pgv_dttabel} {Pgv_personal} {Pgv_DEP} {Pcadarea} {Pgv_DEP}
+t.Validate cadtype VALIDATE tbddtmstidx mtbdJab stbdSDEP {Pgv_dttabel} {Pgv_personal} {Pgv_jabatan} {Pcadarea} {Pcadbrg}
+
+MAP(mtbdDiv)
+tbdkode		cadarea  	REPLACE
+cadtot1		ltgtmpp		REPLACE
+
+MAP(mtbdDep)
+tbdkode		cadbrg		REPLACE
+c0		ltgtact		DO_CALC
+ctgtact		ltgtact 	DO_CALC_IF cdiatas
+c0     		ltgtact 	DO_CALC              
+ctgtrek		cadtot5		DO_CALC
+c0		cadtot5		DO_CALC_IF cminus
+
+
+MAP(mtbdJab)
+tbdkode		cadtype		REPLACE
+tbdlv3		cadkolek	REPLACE
+tbdlv3		llevel		REPLACE
+hrmthbl		lthbl21		REPLACE
+
+CALCS()
+cbukan_grup	djointbdgrup==0
+cbelumada	djoincad==0 || g_curcmd==2
+cbukan_grup2	djointbdgrup2==0
+cbelumada2	djoinakt3==0 || g_curcmd==2
+
+HOOKS(trans2)
+AFTER_INPUT	cur_field=cadtype	DO_MAP SHOW 
+		IF cbukan_grup mdum
+		ELSE HKCURSOR STAY
+		HKMSG t.JabIniGrup
+
+AFTER_INPUT	cur_field=cadtype	DO_MAP SHOW
+		IF cbelumada mdum
+		ELSE HKCURSOR STAY
+		HKMSG t.DataSdhAda 
+ 
+SUBFILE(trans2)
+SFL_LINES(10)
+SFL_TITLE(trans2t)
+SFL_TARGET
+caddatcabare    gv_tgtmpp hrmnip1 psdkode lthbl21
+
+SFL_MAP
+g_scrnumstr      cadscr         REPLACE
+gv_tgtmpp	 caddata	REPLACE
+psdkode 	cadarea  	REPLACE
+hrmnip1		cadkdcab	REPLACE
+lthbl21		cadkode		REPLACE
+
+IMAGE(transat)
+/------------t---------------t-----------------t---------t---------t---------t---------t---------t-----------t-----------\	
+|t.Div       |t.Dep          |t.Jab            | t.Lvl   |t.TgtMPP |t.ActMpp |t.Selisih|t.sp3akt |t.sdmMD    |t.TgtRek   |
+\------------.---------------.-----------------.---------.---------.---------.---------.---------.-----------.-----------/
+
+IMAGE(transa)
+|____________|_______________|_________________|_________|_________|_________|_________|_________|___________|____________|
+
+FIELD(transa)
+   cadarea      PROTECT SCROLL          INPUTRI          1
+   cadbrg       ALLCAPS SCROLL          INPUTRI          2
+   cadtype      ALLCAPS SCROLL          INPUTRI          3
+   cadkolek     PROTECT SCROLL          INPUTRI          4
+   cadtot1	PROTECT SCROLL		INPUTRI		 5
+   cadtot2	PROTECT SCROLL		INPUTRI		 6
+   ltgtact 	PROTECT SCROLL		INPUTRI		 6
+   cadtot3      PROTECT                 INPUTRI          7
+   cadtot4      PROTECT                 INPUTRI          8
+   cadtot5      PROTECT                 INPUTRI          8
+
+
+DEFAULTS(transa)
+cadarea         INIT_ADD        {psdkode}
+
+EDITS(transa)
+e.Mandatory cadarea   MANDATORY
+e.Mandatory cadbrg  MANDATORY
+e.Mandatory cadtype MANDATORY
+t.Validate cadarea   VALIDATE tbddatkodidx mtbdDiv {Pgv_dttabel} {Pgv_personal} {PlDIVISI21}
+t.Validate cadbrg  VALIDATE tbddtmstidx mtbdDep stbdSDEP {Pgv_dttabel} {Pgv_personal} {Pgv_DEP} {Pcadarea} {Pgv_DEP}
+t.Validate cadtype VALIDATE tbddtmstidx mtbdJabx stbdSDEP {Pgv_dttabel} {Pgv_personal} {Pgv_jabatan} {Pcadarea} {Pcadbrg}
+
+CALCS()
+ckond_md        ((hrmsts=="INPG" && hrmkep!="MD") || hrmsts=="RCLS" || hrmsts=="CLSD") && hrmdvs2==cadtype && djoinpsi==1 && (lpsists=="RCLS" || lpsists=="CLSD")                 
+c1		1
+
+MAP(mscanhrm150)
+c1			ljum_md		DO_CALC_IF ckond_md
+
+DBCALCS(dbscanhrm150)
+	DBC_COMMAND	SCANSCAN
+	DBC_TARGET	hrmdtcabtgl	lRESIGN	cadkdcab
+	DBC_SUM_MAP	mscanhrm150
+
+CALCS()
+cadasp3			(hrmsts=="INPG" || hrmsts=="CLSD") && hrmdf1==3 && djoinpsi==1 && lpsists=="INPG" && ljabatan==cadtype && djoinakt==1 && lakttgl2 >= g_tgltrn  
+cadasbin3		(hrmsts=="INPG" || hrmsts=="CLSD") && hrmdf1==3 && djoinpsi==1 && lpsists=="INPG" && ljabatan==cadtype && djoinakt2==1 && lakttgl2a >= g_tgltrn  
+
+MAP(mscanhrm_sp3)
+c1			ljum_sp3aktif	DO_CALC_IF cadasp3
+
+MAP(mscanhrm_sbin3)
+c1			ljum_sbin3aktif	DO_CALC_IF cadasbin3
+
+DBCALCS(dbscanhrm_sp3)
+	DBC_COMMAND	SCANSCAN
+	DBC_TARGET	hrmdtcabtgl	lSP	cadkdcab	
+	DBC_SUM_MAP	mscanhrm_sp3
+
+DBCALCS(dbscanhrm_sbin3)
+	DBC_COMMAND	SCANSCAN
+	DBC_TARGET      hrmdtcabtgl     lSBIN     cadkdcab
+        DBC_SUM_MAP     mscanhrm_sbin3
+
+CALCS()
+cscanhrm_sp3	dbscanhrm_sp3==1 || dbscanhrm_sp3!=1
+cscanhrm_sbin3	dbscanhrm_sbin3==1 || dbscanhrm_sbin3!=1
+cscanhrm_md	dbscanhrm150==1 || dbscanhrm150!=1
+ctotsp3		ljum_sp3aktif + ljum_sbin3aktif
+
+MAP(mtbdJabx)
+tbdkode         cadtype         REPLACE
+tbdlv3          cadkolek        REPLACE
+tbdlv3          llevel          REPLACE
+hrmthbl         lthbl21         REPLACE
+ljum_md         ljum_md         REPLACE_IF cscanhrm_md  
+ljum_sp3aktif	ljum_sp3aktif	REPLACE_IF cscanhrm_sp3
+ljum_sbin3aktif	ljum_sbin3aktif	REPLACE_IF cscanhrm_sbin3
+ctotsp3      	cadtot3		DO_CALC
+ljum_md		cadtot4		REPLACE
+
+SUBFILE(transa)
+SFL_LINES(10) 
+SFL_TITLE(transat)
+SFL_TARGET
+    caddatkodidx gv_tgtmpp hrmnip1 lthbl21
+
+SFL_MAP	
+gv_tgtmpp	caddata	REPLACE
+hrmnip1		cadkdcab 	REPLACE
+lthbl21		cadkode		REPLACE
+
+IMAGE(transa2t)
+/-----------------------------------------------------------------------\
+|____________________________                                           |
+|------------------------t--------------------t-----------t-------------|
+|t.Thbl                  |t.Tgt               | t.User    | t.Nama      |
+\------------------------.--------------------.-----------.-------------/
+
+IMAGE(transa2)
+|   ________________     |    ________        |___________|_____________|
+
+FIELD(transa2t)
+cadtype		PROTECT			INPUTRI 	1
+
+FIELD(transa2)
+   tldukrwrn    ALLCAPS                 INPUTRI          2
+   tldjml       ALLCAPS                 INPUTRI          3
+   tldsat	PROTECT 		INPUTRI		 4
+   lnamauser	PROTECT SCROLL		INPUTRI		 5
+
+DEFAULTS(transa2)
+tldbrg 		INIT_ADD		{cadtype}
+tldsat		INIT_ADD		{g_usrkode}
+
+EDITS(transa2t)
+t.Validate cadtype VALIDATE tbddtmstidx mtbdJab stbdSDEP {Pgv_dttabel} {Pgv_personal} {Pgv_jabatan} {Pcadarea} {Pcadbrg}
+
+EDITS(transa2)
+t.Validate tldukrwrn	VALIDATE tbddatkodidx mtbdtld stbd {Pgv_dttabel} {Pgv_personal} {PlTAHUNBULAN}  
+t.Validate tldsat	VALIDATE psikodidx mpsi 0 
+
+MAP(mpsi)
+psikode			tldsat	REPLACE
+psinama			lnamauser	REPLACE
+	
+MAP(mtbdtld)
+tbdkode	tldukrwrn	REPLACE
+
+CALCS()
+ctotal_target		ltotal_target + tldjml
+cselisih		tldhrg - tldjml
+cselisihX		ltotal_target - lselisih
+ctambah		g_curcmd==1
+cubah		g_curcmd==2
+
+MAP(mtotal)
+ctotal_target		ltotalX		DO_CALC_IF ctambah
+DEBUG cselisih		lselisih	DO_CALC_IF cubah
+DEBUG cselisihX		ltotalX		DO_CALC_IF cubah
+DEBUG tldjml			tldhrg		REPLACE
+
+MAP(mscantld)
+tldjml			ltotal_target	REPLACE
+
+DBCALCS(dbscantld)
+	DBC_COMMAND	SCANSCAN
+	DBC_TARGET	tldplgbrgidx	gv_tgtmpp gv_CLSD hrmnobuk cadtype 
+	DBC_SUM_MAP	mscantld
+
+CALCS()
+cbelum_ada	djointld==0 || g_curcmd==2
+ckurang		ltotalX <= cadtot5
+	
+HOOKS(transa2)
+AFTER_INPUT	cur_field=tldukrwrn	DO_MAP SHOW
+		IF cbelum_ada mdum
+		ELSE HKCURSOR STAY
+		HKMSG t.DataSdhAda 
+
+AFTER_INPUT	cur_field=tldjml	DO_SCAN dbscantld
+AFTER_INPUT	cur_field=tldjml	DO_MAP SHOW mtotal   
+AFTER_INPUT	cur_field=tldjml	DO_MAP SHOW
+		IF ckurang mdum
+		ELSE HKCURSOR STAY
+		HKMSG t.TotTgtHrsLbhKclSama
+
+SUBFILE(transa2)
+SFL_TITLE(transa2t)
+SFL_LINES(5)
+SFL_TARGET
+	tldplgbrgidx gv_tgtmpp gv_CLSD hrmnobuk cadtype
+
+SFL_MAP
+hrmnobuk	tldplg  	REPLACE
+gv_tgtmpp	tlddata		REPLACE
+cadtype		tldbrg 		REPLACE
+gv_CLSD		tldsts		REPLACE
+cadkode		tldlok		REPLACE
+g_usrkode	tldsat		REPLACE
+
+/*DBCALCS(djointbdlv4)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tbddtmstidx              tbldata tbldtmkode gv_jabatan*/
+
+IMAGE(transbt)
+/------------t------------t------------t-------------t------------t------------t-----------------t-----------------\
+|t.Bisnis    |t.Divisi    |t.Level     | t.Thbl      |t.Tgt MPP   |t.% TO      |t.TgtBerkasAktif |t.ActBerkasAktif |
+\------------.------------.------------.-------------.------------.------------.-----------------.-----------------/
+
+IMAGE(transb)
+|____________|____________|____________|_____________|____________|_________.__|_________________|_________________|
+
+FIELD(transb)
+   tldkat         ALLCAPS SCROLL          INPUTRI          1
+   tldukrwrn      ALLCAPS SCROLL          INPUTRI          2
+   tldsat         ALLCAPS SCROLL          INPUTRI          3
+   tldlok         PROTECT SCROLL          INPUTRI          4
+   tldperdis1     PROTECT                 INPUTRI          5
+   tldperdis2     PROTECT                 INPUTRI          6
+   tldperdis3	  PROTECT                 INPUTRI          7
+   tldperdis4	  ALLCAPS                 INPUTRI          8
+
+DEFAULTS(transb)
+tldlok		INIT_ADD	{lthbl21}
+tldsat	 	DFALT_SCAN_BLANKS	STAFF
+					OFFICER
+					SUPERVISOR
+					MANAGER
+
+EDITS(transb)
+e.Mandatory tldkat  	MANDATORY
+e.Mandatory tldukrwrn  	MANDATORY
+e.Mandatory tldsat    	MANDATORY
+e.Mandatory tldlok    	MANDATORY
+t.ValidateBis tldkat  VALIDATE_BUF3 cadcabdtidx mcadBis scad {Phrmnip1} {Pgv_cabbis} {Phrmnip1} 
+t.Validate tldukrwrn VALIDATE psddattypidx mcadDiv spsd {PlMPPDIV} {Phrmthbl} {Phrmnobuk} 
+
+MAP(mcadBis)
+#cadkode         tldkat       REPLACE
+
+CALCS()
+cjointbtpersento	djointbtpersento==1
+chasiltgt		(tldperdis2/100) * tldperdis1
+cjoincad1d		dbscancad1d==1 || dbscancad1d==0
+
+MAP(mcadDiv)
+psdkode		tldukrwrn	REPLACE
+tldsat	 	ltldsat	 	REPLACE
+tldukrwrn 	ltldukrwrn 	REPLACE
+ltldperdis1	tldperdis1	REPLACE_IF cjoincad1d
+tldperdis1	tldperdis1	REPLACE
+ltbtdf1		tldperdis2	REPLACE_IF cjointbtpersento
+tldperdis2	tldperdis2	REPLACE
+chasiltgt	tldperdis3	DO_CALC
+
+SUBFILE(transb)
+SFL_LINES(10)
+SFL_TITLE(transbt)
+SFL_TARGET
+tldplgbrgidx 	 lTGTBRKS  gv_CLSD  hrmnip1 lthbl21
+
+SFL_MAP
+g_scrnumstr     tldscr          REPLACE
+gv_CLSD		tldsts		REPLACE
+hrmnobuk	tldnoll		REPLACE
+lTGTBRKS        tlddata	        REPLACE
+hrmnip1         tldplg	        REPLACE
+lthbl21         tldbrg          REPLACE
+
+IMAGE(transct)
+/---------------------t-\
+| _______________     | |
+|---------------------t-|
+|                     | |
+\---------------------.-/
+
+FIELD(transct)
+ltomdet2_d               TOMBOL         INPUTRI
+
+DEFAULTS(transct)
+ltomdet2_d              INIT            "d.UntukMelihatDetil"
+
+IMAGE(transc)
+|_______________________|
+
+FIELD(transc)
+   psdkode      ALLCAPS                 INPUTRI          1
+
+SUBFILE(transc)
+SFL_LINES(10)
+SFL_TITLE(transct)
+
+SFL_TARGET
+psddatpsmkod  lMPPDIV hrmnobuk
+
+SFL_MAP
+lMPPDIV         psddata         REPLACE
+hrmnobuk        psdpsmkode      REPLACE
+hrmthbl         psdtype         REPLACE
+
+IMAGE(transc2t)
+/-----------t-----------t-------------------t------------t-----------------t---------t-----------\
+|t.Div      |t.Dep      |t.Jab              | t.Lvl      |  t.TgtMainDealer|t.Tgt    |t.act      |
+\-----------.-----------.-------------------.------------.-----------------.---------.-----------/
+
+IMAGE(transc2)
+|___________|___________|___________________|____________|_________________|_________|___________|
+
+FIELD(transc2)
+   cadarea      PROTECT SCROLL          INPUTRI          1
+   cadbrg       ALLCAPS SCROLL          INPUTRI          2
+   cadtype      ALLCAPS SCROLL          INPUTRI          3
+   cadkolek     PROTECT SCROLL          INPUTRI          4
+   cadcmp 	DIGITS 			INPUTRI		5
+   cadtot1      NUMERIC                 INPUTRI          5
+   cadtot2      NUMERIC                 INPUTRI          6
+
+
+DEFAULTS(transc2)
+cadarea         INIT_ADD        {psdkode}
+
+EDITS(transc2)
+e.Mandatory cadarea   MANDATORY
+e.Mandatory cadbrg  MANDATORY
+e.Mandatory cadtype MANDATORY
+t.Validate cadarea   VALIDATE tbddatkodidx mtbdDiv {Pgv_dttabel} {Pgv_personal} {PlDIVISI21}
+t.Validate cadbrg  VALIDATE tbddtmstidx mtbdDep stbdSDEP {Pgv_dttabel} {Pgv_personal} {Pgv_DEP} {Pcadarea} {Pgv_DEP}
+t.Validate cadtype VALIDATE tbddtmstidx mtbdJab stbdSDEP {Pgv_dttabel} {Pgv_personal} {Pgv_jabatan} {Pcadarea} {Pcadbrg}
+
+HOOKS(transc2)
+AFTER_INPUT     cur_field=cadtype       DO_MAP SHOW
+                IF cbukan_grup mdum
+                ELSE HKCURSOR STAY
+                HKMSG t.JabIniGrup
+
+AFTER_INPUT     cur_field=cadtype       DO_MAP SHOW
+                IF cbelumada mdum
+                ELSE HKCURSOR STAY
+                HKMSG t.DataSdhAda
+
+SUBFILE(transc2)
+SFL_LINES(10)
+SFL_TITLE(transc2t)
+SFL_TARGET
+caddatcabare    gv_tgtmpp hrmnip1 psdkode lthbl21
+
+SFL_MAP
+g_scrnumstr      cadscr         REPLACE
+gv_tgtmpp        caddata        REPLACE
+psdkode         cadarea         REPLACE
+hrmnip1         cadkdcab        REPLACE
+lthbl21         cadkode         REPLACE
+
+CALCS()
+cboleh		g_grpnam=="RAS"|| g_grpnam=="RASMGR" || g_grpnam=="IT" || g_grpnam=="RI" || g_grpnam=="HRDDVH" || g_grpnam=="HRDHEAD" || g_grpnam=="SUPPORT" || g_grpnam=="ROOT"
+cbisa2a		((lcabpos=="PST" && g_grpnam=="HRDHEAD") || (((lcabpos=="CAB" || lcabpos=="SCAB") && (llevel=="MANAGER" || llevel=="SUPERVISOR" || llevel=="GM" || llevel=="COO")) && (g_grpnam=="BUH" || g_grpnam=="MM" || g_grpnam=="BM" || g_grpnam=="IT" || g_grpnam=="RI"))) || g_grpnam=="IT" || g_grpnam=="RI"
+ 	
+CALCS()
+cdivisisama		cadarea==lcadarea && cadkolek==lcadkolek && cadprm!=lcadprm
+cjointld132_1		djointld132==1
+cjum_target     	lcadtot1 + lcadtot1x 
+ctldperdis3     	tldperdis1 * (ltbtdf1/100)
+
+MAP(mscancad2)
+cadtot1			lcadtot1	REPLACE_IF cdivisisama
+
+DBCALCS(dbscancad2)
+	DBC_COMMAND	SCANSCAN
+	DBC_TARGET	caddatkodidx    gv_tgtmpp hrmnip1 lthbl21 	
+	DBC_SUM_MAP	mscancad2
+
+MAP(mmap132)
+cadarea		lcadarea	REPLACE
+cadkolek	lcadkolek	REPLACE
+cadprm		lcadprm		REPLACE
+c0                lcadtot1x       DO_CALC
+cadtot1		lcadtot1x	REPLACE
+
+MAP(mupdtld132)
+c0                tldperdis1      DO_CALC
+cjum_target       tldperdis1      DO_CALC               
+ltbtdf1          tldperdis2      REPLACE_IF cjointbtpersento
+ctldperdis3     tldperdis3      DO_CALC
+
+IMAGE(transdt)
+/---------------------t-\
+| _______________     | |
+|---------------------t-|
+|                     | |
+\---------------------.-/
+
+FIELD(transdt)
+ltomdet2_d               TOMBOL         INPUTRI
+
+DEFAULTS(transdt)
+ltomdet2_d              INIT            "d.UntukMelihatDetil"
+
+IMAGE(transd)
+|_______________________|
+
+FIELD(transd)
+   psdkode      ALLCAPS                 INPUTRI          1
+
+EDITS(transd)
+t.Validate psdkode VALIDATE tbddatkodidx mtbd2 stbd {Pgv_dttabel} {Pgv_personal} {PlDIVISI21}
+
+HOOKS(transd)
+AFTER_INPUT     cur_field=psdkode       DO_LIB ap_amstr(hrmnip1,ln4,ln2,&lhasil);
+AFTER_INPUT     cur_field=psdkode       DO_MAP SHOW
+                IF cblm_ada mdum
+                ELSE HKCURSOR STAY
+                HKMSG t.DataSdhAda
+
+SUBFILE(transd)
+SFL_LINES(10)
+SFL_TITLE(transdt)
+
+SFL_TARGET
+psddatpsmkod  lMPPDIV hrmnobuk
+
+SFL_MAP
+lMPPDIV         psddata         REPLACE
+hrmnobuk        psdpsmkode      REPLACE
+hrmthbl         psdtype         REPLACE
+
+IMAGE(transd2t)
+/-------t-----------t-------------------t------------t---------t-----------\
+|t.Div  |t.Dep      |t.Jab              | t.Lvl      |t.Tgt    |t.act      |
+\-------.-----------.-------------------.------------.---------.-----------/
+
+IMAGE(transd2)
+|_______|___________|___________________|____________|_________|___________|
+
+FIELD(transd2)
+   aktlok       PROTECT SCROLL          INPUTRI          1
+   aktbrg       ALLCAPS SCROLL          INPUTRI          2
+   aktkode2     ALLCAPS SCROLL          INPUTRI          3
+   llevelakt    PROTECT SCROLL          INPUTRI          4
+   akttotal     NUMERIC                 INPUTRI          5
+   aktjml       NUMERIC                 INPUTRI          6
+
+
+DEFAULTS(transd2)
+aktlok         INIT_ADD        {psdkode}
+
+EDITS(transd2)
+e.Mandatory aktlok   MANDATORY
+e.Mandatory aktbrg  MANDATORY
+e.Mandatory aktkode2 MANDATORY
+t.Validate aktlok   VALIDATE tbddatkodidx mtbdDiv2 {Pgv_dttabel} {Pgv_personal} {PlDIVISI21}
+t.Validate aktbrg  VALIDATE tbddtmstidx mtbdDep2 stbdSDEP {Pgv_dttabel} {Pgv_personal} {Pgv_DEP} {Paktlok} {Pgv_DEP}
+t.Validate aktkode2 VALIDATE tbddtmstidx mtbdJab2 stbdSDEP {Pgv_dttabel} {Pgv_personal} {Pgv_jabatan} {Paktlok} {Paktbrg}
+
+MAP(mtbdDep2)
+tbdkode         aktbrg          REPLACE
+
+MAP(mtbdJab2)
+tbdkode         aktkode2        REPLACE
+tbdlv3          llevelakt       REPLACE
+hrmthbl         lthbl21         REPLACE
+
+MAP(mtbdDiv2)
+tbdkode         aktlok           REPLACE
+akttotal        lmppawlbln2      REPLACE
+
+CALCS()
+caktlok		aktlok == psdkode
+
+HOOKS(transd2)
+AFTER_INPUT     cur_field=aktkode2       DO_MAP SHOW
+                IF cbukan_grup2 mdum
+                ELSE HKCURSOR STAY
+                HKMSG t.JabIniGrup
+
+AFTER_INPUT     cur_field=aktkode2       DO_MAP SHOW
+                IF cbelumada2 mdum
+                ELSE HKCURSOR STAY
+                HKMSG t.DataSdhAda
+
+SUBFILE(transd2)
+SFL_LINES(10)
+SFL_TITLE(transd2t)
+SFL_SELECT 	caktlok
+SFL_TARGET
+aktkodtypidx    hrmnip1 lMPPAWLBLN lthbl21
+
+SFL_MAP
+g_scrnumstr     aktscr         REPLACE
+lMPPAWLBLN     	aktdata        REPLACE
+psdkode         aktlok         REPLACE
+hrmnip1         aktkode        REPLACE
+lthbl21         akttype        REPLACE
+
+
+
+SPCALCS(strans2)
+DO_LIB ap_dbclc(DNAME dmap132,DCOMMAND MAPMAP,DMAP mmap132);
+dbscancad2
+DO_LIB_IF cjointld132_1 ap_dbclc(DNAME dupdtld132,DCOMMAND UPDATE_RANGE,DTARGET tldstsbrgukr lTGTBRKS gv_CLSD lthbl21 cadarea cadkolek,DMAP mupdtld132);
+
+
+POSTING(trans2)
+PST_ADDCMD	strans2
+PST_UPDCMD	strans2
+
+PERMIT(master)
+PMT_ADD_COND	cboleh
+PMT_UPDALL_COND	c0    
+PMT_DEL_COND	cboleh
+
+PERMIT(trans)
+PMT_ADD_COND	cboleh
+PMT_UPDALL_COND c0
+PMT_DEL_COND	cboleh
+
+PERMIT(transc)
+PMT_ADD_COND	c0
+PMT_UPDALL_COND c0
+PMT_DEL_COND	c0
+
+PERMIT(trans2)
+PMT_ADD_COND	cboleh
+PMT_UPDALL_COND	cboleh
+PMT_DEL_COND	cboleh
+
+PERMIT(transa2)
+PMT_ADD_COND	cbisa2a
+PMT_UPDALL_COND	cbisa2a
+PMT_DEL_COND	cbisa2a
+
+END_SCREEN

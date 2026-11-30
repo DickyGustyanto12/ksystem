@@ -1,0 +1,100 @@
+SCREEN 4425 APP_TYPE  t.Nxt4425
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING 		21
+lversi 		STRING 		21
+lKUNCIABSEN	STRING		11
+lnip		STRING		21
+lscr		STRING		5
+lketkunci	STRING		21
+ltglkunci	DATE		8
+ldum		STRING		21
+
+DBCALCS(djoinabk1)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	abkdatstskym lKUNCIABSEN gt_RINP g_usrkode lscr ltglkunci lnobuk
+
+
+IMAGE(master)
+/--------------------------------------------------------------------------------------------------\
+ /------------------------------------------------------------------------------------------------\
+  i.NoBuk : _______________________________ 
+ \------------------------------------------------------------------------------------------------/
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk               ALLCAPS SCROLL                  INPUTRI 1
+
+
+DEFAULTS(master)
+lnobuk      	INIT		{r_string1}
+lversi 		INIT 		v.30.10.24.1626
+lKUNCIABSEN	INIT		KUNCIABSEN
+lnip		INIT		"2391269"
+lscr		INIT		"3232"
+lketkunci	INIT		"UPDATE TOKO OFFLINE"
+
+IMAGE(trans)
+|___ _________________________________ |
+
+FIELD(trans)
+cmpkode   		NOCHANGE SCROLL		INPUTRI	1
+cmpnama 		NOCHANGE SCROLL 	INPUTRI 2
+
+
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_TARGET
+	cmpkodidx	lnobuk   	
+
+CALCS()
+cdariOPEN	(cmpsts == "OPEN" || cmpsts=="INPG") && cmpcab =="AKTIF"
+cdariINPG	(cmpsts == "OPEN" || cmpsts=="INPG") && cmpcab =="TDK_AKTIF"
+chmin3		cmptglakhpj - 3
+cjoinabk0	djoinabk1 == 0
+cjoinabk1	djoinabk1 == 1 
+cupdate		(cmpsts=="OPEN" || cmpsts=="INPG") && (cmpcab=="AKTIF" || cmpcab=="TDK_AKTIF") && (cmptgllhr >= g_tgltrn || cmptgllhr == BLANKS) 
+cupdate1	(cmpsts=="OPEN" || cmpsts=="INPG") && cmptgllhr <= g_tgltrn
+
+MAP(mmap1)
+chmin3		ltglkunci	DO_CALC
+
+MAP(mupdcmp)
+gv_CLSD		cmpsts		REPLACE_IF cdariINPG
+gv_INPG		cmpsts 		REPLACE_IF cdariOPEN
+g_tgltrn	cmptgllhr	REPLACE_IF cupdate
+DEBUG		ldum	ldum	REPLACE
+
+MAP(maddabk1)
+lKUNCIABSEN	abkdata		REPLACE
+lnobuk		abknobuk	REPLACE
+lnip		abkkym		REPLACE
+gt_RINP		abksts		REPLACE
+lscr		abkscr		REPLACE
+lketkunci	abkkym2		REPLACE
+chmin3		abktgl		DO_CALC
+
+MAP(mupdabk1)
+gv_CLSD		abksts		REPLACE_IF cupdate1 
+DEBUG		ldum	ldum	REPLACE
+
+MAP(mmap2)
+DEBUG		ldum	ldum	REPLACE
+
+
+SPCALCS(sptrans)
+DO_LIB 				ap_dbclc(DNAME dmap1,DCOMMAND MAPMAP,DMAP mmap1);
+DO_LIB 				ap_dbclc(DNAME dupdcmp,DCOMMAND UPDATE,DTARGET cmpkodidx cmpkode,DMAP mupdcmp);
+DO_LIB_IF cjoinabk0		ap_dbclc(DNAME daddabk,DCOMMAND	ADD,DFILE abk,DMAP maddabk1);
+DO_LIB_IF cjoinabk1		ap_dbclc(DNAME dupdabk1,DCOMMAND UPDATE,DTARGET abkdatstskym lKUNCIABSEN gv_INPG g_usrkode lscr g_tgltrn lnobuk,DMAP mupdabk1);
+DO_LIB 				ap_dbclc(DNAME dmap2,DCOMMAND MAPMAP,DMAP mmap2);
+
+
+
+POSTING(trans)
+	PST_COMMAND sptrans
+
+
+END_SCREEN

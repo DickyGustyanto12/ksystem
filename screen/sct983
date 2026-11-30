@@ -1,0 +1,656 @@
+SCREEN 983 QUERY_TYPE t.PicNot
+SCR_FILE tkd
+SCR_LOGFLD tkdnobuk
+SCR_NXT_POSTING 4857
+SCR_NXT_MAP mnext
+SCR_NXT_COND cgyok
+SCR_UPL_DIRFLD svidata
+
+SCR_NXT_MSG     IF ccon1 t.kondG1
+                IF ccon2 t.IsiDtl     
+
+LOCAL
+PGM_FIELDS
+lpil            INT2    	2
+lsubpil         STRING          21
+lscr            STRING          5
+lketsubpil      STRING          51
+lxls            STRING          15
+ltomdet_1d      STRING          31
+ltomdet_2d	STRING		31
+ltglawl		DATE		4
+ltglakh		DATE		4
+lnamasdm        STRING          21
+lnamasdm2       STRING          21
+lnamapic	STRING		61
+lsvinourt	INT2		2
+lnonclsd	INT2		2
+lamttgl4	DATE		4
+lsvistr5	STRING		21
+lamttgl4a	DATE		4
+lDTPICA		STRING		11
+lDTPDCA		STRING		11
+lkettgl1	STRING		11
+ltkdtgl1	DATE		4
+lketkode	STRING		21
+lketdf1		INT2		2
+lsvioto		STRING		21
+lrekam		STRING		11
+ldum		STRING		1
+lnippicap	STRING		21
+ltkdblmclsd	INT2		2
+lsvists		STRING		5
+lsvistr6	STRING		21
+lketyt4		STRING		3
+lketerangan	STRING		251
+lentar		STRING		11
+lsvitype3	STRING		11
+lnip		STRING		21
+lok		STRING		3
+
+MAP(mnext)
+tkdnobuk	r_string1	REPLACE
+tkdsts		r_string2	REPLACE
+tkdoto		r_string5	REPLACE
+g_scrnumstr	r_string3	REPLACE
+
+MAP(mjoinsvi)
+svinourt        lsvinourt       REPLACE
+
+DBCALCS(djointlm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tlmbukidx	tkdnobuk
+
+DBCALCS(djoinsvi)
+DBC_COMMAND     JOIN
+DBC_TARGET      svidatkodtgl   tkddata tkdjwbstr1 tkdtgl 
+DBC_MAP         mjoinsvi
+
+DBCALCS(djoinamt)
+DBC_COMMAND     JOIN
+DBC_TARGET      amtdatotoidx svidata svioto
+
+CALCS()
+cgyok		(tkdsts == "OPEN" || tkdsts == "PICA") && djoinsvi == 1 && (g_usrkode==tkdjwbstr1 || g_usrkode==tkdrek)
+ccon1		tkdsts != "OPEN" && tkdsts != "PICA"
+ccon2		(tkdsts == "OPEN" || tkdsts == "PICA") && djoinsvi == 0
+
+IMAGE(master)
+/-----------------------------------\
+|t.NoBuk   :________________________| __ 
+|t.PicNot  :________  ______________|
+|t.Status  :________                |
+|t.Atasan  :________  ______________|
+|t.Tglmeet :_________               |
+|t.Dateline:_________               |
+|t.Notulen :________________________|
+|  ______________   ____________    |
+\-----------------------------------/
+  
+FIELD(master)
+tkdnobuk	PROTECT               			INPUTRI		1
+tkddata		PROTECT QPROTECT UNSEEN			INPUTRI		1
+tkdjwbstr1	PROTECT QMANDATORY			INPUTRI		1
+lnamasdm2	PROTECT					INPUTRI		1
+tkdsts		PROTECT	QMANDATORY			INPUTRI		1
+tkdrek   	PROTECT           			INPUTRI		1
+lnamasdm	NOCHANGE				INPUTRI		1
+
+
+tlmtgljtp	PROTECT {DD-MM-YYYY}                    INPUTRI         1
+tkdtgl 		NOCHANGE {DD-MM-YYYY}                    INPUTRI         1
+tkdket		TEXTAREA PROTECT SCROLL	   		INPUTRI		1
+ltomdet_1d	TOMBOL					INPUTRI		1 
+ltomdet_2d	TOMBOL					INPUTRI		1
+
+
+DEFAULTS(master)
+lentar			INIT		ENTER
+lDTPICA			INIT		DTPICA
+lDTPDCA			INIT		DTPDCA
+lscr            	INIT            {g_scrnumstr}
+lok			INIT		OK
+tkddata			INIT_QUERY	DTPDCA
+
+tkdsts			INIT_QUERY	OPEN
+tkdjwbstr1		INIT_QUERY	{g_usrkode}
+ltomdet_1d		INIT		"1d.InputAp"
+ltomdet_2d		INIT		"2d.DetailJKHPJ"
+
+EDITS(master)
+e.Validate	tkdrek   	VALIDATE psikodidx mpsi1
+e.Validate	tkdjwbstr1	VALIDATE psikodidx mpsi2
+e.Validate	tkdnobuk 	VALIDATE tlmbukidx mtlm
+
+
+MAP(mtlm)
+tlmnobuk	tlmnobuk	REPLACE
+
+MAP(mpsi1)
+psinama		lnamasdm	REPLACE
+
+MAP(mpsi2)
+psinama		lnamasdm2	REPLACE
+
+CALCS()
+cubah	g_curcmd == 2
+
+HOOKS(master)
+BEFORE_INPUT	cur_field=tkdnobuk	DO_SKIP_IF cubah
+
+MAP(mdum2)
+ldum    ldum    REPLACE
+
+IMAGE(transt)
+/----t------------------t------------------t--------t--------t-----------t-----------t----------t-----\       
+|t.No|t.Acp             |t.OutAp           |t.PicAp |t.t     |t.Nama     |t.Tgl      |t.Jam     |t.Sts|
+\----.------------------.------------------.--------.--------.-----------.-----------.----------.-----/
+
+IMAGE(trans)
+|____|__________________|__________________|________|________|___________|___________|__________|_____|_ 
+
+FIELD(trans)
+ketdf1		PROTECT       		INPUTRI		1
+ketisi  	TEXTAREA ALLCAPS	INPUTRI		2
+ketisi2  	TEXTAREA ALLCAPS	INPUTRI		3
+lnip            ALLCAPS                 INPUTRI         4
+lnippicap	NOCHANGE        	INPUTRI		5
+lnamapic	PROTECT 		INPUTRI		6
+ltkdtgl1	PROTECT   NOLIMIT      	INPUTRI		7
+ketnama  	NOCHANGE      		INPUTRI		8
+ketscr		PROTECT			INPUTRI		9
+lketkode	PROTECT UNSEEN 		INPUTRI		5
+
+DEFAULTS(trans)
+ltkdtgl1	INIT	{tkdtgl}
+ketdata		INIT	DTPDCA
+lnippicap	INIT	{lnip}
+
+CALCS()
+ctambah	g_curcmd==1 || g_curcmd==2
+clnippicap	STRIP(lnip) + "?"
+
+EDITS(trans)
+e.Mandatory	lnip	MANDATORY
+e.Mandatory	lnippicap	MANDATORY
+e.Mandatory	ketisi MANDATORY
+e.Mandatory	ketisi2 MANDATORY
+e.Validate2     lketkode   VALIDATE_IF ctambah svidatbuktgl  msvibuk {PlDTPDCA} {Sltkdtgl1}   
+e.Validate1     lnippicap VALIDATE_IF ctambah svidattglkod  msvi ssvipdca  {PlDTPDCA} {Pltkdtgl1} 
+e.ValidateNIP lnippicap VALIDATE psikodidx mpsi spsiINPG
+e.Validate	lnip	VALIDATE psikodidx mpsi0
+
+MAP(mpsi0)
+psikode		lnip		REPLACE
+psikode		lnippicap	REPLACE
+
+
+MAP(msvi)
+svikode 	lnippicap	REPLACE
+svitgl1		ltkdtgl1	REPLACE
+svinobuk	lketkode	NO_REPLACE
+svistr7         ketnama         NO_REPLACE
+
+MAP(msvibuk)
+svinobuk	lketkode	REPLACE
+
+svioto		ketkode		REPLACE
+svioto		lsvioto		REPLACE
+svinourt	ketnourt	REPLACE
+svists		lsvists		REPLACE
+svitype3	lsvitype3	REPLACE
+
+
+
+MAP(mpsi)
+psinama		lnamapic		REPLACE
+
+MAP(mjoinkettrans)
+ketdf1		lketdf1		REPLACE
+
+DBCALCS(djoinkettrans)
+	DBC_COMMAND	JOIN_LAST_SFL
+	DBC_TARGET	ketdatbukkod   lDTPICA tkdoto
+	DBC_MAP		mjoinkettrans
+
+CALCS()
+cdjoinkettrans1	djoinkettrans==1 && g_curcmd==1
+cdjoinkettrans0	djoinkettrans==0 && g_curcmd==1
+cketnourt	lketdf1+1
+c1		1
+cOP		"OPEN"
+cstatusjkhpj	lsvitype3 == "UBAH" && lsvists == "JKHP"
+cblanks		BLANKS
+csamanip	lnip == lnippicap
+
+MAP(misi2)	
+clnippicap	lnippicap	DO_CALC
+
+MAP(misitrans)
+ltkdtgl1	kettgl1		REPLACE
+ltkdtgl1	lkettgl1	REPLACE
+c1		ketdf1		DO_CALC_IF cdjoinkettrans0
+cketnourt	ketdf1		DO_CALC_IF cdjoinkettrans1
+cOP		ketscr		DO_CALC
+cblanks		lketkode	DO_CALC
+cblanks		lnippicap	DO_CALC
+cblanks		lsvitype3 	DO_CALC
+cblanks		lsvists   	DO_CALC
+cblanks		ketnama   	DO_CALC
+
+
+HOOKS(trans)
+AFTER_INPUT	cur_field=ketisi	DO_MAP SHOW misitrans
+AFTER_INPUT	cur_field=lnip      	DO_MAP SHOW misitrans
+AFTER_INPUT     cur_field=lketkode      DO_MAP SHOW
+                IF cstatusjkhpj    mdum2
+                ELSE HKCURSOR STAY
+                     HKMSG t.StatusJKHPJTipeUbah
+
+AFTER_INPUT     cur_keybd=EN            DO_MAP SHOW
+                IF cstatusjkhpj mdum2
+                ELSE HKCURSOR STAY
+                     HKMSG t.StatusJKHPJTipeUbah
+
+AFTER_INPUT	cur_field=lnip      	DO_MAP SHOW misi2    
+BEFORE_INPUT	cur_field=lnippicap    DO_SKIP_IF csamanip
+
+
+
+CALCS()
+cstatusopen	tkdsts=="OPEN"
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_TITLE(transt)
+SFL_COND	cstatusopen
+SFL_TARGET
+	ketbukurtidx   lDTPICA tkdoto
+SFL_MAP
+	tkdoto		ketnobuk	REPLACE
+	lDTPICA  	ketdata 	REPLACE
+	ltkdtgl1  	kettgl1		REPLACE
+
+IMAGE(trans2t)
+/-------------------------------------------t-----t-----t------------------t---------t----------\
+|t.Acp                                      |t.Sts|t.Acc|t.Ket             |t.TglNego|t.TglNego1|
+\-------------------------------------------.-----.-----.------------------.---------.----------/
+
+IMAGE(trans2)
+|___________________________________________|_____|_____|__________________|_________|__________|_________|_
+
+FIELD(trans2)
+sviket  	TEXTAREA  PROTECT         INPUTRI		1
+svists  	TEXTAREA	PROTECT          INPUTRI		2
+svistr5         NOCHANGE          INPUTRI               3
+sviket3		TEXTAREA	ALLCAPS	INPUTRI			4
+amttgl1         PROTECT {DD-MM-YYYY} INPUTRI               4
+amttgl4         NOLIMIT {DD-MM-YYYY} INPUTRI               4
+lrekam          NOCHANGE             INPUTRI               4
+svioto          PROTECT UNSEEN       INPUTRI               5
+
+DEFAULTS(trans2)
+lrekam		INIT		END_REKAM
+svistr5         DFALT_LIST      ACC PICA 
+ltkdtgl1                INIT            {tkdtgl}
+
+
+CALCS()
+cstrans2	(g_usrkode == tkdjwbstr1 || g_usrkode==tkdrek)&& svists=="DONE" && svistr6==ketoto
+ckontrans2	ketscr=="DONE" && g_usrkode==tkdrek && g_usrkode=="tdk"
+chrsdone	svists == "DONE" || svists == "CLSD" || svists=="JKDN" || (svists != "DONE" && svists != "CLSD" && lamttgl4a != BLANKS)
+csyr1		lamttgl4a >= tkdtgl || amttgl1 == BLANKS
+cstsacc		svistr5 == "ACC" || (svistr5 == "PICA" && amttgl1 == BLANKS)
+ctaccok		lsvistr5=="PICA"
+
+EDITS(trans2)
+e.Mandatory	sviket3		MANDATORY_IF ctaccok
+e.Validate	svioto	VALIDATE amtdatotoidx  mamt2 {Psvidata} 
+
+MAP(mamt2)
+amttgl1		amttgl1		REPLACE
+
+MAP(mamttgl4)
+amttgl4		lamttgl4a	REPLACE
+
+CALCS()
+caccok		lsvistr5=="ACC"
+
+MAP(mkosongacc)
+svistr5		lsvistr5	REPLACE
+cblanks		sviket3		DO_CALC_IF caccok
+
+HOOKS(trans2)
+BEFORE_INPUT	cur_field=sviket3	DO_SKIP_IF caccok
+AFTER_INPUT	cur_field=svistr5	DO_MAP SHOW mkosongacc
+AFTER_INPUT	cur_field=amttgl4    	DO_MAP SHOW mamttgl4
+
+AFTER_INPUT	cur_field=amttgl4    	DO_MAP SHOW
+		IF csyr1    mdum2
+		ELSE HKCURSOR STAY
+                     HKMSG t.TglHrsLbhBsrDrTglJtp
+
+BEFORE_INPUT	cur_field=amttgl4	DO_SKIP_IF cstsacc
+
+AFTER_INPUT	cur_keybd=EN     	DO_MAP SHOW
+		IF chrsdone mdum2
+		ELSE HKCURSOR STAY
+                     HKMSG t.StsHrsDoneDi984
+
+
+SUBFILE(trans2)
+SFL_LINES(5)
+SFL_SELECT	cstrans2
+SFL_COND	ckontrans2
+SFL_APP_TYPE
+SFL_TITLE(trans2t)
+SFL_TARGET
+sviotoidx   ketkode	
+
+IMAGE(transat)
+/----------------------------------------\
+|/--------------------------------------\|
+||t.NoBuk   ____________________________|| __ __ __ __
+||t.Pic     _________                   ||
+||t.Status  _________ ______            ||
+||t.Dateline                            ||
+||t.PlnMul  _________ t.PlnSls _________||
+||t.TglNego           t.TglSl2          ||
+||t.Acp     ____________________________||
+||t.OutAp   ____________________________||
+||t.Jam     _____________               ||
+|\--------------------------------------/|
+\----------------------------------------/
+IMAGE(transa)
+
+
+FIELD(transat)
+svinobuk        PROTECT SCROLL QNONMANDATORY            INPUTRI         1
+svidata         PROTECT QPROTECT UNSEEN                 INPUTRI         1
+svistr2         PROTECT QPROTECT UNSEEN                 INPUTRI         1
+svistr1         PROTECT QPROTECT UNSEEN                 INPUTRI         1
+svioto          PROTECT QPROTECT UNSEEN                 INPUTRI         1
+svikode         PROTECT QMANDATORY                      INPUTRI         1
+svists          PROTECT QNONMANDATORY                   INPUTRI         1
+svitype2        PROTECT                                 INPUTRI         1
+
+svitgl1         PROTECT QMANDATORY NOLIMIT {DD-MM-YYYY}         INPUTRI         1
+svitgl2         PROTECT {DD-MM-YYYY}                    INPUTRI         1
+sviket          TEXTAREA                                INPUTRI         1
+sviket2         TEXTAREA                                INPUTRI         1
+svistr7         PROTECT                                 INPUTRI         1
+
+CALCS()
+ctransa		svistr2==tkdoto
+
+SUBFILE(transa)
+SFL_LINES(1)
+SFL_TITLE(transat)
+SFL_SELECT      ctransa
+SFL_TARGET
+	svidattglkod   gv_dtpdca tkdtgl
+/***************************************************/
+
+IMAGE(transa2t)
+/----------------------------------------\
+|/--------------------------------------\|
+||t.Tanggal  _________                  ||
+||t.Apyt     __                         ||
+||t.Pi       ___________________________||
+||t.Ca       ___________________________||
+||t.TglNego  __________ __              ||
+||t.Acc      ____                       ||
+||t.Ket      __________________________ ||
+||           _______                    ||
+|\--------------------------------------/|
+|/-----------s.UPLOAD-------------------\|
+||                                      ||
+||                                      ||
+||                                      ||
+||                                      ||
+||                                      ||
+||                                      ||
+||                                      ||
+||                                      ||
+||                                      ||
+|\--------------------------------------/|
+\----------------------------------------/
+IMAGE(transa2)
+
+FIELD(transa2t)
+kettgl1         PROTECT {DD-MM-YYYY}    INPUTRI         1
+ketyt1          PROTECT                 INPUTRI         2
+ketisi          TEXTAREA PROTECT        INPUTRI         2
+ketisi2         TEXTAREA PROTECT        INPUTRI         3
+kettgl2         PROTECT	NOLIMIT {DD-MM-YYYY}    INPUTRI         4
+ketyt2          PROTECT                INPUTRI         4
+ketyt4		NOCHANGE		INPUTRI		5
+lketerangan	TEXTAREA ALLCAPS	INPUTRI		6
+lentar		NOCHANGE		INPUTRI		7
+
+CALCS()
+ctacca2		ketyt4=="T"
+cacca2		ketyt4=="Y"
+cstatusdone	svists=="DONE"
+
+DEFAULTS(transa2t)
+ketyt4	DFALT_LIST	Y	T
+
+EDITS(transa2t)
+e.mandatory	lketerangan	MANDATORY_IF ctacca2
+
+MAP(mkosonga2)
+cblanks		lketerangan	DO_CALC_IF cacca2
+ketyt4		lketyt4		REPLACE
+
+HOOKS(transa2t)
+BEFORE_INPUT	cur_field=lketerangan DO_SKIP_IF cacca2
+AFTER_INPUT	cur_field=ketyt4	DO_MAP SHOW mkosonga2
+AFTER_INPUT     cur_field=ketyt4       DO_MAP SHOW
+                IF cstatusdone    mdum2
+                ELSE HKCURSOR STAY
+                     HKMSG t.StatusBukanDone
+
+AFTER_INPUT     cur_keybd=EN            DO_MAP SHOW
+                IF cstatusdone mdum2
+                ELSE HKCURSOR STAY
+                     HKMSG t.StatusBukanDone
+
+CALCS()
+cstrans         svioto == ketnama && ketyt4==BLANKS && ketyt1=="Y"
+c0		0
+ctransa2      g_usrkode==tkdrek || g_usrkode==tkdjwbstr1
+
+SUBFILE(transa2)
+SFL_LINES(1)
+SFL_TITLE(transa2t)
+SFL_APP_TYPE
+SFL_COND	ctransa2
+SFL_SELECT      cstrans
+SFL_UPL_DELCOND c0
+SFL_UPLREADONLY
+SFL_UPLFLD svinobuk ketoto
+SFL_UPL_DIRFLD svidata
+SFL_TARGET
+        ketdatbukkod   svidata svinobuk svikode
+
+/*****************************************************/
+
+MAP(mjoinsviket)
+svists		lsvists		REPLACE
+svistr6		lsvistr6	REPLACE
+
+DBCALCS(djoinsviket)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	sviotoidx   ketkode
+	DBC_MAP		mjoinsviket
+
+CALCS()
+cstatusOPEN	tkdsts=="OPEN" && (g_usrkode==tkdjwbstr1 || g_usrkode==tkdrek)
+cjoinamt1	djoinamt == 1
+chit1		1
+cnonclsd	djoinsviket==1 && lsvistr6!=BLANKS && (lsvists=="PICA" || lsvists=="DONE")
+cnonclsd0	lnonclsd == 0 && lketyt4 == "Y"
+cnonclsd1	lnonclsd >  0 && lketyt4 == "T"
+cPICA		lketyt4 == "T" && lamttgl4 != BLANKS			
+cACC		lketyt4=="Y" && svists == "DONE"
+cPICALAGI	"PICA"
+cPICA1		lketyt4 == "T"
+
+PERMIT(master)
+PMT_ADD_COND            c0
+PMT_UPDALL_COND         c0
+PMT_DEL_COND            c0
+
+PERMIT(trans)
+PMT_ADD_COND            cstatusOPEN
+PMT_UPDALL_COND         c0
+PMT_DEL_COND            cstatusOPEN
+
+PERMIT(transa)
+PMT_ADD_COND            c0
+PMT_UPDALL_COND         c0
+PMT_DEL_COND            c0
+
+PERMIT(transa2)
+PMT_ADD_COND            c0
+PMT_UPDALL_COND         c0
+PMT_DEL_COND            c0
+
+
+MAP(mupdsvi)
+gv_CLSD		svists		REPLACE_IF cACC
+cPICALAGI	svists		DO_CALC_IF cPICA1
+cblanks		svistr32	DO_CALC_IF cPICA1
+DEBUG lketerangan	sviket3		REPLACE_IF cPICA1
+
+MAP(mupdamt)
+g_tgltrn	amttgl3		REPLACE
+lamttgl4	amttgl1		REPLACE_IF cPICA
+cblanks		amttgl2		DO_CALC_IF cPICA
+
+MAP(mscanket)
+chit1           lnonclsd        DO_CALC_IF cnonclsd
+
+MAP(mupdtkd)
+DEBUG gv_CLSD		tkdsts		REPLACE_IF cnonclsd0
+cPICALAGI	tkdsts		DO_CALC_IF cnonclsd1
+
+MAP(mupdketsendiri)
+DEBUG gv_CLSD         ketscr          REPLACE_IF cACC
+cPICALAGI       ketscr          DO_CALC_IF cPICA1
+
+MAP(mupdtlm)
+gv_CLSD         tlmsts          REPLACE
+gv_CLSD         tlmsts2         REPLACE
+
+MAP(mmapmap)
+ketyt4		lketyt4		REPLACE
+lamttgl4a	lamttgl4	REPLACE
+
+MAP(mupdket984)
+lketyt4		ketyt4		REPLACE
+
+CALCS()
+ctkdstsbukanclsd	tkdsts!="CLSD"	
+
+MAP(mscantkd)
+c1	ltkdblmclsd	DO_CALC_IF ctkdstsbukanclsd
+
+CALCS()
+csudahbolehclsd	djointlm==1 && ltkdblmclsd==0
+
+SPCALCS(sptransa2)
+        DO_LIB  ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+	DO_LIB  ap_dbclc(DNAME dupdket984,DCOMMAND UPDATE,DTARGET ketotoidx ketoto, DMAP mupdket984);
+        DO_LIB  ap_dbclc(DNAME dupdketsendiri,DCOMMAND UPDATE,DTARGET ketotoidx svistr6, DMAP mupdketsendiri);
+        DO_LIB  ap_dbclc(DNAME dupdsvi,DCOMMAND UPDATE,DTARGET sviotoidx svioto, DMAP mupdsvi);
+        DO_LIB_IF cjoinamt1  ap_dbclc(DNAME dupdamt,DCOMMAND UPDATE,DTARGET amtdatotoidx svidata svioto,DMAP mupdamt);
+        DO_LIB ap_dbclc(DNAME dscanket,DCOMMAND SCANSCAN,DTARGET ketbukurtidx   lDTPICA tkdoto,DBC_SUM_MAP mscanket);
+        DO_LIB ap_dbclc(DNAME dupdtkd,DCOMMAND UPDATE,DTARGET tkdotoidx tkdoto,DMAP mupdtkd);
+        DO_LIB ap_dbclc(DNAME dscantkd,DCOMMAND SCANSCAN,DTARGET tkdbukidx tkdnobuk,DBC_SUM_MAP mscantkd);
+        DO_LIB_IF csudahbolehclsd ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmbukidx   tkdnobuk,DMAP mupdtlm);
+
+POSTING(transa2)
+   PST_COMMAND  sptransa2
+
+IMAGE(report)
+/------------------------------------------------------------------------------\
+|               t.NoBuk     : _______________________                          |
+|               i.Pil       : __                                               |
+|               t.Tgl       : ___________ ___________                          |
+|               t.Xls       : _______                                          |
+\------------------------------------------------------------------------------/
+
+MAP(mnext2)
+lscr            r_string1       REPLACE
+lpil            r_string2       REPLACE
+lsubpil         r_string3       REPLACE
+lketsubpil      r_string4       REPLACE
+
+FIELD(report)
+tlmnobuk	NOCHANGE			INPUTRI		1
+lpil            NOCHANGE         		INPUTRI         1
+ltglawl		NONE NOLIMIT {DD-MM-YYYY}	INPUTRI		2
+ltglakh		NONE NOLIMIT {DD-MM-YYYY}	INPUTRI		2
+lxls            NONE                    	INPUTRI         3
+
+CALCS()
+ctglawlbln      ststglprjgl+1
+cpil1           lpil == 1 && lxls == "TIDAK"
+cpil1x          lpil == 1 && lxls == "YA"
+cpil2           lpil == 2 && lxls == "TIDAK"
+cpil2x          lpil == 2 && lxls == "YA"
+
+DEFAULTS(report)
+ltglawl		INIT			{ctglawlbln}
+ltglakh		INIT			{g_tgltrn}
+lpil            DFALT_SCAN BLANKS      	1 "Laporan Rinci PDCA PerNobuk"
+					2 "Laporan Rinci PDCA PerTanggal"
+lxls            DFALT_LIST      TIDAK
+                                YA
+
+MAP(mparam1)
+tlmnobuk	tlmnobuk	REPLACE
+
+MAP(mparam)
+ltglawl         ltglawl         REPLACE
+ltglakh         ltglakh         REPLACE
+
+RTREE(report1)
+RT_COND cpil1
+USES_SCRIPT(scr983p1.rptdesign)
+RT_NXT_POSTING 4816
+RT_NXT_MAP  mnext2
+RT_MAP mparam1
+RT_PRINT_BACKUP
+RT_HTML
+
+RTREE(report1x)
+RT_COND cpil1x
+USES_SCRIPT(scr983p1.rptdesign)
+RT_NXT_POSTING 4816
+RT_NXT_MAP  mnext2
+RT_MAP mparam1
+RT_PRINT_BACKUP
+RT_XLSX
+
+RTREE(report2)
+RT_COND cpil2
+USES_SCRIPT(scr983p2.rptdesign)
+RT_NXT_POSTING 4816
+RT_NXT_MAP  mnext2
+RT_MAP mparam
+RT_PRINT_BACKUP
+RT_HTML
+
+RTREE(report2x)
+RT_COND cpil2x
+USES_SCRIPT(scr983p2.rptdesign)
+RT_NXT_POSTING 4816
+RT_NXT_MAP  mnext2
+RT_MAP mparam
+RT_PRINT_BACKUP
+RT_XLSX
+
+END_SCREEN

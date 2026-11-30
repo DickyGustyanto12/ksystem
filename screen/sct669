@@ -1,0 +1,299 @@
+SCREEN 669 QUERY_TYPE t.ResiKlikNSS
+SCR_FILE mts
+SCR_LOGFLD mtsnobuk
+SCR_NXT_POSTING 4292
+SCR_NXT_MAP     mnext
+SCR_NXT_COND    cposting
+SCR_NXT_MSG	IF cok4		Tipe INTERNAL tidak bisa di posting
+		IF cok1         Status harus OPEN
+		IF cok2		Isi Faktur di 1d
+		IF cok3		Upload Resi di 2d
+
+LOCAL
+PGM_FIELDS
+lRESIKNSS	STRING		21
+lEXTERNAL	STRING		21
+lEKSPEDISI	STRING		21
+lTIPEONG	STRING		21
+ltombol		STRING		30
+ltombol2	STRING		30
+lkoli		INT2		2
+lnourt		INT2		2
+ldum		INT2		2
+lUPLRESI	STRING		11
+lRESIKNSS1	STRING		11
+lversi		STRING		21
+
+MAP(mnext)
+mtsnobuk        r_string1       REPLACE
+
+/*DBCALCS(djoinppt)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      pptbukotodat	tldbrg*/
+
+MAP(mkoli4551)
+pptdf1		lkoli		REPLACE
+
+DBCALCS(dscanppt)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      pptbukotosts	tldbrg
+	DBC_SUM_MAP	mkoli4551
+
+
+MAP(mnourt)
+tldnourt	lnourt		REPLACE
+
+DBCALCS(djointld)
+        DBC_COMMAND     JOIN_LAST_SFL
+        DBC_TARGET      tldbukurtidx	mtsnobuk
+        DBC_MAP         mnourt
+
+DBCALCS(djointld665)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tldstsbrgukr   mtsdata gv_CLSD tldbrg
+
+CALCS()
+cposting        (mtssts == "OPEN" && djointld == 1 && mtsnopsn != BLANKS && mtstype1 == "EXTERNAL")
+cok1		mtssts != "OPEN"
+cok2		djointld == 0 && mtstype1 == "EXTERNAL"
+cok3		mtsnopsn == BLANKS 
+cok4		mtstype1 == "INTERNAL"
+
+IMAGE(master)
+/---------------------------------------------------------\
+|/-------------------------------------------------------\|
+||t.Nobuk             : _______________________________  ||
+||t.NoResi            : _______________________________  ||
+||t.Status            : __________ t.Data   : _________  ||
+||t.tanggalKrim       : __________ t.tanggal: _________  ||
+||t.tipe              : _______________________________  ||
+||t.Ekspedisi         : _______________________________  ||
+||t.TotalOngkir       : _______________________________  ||
+||t.Sales             : _______________________________  ||
+||t.UploadResi        : _______________________________  ||
+|\-------------------------------------------------------/|
+|/-------------------------------------------------------\|
+||  ______________	______________			 ||
+|\-------------------------------------------------------/|
+\---------------------------------------------------------/
+
+FIELD(master)
+mtsnobuk	PROTECT			INPUTRI	1
+mtsket		TEXTAREA 2  NONE	INPUTRI	2
+mtssts		PROTECT			INPUTRI	3
+mtsdata		PROTECT			INPUTRI	4
+mtstgljtp	ALLCAPS	{DD-MM-YYYY}	INPUTRI 5
+mtstgl		PROTECT	{DD-MM-YYYY}	INPUTRI	6
+mtstype1	PROTECT			INPUTRI 7
+mtsdari		ALLCAPS SCROLL		INPUTRI 8
+mtstothrg	DIGITS			INPUTRI 12
+mtsgrup		PROTECT			INPUTRI 13
+mtsnopsn	PROTECT			INPUTRI 14
+ltombol		TOMBOL			INPUTRI	15
+ltombol2	TOMBOL			INPUTRI	16
+
+DEFAULTS(master)
+lTIPEONG	INIT		TIPEONG
+lEKSPEDISI	INIT		EKSPEDISI
+lEXTERNAL	INIT		EXTERNAL
+lRESIKNSS	INIT		RESIKNSS
+mtssts		INIT		OPEN
+mtsdata		INIT		DTRESI
+mtsdata		INIT_QUERY	DTRESI
+mtstgl		INIT		{g_tgltrn}
+mtsgrup		INIT		{g_usrkode}
+ltombol		INIT		"1d. List Faktur"
+ltombol2	INIT		"2d. Upload Faktur"
+lUPLRESI	INIT		UPLRESI
+lRESIKNSS1	INIT		RESIKNSS1
+lversi		INIT		20.02.25.1450
+mtstype1	INIT		EXTERNAL
+
+CALCS()
+cjkexternal	mtstype1 == "EXTERNAL"
+
+EDITS(master)
+Harus isi no Resi	mtsket	MANDATORY
+Isi tanggal kirim resi	mtstgljtp	MANDATORY
+Pilih tipe Internal/External	mtstype1	MANDATORY
+Input Ongkir	mtstothrg	MANDATORY_IF cjkexternal
+Pilih ekspedisi	mtsdari	MANDATORY_IF cjkexternal
+/*e.Validatetipe	mtstype1	VALIDATE	tbddatkodidx mtbd stbd {Pgv_dttabel} {PlRESIKNSS} {PlEKSPEDISI}*/
+e.ValidateExternal	mtsdari 	VALIDATE_IF cjkexternal	tbddatkodidx mtbd2 stbd {Pgv_dttabel} {PlRESIKNSS} {PlEXTERNAL}
+e.Tombol	ltombol		SHOW_SFL trans
+
+MAP(mdum)
+ldum		ldum		REPLACE
+
+/*MAP(mtbd)
+tbdkode		mtstype1	REPLACE*/
+
+MAP(mtbd2)
+tbdkode		mtsdari		REPLACE
+
+CALCS()
+cnobuk		"RESI" + THBLS(g_tgltrn)
+cjkintern	mtstype1 == "INTERNAL"
+
+MAP(mnobuk)
+cnobuk		mtsnobuk	DO_CALC
+
+HOOKS(master)
+BEFORE_INPUT	cur_field=mtsket	DO_MAP SHOW	mnobuk
+BEFORE_INPUT	cur_field=mtsdari	DO_SKIP_IF cjkintern
+
+MAP(maddmts)
+mtsnobuk          mtsnobuk        REPLACE
+
+
+/**********************************trans**********************************************/
+
+IMAGE(transt)
+/-----t-------------------t-------------t------------------\
+|t.No | t.Faktur          | t.Koli      | t.Ongkir         |
+\-----t-------------------t-------------t------------------/
+
+IMAGE(trans)
+|_____|___________________|_____________|__________________|
+
+FIELD(trans)
+tldnourt	ALLCAPS		INPUTRI	1
+tldbrg		ALLCAPS		INPUTRI	2
+tldjml		PROTECT		INPUTRI	3
+tldsubtot	NOCHANGE	INPUTRI	4
+
+CALCS()
+/*cjoinppt	djoinppt == 1
+cdscanppt	dscanppt == 1*/
+cdjointld0	djointld == 0
+cdjointld1	djointld == 1
+c1		1
+curut		lnourt + 1
+csudahada	djointld665 == 0
+
+EDITS(trans)
+Faktur tidak ada	tldbrg	VALIDATE ppmbukidx   mppm 0
+
+MAP(mppm)
+ppmnobuk	tldnobuk	REPLACE
+
+MAP(murut)
+c1		tldnourt	DO_CALC_IF cdjointld0
+curut		tldnourt	DO_CALC_IF cdjointld1
+
+MAP(mkoli)
+lkoli		tldjml		REPLACE
+
+HOOKS(trans)
+AFTER_INPUT	cur_field=tldbrg	DO_MAP
+		IF csudahada mdum
+		ELSE HKCURSOR STAY
+                HKMSG Faktur sudah pernah diambil
+AFTER_INPUT	cur_field=tldbrg	DO_SCAN dscanppt
+AFTER_INPUT	cur_field=tldbrg	DO_MAP SHOW mkoli
+BEFORE_INPUT	cur_field=tldnourt	DO_MAP SHOW murut
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_LINES(5)
+SFL_TARGET
+tldbukurtidx   mtsnobuk
+
+SFL_MAP
+        mtsnobuk        tldnobuk
+	mtsdata		tlddata
+	gv_CLSD		tldsts
+	mtsket		tldket
+	mtstgl		tldtgl2
+	mtstgljtp	tldtglfak
+	mtstype1	tldlok
+
+/**********************************transa**********************************************/
+
+IMAGE(transat)
+/--------------------------------------------\
+|/-----------------s.UPLOAD-----------------\|
+||                                          ||
+||                                          ||
+||                                          ||
+||                                          ||
+||                                          ||
+||                                          ||
+|\------------------------------------------/|
+|/------------------------------------------\|
+||i.Upload  : __________________            ||
+|\------------------------------------------/|
+\--------------------------------------------/
+
+IMAGE(transa)
+
+FIELD(transat)
+mtsnopsn                PROTECT                 INPUTRI         3
+
+CALCS()
+cupl1		"SUDAH"
+csdhupl1	0
+
+/*MAP(mupload)
+mtsnobuk	docnobuk	REPLACE
+lUPLRESI	doctype		REPLACE
+
+HOOKS(transat)
+BEFORE_INPUT	cur_field=docnobuk	DO_MAP SHOW mupload*/
+
+MAP(muploadresi)
+cupl1           mtsnopsn          DO_CALC
+
+DBCALCS(dupduploadresi)
+        DCOMMAND UPDATE
+        DTARGET mtsbukidx docnobuk
+        DMAP muploadresi
+
+SUBFILE(transa)
+SFL_LINES(1)
+SFL_TITLE(transat)
+SFL_UPLFLD_DBCALCS dupduploadresi
+SFL_UPLFLD  docnobuk doctype
+SFL_UPL_DELCOND csdhupl1
+SFL_TARGET docdatbukidx lRESIKNSS1 mtsnobuk lUPLRESI
+/*SFL_MAP
+	lRESIKNSS1	docdata*/
+
+MAP(madddoc)
+mtsnobuk	docnobuk	REPLACE
+lRESIKNSS1	docdata		REPLACE
+lUPLRESI	doctype		REPLACE
+
+/*------------------------PERMIT------------------*/
+CALCS()
+cboleh		mtssts == "OPEN" && mtstype1 == "EXTERNAL"
+c0		0
+cboleh1		mtssts != "CLSD"
+
+PERMIT(master)
+        PMT_ADD_COND    c1
+        PMT_UPDALL_COND cboleh
+        PMT_DEL_COND    c0
+
+PERMIT(trans)
+        PMT_ADD_COND    cboleh1
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND    c0
+
+SPCALCS(sadd)
+        DO_LIB	ap_dbclc(DNAME daddmts, DCOMMAND ADD_SUB, DFILE mts, DLTARGET mtsbukidx   mtsnobuk, DLLEN 13, DMAP maddmts);
+
+SPCALCS(sadddoc)
+	DO_LIB	ap_dbclc(DNAME dadddoc,DCOMMAND ADD,DFILE doc,DMAP madddoc);
+
+
+
+POSTING(master)
+        PST_SUB_ADDCMD sadd
+	PST_ADDCMD	sadddoc
+
+END_SCREEN
+
+
+
+

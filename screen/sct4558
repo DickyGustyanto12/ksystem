@@ -1,0 +1,279 @@
+SCREEN 4558 APP_TYPE t.Next609  
+SCR_NXT_POSTING_IF cststacc 4564
+SCR_NXT_MAP mnext
+
+
+LOCAL
+PGM_FIELDS
+lnobuk          STRING          21
+laudit          STRING          11
+lgudang         STRING          11
+laccaudit       STRING          11
+ltdterima       STRING          11
+lfktpajak       STRING          11
+lsrtclaim       STRING          11
+linvoice        STRING          11
+lcair           STRING          11
+lpromo          STRING          11
+lubrbrg         STRING          21
+lversi 		STRING 		21
+
+
+
+MAP(mjoinsviaudit)
+svistr3         laccaudit       REPLACE
+DBCALCS(djoinsviaudit)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      svidatbuktyp    tlmdata tlmnobuk laudit
+        DBC_MAP         mjoinsviaudit
+
+DBCALCS(djoinsvitdterima)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	svidatbuktyp	tlmdata tlmnobuk ltdterima
+
+DBCALCS(djoinsvifktpajak)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	svidatbuktyp	tlmdata tlmnobuk lfktpajak
+
+DBCALCS(djoinsvisrtclaim)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	svidatbuktyp	tlmdata tlmnobuk lsrtclaim
+
+DBCALCS(djoinsviinvoice)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	svidatbuktyp	tlmdata tlmnobuk linvoice 
+
+DBCALCS(djoinsvicair)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	svidatbuktyp	tlmdata tlmnobuk lcair 
+
+DBCALCS(djoinubrbrg)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      ubrbrgdatkod    lubrbrg lpromo svistr2
+
+CALCS()
+cststacc 		tlmsts == "TACC"
+
+MAP(mnext)
+lnobuk      r_string1    REPLACE
+
+IMAGE(master)
+/-----------------------------------------------\
+     t.NoBuk    _____________________
+\-----------------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS         INPUTRI         1
+
+DEFAULTS(master)
+lnobuk		INIT		{r_string1}
+laudit		INIT		AUDIT
+lgudang         INIT            GUDANG  
+ltdterima       INIT            TDTERIMA
+lfktpajak       INIT            FKTPAJAK
+lsrtclaim       INIT            STRCLAIM
+linvoice        INIT            INVOICE
+lcair           INIT            CAIR   
+lpromo          INIT            PROMO
+lversi 		INIT 		v.17.05.24.1122
+
+EDITS(master)
+e.Validate 	lnobuk		VALIDATE tlmbukidx mtlm
+
+CALCS()
+cubrbrg         STRIP(tlmtype1) + STRIP(tlmgrup)
+
+MAP(mtlm)
+tlmnobuk	lnobuk		REPLACE
+cubrbrg         lubrbrg         DO_CALC
+
+IMAGE(trans)
+_________________ _____________
+
+FIELD(trans)
+tldnoll 	NOCHANGE	INPUTRI		1
+tldbrg		PROTECT		INPUTRI		2
+
+CALCS()
+cupdppm		tlmsts == "INPG" && ((tlmtype1 == "LABEL" && tlmsts2 == "ADH") || 
+		((tlmtype1 == "PIUTANG" || tlmtype1 == "TIRE" || tlmtype1 == "AKI" || tlmtype1 == "SELLOUT") && tlmsts2 == "AUD" && 
+		djoinsviaudit == 1 && laccaudit == "ACC"))
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_COND cupdppm
+SFL_TARGET
+tldbukurtidx	tlmnobuk
+
+IMAGE(transg1)
+_________________ ____________
+
+FIELD(transg1)
+svistr2		NOCHANGE	INPUTRI		1
+svidf1		NOCHANGE	INPUTRI		1
+
+CALCS()
+cauditacc 	tlmtype1 == "LABEL" && tlmsts == "INPG" && tlmsts2 == "AUD" && djoinsviaudit == 1 && (laccaudit == "ACC" || laccaudit=="TACC")
+
+
+SUBFILE(transg1)
+SFL_LINES(10)
+SFL_COND cauditacc
+SFL_TARGET
+svidatbuktyp	tlmdata tlmnobuk lgudang
+
+IMAGE(transg2)
+_________________ _____________
+
+FIELD(transg2)
+tldnoll 	NOCHANGE	INPUTRI		1
+tldbrg		PROTECT		INPUTRI		2
+
+CALCS()
+cupdppmO	tlmsts == "OPEN" && (tlmtype1 == "PIUTANG" || tlmtype1 == "LABEL" || tlmtype1 == "TIRE" || tlmtype1 == "AKI" || tlmtype1 == "SELLOUT")
+
+SUBFILE(transg2)
+SFL_LINES(10)
+SFL_COND cupdppmO
+SFL_TARGET
+tldbukurtidx	tlmnobuk
+
+
+
+/*****************************************************/
+CALCS()
+cgdg		"GUD"
+caud		"AUD"
+cadh		"ADH"
+ctacc		"TACC"
+cho  		"HO"  
+cupl  		"UPL"  
+cbrks 		"BRKS" 
+copen		tlmtype1 == "LABEL" && tlmsts == "OPEN"
+cgudangok	tlmtype1 == "LABEL" && tlmsts == "INPG" && tlmsts2 == "GUD"
+ckondtacc 	tlmsts == "INPG" && ((tlmsts2 == "AUD" && djoinsviaudit==1 && laccaudit=="TACC") || (tlmsts2 == "MGR" && tlmtypbrg=="TACC") ||
+		(tlmsts2 == "HO" && tlmtype2 == "TACC"))
+cadhok		tlmtype1 == "LABEL" && tlmsts == "INPG" && tlmsts2 == "ADH"
+chook		tlmtype1 == "LABEL" && tlmsts == "INPG" && tlmsts2 == "HO"
+ccairok		tlmtype1 == "LABEL" && tlmsts == "INPG" && tlmsts2 == "UPL" 
+cclsd  		tlmtype1 == "LABEL" && tlmsts == "INPG" && tlmsts2 == "CAIR" 
+ctaccok		tlmsts == "TACC"
+
+cadhoktdterima	tlmtype1 == "LABEL" && tlmsts == "INPG" && tlmsts2 == "UPL" && djoinsvitdterima == 0
+cadhokfktpajak	tlmtype1 == "LABEL" && tlmsts == "INPG" && tlmsts2 == "UPL" && djoinsvifktpajak == 0
+cadhoksrtclaim	tlmtype1 == "LABEL" && tlmsts == "INPG" && tlmsts2 == "UPL" && djoinsvisrtclaim == 0
+cadhokinvoice 	tlmtype1 == "LABEL" && tlmsts == "INPG" && tlmsts2 == "UPL" && djoinsviinvoice == 0
+ccairok2	tlmtype1 == "LABEL" && tlmsts == "INPG" && tlmsts2 == "CAIR" && djoinsvicair == 0
+
+
+cpiu_open	(tlmtype1=="PIUTANG" || tlmtype1=="TIRE" || tlmtype1 == "AKI" || tlmtype1 == "SELLOUT") && tlmsts == "OPEN"
+cpiu_auditacc 	(tlmtype1=="PIUTANG" || tlmtype1=="TIRE" || tlmtype1 == "AKI" || tlmtype1 == "SELLOUT") && tlmsts == "INPG" && 
+		tlmsts2 == "AUD" && djoinsviaudit == 1 && laccaudit == "ACC"
+
+
+MAP(mupdtlm)
+cbrks  		tlmsts2		DO_CALC_IF cclsd        
+ctacc		tlmsts		DO_CALC_IF ckondtacc 
+lcair		tlmsts2		REPLACE_IF ccairok      
+cupl 		tlmsts2		DO_CALC_IF chook        
+cho  		tlmsts2		DO_CALC_IF cadhok       
+cadh		tlmsts2		DO_CALC_IF cauditacc 
+caud		tlmsts2		DO_CALC_IF cgudangok 
+cgdg  		tlmsts2		DO_CALC_IF copen 
+ctacc		tlmsts2		DO_CALC_IF ckondtacc    
+gv_RCLS		tlmsts		REPLACE_IF ccairok
+gv_INPG		tlmsts		REPLACE_IF copen
+
+ctacc   	tlmsts2		DO_CALC_IF ctaccok        
+cho    		tlmsts2		DO_CALC_IF cpiu_auditacc
+caud   		tlmsts2		DO_CALC_IF cpiu_open		
+gv_RCLS		tlmsts		REPLACE_IF cpiu_auditacc
+gv_INPG		tlmsts		REPLACE_IF cpiu_open		
+
+
+MAP(maddsvitdterima)
+tlmdata         svidata         REPLACE
+tlmnobuk        svinobuk        REPLACE
+ltdterima       svitype         REPLACE
+
+MAP(maddsvifktpajak)
+tlmdata         svidata         REPLACE
+tlmnobuk        svinobuk        REPLACE
+lfktpajak       svitype         REPLACE
+
+MAP(maddsvisrtclaim)
+tlmdata         svidata         REPLACE
+tlmnobuk        svinobuk        REPLACE
+lsrtclaim       svitype         REPLACE
+
+MAP(maddsviinvoice)
+tlmdata         svidata         REPLACE
+tlmnobuk        svinobuk        REPLACE
+linvoice        svitype         REPLACE
+
+MAP(maddsvicair)
+tlmdata         svidata         REPLACE
+tlmnobuk        svinobuk        REPLACE
+lcair           svitype         REPLACE
+DEBUG svists	svists		REPLACE
+
+MAP(mupdppd)
+tlmnobuk	ppdnomst2	REPLACE
+
+CALCS()
+ckrgubrakh	ubrakh - svidf1
+ctbhubrawl	ubrawl + svidf1
+cupdubrbrgokA	djoinubrbrg == 1 && tlmtype1 == "LABEL" && tlmsts == "INPG" && tlmsts2 == "AUD" && djoinsviaudit == 1 && laccaudit == "ACC"
+cupdubrbrgokT	djoinubrbrg == 1 && tlmtype1 == "LABEL" && tlmsts == "INPG" && tlmsts2 == "AUD" && djoinsviaudit == 1 && laccaudit == "TACC"
+ctipesama	tlmtype1 == "LABEL" || tlmtype1 == "TIRE" || tlmtype1 == "AKI" || tlmtype1 == "SELLOUT" || tlmtype1 == "PIUTANG"
+cpiutang 	tlmtype1 == "PIUTANG"  
+cIRP     	"IRP"
+
+MAP(mupdubrkuotaA)
+ckrgubrakh	ubrakh		DO_CALC
+
+MAP(mupdubrkuotaT)
+ctbhubrawl	ubrawl 		DO_CALC
+
+MAP(mupdppm)
+tlmtype1	ppmkdpiu	REPLACE_IF ctipesama
+cIRP    	ppmkdpiu	DO_CALC_IF cpiutang 
+tldjml		ppmtothutll	REPLACE_IF ctipesama
+
+MAP(mupdppmO)
+tldjml		ppmtothutll	REPLACE_IF ctipesama
+
+SPCALCS(spmaster)
+DO_LIB				ap_dbclc(DNAME dupdtlm, DCOMMAND UPDATE, DTARGET tlmbukidx lnobuk, DMAP mupdtlm);
+DO_LIB_IF cadhoktdterima	ap_dbclc(DNAME daddsvitdterima, DCOMMAND ADD, DFILE svi, DMAP maddsvitdterima);
+DO_LIB_IF cadhokfktpajak	ap_dbclc(DNAME daddsvifktpajak, DCOMMAND ADD, DFILE svi, DMAP maddsvifktpajak);
+DO_LIB_IF cadhoksrtclaim	ap_dbclc(DNAME daddsvisrtclaim, DCOMMAND ADD, DFILE svi, DMAP maddsvisrtclaim);
+DO_LIB_IF cadhokinvoice		ap_dbclc(DNAME daddsviinvoice, DCOMMAND ADD, DFILE svi, DMAP maddsviinvoice);
+DO_LIB_IF ccairok2		ap_dbclc(DNAME daddsvicair, DCOMMAND ADD, DFILE svi, DMAP maddsvicair);
+
+SPCALCS(sptrans)
+DO_LIB_IF cupdppm    	ap_dbclc(DNAME dupdppd, DCOMMAND UPDATE, DTARGET ppdotoidx tldppdoto,DMAP mupdppd);
+DO_LIB_IF cupdppm 	ap_dbclc(DNAME dupdppm, DCOMMAND UPDATE, DTARGET ppmbukidx tldnoll,DMAP mupdppm);
+
+SPCALCS(sptransg1)
+DO_LIB_IF cupdubrbrgokA	ap_dbclc(DNAME dupdubrkuotaA, DCOMMAND UPDATE, DTARGET ubrbrgdatkod lubrbrg lpromo svistr2, DMAP mupdubrkuotaA);
+DO_LIB_IF cupdubrbrgokT	ap_dbclc(DNAME dupdubrkuotaT, DCOMMAND UPDATE, DTARGET ubrbrgdatkod lubrbrg lpromo svistr2, DMAP mupdubrkuotaT);
+
+SPCALCS(sptransg2)
+DO_LIB_IF cupdppmO 	ap_dbclc(DNAME dupdppmO, DCOMMAND UPDATE, DTARGET ppmbukidx tldnoll,DMAP mupdppmO);
+
+POSTING(master)
+	PST_COMMAND	spmaster
+	PST_CMD_EXE_TIME AFTER_DETAIL
+
+POSTING(trans)
+	PST_COMMAND	sptrans 
+
+POSTING(transg1)
+	PST_COMMAND	sptransg1 
+
+POSTING(transg2)
+	PST_COMMAND	sptransg2 
+
+END_SCREEN
+

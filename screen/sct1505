@@ -1,0 +1,524 @@
+SCREEN 1505 REPORT_TYPE s.LapBB 
+
+LOCAL
+PGM_FIELDS
+lpil   	    	    	INT2		2
+lthbl			STRING		11
+lsaldoakhir		DFLOAT		8
+lthbltg			STRING		11
+l2003			STRING		11
+lsaldobbc		DFLOAT		8
+lthbl2			STRING		11
+ldata 			STRING		21
+ltgl1			DATE		4
+ltgl2			DATE		4
+lrek			STRING		21
+ldvs 			STRING		21
+lcabang			STRING		21
+l4			INT2		2
+lgedung			STRING		21
+ltower			STRING		21
+ltglm1			DATE		4
+lxls			STRING		15
+ltype			STRING		21
+lnipsales		STRING		21
+lcabsls  		STRING		21
+
+MAP(mjoincab)
+cabgrup			ltower		REPLACE
+
+DBCALCS(djoincab)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	cabkodidx	abbcab
+	DBC_MAP		mjoincab
+
+IMAGE(report) 
+/---------------------------------------------------------------------------\
+   /----------------------------------------------------\
+     i.Data          : ___________
+     i.Pil           : ____ 
+     i.Tgl           : ______________ s/d ___________
+     i.ThBl          : ______________ s/d ____________
+   \----------------------------------------------------/
+   /---------------------------------------------------------------------\
+     i.Rek       ___ : _____________________   
+     i.Gedung	     : _____________________   
+     i.Cab           : _____________________   i.Bis      : __________
+     t.NipSales      : __________
+     t.Xls           : ____
+   \---------------------------------------------------------------------/
+\---------------------------------------------------------------------------/
+
+FIELD(report)
+ldata     	NOCHANGE                INPUTRI	1
+lpil      	NOCHANGE                INPUTRI	2
+ltgl1		NONE NOLIMIT {DD-MM-YY}	INPUTRI 4
+ltgl2		NONE NOLIMIT {DD-MM-YY}	INPUTRI 5
+lthbl		PROTECT SCROLL		INPUTRI 6
+lthbl2		PROTECT SCROLL		INPUTRI 6
+ltype		NOCHANGE		INPUTRI 6
+
+lrek		ALLCAPS SCROLL		INPUTRI 7
+
+lgedung		ALLCAPS SCROLL		INPUTRI 8
+lcabang		ALLCAPS SCROLL		INPUTRI 9 
+ldvs   		ALLCAPS SCROLL		INPUTRI 10
+lnipsales	ALLCAPS SCROLL		INPUTRI 11
+lxls		NONE			INPUTRI	12
+
+DEFAULTS(report)
+ltgl1           INIT            {g_tgltrn}
+ltgl2           INIT            {g_tgltrn}
+l2003		INIT		2003
+l4		INIT		4
+ldata  		DFALT_SCAN  	BLN "Data Neraca Bulanan"
+				TGL "Data Neraca Per Tanggal"
+
+lpil    	DFALT_SCAN  	2 "Lap Buku Besar Rinci Gedung"
+                                1 "Lap Buku Besar Rinci Transaksi"
+				3 "Lap Buku Besar Rekap Per Tanggal"
+				4 "Lap Buku Besar Rinci Gedung Range Tanggal"
+				5 "Lap Rekap PerTanggal Finance"
+				6 "Lap Saldo Akhir Cabang Per Type"
+				7 "Lap Saldo Akhir Cabang Type KS dan KK"
+				8 "Lap saldo semua kas"
+                                9 "Lap Buku Besar Rinci Transaksi Minus <=100"
+				10 "Lap Buku Besar Rinci Gedung Range Tanggal [2]"
+				11 "Lap Buku Besar Rinci Gedung - TAX HO FIN"
+				12 "Lap Saldo Rekening Per Type"
+				13 "Lap Buku Besar Rinci Gedung Sales" 
+				14 "Lap Buku Besar Rekap Kas Sales" 
+
+lxls		DFALT_LIST	TIDAK
+				YA
+
+ltype           	DFALT_SCAN      BLANKS
+					KS  "Rekening KAS"
+					KC  "Rekening KAS DLP CENDRAWASIH"
+					KK  "Rekening KAS KASIR"
+  			  		BK  "Rekening BANK"
+					BI  "Rekening Biaya"
+					TR  "Rekening Transisi"
+					HP  "Rekening hp"
+					HL  "Rekening Hutang Lain"
+					HD  "Rekening Hutang"
+					PD  "Piutang Dagang"
+                                        PPM "PPN Masukan"
+                                        PPK "PPN Keluaran"
+
+
+CALCS()
+cthbl			THBLS(ltgl1)
+cthbl2			THBLS(ltgl2)
+cpil1			lpil == 1 && lxls == "TIDAK"
+cpil1b			lpil == 1 && lxls == "YA"
+cpil9			lpil == 9 && lxls == "TIDAK" && (g_usrkode=="1004315" || g_grpnam == "ROOT" || g_usrkode=="1011133")
+cpil9b			lpil == 9 && lxls == "YA"    && (g_usrkode=="1004315" || g_grpnam == "ROOT" || g_usrkode=="1011133")
+cpil2tp1		lpil == 2 && lxls == "TIDAK" && (ltype == "KK" || ltype == "KS" || ltype == "KC")
+cpil2tp1a		lpil == 2 && lxls == "YA" && (ltype == "KK" || ltype == "KS" || ltype == "KC")
+cpil2tp2		lpil == 2 && lxls == "TIDAK" && ltype != "KK" && ltype != "KS" && ltype != "KC"
+cpil2tp2a		lpil == 2 && lxls == "YA" && ltype != "KK" && ltype != "KS" && ltype != "KC"
+
+/** khusus tax - 1053446 ***/
+cpil11tp2		lpil == 11 && lxls == "TIDAK" && ltype != "KK" && ltype != "KS" && ltype != "KC"
+cpil11tp2a		lpil == 11 && lxls == "YA" && ltype != "KK" && ltype != "KS" && (g_usrkode == "1053446" || g_grpnam=="ACC" || g_grpnam == "ACCSPV" || g_grpnam == "ACCMNG") && ltype != "KC"
+
+cpil4tp1		lpil == 4 && lxls == "TIDAK" && ((ltype == "KK" || ltype == "KS" || ltype == "KC" || ltype == "HP") || g_usrkode == "1000891" || g_grpnam == "ROOT")
+cpil4tp1a		lpil == 4 && lxls == "YA" && ((ltype == "KK" || ltype == "KS" || ltype == "KC" || ltype == "HP") || g_usrkode == "1000891" || g_grpnam == "ROOT")
+
+cpil3			lpil == 3 && ldata == "BLN" && lxls == "TIDAK"
+cpil3x			lpil == 3 && ldata == "BLN" && lxls == "YA"
+cBLN			ldata == "BLN"
+cTGL			ldata == "TGL"
+cstrtgl			THBLS_YYYY(ltgl1) + THBLS_MM(ltgl1) + THBLS_DD(ltgl1)
+cstrtgl2		THBLS_YYYY(ltgl2) + THBLS_MM(ltgl2) + THBLS_DD(ltgl2)
+ctype1		ltype == "KS" || ltype == "KK" || ltype == "KC"
+ctype2		ltype != "KS" && ltype != "KK" && ltype != "KC"
+cpil5			lpil == 5 && lxls == "TIDAK"
+cpil5y			lpil == 5 && lxls == "YA"
+cpil6a                  lpil == 6 && lxls == "TIDAK"
+cpil6b                  lpil == 6 && lxls == "YA"
+cpil7a                  lpil == 7 && lxls == "TIDAK"
+cpil7b                  lpil == 7 && lxls == "YA"
+cpnon1			lpil != 1 && lpil != 9
+cpil8a			lpil == 8 && lxls == "TIDAK"
+cpil8b			lpil == 8 && lxls == "YA"
+cpil10			lpil == 10 && lxls == "TIDAK"
+cpil10y			lpil == 10 && lxls == "YA"
+cpil12			lpil == 12 && lxls == "TIDAK"
+cpil12y			lpil == 12 && lxls == "YA"
+c13    			lpil == 13 
+cpil13 			lpil == 13 && lxls == "TIDAK" && lnipsales != BLANKS
+cpil13y			lpil == 13 && lxls == "YA" && lnipsales != BLANKS
+cpil14 			lpil == 14 && lxls == "TIDAK" 
+cpil14y			lpil == 14 && lxls == "YA" 
+
+EDITS(report)
+e.MandatoryTgl ltgl1 MANDATORY
+e.MandatoryCab lcabang MANDATORY_IF c13
+e.ValidateBbm lrek VALIDATE_IF cpnon1 bbgbbtnoidx mbbg9 sbbgKB {Pltype}
+e.ValidateCab lcabang VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+e.ValidateDvs ldvs VALIDATE cadcabdtidx mcadDV_1 scad {Plcabang} {Pgv_cabbis} {Plcabang}
+e.ValidateDvs ldvs VALIDATE dtmkodidx 0 0
+e.ValidateGedung	lgedung VALIDATE_IF ctype1 tbddatkodidx   mtbd stbd {Pgv_dttabel} {Pgv_infoumum} {Pgv_gedung} 
+e.ValidateNip lnipsales VALIDATE psistscabkod mpsi spsiINPG {Pgv_INPG} {Plcabang}
+
+MAP(mbbg9)
+bbgno		lrek		REPLACE
+
+MAP(mtbd)
+tbdkode		lgedung		REPLACE
+
+
+MAP(mcadDV_1)
+cadkode		ldvs		REPLACE
+
+MAP(mcab)
+cabkode		lcabang		REPLACE
+
+MAP(mpsi)
+psikode		lnipsales	REPLACE
+
+CALCS()
+ctglm1		ltgl1 - 1
+cthbltg		DO_LIB ap_thbln (ltglm1,lthbltg,l4);
+cthbltg1b	DO_LIB ap_thbln (ltgl1,lthbltg,l4);
+cpil1bk		lpil == 1 
+
+MAP(misi)
+ctglm1		ltglm1		DO_CALC
+cthbl		lthbl		DO_CALC_IF cBLN
+cstrtgl		lthbl		DO_CALC_IF cTGL
+cthbltg		lthbltg		DO_CALC
+cthbltg1b	lthbltg		DO_CALC_IF cpil1bk
+cthbltg		lthbltg		DO_CALC_IF cpil1bk
+
+MAP(misi2)
+cthbl2		lthbl2		DO_CALC_IF cBLN
+cstrtgl2	lthbl2		DO_CALC_IF cTGL
+
+
+CALCS()
+cdjoincabtwr		djoincab == 1 && ltower == lgedung
+
+MAP(mscanabb)
+abbsdakhbl		lsaldoakhir		REPLACE_IF cdjoincabtwr
+
+DBCALCS(dbscanabb)
+	DBC_COMMAND	SCANSCAN
+	DBC_TARGET	abbdatnothcb   gv_dttgl  lrek  lthbltg 
+	DBC_SUM_MAP		mscanabb
+
+MAP(mscanabbtype2)
+abbsdakhbl		lsaldoakhir		REPLACE
+
+DBCALCS(dbscanabbtype2)
+	DBC_COMMAND	SCANSCAN
+	DBC_TARGET	abbdatnothcb   gv_dttgl  lrek  lthbltg 
+	DBC_SUM_MAP	mscanabbtype2
+
+
+
+CALCS()
+cgedungsama		bbcgrup == lgedung
+cnotreksales		lrek != "112.002.101"
+cgrupsales		g_grpnam == "SALES"
+ccabsls			STRING(lgedung) + "*"
+
+MAP(mscanbbc)
+bbcsdakhbl		lsaldobbc	REPLACE_IF cgedungsama
+
+DBCALCS(dbscanbbcged)
+	DBC_COMMAND	SCANSCAN
+	DBC_TARGET	bbcdatnoth   gv_dtbln lrek lthbl 
+	DBC_SUM_MAP	mscanbbc
+
+MAP(mscanbbctype2)
+bbcsdakhbl		lsaldobbc	REPLACE
+
+DBCALCS(dbscanbbcgedtype2)
+	DBC_COMMAND	SCANSCAN
+	DBC_TARGET	bbcdatnoth   gv_dtbln lrek lthbl 
+	DBC_SUM_MAP	mscanbbctype2
+
+
+MAP(misisales)
+g_usrkode	lnipsales	REPLACE_IF cgrupsales
+ccabsls		lcabsls		DO_CALC
+
+HOOKS(report)
+AFTER_INPUT	cur_field=ltype 	DO_MAP SHOW misi
+AFTER_INPUT	cur_field=ltype 	DO_MAP SHOW misi2
+AFTER_INPUT	cur_field=lgedung	DO_SCAN_IF ctype1 dbscanabb
+AFTER_INPUT	cur_field=lgedung	DO_SCAN_IF ctype1 dbscanbbcged
+AFTER_INPUT	cur_field=lrek		DO_SCAN_IF ctype2 dbscanabbtype2
+AFTER_INPUT	cur_field=lrek		DO_SCAN_IF ctype2 dbscanbbcgedtype2
+AFTER_INPUT	cur_field=lgedung	DO_MAP SHOW misisales 
+BEFORE_INPUT	cur_field=lnipsales	DO_SKIP_IF cnotreksales
+BEFORE_INPUT	cur_field=lnipsales	DO_SKIP_IF cgrupsales  
+
+
+
+MAP(mparam2)
+lrek		lrek			REPLACE
+lgedung		lgedung			REPLACE
+lthbltg		lthbltg			REPLACE
+ltgl1		ltgl1			REPLACE
+lthbl		lthbl			REPLACE
+lsaldoakhir	lsaldoakhir		REPLACE
+lsaldobbc	lsaldobbc		REPLACE
+lnipsales	lnipsales		REPLACE
+
+MAP(mparam5)
+lrek		lrek			REPLACE
+lgedung		lgedung			REPLACE
+lthbltg		lthbltg			REPLACE
+ltgl1		ltgl1			REPLACE
+lthbl		lthbl			REPLACE
+lsaldoakhir	lsaldoakhir		REPLACE
+lsaldobbc	lsaldobbc		REPLACE
+ltgl2		ltgl2			REPLACE
+
+
+
+
+MAP(mparam2tp2)
+lthbl		lthbl			REPLACE
+ltgl1		ltgl1			REPLACE
+lrek		lrek			REPLACE
+lsaldoakhir	lsaldoakhir		REPLACE
+lsaldobbc	lsaldobbc		REPLACE
+ltgl2		ltgl2			REPLACE
+
+MAP(mparam3)
+lthbltg			lthbltg			REPLACE
+
+MAP(mparam6)
+ltgl1		ltgl1			REPLACE
+ltgl2		ltgl2			REPLACE
+lthbl		lthbl			REPLACE
+lrek		lrek			REPLACE
+lsaldoakhir	lsaldoakhir		REPLACE
+	
+MAP(mparam6b)
+lthbl2		lthbl			REPLACE
+ltype		ltype			REPLACE
+
+MAP(mparam7b)
+lthbl2		lthbl			REPLACE
+
+MAP(mparam8)
+lthbl2		lthbl			REPLACE
+lthbltg		lthbltg			REPLACE
+ltgl1		ltgl1			REPLACE
+ltgl2		ltgl2			REPLACE
+
+
+
+MAP(mparamp1)
+lthbl		lthbl			REPLACE
+lrek		lrek			REPLACE
+lsaldoakhir	lsaldoakhir		REPLACE
+lsaldobbc	lsaldobbc		REPLACE
+
+MAP(mparamp10)
+lrek            lrek                    REPLACE
+lgedung         lgedung                 REPLACE
+lthbltg         lthbltg                 REPLACE
+ltgl1           ltgl1                   REPLACE
+lthbl           lthbl                   REPLACE
+lsaldoakhir     lsaldoakhir             REPLACE
+lsaldobbc       lsaldobbc               REPLACE
+ltgl2		ltgl2			REPLACE
+lcabang		lcabang			REPLACE
+
+MAP(mparam12)
+ltgl1		ltgl1			REPLACE
+ltgl2		ltgl2			REPLACE
+ltype		ltype			REPLACE
+
+RTREE(report)
+RT_COND cpil1
+USES_SCRIPT(scr15052-p1.rptdesign)  
+RT_MAP	mparamp1
+RT_HTML
+
+RTREE(report1b)
+RT_COND cpil1b
+USES_SCRIPT(scr15052-p1.rptdesign)  
+RT_MAP	mparamp1
+RT_XLSX
+
+RTREE(report2)
+RT_COND cpil2tp1
+USES_SCRIPT(scr1505c.rptdesign)  
+RT_MAP	mparam2
+RT_HTML
+
+RTREE(report2a)
+RT_COND cpil2tp1a
+USES_SCRIPT(scr1505c.rptdesign)  
+RT_MAP	mparam2
+RT_XLSX
+
+RTREE(report2tp2)
+RT_COND cpil2tp2
+USES_SCRIPT(scr1505ca.rptdesign)  
+RT_MAP	mparam2tp2
+RT_HTML
+
+RTREE(report2tp2a)
+RT_COND cpil2tp2a
+USES_SCRIPT(scr1505ca.rptdesign)  
+RT_MAP	mparam2tp2
+RT_XLS
+
+
+RTREE(report3)
+RT_COND cpil3
+USES_SCRIPT(scr1505b.rptdesign)  
+RT_MAP	mparam3
+RT_HTML
+
+RTREE(report4)
+RT_COND cpil3x
+USES_SCRIPT(scr1505b.rptdesign)
+RT_MAP	mparam3
+RT_XLS
+
+RTREE(report5)
+RT_COND cpil4tp1
+USES_SCRIPT(scr1505cb.rptdesign)  
+RT_MAP mparam5
+RT_HTML
+
+RTREE(report5a)
+RT_COND cpil4tp1a
+USES_SCRIPT(scr1505cb.rptdesign)  
+RT_MAP mparam5
+RT_XLSX
+
+
+RTREE(report6)
+RT_COND cpil5
+USES_SCRIPT(scr1505d.rptdesign)
+RT_MAP mparam6
+RT_HTML
+
+RTREE(report6y)
+RT_COND cpil5y
+USES_SCRIPT(scr1505d.rptdesign)
+RT_MAP mparam6
+RT_XLSX
+
+RTREE(report6a)
+RT_COND cpil6a
+USES_SCRIPT(scr1505e.rptdesign)
+RT_MAP mparam6b
+RT_HTML
+
+RTREE(report6b)
+RT_COND cpil6b
+USES_SCRIPT(scr1505e.rptdesign)
+RT_MAP mparam6b
+RT_XLSX
+
+RTREE(report7a)
+RT_COND cpil7a
+USES_SCRIPT(scr1505f.rptdesign)
+RT_MAP mparam7b
+RT_HTML
+
+RTREE(report7b)
+RT_COND cpil7b
+USES_SCRIPT(scr1505f.rptdesign)
+RT_MAP mparam7b
+RT_XLSX
+
+RTREE(report8a)
+RT_COND cpil8a
+USES_SCRIPT(scr1505g.rptdesign)
+RT_MAP mparam8
+RT_HTML
+
+RTREE(report8b)
+RT_COND cpil8b
+USES_SCRIPT(scr1505g.rptdesign)
+RT_MAP mparam8
+RT_XLSX
+
+
+
+RTREE(report9a)
+RT_COND cpil9
+USES_SCRIPT(scr15052-p9.rptdesign)  
+RT_MAP	mparamp1
+RT_HTML
+
+RTREE(report9b)
+RT_COND cpil9b
+USES_SCRIPT(scr15052-p9.rptdesign)  
+RT_MAP	mparamp1
+RT_XLSX
+
+RTREE(report10)
+RT_COND cpil10
+USES_SCRIPT(scr15052-p10.rptdesign)
+RT_MAP  mparamp10
+RT_HTML
+
+RTREE(report10y)
+RT_COND cpil10y
+USES_SCRIPT(scr15052-p10.rptdesign)
+RT_MAP  mparamp10
+RT_XLSX
+
+RTREE(report11tp2)
+RT_COND cpil11tp2
+USES_SCRIPT(scr1505cc.rptdesign)
+RT_MAP  mparam2tp2
+RT_HTML
+
+RTREE(report11tp2a)
+RT_COND cpil11tp2a
+USES_SCRIPT(scr1505cc.rptdesign)
+RT_MAP  mparam2tp2
+RT_XLS
+
+RTREE(report12a)
+RT_COND cpil12
+USES_SCRIPT(scr15052-p12.rptdesign)
+RT_MAP  mparam12
+RT_HTML
+
+RTREE(report12b)
+RT_COND cpil12y
+USES_SCRIPT(scr15052-p12.rptdesign)
+RT_MAP  mparam12
+RT_XLSX
+
+RTREE(report13)
+RT_COND cpil13  
+USES_SCRIPT(scr15051-p13.rptdesign)
+RT_MAP  mparam2
+RT_HTML
+
+RTREE(report13y)
+RT_COND cpil13y 
+USES_SCRIPT(scr15051-p13.rptdesign)
+RT_MAP  mparam2
+RT_XLSX
+
+RTREE(report14)
+RT_COND cpil14  
+USES_SCRIPT(scr15051-p14.rptdesign)
+RT_MAP  mparam8
+RT_HTML
+
+RTREE(report14y)
+RT_COND cpil14y 
+USES_SCRIPT(scr15051-p14.rptdesign)
+RT_MAP  mparam8
+RT_XLSX
+
+END_SCREEN

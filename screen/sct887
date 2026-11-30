@@ -1,0 +1,388 @@
+SCREEN 887 QUERY_TYPE t.UbahStsToko
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk 
+SCR_NXT_POSTING 4698 
+SCR_NXT_MAP mnext
+SCR_NXT_COND ctlmOPEN
+SCR_NXT_MSG  IF ctlmopen1 t.UplFotoBukti
+             IF ctlmopen2 t.UplFotoPengajuan
+             IF ctlmopen3 t.StsAproval 
+
+
+SCR_APR capprove
+SCR_APRFLD tlmnobuk
+SCR_APR_COND cmshOPEN
+
+LOCAL
+PGM_FIELDS
+lnamauser       	STRING          61
+lnamausrapr     	STRING          61
+ltomdet_d       	STRING          30
+ltomdet_2d      	STRING          30
+ltomdet2_d		STRING 		30
+lnamatoko 		STRING 		61
+lnamagrup 		STRING 		61
+lupdstsplg 		STRING 		21
+llimitapr               DFLOAT          8
+lnamafldsts             STRING          30
+lnamafldfak             STRING          30
+lnamaidxfak             STRING          30
+lyturutapr              STRING          3
+lversi 			STRING 		21
+lTMP887FOTO		STRING 		21
+luploadOK		STRING 		21
+lcount 			INT2		2
+lket 			STRING 		61
+lFOTO1			STRING 		21
+lFOTO2			STRING 		21
+l1 			INT2		2
+l2			INT2		2
+lstsfoto1		STRING 		5
+lstsfoto2		STRING 		5
+lpiutplg                DFLOAT          8
+lpiutgrp                DFLOAT          8
+
+
+MAP(mnext)
+tlmnobuk 	r_string1		REPLACE
+
+
+
+
+/* ------------------ djointldfoto1----------*/
+MAP(mjointldfoto1)
+tldsts 			lstsfoto1	REPLACE
+
+DBCALCS(djointldfoto1)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	tldbukurtidx tlmnobuk l1
+        DBC_MAP         mjointldfoto1
+
+/* ------------------ djointldfoto1----------*/
+MAP(mjointldfoto2)
+tldsts 			lstsfoto2	REPLACE
+
+DBCALCS(djointldfoto2)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	tldbukurtidx tlmnobuk l2
+        DBC_MAP         mjointldfoto2
+
+CALCS()
+ctlmOPEN 	(tlmsts == "OPEN" && tlmstsapr == "OK" && (tlmkode == "A01" && djointldfoto1 == 1 && lstsfoto1 == "OK")) ||
+                (tlmsts == "OPEN" && tlmstsapr == "OK" && (tlmkode != "A01" && djointldfoto2 == 1 && lstsfoto2 == "OK")) ||
+                (tlmsts == "OPEN" && tlmstsapr == "TL")
+
+cmshOPEN        tlmsts == "OPEN" && tlmstsapr == " " && ((tlmkode == "A01" && djointldfoto1 == 1 && lstsfoto1 == "OK") || (tlmkode != "A01" && djointldfoto2 == 1 && lstsfoto2 == "OK"))
+
+ctlmopen1	(tlmsts == "OPEN" && tlmkode == "A01" && djointldfoto1 == 1 && lstsfoto1 != "OK") 
+ctlmopen2	(tlmsts == "OPEN" && tlmkode != "A01" && djointldfoto2 == 1 && lstsfoto1 != "OK") 
+ctlmopen3	tlmsts == "OPEN" && tlmstsapr == BLANKS 
+
+ 
+
+IMAGE(master) 
+/--------------------------------------\
+|/------------------------------------\|
+||i.Tgl     _________ i.Sts _____:___ ||
+||t.NoBuk   _________________________ ||
+||t.Type    _________________________ ||
+||t.KodePlg _________________________ ||
+||t.Nama    _________________________ ||
+||t.Grup    _________________________ ||
+||t.NamaGrp _________________________ ||
+||t.Alasan  _________________________ ||
+||          _________________________ ||
+||t.PiutTk  _________________________ ||
+||t.PiutGrp _________________________ ||
+||t.StsToko _______  t.Jadi _________ ||
+|\------------------------------------/|                                                                                            
+|/------------------------------------\|
+||t.User    _______ _________________ ||
+||t.NipApr  _______ _________________ ||
+|\------------------------------------/|                                                                                            
+|/------------------------------------\|
+|| _______________  ________________  ||
+|\------------------------------------/|
+|                         __________   |
+\--------------------------------------/
+
+FIELD(master)
+tlmtgl               PROTECT {DD-MM-YY}      	INPUTRI  1
+tlmsts 		     PROTECT 			INPUTRI  2 		
+tlmstsapr 	     PROTECT			INPUTRI  3
+tlmnobuk             PROTECT              	INPUTRI  4
+tlmtype1	     NOCHANGE 			INPUTRI  5
+tlmplg		     ALLCAPS 			INPUTRI  6
+lnamatoko 	     PROTECT SCROLL 		INPUTRI  7 
+tlmgrup 	     PROTECT	 		INPUTRI  8
+lnamagrup 	     PROTECT SCROLL 		INPUTRI  9
+tlmkode 	     ALLCAPS 			INPUTRI  10
+tlmket 		     PROTECT SCROLL 		INPUTRI  11
+tlmjml 		     PROTECT 			INPUTRI  12 
+tlmtotal 	     PROTECT 			INPUTRI  13
+tlmtypbrg   	     PROTECT SCROLL 		INPUTRI  14
+tlmsts2 	     NOCHANGE       		INPUTRI  15
+
+tlmdari 	     PROTECT 			INPUTRI  16
+lnamauser	     PROTECT SCROLL 		INPUTRI  17
+tlmusrapr            PROTECT 			INPUTRI  18
+lnamausrapr 	     PROTECT SCROLL 		INPUTRI	 19
+
+ltomdet_d            TOMBOL                  	INPUTRI  20
+ltomdet_2d           TOMBOL                  	INPUTRI  21
+
+tlmdata              PROTECT              	INPUTRI  22
+
+
+CALCS()
+cnobuk		"PLG" + THBLS(tlmtgl) + "-" 
+
+DEFAULTS(master)
+tlmsts 			INIT_ADD 		OPEN
+tlmsts 			INIT_QUERY 		OPEN
+tlmdata	      		INIT      		DTSTSPLG 
+tlmdata	      		INIT_QUERY      	DTSTSPLG 
+tlmtgl	      		INIT			{g_tgltrn}
+tlmnobuk		INIT			{cnobuk}
+tlmdari 		INIT 			{g_usrkode}
+ltomdet_d       	INIT            	"1d.Upload Foto"
+ltomdet_2d      	INIT            	"2d.Kunci Jual"
+tlmtype1 		DFALT_SCAN_BLANKS	GRUP KODEPLG         
+lupdstsplg 		INIT 			UPDSTSPLG
+tlmkodeapr              INIT            	APRUBHSTSPLG
+lnamafldsts             INIT            	"tlmstsapr"
+lnamafldfak             INIT            	"tlmnobuk"
+lnamaidxfak             INIT            	"tlmbukidx"
+lyturutapr              INIT            	Y
+llimitapr               INIT            	3
+lversi                  INIT            	v23.01.23b
+lTMP887FOTO		INIT			TMP887FOTO
+luploadOK		INIT 			UPLOAD_OK
+lFOTO1			INIT 			FOTO1
+lFOTO2			INIT 			FOTO2
+l1 			INIT 			1
+l2 			INIT 			2
+
+CALCS()
+capprove        DO_LIB ap_aprmt(tlmnobuk,gv_aprumum,tlmcab,tlmkodeapr,llimitapr,lnamafldsts,lnamafldfak,lnamaidxfak,tlmjmltlk,lyturutapr,g_usrstr,g_usrstr);
+
+EDITS(master)
+e.MandatoryPlg 		tlmplg  MANDATORY
+e.MandatoryKode		tlmkode MANDATORY
+e.ValidatePlg  		tlmplg  VALIDATE cmpplgkodidx mcmp1 scmp {Pgv_dtplg}
+e.ValidateGrp  		tlmgrup VALIDATE cmpplgkodidx mcmp2 {Pgv_dtplg}
+t.ValidateUsr  		tlmdari VALIDATE psikodidx mpsi1 
+t.ValidateAprUsr  	tlmusrapr VALIDATE psikodidx mpsi2 
+t.ValidateTbl 		tlmkode VALIDATE tbldtdtmkod mtbl stbl {Pgv_dttabel} {Plupdstsplg}
+	
+MAP(mcmp1)
+cmpkode		tlmplg 		REPLACE
+cmpkode2	tlmgrup 	REPLACE
+cmpnama 	lnamatoko	REPLACE
+cmpsts 		tlmtypbrg 		REPLACE
+
+MAP(mcmp2)
+cmpnama 	lnamagrup 	REPLACE
+
+MAP(mpsi1)
+psinama 	lnamauser 	REPLACE
+
+MAP(mpsi2)
+psinama 	lnamausrapr 	REPLACE
+
+MAP(mtbl)
+tblkode         tlmkode         REPLACE
+tblket          tlmket          REPLACE
+
+
+
+CALCS()
+csisapiutplg	ppmdata == gv_dtpiu && (ppmkdpiu != "TIRE" && ppmkdpiu != "IRP" && ppmkdpiu!="KLAIM" && ppmkdpiu!="LABEL" && ppmkdpiu!="KASUS" && ppmkdpiu!="MSLH")
+csisapiutgrp	ppmsts == "INPG" && (ppmkdpiu != "TIRE" && ppmkdpiu != "IRP" && ppmkdpiu!="KLAIM" && ppmkdpiu!="LABEL" && ppmkdpiu!="KASUS" && ppmkdpiu!="MSLH")
+
+
+MAP(mdbscanppmpiutplg)
+ppmsisa         lpiutplg	REPLACE_IF csisapiutplg 
+
+MAP(mmappiutplg)
+lpiutplg 	tlmjml 		REPLACE
+
+DBCALCS(dbscanppmpiutplg)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      ppmstsplgidx  gv_INPG tlmplg
+        DBC_SUM_MAP     mdbscanppmpiutplg
+        DBC_MAP         mmappiutplg
+
+MAP(mdbscanppmpiutgrp)
+ppmsisa         lpiutgrp		REPLACE_IF csisapiutgrp 
+
+MAP(mmappiutgrp)
+lpiutgrp 	tlmtotal 	REPLACE
+
+DBCALCS(dbscanppmpiutgrp)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      ppmdatpossts  gv_dtpiu tlmgrup
+        DBC_SUM_MAP     mdbscanppmpiutgrp
+        DBC_MAP         mmappiutgrp
+
+CALCS()
+cstsOPEN	tlmsts  == "OPEN"
+cCLSD		"CLSD"
+cCLS1		"CLS1"
+cplgpiutT       tlmkode != "A05" && tlmtype1 == "KODEPLG" && tlmjml == 0 
+cplgpiutY	tlmkode != "A05" && tlmtype1 == "KODEPLG" && tlmjml > 0.0
+cgrppiutT	tlmkode != "A05" && tlmtype1 == "GRUP" && tlmtotal == 0 
+cgrppiutY 	tlmkode != "A05" && tlmtype1 == "GRUP" && tlmtotal > 0.0 
+cjkA05		tlmkode == "A05"
+
+MAP(misists2)
+cCLSD 		tlmsts2 	DO_CALC_IF cplgpiutT
+cCLS1		tlmsts2		DO_CALC_IF cplgpiutY	
+cCLSD		tlmsts2		DO_CALC_IF cgrppiutT
+cCLS1		tlmsts2		DO_CALC_IF cgrppiutY
+tlmtypbrg	tlmsts2		REPLACE_IF cjkA05
+
+HOOKS(master)
+AFTER_INPUT    cur_field=tlmplg         DO_SCAN_IF cstsOPEN dbscanppmpiutplg
+AFTER_INPUT    cur_field=tlmplg         DO_SCAN_IF cstsOPEN dbscanppmpiutgrp
+AFTER_INPUT    cur_field=tlmkode 	DO_MAP SHOW misists2
+AFTER_INPUT    cur_keybd=EN      	DO_MAP SHOW misists2
+
+/***************************************************************************************/
+IMAGE(transt)
+/----------------------------------\
+|____________________              |
+|--------------t-------------------|
+| i.Detil      | i.Keterangan      |
+\--------------.-------------------/
+FIELD(transt)
+ltomdet2_d               TOMBOL                          INPUTRI 1
+
+DEFAULTS(transt)
+ltomdet2_d              INIT            "d.UntukMelihatDetil"
+
+IMAGE(trans)
+|______________|__________________________|
+
+FIELD(trans)
+tmpkode                 NOCHANGE                        INPUTRI 1
+tmpket                  PROTECT SCROLL                  INPUTRI 2
+
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_TITLE(transt)
+SFL_SORT_BY_FIELD tmpnourt
+SFL_TRANS2_FIELD tmpisistr1
+SFL_TRANS2_FIELD2 tmpisistr2
+SFL_TARGET
+        tmpdatdvskod   gv_dttemplate lTMP887FOTO
+
+
+SUBFILE(trans2)
+SFL_TEMPLATE(tmp_buktitokotutup)
+
+SUBFILE(trans2g1)
+SFL_TEMPLATE(tmp_suratpengajuan)
+
+IMAGE(transat)
+/----------------------------------\
+| /--------t.KunciJual-----------\ |
+| | t.Ahmpart   : __             | |
+| | t.Ahmpaki   : __             | |
+| | t.Ahmoli    : __             | |
+| | t.Ahmban    : __             | |
+| | t.Fo        : __             | |
+| | t.Sm        : __             | |
+| | t.Idp       : __             | |
+| | t.Idpmbl    : __             | |
+| | t.Grand     : __             | |
+| | t.Fb        : __             | |
+| | t.Fdr       : __             | |
+| | t.Ptmn      : __             | |
+| | t.Brio      : __             | |
+| | t.Aspira    : __             | |
+| \------------------------------/ |
+\----------------------------------/
+
+FIELD(transat)
+svistr1      NOCHANGE         INPUTRI         2
+svistr2      NOCHANGE         INPUTRI         2
+svistr3      NOCHANGE         INPUTRI         2
+svistr4      NOCHANGE         INPUTRI         2
+svistr5      NOCHANGE         INPUTRI         2
+svistr6      NOCHANGE         INPUTRI         2
+svistr7      NOCHANGE         INPUTRI         2
+svistr8      NOCHANGE         INPUTRI         2
+svistr9      NOCHANGE         INPUTRI         2
+svistr10     NOCHANGE         INPUTRI         2
+svistr31     NOCHANGE         INPUTRI         2
+svistr32     NOCHANGE         INPUTRI         2
+svistr33     NOCHANGE         INPUTRI         2
+svistr34     NOCHANGE         INPUTRI         2
+
+IMAGE(transa)
+
+DEFAULTS(transat)
+svistr1      DFALT_SCAN              T Y
+svistr2      DFALT_SCAN              T Y       
+svistr3      DFALT_SCAN              T Y       
+svistr4      DFALT_SCAN              T Y       
+svistr5      DFALT_SCAN              T Y 
+svistr6      DFALT_SCAN              T Y
+svistr7      DFALT_SCAN              T Y
+svistr8      DFALT_SCAN              T Y
+svistr9      DFALT_SCAN              T Y
+svistr10     DFALT_SCAN              T Y
+svistr31     DFALT_SCAN              T Y
+svistr32     DFALT_SCAN              T Y
+svistr33     DFALT_SCAN              T Y 
+svistr34     DFALT_SCAN              T Y
+
+SUBFILE(transa)
+SFL_LINES(1)
+SFL_TITLE(transat)
+SFL_TARGET      
+	svidatbuktyp	tlmdata tlmnobuk     
+
+SFL_MAP
+        tlmdata 	svidata
+	tlmnobuk 	svinobuk 
+	tlmplg 		svikode 
+
+
+CALCS()
+curut1		1
+curut2		2
+c0		0
+
+MAP(maddbuk)
+tlmnobuk	tlmnobuk	REPLACE
+
+MAP(maddtld1)
+tlmnobuk 	tldnobuk 	REPLACE
+tlmdata 	tlddata 	REPLACE
+curut1		tldnourt 	DO_CALC
+tlmplg 		tldplg 		REPLACE
+lFOTO1		tldbrg 		REPLACE
+
+MAP(maddtld2)
+tlmnobuk        tldnobuk        REPLACE
+tlmdata         tlddata         REPLACE
+curut2          tldnourt        DO_CALC
+tlmplg          tldplg          REPLACE
+lFOTO2		tldbrg 		REPLACE
+
+SPCALCS(sbukoto)
+DO_LIB ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {stspjbuk},DMAP maddbuk);
+ 
+SPCALCS(spmasteradd)
+DO_LIB ap_dbclc(DNAME daddtld1,DCOMMAND ADD,DFILE tld ,DMAP maddtld1);
+DO_LIB ap_dbclc(DNAME daddtld2,DCOMMAND ADD,DFILE tld ,DMAP maddtld2);
+
+ 
+POSTING(master)
+   PST_SUB_ADDCMD sbukoto
+   PST_ADDCMD     spmasteradd     /* QUERY_TYPE, sesudah add */
+
+END_SCREEN

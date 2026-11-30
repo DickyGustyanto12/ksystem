@@ -1,0 +1,134 @@
+SCREEN 3197 QUERY_TYPE s.DataBarang
+SCR_FILE brg
+SCR_LOGFLD brgkode  
+SCR_UPLFLD brgkode   /* Nama Upload Foto */
+SCR_UPLFLD_DBCALCS dupdbrg2
+
+LOCAL
+PGM_FIELDS
+ltomdet_d       STRING		25
+ltombol_ok    	STRING		30
+l1		INT2		 2
+lmapbutton    	STRING		31
+l_count1		INT2             2
+
+IMAGE(master) 
+/--------s.DataBarang--------------\
+| /------------------------------\ |
+| |i.Kode: ______________________| |
+| |i.Nama: ______________________| |
+| |i.Sts : ______________________| |
+| \------------------------------/ |
+| _____________   ______________   |
+| _____________   ______ _______   |
+| /-------s.UPLOAD---------------\ |
+| |                              | |
+| |                              | |
+| |                              | |
+| |                              | |
+| |                              | |
+| |                              | |
+| \------------------------------/ |
+| __________.____ _________.____   |
+| ____________  ____  ____         |
+\----------------------------------/
+
+FIELD(master)
+brgkode          ALLCAPS SCROLL  INPUTRI     1 
+brgnama          ALLCAPS SCROLL  INPUTRI     2
+brgsts           PROTECT SCROLL  INPUTRI     3
+
+ltomdet_d        TOMBOL        INPUTRI	     71 
+ltombol_ok       TOMBOL        INPUTRI	     79 
+lmapbutton       TOMBOL        INPUTRI	     79 
+brgsat3 	 PROTECT       NONE   	     80
+brgsat4 	 PROTECT       NONE   	     80
+
+g_fotolat1       PROTECT                 SCROLL INPUTRI    65 
+g_fotolon1       PROTECT                 SCROLL INPUTRI    71 
+brgdata          PROTECT QPROTECT UNSEEN SCROLL INPUTRI    65 
+brgkat3          PROTECT QPROTECT UNSEEN SCROLL INPUTRI    71 
+brgkode2         PROTECT QPROTECT UNSEEN SCROLL INPUTRI    72 
+
+DEFAULTS(master)
+brgdata		INIT		DTBARANG
+brgdata		INIT_QUERY	DTBARANG
+brgsts 		INIT            INPG
+brgnama   	INIT_QUERY      BEAT*
+
+ltomdet_d  	INIT		"1d.Ukr/Warna"
+ltombol_ok   	INIT	     	"FOTO OK"
+
+lmapbutton	INIT	        GOOGLEMAP
+l1		INIT	        1
+
+EDITS(master)
+tombol d tidak ltomdet_d SHOW_SFL transt
+
+HOOKS(master)
+CLICKED         cur_field=ltombol_ok    DO_SPCALCS spbrg
+CLICKED         cur_field=lmapbutton    DO_SPCALCS spcal2
+
+IMAGE(transt) 
+/----------------------------------\
+|/--s.UPLOAD----------------------\|
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+||                                ||
+|\--------------------------------/|
+|/--------------------------------\|
+||i.Ukr : _____________________   ||
+||i.Ket : _____________________   ||
+||i.Ket : _____________________   ||
+|\--------------------------------/|
+\----------------------------------/
+IMAGE(trans)
+    
+FIELD(transt)
+   ubrkode          ALLCAPS 		INPUTRI     1 
+   ubrket           ALLCAPS SCROLL	INPUTRI     2 
+   ubrket2          ALLCAPS SCROLL	INPUTRI     2 
+
+DEFAULTS(transt)
+ubrdata		INIT		{gv_dtbarang} 
+l_count1        INIT            1
+
+EDITS(transt)
+e.Mandatory ubrkode MANDATORY
+e.Dupkey ubrkode DUPKEY ubrbrgdatkod {Pbrgkode} {Pubrdata}
+
+CALCS()
+cUploadExist   UPLEXIST(l_count1) == 0 
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_LINES(11)       /* Rumusnya : 22 - base_row trans */
+SFL_UPLFLD ubroto
+SFL_UPL_DELCOND cUploadExist
+
+SFL_TARGET
+    ubrbrgdatkod        brgkode	
+
+SFL_MAP
+    brgkode             ubrbrg           REPLACE
+
+MAP(mupdbrg)
+gv_INPG       brgsat3   REPLACE
+
+MAP(mupdbrg2)
+gv_INPG       brgsat4   REPLACE
+
+DBCALCS(dupdbrg2)
+        DCOMMAND UPDATE
+        DTARGET brgprmidx brgprm
+        DMAP mupdbrg2
+
+SPCALCS(spcal2)
+  DO_LIB ap_shmap(g_fotolat1,g_fotolon1);
+
+SPCALCS(spbrg)
+DO_LIB  ap_dbclc(DNAME dupdbrg,DCOMMAND UPDATE,DTARGET brgprmidx brgprm,DMAP mupdbrg);
+
+END_SCREEN

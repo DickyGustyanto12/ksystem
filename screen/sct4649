@@ -1,0 +1,228 @@
+SCREEN 4649 APP_TYPE t.Posting668
+
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		21 
+lcabang		STRING		21 
+ldivisi		STRING		21 
+lbisdis		STRING		21 
+lstsapr		STRING		3  
+lDTTABEL	STRING		11
+lDTAREA 	STRING		11
+lINFOUMUM	STRING		21
+lJUAL    	STRING		11
+lTOKO    	STRING		21
+lAREA    	STRING		21
+ltgl1	  	DATE		8
+ltgl2	  	DATE		8
+l9		INT2  		2
+lONLINE		STRING		21
+lMARKETPLACE	STRING		21
+lCABBIS     	STRING		11
+lversi      	STRING		21
+lBISNISKLIK 	STRING		11
+lprov       	STRING		21
+lTGTKLIK    	STRING		11
+lTGTJL      	STRING		21
+lTGTAF      	STRING		21
+lTGTBI      	STRING		21
+lthbl11     	STRING		11
+
+DBCALCS(djoinsgd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	sgddatbuktyp tlddata tldnobuk tldbrg dtdkode /*dtdkode dtdkode l9*/
+
+DBCALCS(djoincadJL)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	cadcabthkod lprov lTGTKLIK lTGTJL lthbl11 tbdkode 
+
+DBCALCS(djoincadAF)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	cadcabthkod lprov lTGTKLIK lTGTAF lthbl11 tbdkode 
+
+DBCALCS(djoincadBI)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	cadcabthkod lprov lTGTKLIK lTGTBI lthbl11 tbdkode 
+
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/-----------------------------------------------------------------------------------\
+| /-------------------------------------------------------------------------------\ |
+| |            i.NoBuk    : ______________                                        | |
+| |            t.Cabang   : ______________                                        | |
+| |            t.Divisi   : ______________                                        | |
+| |            t.Apr      : ______________                                        | |
+| |            t.Periode  : ______________ sd ______________                      | | 
+| \-------------------------------------------------------------------------------/ |
+\-----------------------------------------------------------------------------------/
+
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	1
+lcabang  	ALLCAPS             INPUTRI  	2
+ldivisi  	ALLCAPS             INPUTRI  	3
+lstsapr  	ALLCAPS             INPUTRI  	3
+ltgl1		NONE NOLIMIT {DD-MM-YYYY} INPUTRI 4
+ltgl2		NONE NOLIMIT {DD-MM-YYYY} INPUTRI 5
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+lcabang		INIT	{r_string2}
+ldivisi		INIT	{r_string3}
+lbisdis		INIT	{r_string4}
+lstsapr		INIT	{r_string5}
+lprov  		INIT	{r_string6}
+lthbl11		INIT	{r_string7}
+ltgl1		INIT	{r_date1}
+ltgl2		INIT	{r_date2}
+lDTTABEL	INIT	DTTABEL
+lDTAREA 	INIT	DTAREA 
+lINFOUMUM	INIT	INFOUMUM
+lTOKO    	INIT	TOKO
+lAREA    	INIT	AREA
+lJUAL		INIT	JUAL
+l9		INIT	9
+lTGTJL		INIT	TGTJL
+lTGTAF		INIT	TGTAKTIF
+lTGTBI		INIT	TGTBIAYA
+lONLINE		INIT	ONLINE
+lMARKETPLACE	INIT	MARKETPLACE
+lCABBIS		INIT	CABBIS
+lBISNISKLIK	INIT	BISNISKLIK
+lTGTKLIK	INIT	TGTKLIK
+lversi		INIT	v.13.03.24.1140
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(trans) 
+ ____________________
+
+FIELD(trans)
+   tbdkode          NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+
+SUBFILE(trans)
+SFL_LINES(8)
+
+SFL_TARGET
+tbddatkodidx lDTTABEL lONLINE lMARKETPLACE
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(trans2) 
+ ____________________
+
+FIELD(trans2)
+   dtdkode          NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+
+SUBFILE(trans2)
+SFL_LINES(8)
+SFL_TARGET
+dtddatkodidx	lBISNISKLIK
+
+/****************************************************************************************/
+CALCS()
+cOPE1		"OPE1"
+cINPG		"INPG"
+cCLSD		"CLSD"
+cOPEN		tlmsts == "OPEN"
+csdhOPE1	tlmsts == "OPE1"
+cOPE1no		tlmsts == "OPE1" && tlmperdis != tlmperdisd
+cOPE1ok		tlmsts == "OPE1" && tlmperdis == tlmperdisd
+cINPGok		tlmsts == "INPG" && tlmstsapr == "OK"
+ctlmperdis	tlmperdis + 1
+ctlmperdisd	tlmperdisd + 1
+ctdk0		tldjml > 0
+cjoinsgd0	djoinsgd == 0 && tlmsts == "OPE1"
+cjoincadJL0	djoincadJL == 0 && tlmsts == "OPE1"
+cjoincadAF0	djoincadAF == 0 && tlmsts == "OPE1"
+cjoincadBI0	djoincadBI == 0 && tlmsts == "OPE1"
+
+MAP(mupdtlm)
+cCLSD  		tlmsts		DO_CALC_IF cINPGok
+cINPG  		tlmsts		DO_CALC_IF cOPE1ok
+cOPE1  		tlmsts		DO_CALC_IF cOPE1no
+cOPE1  		tlmsts		DO_CALC_IF cOPEN
+
+MAP(mupdtlm2)
+ctlmperdis	tlmperdis	DO_CALC
+
+MAP(mupdtlm3)
+ctlmperdisd	tlmperdisd	DO_CALC_IF ctdk0
+
+MAP(mmapmap)
+tlmnobuk	tlmnobuk	REPLACE
+
+MAP(maddtld)
+tlmnobuk	tldnobuk	REPLACE
+tlmgrup		tldsts		REPLACE
+tbdkode		tldbrg		REPLACE
+/*cINPG		tldsts		DO_CALC diubah buat thbl lap superset*/
+tlmdata		tlddata		REPLACE
+g_tgltrn	tldtglfak	REPLACE
+tlmuntuk	tldlok		REPLACE
+
+MAP(maddsgd)
+tlmnobuk	sgdnobuk	REPLACE
+tldbrg 		sgdtype		REPLACE
+dtdkode		sgdkode		REPLACE
+tlmdata		sgddata		REPLACE
+tlmuntuk	sgdexin		REPLACE
+tlmgrup		sgdthbrg	REPLACE
+l9     		sgdurt  	REPLACE
+
+CALCS()
+ctgtjl		"TGTJL"	
+ctgtaktif	"TGTAKTIF"	
+ctgtbiaya	"TGTBIAYA"	
+ctldjml2	tldjml2 + tldjml3
+ctldjml3	tldperdis1 + tldperdis2
+
+MAP(maddcadTgtJl)
+tlmuntuk	cadkdcab	REPLACE
+tlmdata		caddata		REPLACE
+ctgtjl		cadtype		DO_CALC
+tlmgrup		cadthbl		REPLACE
+tldbrg		cadkode		REPLACE
+tldjml		cadtot1		REPLACE
+
+MAP(maddcadTgtAktif)
+tlmuntuk	cadkdcab	REPLACE
+tlmdata		caddata		REPLACE
+ctgtaktif	cadtype		DO_CALC
+tlmgrup		cadthbl		REPLACE
+tldbrg		cadkode		REPLACE
+ctldjml2	cadtot1		DO_CALC
+
+MAP(maddcadTgtBiaya)
+tlmuntuk	cadkdcab	REPLACE
+tlmdata		caddata		REPLACE
+ctgtbiaya	cadtype		DO_CALC
+tlmgrup		cadthbl		REPLACE
+tldbrg		cadkode		REPLACE
+ctldjml3	cadtot1		DO_CALC
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DBC_TARGET tlmbukidx lnobuk ,DMAP mupdtlm);
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP, DMAP mmapmap);
+DO_LIB_IF csdhOPE1 ap_dbclc(DNAME daddtld,DCOMMAND ADD,DBC_FILE tld,DMAP maddtld);
+DO_LIB_IF csdhOPE1 ap_dbclc(DNAME dupdtlm2,DCOMMAND UPDATE,DBC_TARGET tlmbukidx lnobuk ,DMAP mupdtlm2);
+DO_LIB_IF cOPE1no ap_dbclc(DNAME dupdtlm3,DCOMMAND UPDATE,DBC_TARGET tlmbukidx lnobuk ,DMAP mupdtlm3);
+DO_LIB_IF cjoincadJL0 ap_dbclc(DNAME daddcadTgtJl,DCOMMAND ADD,DBC_FILE cad,DMAP maddcadTgtJl);
+DO_LIB_IF cjoincadAF0 ap_dbclc(DNAME daddcadTgtAktif,DCOMMAND ADD,DBC_FILE cad,DMAP maddcadTgtAktif);
+DO_LIB_IF cjoincadBI0 ap_dbclc(DNAME daddcadTgtBiaya,DCOMMAND ADD,DBC_FILE cad,DMAP maddcadTgtBiaya);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME dmapmap2,DCOMMAND MAPMAP, DMAP mmapmap);
+DO_LIB_IF cjoinsgd0 ap_dbclc(DNAME daddsgd,DCOMMAND ADD,DBC_FILE sgd,DMAP maddsgd);
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+
+END_SCREEN

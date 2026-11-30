@@ -1,0 +1,177 @@
+SCREEN 4788 APPLICATION_TYPE t.Upl1421
+
+LOCAL
+PGM_FIELDS
+lversi		STRING		31
+ltlmnobuk	STRING		21
+lblanks		STRING		5
+lkodeplg	STRING		21
+l12		INT2		2
+lrptjml1        DFLOAT          8
+lKONSUMEN	STRING		11
+lthbl1          STRING          11
+lRINP		STRING		5
+lkunciabsen	STRING		11
+labkspv         STRING          21
+
+IMAGE(master)
+/---------------------------------\
+ t.NoBuk  : ______________________
+\---------------------------------/
+
+FIELD(master)
+ltlmnobuk       ALLCAPS        INPUTRI         1
+
+CALCS()
+cthbl           THBLS(g_tgltrn)
+
+
+DEFAULTS(master)
+lversi		INIT		v.06052025
+ltlmnobuk       INIT            {r_string1}
+lblanks		INIT		BLANKS
+l12		INIT		12
+lKONSUMEN	INIT		KONSUMEN
+lthbl1          INIT            {cthbl}
+lRINP		INIT		RINP
+lkunciabsen	INIT		KUNCIABSEN
+
+EDITS(master)
+e.Validate      ltlmnobuk       VALIDATE tlmbukidx mtlm
+
+MAP(mtlm)
+tlmnobuk  	ltlmnobuk       REPLACE
+
+/*-------------------DETAIL-----------------------*/
+
+IMAGE(trans)
+|_________________|_____________________|_______|_______|
+
+FIELD(trans)
+tldnobuk	NOCHANGE	INPUTRI		1
+tldplg		NOCHANGE	INPUTRI		2
+tldcab		NOCHANGE	INPUTRI		3
+tldbrg		NOCHANGE	INPUTRI		4
+
+EDITS(trans)
+e.Validate tldnobuk VALIDATE tlmbukidx mtlm2
+
+MAP(mtlm2)
+tlmnobuk        tldnobuk       REPLACE
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_TARGET      tldbukurtidx    ltlmnobuk
+
+
+/*-----------MAP------------------*/
+
+MAP(mrpt)
+rptjml1         lrptjml1        REPLACE
+
+DBCALCS(djoinrpt)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      rptdttypkod   lKONSUMEN lthbl1 cmpmember
+        DBC_MAP         mrpt
+
+CALCS()
+cnomer          STRIP(tldbrg) + THBLS(g_tgltrn)
+cAPR_PLGN	"APR_PLGN"
+c3150		"3150"
+cCALONKONS	"CALONKONS"
+cEXPRESS	"EXPRESS"
+cform           "FORM"
+cktp            "KTP & NPWP"
+cmou            "MOU"
+c3150form	"3150FORM"
+c3150ktp	"3150KTP"
+c3150mou	"3150MOU"
+cdjoinrpt       djoinrpt == 0
+cdjoinrpt1      djoinrpt == 1
+csudah5         djoinrpt == 1 && lrptjml1 >= 5
+csatu		"1"
+ctam1           rptjml1 + 1
+cnobukabkspv    "TMBH5" + g_usrkode
+cP4		"P4"
+
+MAP(mupdtlm)
+gv_CLSD         tlmsts          REPLACE
+
+MAP(mupdtld)
+gv_CLSD		tldsts		REPLACE
+cmpkode		tldnoll		REPLACE
+
+MAP(mkode)
+cnomer          lkodeplg        DO_CALC
+lkodeplg        cmpkode         REPLACE
+cnobukabkspv    labkspv       DO_CALC
+
+MAP(maddcmp)
+cmpkode		cmpkode		REPLACE
+g_tgltrn	cmptgl		REPLACE
+lRINP		cmpsts		REPLACE
+gv_dtplg	cmpdataplg	REPLACE
+tldgrup		cmpdvs		REPLACE
+tldlok		cmpbu		REPLACE
+tldnobbm	cmptelpsms	REPLACE
+tldplg		cmpnama		REPLACE
+tldket		cmpnama2	REPLACE
+tldcab		cmpcab		REPLACE
+tldbrg		cmptype		REPLACE
+cCALONKONS	cmptype2	DO_CALC
+cAPR_PLGN	cmpkode2	DO_CALC
+c3150		cmpscr		DO_CALC
+cEXPRESS	cmpdatasup	DO_CALC
+g_usrkode	cmpmember	REPLACE
+cP4		cmpbisnis	DO_CALC
+
+MAP(maddtkdfotoform)
+cmpkode         tkdnobuk        REPLACE
+c3150form       tkddata         DO_CALC
+cform           tkdket          DO_CALC
+
+MAP(maddtkdfotoktp)
+cmpkode         tkdnobuk        REPLACE
+c3150ktp        tkddata         DO_CALC
+cktp            tkdket          DO_CALC
+
+MAP(maddtkdfotomou)
+cmpkode         tkdnobuk        REPLACE
+c3150mou        tkddata         DO_CALC
+cmou            tkdket          DO_CALC
+
+MAP(maddrpt)
+lKONSUMEN       rptdata         REPLACE
+lthbl1          rptth           REPLACE
+cmpmember       rpttype1        REPLACE
+csatu           rptjml1         DO_CALC
+
+MAP(mupdrpt)
+ctam1           rptjml1         DO_CALC
+
+MAP(mupdabk)
+gv_CLSD         abksts          REPLACE
+
+/*--------------------POSTING--------------------------*/
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dupdtlm, DCOMMAND UPDATE, DTARGET tlmbukidx ltlmnobuk, DMAP mupdtlm);
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapkode,DCOMMAND MAPMAP,DMAP mkode);
+DO_LIB ap_dbclc(DNAME daddcmp,DCOMMAND ADD,DFILE cmp,DLTARGET cmpkodidx cmpkode ,DLLEN {l12},DMAP maddcmp);
+DO_LIB ap_dbclc(DNAME dupdtld,DCOMMAND UPDATE,DTARGET tldprmidx tldprm,DMAP mupdtld);
+DO_LIB ap_dbclc(DNAME daddtkdform,DCOMMAND ADD,DFILE tkd, DMAP maddtkdfotoform);
+DO_LIB ap_dbclc(DNAME daddtkdktp,DCOMMAND ADD,DFILE tkd, DMAP maddtkdfotoktp);
+DO_LIB ap_dbclc(DNAME daddtkdmou,DCOMMAND ADD,DFILE tkd, DMAP maddtkdfotomou);
+DO_LIB_IF cdjoinrpt ap_dbclc(DNAME daddrpt,DCOMMAND ADD,DFILE rpt,DMAP maddrpt);
+DO_LIB_IF cdjoinrpt1  ap_dbclc(DNAME dupdrpt5kons,DCOMMAND UPDATE_RANGE,DTARGET rptdttypkod   lKONSUMEN lthbl1 g_usrkode, DMAP mupdrpt);
+DO_LIB_IF csudah5  ap_dbclc(DNAME dupdabk5kons,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen labkspv, DMAP mupdabk);
+
+POSTING(master)
+        PST_COMMAND spmaster
+
+POSTING(trans)
+        PST_COMMAND sptrans
+
+END_SCREEN

@@ -1,0 +1,146 @@
+SCREEN 4723 APPLICATION_TYPE t.Next1430
+
+LOCAL
+PGM_FIELDS
+   lurl  			STRING		50 
+   lheaderlabel			STRING		50 
+   lheadercontent		STRING		80
+   lheaderfield 		STRING		80
+   ldevice			STRING		80
+   lto   			STRING		25 
+   ltype   			STRING		25 
+   lappuid 			STRING		80
+   lappkey			STRING		80
+   lreturnlabel 		STRING		50
+   lexpectedreturnvalue 	STRING		50
+   lreqmstlabels         	STRING          201
+   lreqmstfields           	STRING          201
+   l1                           INT2            2
+   l20                          INT2            2
+   lkosong			STRING		5
+   lnobuk			STRING		21
+   lblanks			STRING		5
+   lpesanok			STRING		1000
+   lWA				STRING		11
+   lketisi			STRING		351
+
+/*------------JOIN------------*/
+
+DBCALCS(djoinmsg)
+   DBC_COMMAND JOIN
+   DBC_TARGET  msgnobukidx lnobuk
+
+MAP(mjoinket)
+ketisi          lketisi         REPLACE
+
+DBCALCS(djoinket)
+   DBC_COMMAND JOIN
+   DBC_TARGET  ketbukurtidx lWA lnobuk
+   DBC_MAP     mjoinket
+
+
+IMAGE(master) 
+/-----------------------------------------------------------------\ 
+| /-------------------------------------------------------------\ |
+| | i.NoBuk    ____________________________                     | |
+| \-------------------------------------------------------------/ |
+\-----------------------------------------------------------------/
+
+
+FIELD(master)
+   lnobuk		ALLCAPS		NONE	1
+
+EDITS(master)
+e.Nomor Bukti Kosong lnobuk MANDATORY
+
+
+DEFAULTS(master)
+   lnobuk          	 INIT    {r_string1}
+   lkosong		 INIT	 BLANKS
+   lheaderlabel		 INIT    "Authorization"
+   lheaderfield		 INIT    "lheadercontent"
+   lurl                  INIT    "https://wa3.kliknss.co.id/api/inbox/send"
+   lheadercontent        INIT    {stsconwa}
+   ldevice          	 INIT    {stshpwa}
+   ltype		 INIT    "chat"
+   lreqmstlabels    	 INIT    "device+receiver+type+message"
+   lreqmstfields   	 INIT    "ldevice+lto+ltype+lpesanok"
+   lreturnlabel     	 INIT    "status" /*"succes"*/
+   lexpectedreturnvalue  INIT    "true" /* "true"*/
+   l1                    INIT    1
+   l20			 INIT	 20 
+   lappuid               INIT    "ad893523eddc02e720b642f50e6335eb"
+   lappkey		 INIT	 "8dbc6044-5431-4ef6-a202-791c003e59f6"
+   lblanks		 INIT	 BLANKS   
+   lWA			 INIT	 WA
+
+/*-----------------------DETAIL---------------------------------*/
+
+IMAGE(trans)
+__________________ ______ _____________ _________________________________________________
+
+FIELD(trans)
+msgnobuk                NOCHANGE        INPUTRI 1
+msgsts                  NOCHANGE        INPUTRI 2
+msguntuk		NOCHANGE	INPUTRI 3
+msgpesan                PROTECT SCROLL  INPUTRI 4
+
+CALCS()
+ckondmsg	msgsts == "INPG"
+
+SUBFILE(trans)
+SFL_LINES(2)
+SFL_SELECT ckondmsg
+SFL_TARGET msgnobukidx lnobuk
+
+
+/*--------------MAP & KONDISI-------------*/
+
+CALCS()
+cWA		"WA"
+cDLP		"DLP"
+cdjoinmsg1	djoinmsg == 1
+cdjoinket1	djoinket == 1
+cwakrm          msguntuk != BLANKS 
+cwaggl          msguntuk == BLANKS 
+cKIRIM          "TERKIRIM"
+cGAGAL          "GAGAL"
+cpesangab	STRIP(msgpesan) + "
+		" + STRIP(lketisi)
+
+MAP(mpesanok)
+lblanks		lketisi		REPLACE
+lketisi		lketisi		REPLACE_IF cdjoinket1
+cpesangab	lpesanok	DO_CALC
+DEBUG msguntuk	lto		REPLACE
+
+MAP(mupdmsg2)
+gv_CLSD		msgsts		REPLACE
+
+
+MAP(maddchd)
+msgnum          chdnobuk        REPLACE
+g_tgltrn        chdtgl          REPLACE
+msgjam          chdjam          REPLACE
+g_scrnumstr     chdscr          REPLACE
+msguntuk        chdkode2        REPLACE
+gv_CLSD         chdsts          REPLACE
+msgpesan        chdket          REPLACE
+cWA             chddata         DO_CALC
+cDLP            chdnama         DO_CALC
+cKIRIM          chdtype         DO_CALC_IF cwakrm
+cGAGAL          chdtype         DO_CALC_IF cwaggl
+
+/*-----------------POSTING--------------------*/
+
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmappesan2,DCOMMAND MAPMAP,DMAP mpesanok);
+DO_LIB ap_krmwa(lto,lpesanok,lkosong,l20,l1,lappuid,lappkey,lurl);
+DO_LIB ap_dbclc(DNAME daddchd,DCOMMAND ADD,DFILE chd,DMAP maddchd);
+DO_LIB_IF cdjoinmsg1 ap_dbclc(DNAME dupdmsg2,DCOMMAND UPDATE_RANGE,DTARGET msgnobukidx lnobuk,DMAP mupdmsg2);
+				
+POSTING(trans)
+PST_COMMAND sptrans
+
+END_SCREEN

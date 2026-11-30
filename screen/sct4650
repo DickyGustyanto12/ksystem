@@ -1,0 +1,188 @@
+SCREEN 4650 APP_TYPE t.Posting1415_1
+SCR_NXT_MAP mnext
+SCR_NXT_POSTING_IF cstsopen 4651
+
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		21 
+lcabang		STRING		21 
+ldivisi		STRING		21 
+lbisdis		STRING		21 
+lstsapr		STRING		3  
+larea   	STRING		21 
+larea0   	STRING		21 
+lareabsr   	STRING		21 
+lDTTABEL	STRING		11
+lDTAREA 	STRING		11
+lINFOUMUM	STRING		21
+lJUAL    	STRING		11
+lTOKO    	STRING		21
+lAREA    	STRING		21
+ltgl1	  	DATE		8
+ltgl2	  	DATE		8
+l9		INT2  		2
+
+MAP(mnext)
+lnobuk  	r_string1	REPLACE
+lcabang		r_string2	REPLACE
+ldivisi		r_string3	REPLACE
+lbisdis   	r_string4	REPLACE
+lstsapr   	r_string5	REPLACE
+ltgl1		r_date1		REPLACE
+ltgl2		r_date2		REPLACE
+
+/*------------------djoinsgd--------------*/
+DBCALCS(djoinsgd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	sgddatbuktyp lJUAL lnobuk ppmcab ppmdvs larea ppmcabpos l9
+
+
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/-----------------------------------------------------------------------------------\
+| /-------------------------------------------------------------------------------\ |
+| |            t.Nobuk    : ______________                                        | |
+| |            t.Cabang   : ______________                                        | |
+| |            t.Divisi   : ______________                                        | |
+| |            t.stsapr   : ______________                                        | |
+| |            t.Periode  : ______________ sd ______________                      | | 
+| \-------------------------------------------------------------------------------/ |
+\-----------------------------------------------------------------------------------/
+
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	1
+lcabang  	ALLCAPS             INPUTRI  	2
+ldivisi  	ALLCAPS             INPUTRI  	3
+lstsapr  	ALLCAPS             INPUTRI  	3
+ltgl1		NONE NOLIMIT {DD-MM-YYYY} INPUTRI 4
+ltgl2		NONE NOLIMIT {DD-MM-YYYY} INPUTRI 5
+
+CALCS()
+cstsopen	lstsapr == BLANKS
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+lcabang		INIT	{r_string2}
+ldivisi		INIT	{r_string3}
+lbisdis		INIT	{r_string4}
+lstsapr		INIT	{r_string5}
+ltgl1		INIT	{r_date1}
+ltgl2		INIT	{r_date2}
+lDTTABEL	INIT	DTTABEL
+lDTAREA 	INIT	DTAREA 
+lINFOUMUM	INIT	INFOUMUM
+lTOKO    	INIT	TOKO
+lAREA    	INIT	AREA
+lJUAL		INIT	JUAL
+l9		INIT	9
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(trans) 
+ ____________________
+
+FIELD(trans)
+   tldnobbm         NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+
+SUBFILE(trans)
+SFL_LINES(8)
+
+SFL_TARGET_GTE
+tldbukurtidx lnobuk {lnobuk}
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(trans2) 
+ ____________________ ____________ _____________________ _______________
+
+FIELD(trans2)
+   ppmnobuk         NOCHANGE SCROLL     INPUTRI         2 /* Kode Rekening */
+   ppmtglfak        PROTECT  SCROLL     INPUTRI         2 /* Kode Rekening */
+   ppmplg           PROTECT  SCROLL     INPUTRI         2 /* Kode Rekening */
+   larea            PROTECT  SCROLL     INPUTRI         2 /* Kode Rekening */
+
+CALCS()
+cjual		ppmdata == "DTPIU" && (ppmsts == "INPG" || ppmsts == "CLSD") && ppmcab == lcabang && ppmdvs == ldivisi && ppmkdpiu != "KASUS" && ppmkdpiu != "MSLH" 
+
+EDITS(trans2)
+t.ValidateAreaCmd    ppmplg  VALIDATE cmddatcmpkod mcmd 0 {PlDTAREA} {Slbisdis}
+t.ValidateArea       larea   VALIDATE tbddatkodidx mtbdg stbd {PlDTTABEL} {PlTOKO} {PlAREA} 
+
+MAP(mtbdg)
+tbdkettype	lareabsr	REPLACE
+
+
+MAP(mcmd)
+cmdarea		larea		REPLACE
+
+SUBFILE(trans2)
+SFL_SELECT	cjual
+SFL_LINES(8)
+
+SFL_TARGET_GTE
+ppmtglstsplg	ltgl1 {ltgl2}
+
+CALCS()
+cJUAL		"JUAL"
+c9		9
+cppmhppM	tldjml2 + ppmhpp
+cppmhpp		sgdjml + ppmhpp
+cjoinsgd0	djoinsgd == 0 && larea0 == larea
+cjoinsgd1	djoinsgd == 1 && larea0 == larea
+careasama	larea0 == larea
+cOK		"OK"
+cblmOK		tlmsts == "OPEN" && tlmsts2 == BLANKS
+cOKOK		tlmsts == "OPEN" && tlmsts2 == "OK" && tlmstsapr == "OK"
+
+MAP(mupdtlm)
+gv_CLSD		tlmsts		REPLACE_IF cOKOK
+cOK             tlmsts2		DO_CALC_IF cblmOK
+
+MAP(mupdtld)
+gv_CLSD         tldsts		REPLACE
+
+MAP(mupdtld2)
+cppmhppM	tldjml2		DO_CALC
+
+MAP(maddsgd)
+cJUAL     	sgddata  	DO_CALC
+lnobuk    	sgdnobuk 	REPLACE
+lcabang		sgdtype		REPLACE
+ldivisi		sgdkode		REPLACE
+ppmcabpos	sgdexin		REPLACE
+c9		sgdurt		DO_CALC
+larea		sgdthbrg	REPLACE
+
+MAP(mupdsgd)
+cppmhpp		sgdjml		DO_CALC
+
+MAP(mmapmap)
+tldnobbm	tldnobbm	REPLACE
+
+MAP(mmapmap2)
+tldnobbm	larea0  	REPLACE
+larea		larea		REPLACE
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DBC_TARGET tlmprmidx tlmprm ,DMAP mupdtlm);
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP, DMAP mmapmap);
+DO_LIB ap_dbclc(DNAME dupdtld,DCOMMAND UPDATE,DBC_TARGET tldprmidx tldprm ,DMAP mupdtld);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME dmapmap2,DCOMMAND MAPMAP, DMAP mmapmap2);
+DO_LIB_IF cjoinsgd0 ap_dbclc(DNAME daddsgd,DCOMMAND ADD,DFILE sgd,DMAP maddsgd);
+DO_LIB_IF cjoinsgd1 ap_dbclc(DNAME dupdsgd,DCOMMAND UPDATE,DBC_TARGET sgddatbuktyp lJUAL lnobuk lcabang ldivisi larea ppmcabpos l9 ,DMAP mupdsgd);
+DO_LIB_IF careasama ap_dbclc(DNAME dupdtld2,DCOMMAND UPDATE,DBC_TARGET tldbukbbmidx lnobuk larea lcabang ldivisi ,DMAP mupdtld2);
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+
+END_SCREEN

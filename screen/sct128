@@ -1,0 +1,610 @@
+SCREEN 128 QUERY_TYPE t.MskKondTbhAnda
+SCR_FILE tlm 
+SCR_LOGFLD tlmnobuk 
+SCR_NXT_POSTING 4421
+SCR_NXT_COND cbisapost
+SCR_NXT_MAP mnext
+SCR_APR capprove
+SCR_APRFLD tlmnobuk
+SCR_APR_COND cstsOPEN
+SCR_APR_MSG IF capr1 t.sdhapr
+	    IF capr2 t.TidakPerluApr
+	    IF capr3 t.UploadFotoDulu
+SCR_UPL_DIRFLD tlmdata
+SCR_QRY_INDEX_IF ctglisi  tlmdattglidx  cplgisi tlmdatplgtgl   
+SCR_QRYCMD_IGNORE_CABDVS
+SCR_NXT_MSG 	IF ckond9 t.IsiMasterDulu
+		IF ckond1 t.UploadFotoDgnMasker	
+		IF ckond6 t.VyUntukAcc
+		IF ckond2 t.MintaApprovalDulu
+		IF ckond10 t.VyLagi
+CALCS()
+c0          	0
+ctglisi         tlmplg==BLANKS
+cplgisi         tlmplg!=BLANKS
+cthbl		THBLS(g_tgltrn)
+
+LOCAL
+PGM_FIELDS
+lSYSTIME	TIME	4
+ldum            INT2	2
+lkunciabsen  	STRING	11 
+laudit		STRING	21
+lbukasehat	STRING	21
+ltombol		STRING	21
+ltomdet		STRING	21
+ltmpsehat	STRING	21
+
+lquota1		INT2	2
+lpil		INT2	2
+ltanggal1	DATE	4
+ltanggal2	DATE	4
+ltanggal3	DATE	4
+lxls		STRING	11
+lgedung		STRING	21
+
+lupl1		STRING	2
+ljabmasker	STRING	21
+ljabsrgtgn	STRING	21
+lsehatmasker	STRING	21
+lquota1kali    	STRING	21
+lsehattangan	STRING	21
+lprotokol	STRING	21
+ltransport	STRING	21
+lassessment	STRING	21
+lgrupacc1x	STRING	21
+lgrupacc1y	STRING	21
+lacc1		STRING	21
+l4664           INT2	2
+lm4664          STRING	21
+
+lshift		STRING	21
+lkdjam		STRING	21
+ljam1		TIME	4
+ljam2		TIME	4
+ljam3		TIME	4
+lbatas1		TIME	4
+lbatas2		TIME	4
+ltbdrekbrg      STRING  21
+ltlmtgl         DATE    4
+lthbl		STRING	11
+lnipbum		STRING	21
+lnipbm 		STRING	21
+lgrpbm		STRING	21
+lnipadh		STRING	21
+lniprm 		STRING	21
+lnipmkt		STRING	21
+lBM		STRING	21
+lRM		STRING	21
+lBUM		STRING	21
+lADH		STRING	21
+lMKTHEAD	STRING	21
+ldivisi		STRING	21
+
+lnamafldsts	STRING	30      
+lnamafldfak	STRING	30
+lnamaidxfak	STRING	30
+lyturutapr	STRING	3
+ltotal		DFLOAT	8
+lversi		STRING	21
+
+MAP(mnext)
+tlmnobuk	r_string1    REPLACE
+
+MAP(m4664)
+tlmnobuk        r_string1       REPLACE
+
+CALCS()
+c1		1
+
+DBCALCS(djoincab)
+DBC_COMMAND	JOIN
+DBC_TARGET	cabkodidx	tlmcab
+
+DBCALCS(djoincad)
+DBC_COMMAND	JOIN
+DBC_TARGET	cadcabdtidx	tlmcab gv_cabbis tlmcab psidvs
+
+MAP(mdjointbd1)
+tbdlv2		lgrupacc1x	REPLACE
+tbdkettype	lgrupacc1y	REPLACE
+
+DBCALCS(djointbd1)
+DBC_COMMAND	JOIN
+DBC_TARGET	tbddatkodidx	gv_dttabel laudit ljabmasker tlmgrup
+DBC_MAP		mdjointbd1
+
+MAP(mjointldupl1)
+tlddk		lupl1		REPLACE
+tldnoll		lacc1		REPLACE
+
+DBCALCS(djointldupl1)
+DBC_COMMAND	JOIN
+DBC_TARGET	tldstsbrgukr	tlmdata gv_OPEN tlmnobuk lsehatmasker
+DBC_MAP		mjointldupl1
+
+MAP(mjoinabd)
+abdshift	lshift		REPLACE
+
+DBCALCS(djoinabd)
+DBC_COMMAND	JOIN
+DBC_TARGET	abdkymtglidx	tlmplg tlmtgl
+DBC_MAP		mjoinabd
+
+MAP(mjointbd)
+tbdjam1		ljam1		REPLACE
+tbdlv3		lkdjam		REPLACE
+tbdrekbrg       ltbdrekbrg      REPLACE
+
+DBCALCS(djointbdabs)
+DBC_COMMAND	JOIN
+DBC_TARGET	tbddatkodidx	gv_dttabel gv_infoumum gv_shift21 lshift
+DBC_MAP		mjointbd
+
+MAP(mjoinabdkmr)
+abdshift	lshift		REPLACE
+
+DBCALCS(djoinabdkmr)
+DBC_COMMAND	JOIN
+DBC_TARGET	abdkymtglidx	tlmplg ltlmtgl
+DBC_MAP		mjoinabdkmr
+
+DBCALCS(djoinbuka)
+DBC_COMMAND	JOIN
+DBC_TARGET	tbddatkodidx	gv_dttabel laudit lbukasehat lkdjam
+      
+MAP(mmaptldquota)
+c1		lquota1		DO_CALC
+
+DBCALCS(dscantldquota)
+DBC_COMMAND     SCANSCAN
+DBC_TARGET      tldstskodbrg            tlmdata gv_CLSD tlmplg lquota1kali
+DBC_SUM_MAP	mmaptldquota
+
+MAP(mjoinsgmbum)
+sgmstr5		lnipbum		REPLACE
+DBCALCS(djoinsgmbum)
+DBC_COMMAND	JOIN
+DBC_TARGET	sgmdatplgth	gv_dtpiccab ldivisi tlmcab lthbl lBUM
+DBC_MAP		mjoinsgmbum
+
+MAP(mjoinsgmbm)
+sgmstr5		lnipbm		REPLACE
+DBCALCS(djoinsgmbm)
+DBC_COMMAND	JOIN
+DBC_TARGET	sgmdatplgth	gv_dtpiccab ldivisi tlmcab lthbl lBM
+DBC_MAP		mjoinsgmbm 
+
+MAP(mjoinusrbm)
+usrgrp		lgrpbm		REPLACE
+DBCALCS(djoinusrbm)
+DBC_COMMAND	JOIN
+DBC_TARGET	usrkodidx	lnipbm
+DBC_MAP		mjoinusrbm
+
+MAP(mjoinsgmrm)
+sgmstr5		lniprm		REPLACE
+DBCALCS(djoinsgmrm)
+DBC_COMMAND     JOIN
+DBC_TARGET      sgmdatplgth     gv_dtpiccab ldivisi tlmcab lthbl lRM
+DBC_MAP         mjoinsgmrm
+
+MAP(mjoinsgmadh)
+sgmstr5		lnipadh		REPLACE
+DBCALCS(djoinsgmadh)
+DBC_COMMAND	JOIN
+DBC_TARGET	sgmdatplgth	gv_dtpiccab ldivisi tlmcab lthbl lADH
+DBC_MAP		mjoinsgmadh
+
+MAP(mjoinsgmmkt)
+sgmstr5		lnipmkt		REPLACE
+DBCALCS(djoinsgmmkt)
+DBC_COMMAND	JOIN
+DBC_TARGET	sgmdatplgth	gv_dtpiccab ldivisi tlmcab lthbl lMKTHEAD
+DBC_MAP		mjoinsgmmkt
+
+CALCS()
+cbisapost	(tlmsts == "OPEN" && tlmnobbm == BLANKS && tlmjml != BLANKS && djointbd1 == 0 && (djointldupl1 == 1 && lupl1 == "Y")) ||	/* postingan clsd ho */
+			
+		(tlmsts == "OPEN" && tlmnobbm == BLANKS && tlmstsapr == "TL" && tlmjml != BLANKS && djointbd1 == 1 &&
+		(djointldupl1 == 1 && lupl1 == "Y")) ||		/* postingan pertama cabang kalau yg vy langsung ok */
+
+		(tlmsts == "OPEN" && tlmnobbm == BLANKS && tlmstsapr == "OK" && tlmjml != BLANKS && djointbd1 == 1 &&
+		(djointldupl1 == 1 && lupl1 == "Y")) ||		/* postingan pertama cabang kalau yg vy langsung ok */
+
+		(tlmsts == "OPEN" && tlmnobbm == BLANKS && tlmstsapr == "IN" && tlmjml != BLANKS && djointbd1 == 1 &&
+		(djointldupl1 == 1 && lupl1 == "Y")) ||	 	/* postingan pertama cabang vy normal */
+
+		(tlmsts == "OPEN" && tlmstsapr == "OK" && tlmnobbm == "APR_FOTO" && (djointbd1 == 1 && djointldupl1 == 1)) 	/*postingan ke CLSD cabang*/
+
+ckond1		tlmsts == "OPEN" && tlmnobbm==BLANKS && djointldupl1 == 1 && lupl1 == BLANKS
+ckond2		tlmsts == "OPEN" && tlmnobbm=="APR_FOTO" && tlmstsapr == "IN" 
+ckond6		(tlmnobbm == BLANKS) && djointbd1 == 1 && djointldupl1 == 1 && tlmstsapr == BLANKS
+ckond9		tlmjml == BLANKS
+ckond10		tlmsts == "OPEN" && tlmnobbm=="APR_FOTO" && tlmstsapr == "TL"
+
+capprove	DO_LIB ap_aprmt(tlmnobuk,gv_aprumum,tlmcab,tlmkodeapr,ltotal,lnamafldsts,lnamafldfak,lnamaidxfak,tlmjmltlk,lyturutapr,g_usrstr,g_usrstr);
+cstsOPEN	tlmsts == "OPEN" && djointbd1 == 1 && (djointldupl1 == 1 && lupl1 == "Y")  && ((tlmstsapr == BLANKS && tlmnobbm == BLANKS) ||
+		(tlmstsapr == "TL" && tlmnobbm == "APR_FOTO") || (tlmstsapr == "TL" && tlmnobbm == BLANKS))
+capr1		tlmsts == "OPEN" && tlmstsapr == "IN"
+capr2		tlmsts == "OPEN" && djointbd1 == 0
+capr3		tlmsts == "OPEN" && (djointldupl1 == 0 && lupl1 != "Y")
+
+IMAGE(master)
+/--t.MskKondTbhAnda----------------------\
+| /------------------------------------\ |
+| |t.NoBuk  ___________________________| |
+| |i.Nip    _______________  ______ ___| |
+| |t.Nama   _______________ ___________| |
+| |t.Jabatan_______________  __________| |
+| |t.Cab    __________                 | |
+| |i.Tgl    ______________             | |
+| |         __________                 | |
+| |t.ShTbh  ________._ t.0C            | |
+| |         __________                 | |
+| |t.KondTbh                           | |
+| |  ______________________________    | |
+| |t.KemarenKunj                       | |
+| |  ______________________________    | |
+| |  ______________________________    | |
+| |  ______________________________    | |
+| |__  _____________
+| |t.DgnIniSyMenyatakanBahwaInfoY      | |
+| |t.SyBrkAdhlBnrDanSyBertgJwb         | |
+| |t.AtasDataYgAkanDiKrmIni            | |
+| \------------------------------------/ |
+|   ___________                          |
+|  t.WajibUploadFotoDariHP               |
+\----------------------------------------/
+ 
+
+FIELD(master)
+   tlmnobuk	 PROTECT		INPUTRI	1
+   tlmplg        PROTECT QMANDATORY	INPUTRI	1 
+   tlmsts        PROTECT QMANDATORY	INPUTRI	2
+   tlmstsapr	 PROTECT 		INPUTRI	3
+   tlmuntuk	 PROTECT		INPUTRI	4
+   tlmnobbm	 PROTECT		INPUTRI	5
+   tlmgrup       PROTECT		INPUTRI	6
+   tlmjam1	 PROTECT		INPUTRI	7
+   tlmcab        PROTECT		INPUTRI	8
+   tlmtgl        PROTECT {DD-MM-YY}	 QMANDATORY MEDIUM	9
+   tlmdata       PROTECT QPROTECT   UNSEEN  NONE     10
+   tlmjml        NUMERIC                    MEDIUM   11
+   tlmsts        PROTECT QPROTECT   UNSEEN  NONE     12
+   tlmdari       NOCHANGE                   MEDIUM   13
+   tlmnobuk      PROTECT QPROTECT   UNSEEN  NONE     14
+   tlmket        NOCHANGE                   MEDIUM   15
+   tlmplg        PROTECT QPROTECT   UNSEEN  NONE     16
+   tlmytppn      NOCHANGE                   NONE     20
+   tlmkodeapr	 PROTECT		    NONE     21
+   ltombol	 TOMBOL			    NONE     22
+
+CALCS()
+cltlmtgl    g_tgltrn -1
+
+DEFAULTS(master)
+tlmdata         INIT            SEHAT
+tlmdata         INIT_QUERY      SEHAT
+tlmsts          INIT_QUERY      OPEN
+tlmtgl          INIT_QUERY      {g_tgltrn}
+ltlmtgl          INIT_QUERY      {cltlmtgl}
+ltlmtgl          INIT_UPDATE      {cltlmtgl}
+lthbl		INIT		{cthbl}
+tlmplg		INIT_QUERY	{g_usrkode}
+tlmdari         DFALT_SCAN      SEHAT " "
+                                TIDAK_SEHAT " "
+tlmket          DFALT_SCAN      BLANKS 
+                                RUMAH_SAKIT_/_KLINIK
+                                MENGHADIRI_PEMAKAMAN_/_RUMAH_DUKA
+                                PERNIKAHAN  
+                                TEMPAT_KERAMAIAN_PASAR_KONSER
+tlmytppn        DFALT_LIST      Y T
+
+lSYSTIME	INIT		SYSTIME	
+lkunciabsen     INIT            KUNCIABSEN
+laudit		INIT		AUDIT
+ltmpsehat	INIT		TMPSEHAT
+ljabmasker	INIT		JABMASKER
+ljabsrgtgn	INIT		JABSRGTGN
+lsehatmasker	INIT		SEHATMASKER
+lquota1kali    	INIT		QUOTAPAGI 
+lsehattangan	INIT		SEHATTANGAN
+lprotokol	INIT		PROTOKOL
+ltransport	INIT		TRANSPORT
+lassessment	INIT		ASSESSMENT
+lbukasehat	INIT		BUKASEHAT
+l4664           INIT            4664
+lm4664          INIT            m4664
+ltombol		INIT		"1d. ProKes"
+lBM		INIT		BM
+lRM		INIT		RM
+lBUM		INIT		BUM
+lADH		INIT		ADH
+lMKTHEAD	INIT		MKTHEAD
+
+lnamafldsts     INIT            "tlmstsapr"
+lnamafldfak     INIT            "tlmnobuk"
+lnamaidxfak     INIT            "tlmbukidx"
+lyturutapr      INIT            Y
+ltotal		INIT		1
+lversi		INIT		v24062026
+
+CALCS()
+csuhuok		tlmjml >= 29 && tlmjml <= 45
+csdmitu		tlmsts == "OPEN" && tlmplg == g_usrkode
+csetjam		ljam1 + 65 
+cjoin		djoinabd == 1 && djointbdabs == 1
+cdjoinsgmbum	djoinsgmbum == 1
+cdjoinsgmbm	djoinsgmbm == 1
+cdjoinsgmrm	djoinsgmrm == 1
+cdjoinsgmadh	djoinsgmadh == 1
+cdjoinsgmmkt	djoinsgmmkt == 1
+ckodeunit	"APR_SEHATUNIT"
+ckodem4w	"APR_SEHATM4W"
+ckodem4wrm	"APR_SEHATM4WRM"
+ckodegadai	"APR_SEHATGADAI"
+ckodedlp	"APR_SEHATDLP"
+cunit		ldivisi != "M4W" && ldivisi != "MGA" && djoincab == 0
+cm4w		ldivisi == "M4W"
+cm4wrm		ldivisi == "M4W" && (djoinsgmbm == 0 || (djoinsgmbm == 1 && djoinusrbm == 1 && lgrpbm == "B.M4WADH"))
+cgadai		ldivisi == "MGA"
+cdlp		ldivisi != "M4W" && ldivisi != "MGA" && djoincab == 1 && djoincad == 1
+
+EDITS(master)
+e.Mandatory tlmcab MANDATORY
+e.Mandatory tlmjml MANDATORY_IF csdmitu
+e.Mandatory tlmdari MANDATORY_IF csdmitu
+e.Mandatory tlmytppn MANDATORY_IF csdmitu
+
+e.Validate  tlmplg	VALIDATE psikodidx mpsi 0
+
+MAP(mpsi)
+psidvs		ldivisi		REPLACE
+lnipbm		lnipbm		REPLACE_IF cdjoinsgmbm
+lnipbum		lnipbum		REPLACE_IF cdjoinsgmbum
+lniprm		lniprm		REPLACE_IF cdjoinsgmrm
+lnipadh		lnipadh		REPLACE_IF cdjoinsgmadh
+lnipmkt		lnipmkt		REPLACE_IF cdjoinsgmmkt
+
+csetjam		ljam2  		DO_CALC_IF cjoin
+
+ljam3		lbatas1		REPLACE
+
+MAP(mdum)
+ldum    	ldum   		REPLACE
+
+MAP(mapr)
+ckodeunit	tlmkodeapr	DO_CALC_IF cunit
+ckodem4w	tlmkodeapr	DO_CALC_IF cm4w
+ckodem4wrm	tlmkodeapr	DO_CALC_IF cm4wrm
+ckodegadai	tlmkodeapr	DO_CALC_IF cgadai
+ckodedlp	tlmkodeapr	DO_CALC_IF cdlp
+
+HOOKS(master)
+AFTER_INPUT	cur_field=tlmjml	DO_MAP SHOW mapr
+AFTER_INPUT	cur_field=tlmjml    	DO_MAP SHOW 
+  		IF csuhuok mdum
+		ELSE HKCURSOR STAY
+		HKMSG t.SuhuOk 
+
+IMAGE(master2)
+/--t.MskKondTbhAnda----------------------\
+| /------------------------------------\ |
+| |t.NoBuk     ________________________| |
+| |i.Nip       ____________      ______| |
+| |t.Jabatan   ___________  ___________| |
+| |t.Cab       __________              | |
+| |i.Tgl       _________________       | |
+| |t.ShTbh     ________._ t.0C         | |
+| |t.KondTbh                           | |
+| |  ______________________________    | |
+| |t.Jam       _______  t.Wib          | |
+| |t.InpSh2Jam _______t.sd _______t.Wib| |
+| \------------------------------------/ |
+\----------------------------------------/
+
+FIELD(master2)
+   tlmnobuk	 PROTECT		    INPUTRI  1
+   tlmplg        PROTECT                    INPUTRI  1
+   tlmsts        PROTECT                    INPUTRI  2
+   tlmgrup       PROTECT                    INPUTRI  3
+   tlmnobbm      PROTECT                    INPUTRI  3
+   tlmcab        PROTECT                    INPUTRI  4
+   tlmtgl        PROTECT {DD-MM-YY}         INPUTRI  5
+   tlmjml        NUMERIC                    INPUTRI  6
+   tlmdari       NOCHANGE                   INPUTRI  7
+   lSYSTIME	 PROTECT		    INPUTRI  8
+   ljam3	 PROTECT		    INPUTRI  9
+   lbatas2	 PROTECT		    INPUTRI  10
+
+IMAGE(transt)
+/--------------------------------------------\
+|____________________                        |
+|----------------------------------t---------|
+| i.Keterangan                     |         |
+\----------------------------------.---------/
+FIELD(transt)
+ltomdet		TOMBOL		INPUTRI 1
+
+DEFAULTS(transt)
+ltomdet		INIT            "d.UntukMelihatDetil"
+
+IMAGE(trans)
+|__________________________________|
+
+FIELD(trans)
+tmpket          PROTECT SCROLL  INPUTRI 1
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_TITLE(transt)
+/* SFL_COND	cdjoinprtkl */
+SFL_TRANS2_FIELD tmpisistr1
+SFL_TRANS2_FIELD2 tmpisistr2
+
+SFL_TARGET
+tmpdatkodurt   gv_dttemplate ltmpsehat
+
+SUBFILE(trans2g3)
+SFL_TEMPLATE(tmp_sehatuplmasker)
+
+SUBFILE(trans2g5)
+SFL_TEMPLATE(tmp_sehatlhtuplmasker)
+
+SUBFILE(trans2g7)
+SFL_TEMPLATE(tmp_sehatquota1x)
+
+IMAGE(report)
+/-----------------------------------------------------------------------------\
+  spasi
+           i.Pil        : ____
+           i.Tanggal    : ________ t.sd ________
+           t.Xls        : _____________
+           t.Gedung     : _____________
+  spasi
+\-----------------------------------------------------------------------------/
+
+FIELD(report)
+lpil		NOCHANGE              		INPUTRI	2
+ltanggal1	NONE NOLIMIT {DD-MM-YYYY} 	INPUTRI 3
+ltanggal2	NONE NOLIMIT {DD-MM-YYYY}	INPUTRI 4
+lxls		NOCHANGE			INPUTRI 5
+lgedung		ALLCAPS SCROLL			INPUTRI 6
+ 
+CALCS()
+ctgl		g_tgltrn - 5
+ctgl1		ststglprjgl + 1
+cpil2b		lpil==2 
+
+DEFAULTS(report)
+lpil            DFALT_SCAN  	1 "Lap Monitoring"
+				2 "Lap Foto 1 Tanggal"
+				3 "Lap Foto 2 Data"
+ltanggal1	INIT		{ctgl1}
+ltanggal2	INIT		{g_tgltrn}
+ltanggal3	INIT		{ctgl}
+lgedung		INIT		PST
+lxls		DFALT_SCAN	TIDAK "CETAK LAYAR"
+				YA "SIMPAN EXCEL"
+
+EDITS(report)
+e.MandatoryGedung	lgedung MANDATORY
+e.Validate		lgedung	VALIDATE_IF cpil2b tbddatkodidx mtbd stbd {Pgv_dttabel} {Pgv_infoumum} {Pgv_gedung}
+
+MAP(mtbd)
+tbdkode		lgedung		REPLACE 
+ 
+CALCS()
+cpil1           lpil == 1 && lxls == "TIDAK"
+cpil1a		lpil == 1 && lxls == "YA"
+cpil2           lpil == 2 && lxls == "TIDAK"
+cpil2a		lpil == 2 && lxls == "YA"
+cpil3           lpil == 3 && lxls == "TIDAK"
+cpil3a		lpil == 3 && lxls == "YA"
+ckosong		lgedung == BLANKS
+cALL		"ALL"
+
+
+MAP(misi)
+lgedung			lgedung			REPLACE
+cALL			lgedung			DO_CALC_IF ckosong
+ 
+HOOKS(report)
+AFTER_INPUT		cur_keybd=EN 		DO_MAP SHOW misi
+AFTER_INPUT		cur_field=lgedung	DO_MAP SHOW misi
+
+MAP(mparam)
+ltanggal1		ltanggal1		REPLACE
+ltanggal2		ltanggal2		REPLACE
+ltanggal3		ltanggal3		REPLACE
+lgedung			lgedung			REPLACE
+
+MAP(mparam2)
+ltanggal2		ltanggal2		REPLACE
+lthbl			lthbl			REPLACE
+lgedung			lgedung			REPLACE
+
+RTREE(report1)
+RT_COND cpil1
+USES_SCRIPT(scr128a.rptdesign)   
+RT_HTML 
+RT_PRINT_BACKUP
+RT_MAP mparam
+ 
+RTREE(report1a)
+RT_COND cpil1a
+USES_SCRIPT(scr128a.rptdesign)   
+RT_MAP mparam
+RT_PRINT_BACKUP
+RT_XLSX 
+
+RTREE(report2)
+RT_COND cpil2
+USES_SCRIPT(scr1281-p1.rptdesign)   
+RT_HTML 
+RT_PRINT_BACKUP
+RT_MAP mparam2
+ 
+RTREE(report2a)
+RT_COND cpil2a
+USES_SCRIPT(scr1281-p1.rptdesign)   
+RT_MAP mparam2
+RT_PRINT_BACKUP
+RT_PDF
+
+RTREE(report3)
+RT_COND cpil3
+USES_SCRIPT(scr1281-p2.rptdesign)
+RT_HTML
+RT_PRINT_BACKUP
+RT_MAP mparam2
+
+RTREE(report3a)
+RT_COND cpil3a
+USES_SCRIPT(scr1281-p2.rptdesign)
+RT_MAP mparam2
+RT_PRINT_BACKUP
+RT_PDF
+
+CALCS()
+csdm		g_usrkode == "1027492" || (tlmsts == "OPEN" && tlmnobbm ==BLANKS && (tlmplg == g_usrkode || g_grpnam =="RI" || g_grpnam == "IT" || g_grpnam == "SOP" || g_grpnam =="SOPHEAD" || g_grpnam == "TRAINHEAD") &&
+		((djoinabd == 1 && djointbdabs == 1 && lSYSTIME <= ljam2) || djoinbuka == 1 || tlmgrup2 == "TELAT" || (djoinabdkmr==1 && djointbdabs==1 && ltbdrekbrg!=BLANKS)))
+catasan1	tlmsts =="OPEN"  && (g_grpnam == "SOPHEAD" || g_grpnam == "IT" || g_grpnam == "RI" || 
+		(ldivisi != "M4W" && (djoinsgmbum == 1 || djoinsgmbm == 1 || djoinsgmmkt == 1) && (g_usrkode == lnipbum || g_usrkode == lnipbm || g_usrkode == lnipmkt)) || 
+		(ldivisi == "M4W" && (djoinsgmbm == 1 || djoinsgmrm == 1 || (djoinsgmbm == 0 && djoinsgmrm == 0 && djoinsgmadh == 1)) && 
+		(g_usrkode == lnipbm || g_usrkode == lniprm || g_usrkode == lnipadh)))
+ckondtelat	(tlmsts =="OPEN" && tlmnobbm ==BLANKS && (djoinabd == 1 && djointbdabs == 1 && lSYSTIME > ljam2) && 
+		(dscantldquota==0 || dscantldquota!=0) && lquota1 < 3) 
+
+csdhlewatpagi	(tlmsts =="OPEN" && tlmnobbm ==BLANKS && djoinabd == 1 && djointbdabs == 1 && lSYSTIME > ljam2)
+cwewenang	tlmplg != g_usrkode && g_grpnam != "SOP" && g_grpnam != "SOPHEAD" && g_grpnam != "IT" && g_grpnam != "RI"
+
+PERMIT(master)
+  PMT_ADD_COND c0
+  PMT_UPDALL_COND csdm
+  PMT_DEL_COND c0
+  PMT_UPD_MSG IF cwewenang t.NipItuSendiri
+	      IF csdhlewatpagi t.SdhLewat60Mnt
+
+PERMIT(trans)
+  PMT_ADD_COND c0
+  PMT_UPDALL_COND c0
+  PMT_DEL_COND c0
+
+PERMIT(trans2g3)
+  PMT_ADD_COND c0
+  PMT_UPDALL_COND catasan1
+  PMT_DEL_COND c0
+
+PERMIT(trans2g5)
+  PMT_ADD_COND c0
+  PMT_UPDALL_COND c0
+  PMT_DEL_COND c0
+
+PERMIT(trans2g7)
+  PMT_ADD_COND ckondtelat
+  PMT_UPDALL_COND c0
+  PMT_DEL_COND c0
+
+END_SCREEN

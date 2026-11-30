@@ -1,0 +1,89 @@
+SCREEN 4845 REPORT_TYPE t.CetakPDF
+SCR_TGLTRN_PASS_OK
+
+LOCAL
+PGM_FIELDS
+lurl		STRING	60
+lnobuk		STRING	21
+lnamafile	STRING	100
+lversi		STRING	11
+lmanager        STRING	21
+lnipmanager     STRING	21
+lnmmanager      STRING	61                                                                                              
+lnmpembuat      STRING	61
+
+MAP(mjoinpsmman)
+psmnama                 lnmmanager      REPLACE
+
+DBCALCS(djoinpsmman)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      psmkodidx       lnipmanager
+        DBC_MAP         mjoinpsmman
+
+CALCS()
+cdjoinpsmman		djoinpsmman == 1
+
+MAP(mjoinsgmman)
+sgmstr5                 lnipmanager     REPLACE
+lnmmanager              lnmmanager      REPLACE_IF cdjoinpsmman
+
+DBCALCS(djoinsgmman)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      sgmdatplgth	gv_dtpiccab ppmdvs ppmcab ppmthbl lmanager
+        DBC_MAP         mjoinsgmman
+
+
+IMAGE(report)
+/-------------------------------------------------------------------------------\
+|              /---------------------------------------------\                  |
+|              |i.NoBuk   : ___________________              |                  |
+|              \---------------------------------------------/                  |
+\-------------------------------------------------------------------------------/
+
+FIELD(report)
+lnobuk         ALLCAPS                 INPUTRI 1
+
+DEFAULTS(report)
+lnobuk          INIT    {r_string1}
+lversi		INIT	260115
+lmanager	INIT	MANAGER
+lurl		INIT 	"dlp.nusantara-sakti.co.id"
+
+EDITS(report)
+e.Validate	lnobuk	VALIDATE	 ppmbukidx	mppm  0
+
+CALCS()
+cnamafile	STRIP(ppmnobuk) + "PRINTINV"
+cdjoinsgmman	djoinsgmman == 1
+cstrip		"-"
+cusrnamada	g_usrnam != BLANKS
+cmampatmanager	MAMPAT(lnmmanager)
+cmampatpembuat	MAMPAT(lnmpembuat)
+ 
+MAP(mppm)
+ppmnobuk	lnobuk		REPLACE
+cstrip		lnmmanager	DO_CALC
+lnmmanager	lnmmanager	REPLACE_IF cdjoinsgmman
+cmampatmanager	lnmmanager	DO_CALC
+DEBUG lnobuk	lnobuk		REPLACE
+cnamafile	lnamafile	DO_CALC
+cstrip		lnmpembuat	DO_CALC
+g_usrnam	lnmpembuat	REPLACE_IF cusrnamada
+cmampatpembuat	lnmpembuat	DO_CALC
+
+MAP(mparam)
+lnobuk		lnobuk		REPLACE
+lnmpembuat	lnmpembuat	REPLACE
+lnmmanager      lnmmanager      REPLACE
+
+CALCS()
+/*1*/	c1		1
+
+RTREE(report)
+RT_COND c1
+USES_SCRIPT(scr6651-p2a.rptdesign)
+RT_MAP mparam
+RT_SAVE_TO_PDF({lnamafile})
+
+END_SCREEN
+

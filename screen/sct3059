@@ -1,0 +1,82 @@
+SCREEN 3059 APP_TYPE s.Postingxml
+
+LOCAL
+PGM_FIELDS
+lpgmnobuk	STRING		21 
+lmnext		STRING		31
+lnoscr		INT2		2
+lnova11		STRING		11
+linpg11		STRING		11
+l1		INT2		2
+
+DBCALCS(djoinppm1)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	ppmbukidx pgmnofak
+
+DBCALCS(djoinsvi1)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	svidatkodtyp	lnova11 pgmnofak linpg11 gv_INPG
+/*	DBC_TARGET	svidatbuktyp	lnova11 pgmnofak lnova11*/
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            i.NoBuk    : ______________                                                       | |
+| \----------------------------------------------------------------------------------------------/ |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lpgmnobuk   	ALLCAPS SCROLL            INPUTRI  	3 
+
+DEFAULTS(master)
+lpgmnobuk		INIT	{r_string1}
+lmnext			INIT	mnext
+lnova11			INIT	NOVA
+linpg11			INIT	INPG
+l1			INIT	1
+
+MAP(mnext)
+pgmnobuk	r_string1	REPLACE
+	
+IMAGE(transt) 
+/-------------------t-------------------\
+|i.NoBuk            | i.DrScr           |
+\-------------------.-------------------/
+
+IMAGE(trans) 
+|___________________|___________________|
+
+FIELD(trans)
+pgmnobuk     NOCHANGE   		INPUTRI    1
+pgmnofak     PROTECT    		INPUTRI    2
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_LINES(15)    
+
+SFL_TARGET
+pgmbukidx	lpgmnobuk
+
+CALCS()
+c3062		3062
+c3061		3061
+ckonsumen	djoinppm1 == 1 && djoinsvi1 == 0
+cklikdlp	djoinsvi1 == 1
+
+MAP(mmapscr)
+c3062		lnoscr		DO_CALC_IF ckonsumen
+c3061		lnoscr		DO_CALC_IF cklikdlp
+
+MAP(mmapmap)
+pgmnobuk	pgmnobuk	REPLACE
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmap,  DCOMMAND MAPMAP,DMAP mmapmap);
+DO_LIB ap_dbclc(DNAME dmapscr,DCOMMAND MAPMAP,DMAP mmapscr);
+DO_LIB_IF ckonsumen 	ap_nxpst(lnoscr,lmnext);
+DO_LIB_IF cklikdlp	ap_nxpst(lnoscr,lmnext);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+END_SCREEN

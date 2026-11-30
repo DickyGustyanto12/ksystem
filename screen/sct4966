@@ -1,0 +1,139 @@
+SCREEN  4966  APP_TYPE s.apimut
+
+LOCAL
+PGM_FIELDS
+   lurl  			STRING		101
+   lreturnlabel 		STRING		50
+   lexpectedreturnvalue 	STRING		50
+   lrequestreply                STRING          31
+   lmsttitle           		STRING          21
+   lmstlabel           		STRING          400
+   lmstfields           	STRING          400
+   lsaveflg			INT2		2
+   lmtsnobuk			STRING		21
+   ldettitle               	STRING          31
+   ldetlabelblast          	STRING  	251
+   ldetfieldblast          	STRING  	251
+   ldum            		STRING          21
+   lrek_D          		STRING          21
+   lrek_K          		STRING          21
+   lsat				INT2		2
+   l1              		INT2            2
+   l2              		INT2            2
+   lnamamap        		STRING          31
+
+
+IMAGE(master) 
+/-------------------------------------------------------------------\ 
+|  /-------------------------------------------------------------\  |
+|  |  Url : _________________________________________________    |  |
+|  |                                                             |  |
+|  |        ________________________                             |  |
+|  |                                                             |  |
+|  |                                                             |  |
+|  \-------------------------------------------------------------/  |
+\-------------------------------------------------------------------/
+
+FIELD(master)
+   lurl             PROTECT              NONE     1 
+   lmtsnobuk        NONE                NONE      2 
+
+DEFAULTS(master)
+/*  lurl				INIT 	"https://172.16.1.98/ksapisvr"   uat nusantara*/
+   lurl				INIT   "https://172.16.1.96/ksapisvr"
+   lmtsnobuk			INIT	{r_string1} 
+   lreturnlabel          	INIT   "error"
+   lexpectedreturnvalue  	INIT   "false"
+   lrequestreply         	INIT   "request"
+   lmsttitle             	INIT   "api_mutasidlp"
+   lmstlabel			INIT	"mtsnobuk"
+   lmstfields			INIT	"lmtsnobuk"
+   lrek_D          		INIT    "123.101.601"
+   lrek_K          		INIT    "141.301.101"
+   lsaveflg		 	INIT	1
+   l1				INIT	1
+   l2				INIT	2   
+   lsat            		INIT    1
+   ldettitle               	INIT    ""
+   ldetlabelblast          	INIT    "nourut+norek+kategori+barang+satuan+lokasl+loktuj+jmlh+harga+tanggal+status+type+nobuk+keterangan+cabasal+cabtuj+leadtime+divisi+bisnis+nipbuat+nipadh+nipdrvr+tgltrm+trm+cekbrg+biayamts+kodeapr+statusapr+netto"
+   ldetfieldblast          	INIT    "mtdnourt+mtdnobbm+mtdkat+mtdbrg+mtdsat+mtdlok+mtdlok2+mtdjml+mtdhrg+mtstgl+mtssts+mtsuntuk+mtsnobuk+mtsket+mtscab+mtsdari+mtstgl2+mtsdvs+mtsbisnis+mtstype2+mtstype1+mtsplg+mtstgl1+mtsgrup+mtspst+mtsjml+mtskodeapr+mtsstsapr+mtstotal"
+
+
+
+EDITS(master)
+e.MandatoryMts lmtsnobuk	MANDATORY
+
+IMAGE(transt)
+/--------------------t----------------------t-----------\
+|i.NoBukti           |i.Nip                 |i.Tgl      |
+\--------------------.----------------------.-----------/
+
+IMAGE(trans)
+|___________________ |______________________|___________|
+
+FIELD(trans)
+   mtsoto          NOCHANGE             INPUTRI           1
+   mtsplg          PROTECT              INPUTRI           2
+   mtstgl          PROTECT              INPUTRI           2
+
+EDITS(trans)
+No Bukti tidak ada mtsoto VALIDATE mtsotoidx mabdok 0
+
+MAP(mabdok)
+   mtsoto     mtsoto        REPLACE
+
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_TITLE(transt)
+SFL_TARGET
+mtsbukidx   lmtsnobuk
+
+
+IMAGE(trans2t)
+/----------t---------------t---------------t----------t-----------t----------t-------\
+|i.Nourt   |i.Kat          |i.brg          |i.sat     |i.lokasl   |i.loktuj  |i.jml  |
+\----------.---------------.---------------.----------.-----------.----------.-------/
+
+IMAGE(trans2)
+|__________|_______________|_______________|__________|___________|__________|_______|
+
+FIELD(trans2)
+   mtdnourt        NOCHANGE             INPUTRI           1
+   mtdkat          PROTECT              INPUTRI           2
+   mtdbrg          PROTECT              INPUTRI           3
+   mtdsat          PROTECT              INPUTRI           4
+   mtdlok          PROTECT              INPUTRI           5
+   mtdlok2         PROTECT              INPUTRI           6
+   mtdjml          PROTECT              INPUTRI           7
+
+
+MAP(mmmap)
+DEBUG ldum    ldum    REPLACE
+
+SUBFILE(trans2)
+SFL_LINES(8)
+SFL_TITLE(trans2t)
+SFL_TARGET
+mtdbukurtidx    lmtsnobuk
+
+
+SPCALCS(spcal1)
+   DO_LIB ap_dbclc(DNAME dmap1,DCOMMAND MAPMAP,DMAP mmmap);
+   DO_LIB ap_snjsp(lurl,lreturnlabel,lexpectedreturnvalue);
+   DO_LIB ap_jsnmt(lrequestreply,lmsttitle,lmstlabel,lmstfields);
+
+SPCALCS(spdet1)
+     DO_LIB ap_jsndt(ldettitle,ldetlabelblast,ldetfieldblast);
+     DO_LIB ap_adjrn(lsat,lrek_D,mtsnobuk,mtsket,gv_D,gv_KK,mtdhrg,mtstgl,mtsscr,mtscab,mtsbisnis,mtsdvs,mtspst,l1,lnamamap);
+     DO_LIB ap_adjrn(lsat,lrek_K,mtsnobuk,mtsket,gv_K,gv_KK,mtdhrg,mtstgl,mtsscr,mtscab,mtsbisnis,mtsdvs,mtspst,l2,lnamamap);
+
+
+POSTING(trans)
+	PST_COMMAND spcal1
+
+POSTING(trans2)
+   	PST_COMMAND spdet1
+
+
+END_SCREEN

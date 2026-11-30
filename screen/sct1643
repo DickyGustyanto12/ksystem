@@ -1,0 +1,2805 @@
+SCREEN 1643 REPORT_TYPE t.RkpAdh             
+
+LOCAL
+PGM_FIELDS
+lCETAKLAP       STRING          21
+lSCT1643        STRING          21
+lpil            STRING          21
+lsubpil         STRING          21
+lketpil         STRING          61
+lketsubpil      STRING          61
+ltglawl         DATE            4
+ltglakh         DATE            4
+ltglawljtp      DATE            4
+ltglakhjtp      DATE            4
+ltglskr         DATE            4
+ltglakhm1       DATE            4
+lcab		STRING		21
+lcabnama	STRING		61
+ldvs		STRING		21
+lxls            STRING          15
+lthbl           STRING          5
+lscreen         STRING          5
+lversi		STRING		21
+lthbl1		STRING		21
+lthbl2		STRING		21
+lbarang		STRING		21
+loto     	STRING		21
+lNIP		STRING		21
+lrek            STRING          21
+lsimpan         STRING          21
+lmp             STRING          21
+lMARKETPLACE    STRING          21
+lppmcab		STRING		21
+lkodetoko	STRING		21
+
+CALCS()
+ctglawlbln      ststglprjgl+1
+cp1s1		(lpil == "01" && lsubpil == "01") || (lpil == "01" && lsubpil == "10") || (lpil == "01" && lsubpil == "12") || (lpil == "04" && lsubpil == "10") 
+cp7s1		(lpil == "07" && lsubpil == "01") || (lpil == "01" && lsubpil == "12") || (lpil == "08" && lsubpil == "05")
+cp1s10		lpil == "01" && lsubpil == "10"
+cp1s16		(lpil != "01" && lsubpil != "16") 
+cp1s24          lpil == "01" && lsubpil == "24"
+
+IMAGE(report) {LSTFLD_ADVANCE}
+  /------------------------------------------------------------------\
+        i.Pil           : ___       ______________________
+        t.Spil          : ___       ______________________
+    spasi    
+        i.Tgl           : _________  i.Sd _________ 
+	t.Thbl4 	: ________   i.Sd _________
+        t.TglJtp        : _________  i.Sd _________ 
+	i.Rek           : _____________________ 
+	i.Cab		: _______   ______________________
+	i.Dvs		: ______________________              
+	t.KdToko        : ______________________              
+	i.NIP		: ______________________
+	i.Oto		: ______________________
+	i.Brg		: ______________________
+	t.Mp 		: ______________________
+        t.Xls           : _______  
+        t.Simpan        : _______  
+        spasi
+        t.Ok 
+  \------------------------------------------------------------------/
+
+FIELD(report)
+	lpil            ALLCAPS                 	NONE            1
+        lketpil         PROTECT                 	NONE            1
+        lsubpil         ALLCAPS                 	NONE            2
+        lketsubpil      PROTECT                 	NONE            2
+        ltglawl         NONE NOLIMIT {DD-MM-YY}         INPUTRI         3
+        ltglakh         NONE NOLIMIT {DD-MM-YY}         INPUTRI         4
+        lthbl1          ALLCAPS                 	NONE            5
+        lthbl2          ALLCAPS                 	NONE            5
+        ltglawljtp      NONE NOLIMIT {DD-MM-YY}         INPUTRI         6
+        ltglakhjtp      NONE NOLIMIT {DD-MM-YY}         INPUTRI         7
+        lrek            ALLCAPS                 	NONE            8
+        lcab            ALLCAPS                 	NONE            8
+        lcabnama        PROTECT                 	NONE            9
+        ldvs            ALLCAPS                 	NONE            10
+        lkodetoko       ALLCAPS                 	NONE            11
+        lNIP		ALLCAPS				NONE		12
+	loto            ALLCAPS                 	NONE            13
+	lbarang         ALLCAPS                 	NONE            14
+	lmp             ALLCAPS                 	NONE            15
+        lxls            NONE                    	INPUTRI         16
+        lsimpan         NOCHANGE                	INPUTRI         17
+
+CALCS()
+cthbl		THBLS(g_tgltrn)
+cxls0		lxls == BLANKS
+
+DEFAULTS(report)
+        
+ltglawl         INIT            {ctglawlbln}
+ltglakh         INIT            {g_tgltrn}
+ltglawljtp      INIT            {ctglawlbln}
+ltglakhjtp      INIT            {g_tgltrn}
+ltglskr         INIT            {g_tgltrn}
+ltglakhm1       INIT            {ststglprjgl}
+lxls            DFALT_LIST      TIDAK YA BLANKS
+lscreen         INIT            {g_scrnumstr}
+lCETAKLAP       INIT            CETAKLAP
+lSCT1643        INIT            SCT1643
+lversi		INIT		v.30.07.26.1702
+lthbl		INIT		{cthbl}
+lsimpan         DFALT_LIST      BLANKS HTML XLS XLSX PDF
+lMARKETPLACE    INIT            MARKETPLACE
+
+EDITS(report)
+e.Mandatory		lcab		MANDATORY_IF cp1s1
+t.MandatoryThbl		lthbl1		MANDATORY_IF cp7s1
+t.MandatoryKdBrg	lbarang		MANDATORY_IF cp1s10
+t.MandatorySimpan	lsimpan		MANDATORY_IF cxls0
+t.MandatoryMp           lmp             MANDATORY_IF cp1s24
+e.Validate      	lpil            VALIDATE tbddatkodidx mtbd stbd {Pgv_dttabel} {PlCETAKLAP} {PlSCT1643}
+e.Validate      	lsubpil         VALIDATE tbtdattypkod mtbt stbt {Pgv_dttabel} {Pgv_dttabel21} {PlCETAKLAP} {PlSCT1643} {Plpil}
+e.Validate		lcab		VALIDATE cabkodidx mcab scab
+e.Validate      	ldvs            VALIDATE caddatkodidx mcad scad {Pgv_cabbis} {Plcab}
+e.Validate		lbarang		VALIDATE_IF cp1s16 brgdatkodidx mbrg sbrg {Pgv_dtbarang}
+t.ValidateMarket        lmp             VALIDATE tbddatkodidx  mtbdmarket stbd {Pgv_dttabel} {PlMARKETPLACE} {PlMARKETPLACE}
+
+MAP(mtbd)
+tbdkode         lpil            REPLACE
+tbdket          lketpil         REPLACE
+
+MAP(mtbt)
+tbtkode         lsubpil         REPLACE
+tbtket          lketsubpil      REPLACE
+
+MAP(mcab)
+cabkode 	lcab		REPLACE
+cabnama		lcabnama	REPLACE
+lppmcab		lppmcab		REPLACE
+
+MAP(mcad)
+cadkode		ldvs		REPLACE
+
+MAP(mbrg)
+brgkode		lbarang		REPLACE
+
+MAP(mtbdmarket)
+tbdkode         lmp             REPLACE
+
+MAP(mnext2)
+ltglawl         r_date1         REPLACE
+ltglakh         r_date2         REPLACE
+
+/****** PARAM *****/
+
+MAP(mparam)
+lcab		lcab		REPLACE
+lcabnama	lcabnama	REPLACE
+ltglskr 	ltglskr 	REPLACE
+
+MAP(mparam2)
+ltglawl		ltglawl		REPLACE
+ltglakh		ltglakh		REPLACE
+
+MAP(mparam3)
+ltglawl		ltglawl		REPLACE
+ltglakh		ltglakh		REPLACE
+lcab		lcab		REPLACE
+
+MAP(mparam4)
+lthbl1		lthbl1		REPLACE
+lthbl2		lthbl2		REPLACE
+lcab		lcab		REPLACE
+ldvs		ldvs		REPLACE
+
+MAP(mparam5)
+ltglakh		ltglakh		REPLACE
+
+MAP(mparam6)
+ltglawl		ltglawl		REPLACE
+ltglakh		ltglakh		REPLACE
+ltglawljtp	ltglawljtp	REPLACE
+ltglakhjtp	ltglakhjtp	REPLACE
+
+MAP(mparam7)
+lcab   		lcab   		REPLACE
+lbarang		lbarang		REPLACE
+
+MAP(mparam8)
+lthbl1		lthbl1		REPLACE
+lcab		lcab		REPLACE
+
+MAP(mparam9)
+loto		loto		REPLACE
+lbarang		lbarang		REPLACE
+lcab		lcab		REPLACE
+
+MAP(mparam10)
+lNIP		lNIP		REPLACE
+
+MAP(mparam11)
+lcab		lcab		REPLACE
+
+MAP(mparam12)
+ltglawl		ltglawl		REPLACE
+ltglakh		ltglakh		REPLACE
+ltglakhm1  	ltglakhm1	REPLACE
+
+MAP(mparam13)
+lthbl1    lthbl1    REPLACE
+
+MAP(mparam14)
+lrek		lrek		REPLACE
+
+MAP(mparam15)
+ltglakh         ltglakh         REPLACE
+lmp             lmp             REPLACE
+
+MAP(mparam16)
+ltglawl		ltglawl		REPLACE
+ltglakh		ltglakh		REPLACE
+lcab		lcab		REPLACE
+ldvs		ldvs		REPLACE
+
+MAP(mparam17)
+ltglawl		ltglawl		REPLACE
+ltglakh		ltglakh		REPLACE
+lcab		lcab		REPLACE
+lkodetoko	lkodetoko	REPLACE
+
+MAP(mparam18)
+lcab		lcab		REPLACE
+lbarang		lbarang		REPLACE
+ltglawl		ltglawl		REPLACE
+ltglakh		ltglakh		REPLACE
+
+CALCS()
+cpil1sub1	lpil == "01" && lsubpil == "01" && lxls == "TIDAK"
+cpil1sub1x	lpil == "01" && lsubpil == "01" && lxls == "YA"
+cpil1sub2	lpil == "01" && lsubpil == "02" && lxls == "TIDAK"
+cpil1sub2x	lpil == "01" && lsubpil == "02" && lxls == "YA"
+cpil1sub2s	lpil == "01" && lsubpil == "02" && lxls == BLANKS && lsimpan != BLANKS
+cpil1sub3	lpil == "01" && lsubpil == "03" && lxls == "TIDAK"
+cpil1sub3x	lpil == "01" && lsubpil == "03" && lxls == "YA"
+cpil1sub4	lpil == "01" && lsubpil == "04" && lxls == "TIDAK"
+cpil1sub4x	lpil == "01" && lsubpil == "04" && lxls == "YA"
+cpil1sub5	lpil == "01" && lsubpil == "05" && lxls == "TIDAK"
+cpil1sub5x	lpil == "01" && lsubpil == "05" && lxls == "YA"
+cpil1sub6	lpil == "01" && lsubpil == "06" && lxls == "TIDAK"
+cpil1sub6x	lpil == "01" && lsubpil == "06" && lxls == "YA"
+cpil1sub7	lpil == "01" && lsubpil == "07" && lxls == "TIDAK"
+cpil1sub7x	lpil == "01" && lsubpil == "07" && lxls == "YA"
+cpil1sub8	lpil == "01" && lsubpil == "08" && lxls == "TIDAK"
+cpil1sub8x	lpil == "01" && lsubpil == "08" && lxls == "YA"
+cpil1sub9	lpil == "01" && lsubpil == "09" && lxls == "TIDAK"
+cpil1sub9x	lpil == "01" && lsubpil == "09" && lxls == "YA"
+cpil1sub10	lpil == "01" && lsubpil == "10" && lxls == "TIDAK"
+cpil1sub10x	lpil == "01" && lsubpil == "10" && lxls == "YA"
+cpil1sub11	lpil == "01" && lsubpil == "11" && lxls == "TIDAK"
+cpil1sub11x	lpil == "01" && lsubpil == "11" && lxls == "YA"
+cpil1sub12	lpil == "01" && lsubpil == "12" && lxls == "TIDAK"
+cpil1sub12x	lpil == "01" && lsubpil == "12" && lxls == "YA"
+cpil1sub13      lpil == "01" && lsubpil == "13" && lxls == "TIDAK"
+cpil1sub13x     lpil == "01" && lsubpil == "13" && lxls == "YA"
+cpil1sub14      lpil == "01" && lsubpil == "14" && lxls == "TIDAK"
+cpil1sub14x     lpil == "01" && lsubpil == "14" && lxls == "YA"
+cpil1sub14s	lpil == "01" && lsubpil == "14" && lxls == BLANKS && lsimpan != BLANKS
+cpil1sub15      lpil == "01" && lsubpil == "15" && lxls == "TIDAK"
+cpil1sub15x     lpil == "01" && lsubpil == "15" && lxls == "YA"
+cpil1sub16      lpil == "01" && lsubpil == "16" && lxls == "TIDAK"
+cpil1sub16x     lpil == "01" && lsubpil == "16" && lxls == "YA"
+cpil1sub17      lpil == "01" && lsubpil == "17" && lxls == "TIDAK"
+cpil1sub17x     lpil == "01" && lsubpil == "17" && lxls == "YA"
+cpil1sub18      lpil == "01" && lsubpil == "18" && lxls == "TIDAK"
+cpil1sub18x     lpil == "01" && lsubpil == "18" && lxls == "YA"
+cpil1sub19      lpil == "01" && lsubpil == "19" && lxls == "TIDAK"
+cpil1sub19x     lpil == "01" && lsubpil == "19" && lxls == "YA"
+cpil1sub20      lpil == "01" && lsubpil == "20" && lxls == "TIDAK"
+cpil1sub20x     lpil == "01" && lsubpil == "20" && lxls == "YA"
+cpil1sub21      lpil == "01" && lsubpil == "21" && lxls == "TIDAK"
+cpil1sub21x     lpil == "01" && lsubpil == "21" && lxls == "YA"
+cpil1sub22      lpil == "01" && lsubpil == "22" && lxls == "TIDAK"
+cpil1sub22x     lpil == "01" && lsubpil == "22" && lxls == "YA"
+cpil1sub23      lpil == "01" && lsubpil == "23" && lxls == "TIDAK"
+cpil1sub23x     lpil == "01" && lsubpil == "23" && lxls == "YA"
+cpil1sub23s	lpil == "01" && lsubpil == "23" && lxls == BLANKS && lsimpan != BLANKS
+cpil1sub24      lpil == "01" && lsubpil == "24" && lxls == "TIDAK"
+cpil1sub24x     lpil == "01" && lsubpil == "24" && lxls == "YA"
+cpil1sub25      lpil == "01" && lsubpil == "25" && lxls == "TIDAK"
+cpil1sub25x     lpil == "01" && lsubpil == "25" && lxls == "YA"
+cpil1sub26      lpil == "01" && lsubpil == "26" && lxls == "TIDAK"
+cpil1sub26x     lpil == "01" && lsubpil == "26" && lxls == "YA"
+cpil1sub27      lpil == "01" && lsubpil == "27" && lxls == "TIDAK"
+cpil1sub27x     lpil == "01" && lsubpil == "27" && lxls == "YA"
+cpil1sub28      lpil == "01" && lsubpil == "28" && lxls == "TIDAK"
+cpil1sub28x     lpil == "01" && lsubpil == "28" && lxls == "YA"
+cpil1sub29      lpil == "01" && lsubpil == "29" && lxls == "TIDAK"
+cpil1sub29x     lpil == "01" && lsubpil == "29" && lxls == "YA"
+
+
+cpil2sub1	lpil == "02" && lsubpil == "01" && lxls == "TIDAK"
+cpil2sub1x	lpil == "02" && lsubpil == "01" && lxls == "YA"
+cpil2sub1s 	lpil == "02" && lsubpil == "01" && lxls == BLANKS && lsimpan != BLANKS
+cpil2sub2	lpil == "02" && lsubpil == "02" && lxls == "TIDAK"
+cpil2sub2x	lpil == "02" && lsubpil == "02" && lxls == "YA"
+cpil2sub3       lpil == "02" && lsubpil == "03" && lxls == "TIDAK"
+cpil2sub3x      lpil == "02" && lsubpil == "03" && lxls == "YA"
+cpil2sub4       lpil == "02" && lsubpil == "04" && lxls == "TIDAK"
+cpil2sub4x      lpil == "02" && lsubpil == "04" && lxls == "YA"
+cpil2sub5       lpil == "02" && lsubpil == "05" && lxls == "TIDAK"
+cpil2sub5x      lpil == "02" && lsubpil == "05" && lxls == "YA"
+cpil2sub6       lpil == "02" && lsubpil == "06" && lxls == "TIDAK"
+cpil2sub6x      lpil == "02" && lsubpil == "06" && lxls == "YA"
+cpil2sub7       lpil == "02" && lsubpil == "07" && lxls == "TIDAK"
+cpil2sub7x      lpil == "02" && lsubpil == "07" && lxls == "YA"
+cpil2sub8       lpil == "02" && lsubpil == "08" && lxls == "TIDAK"
+cpil2sub8x      lpil == "02" && lsubpil == "08" && lxls == "YA"
+cpil2sub9       lpil == "02" && lsubpil == "09" && lxls == "TIDAK"
+cpil2sub9x      lpil == "02" && lsubpil == "09" && lxls == "YA"
+cpil2sub10x     lpil == "02" && lsubpil == "10" && lxls == "YA"
+cpil2sub11      lpil == "02" && lsubpil == "11" && lxls == "TIDAK"
+cpil2sub11x     lpil == "02" && lsubpil == "11" && lxls == "YA"
+cpil2sub12      lpil == "02" && lsubpil == "12" && lxls == "TIDAK"
+cpil2sub12x     lpil == "02" && lsubpil == "12" && lxls == "YA"
+
+cpil3sub1	lpil == "03" && lsubpil == "01" && lxls == "TIDAK"
+cpil3sub1x	lpil == "03" && lsubpil == "01" && lxls == "YA"
+cpil3sub2	lpil == "03" && lsubpil == "02" && lxls == "TIDAK"
+cpil3sub2x	lpil == "03" && lsubpil == "02" && lxls == "YA"
+cpil3sub3	lpil == "03" && lsubpil == "03" && lxls == "TIDAK"
+cpil3sub3x	lpil == "03" && lsubpil == "03" && lxls == "YA"
+cpil3sub4	lpil == "03" && lsubpil == "04" && lxls == "TIDAK"
+cpil3sub4x	lpil == "03" && lsubpil == "04" && lxls == "YA"
+
+cpil4sub1	lpil == "04" && lsubpil == "01" && lxls == "TIDAK"
+cpil4sub1x	lpil == "04" && lsubpil == "01" && lxls == "YA"
+cpil4sub2	lpil == "04" && lsubpil == "02" && lxls == "TIDAK"
+cpil4sub2x	lpil == "04" && lsubpil == "02" && lxls == "YA"
+cpil4sub3	lpil == "04" && lsubpil == "03" && lxls == "TIDAK"
+cpil4sub3x	lpil == "04" && lsubpil == "03" && lxls == "YA"
+cpil4sub4	lpil == "04" && lsubpil == "04" && lxls == "TIDAK"
+cpil4sub4x	lpil == "04" && lsubpil == "04" && lxls == "YA"
+cpil4sub5	lpil == "04" && lsubpil == "05" && lxls == "TIDAK"
+cpil4sub5x	lpil == "04" && lsubpil == "05" && lxls == "YA"
+cpil4sub6	lpil == "04" && lsubpil == "06" && lxls == "TIDAK"
+cpil4sub6x	lpil == "04" && lsubpil == "06" && lxls == "YA"
+cpil4sub7       lpil == "04" && lsubpil == "07" && lxls == "TIDAK"
+cpil4sub7x      lpil == "04" && lsubpil == "07" && lxls == "YA"
+cpil4sub8       lpil == "04" && lsubpil == "08" && lxls == "TIDAK"
+cpil4sub8x      lpil == "04" && lsubpil == "08" && lxls == "YA"
+cpil4sub9       lpil == "04" && lsubpil == "09" && lxls == "TIDAK"
+cpil4sub9x      lpil == "04" && lsubpil == "09" && lxls == "YA"
+cpil4sub10      lpil == "04" && lsubpil == "10" && lxls == "TIDAK"
+cpil4sub10x     lpil == "04" && lsubpil == "10" && lxls == "YA"
+cpil4sub10s	lpil == "04" && lsubpil == "10" && lxls == BLANKS && lsimpan != BLANKS
+cpil4sub11      lpil == "04" && lsubpil == "11" && lxls == "TIDAK"
+cpil4sub11x     lpil == "04" && lsubpil == "11" && lxls == "YA"
+cpil4sub14      lpil == "04" && lsubpil == "14" && lxls == "TIDAK"
+cpil4sub14x     lpil == "04" && lsubpil == "14" && lxls == "YA"
+cpil4sub15      lpil == "04" && lsubpil == "15" && lxls == "TIDAK"
+cpil4sub15x     lpil == "04" && lsubpil == "15" && lxls == "YA"
+cpil4sub16      lpil == "04" && lsubpil == "16" && lxls == "TIDAK"
+cpil4sub16x     lpil == "04" && lsubpil == "16" && lxls == "YA"
+cpil4sub17      lpil == "04" && lsubpil == "17" && lxls == "TIDAK"
+cpil4sub17x     lpil == "04" && lsubpil == "17" && lxls == "YA"
+cpil4sub18      lpil == "04" && lsubpil == "18" && lxls == "TIDAK"
+cpil4sub18x     lpil == "04" && lsubpil == "18" && lxls == "YA"
+cpil4sub19      lpil == "04" && lsubpil == "19" && lxls == "TIDAK"
+cpil4sub19x     lpil == "04" && lsubpil == "19" && lxls == "YA"
+cpil4sub20      lpil == "04" && lsubpil == "20" && lxls == "TIDAK"
+cpil4sub20x     lpil == "04" && lsubpil == "20" && lxls == "YA"
+cpil4sub21      lpil == "04" && lsubpil == "21" && lxls == "TIDAK"
+cpil4sub21x     lpil == "04" && lsubpil == "21" && lxls == "YA"
+cpil4sub22      lpil == "04" && lsubpil == "22" && lxls == "TIDAK"
+cpil4sub22x     lpil == "04" && lsubpil == "22" && lxls == "YA"
+cpil4sub23      lpil == "04" && lsubpil == "23" && lxls == "TIDAK"
+cpil4sub23x     lpil == "04" && lsubpil == "23" && lxls == "YA"
+cpil4sub24      lpil == "04" && lsubpil == "24" && lxls == "TIDAK"
+cpil4sub24x     lpil == "04" && lsubpil == "24" && lxls == "YA"
+cpil4sub25      lpil == "04" && lsubpil == "25" && lxls == "TIDAK"
+cpil4sub25x     lpil == "04" && lsubpil == "25" && lxls == "YA"
+cpil4sub26      lpil == "04" && lsubpil == "26" && lxls == "TIDAK"
+cpil4sub26x     lpil == "04" && lsubpil == "26" && lxls == "YA"
+cpil4sub27      lpil == "04" && lsubpil == "27" && lxls == "TIDAK"
+cpil4sub27x     lpil == "04" && lsubpil == "27" && lxls == "YA"
+cpil4sub28      lpil == "04" && lsubpil == "28" && lxls == "TIDAK"
+cpil4sub28x     lpil == "04" && lsubpil == "28" && lxls == "YA"
+cpil4sub29      lpil == "04" && lsubpil == "29" && lxls == "TIDAK"
+cpil4sub29x     lpil == "04" && lsubpil == "29" && lxls == "YA"
+
+cpil5sub1	lpil == "05" && lsubpil == "01" && lxls == "TIDAK"
+cpil5sub1x	lpil == "05" && lsubpil == "01" && lxls == "YA"
+cpil5sub2	lpil == "05" && lsubpil == "02" && lxls == "TIDAK"
+cpil5sub2x	lpil == "05" && lsubpil == "02" && lxls == "YA"
+cpil5sub3	lpil == "05" && lsubpil == "03" && lxls == "TIDAK"
+cpil5sub3x	lpil == "05" && lsubpil == "03" && lxls == "YA"
+cpil5sub4	lpil == "05" && lsubpil == "04" && lxls == "TIDAK"
+cpil5sub4x	lpil == "05" && lsubpil == "04" && lxls == "YA"
+cpil5sub5       lpil == "05" && lsubpil == "05" && lxls == "TIDAK"
+cpil5sub5x      lpil == "05" && lsubpil == "05" && lxls == "YA"
+cpil5sub6       lpil == "05" && lsubpil == "06" && lxls == "TIDAK"
+cpil5sub6x      lpil == "05" && lsubpil == "06" && lxls == "YA"
+cpil5sub7       lpil == "05" && lsubpil == "07" && lxls == "TIDAK"
+cpil5sub7x      lpil == "05" && lsubpil == "07" && lxls == "YA"
+cpil5sub8       lpil == "05" && lsubpil == "08" && lxls == "TIDAK"
+cpil5sub8x      lpil == "05" && lsubpil == "08" && lxls == "YA"
+cpil5sub9       lpil == "05" && lsubpil == "09" && lxls == "TIDAK"
+cpil5sub9x      lpil == "05" && lsubpil == "09" && lxls == "YA"
+cpil5sub10      lpil == "05" && lsubpil == "10" && lxls == "TIDAK"
+cpil5sub10x     lpil == "05" && lsubpil == "10" && lxls == "YA"
+cpil5sub11      lpil == "05" && lsubpil == "11" && lxls == "TIDAK"
+cpil5sub11x     lpil == "05" && lsubpil == "11" && lxls == "YA"
+cpil5sub12      lpil == "05" && lsubpil == "12" && lxls == "TIDAK"
+cpil5sub12x     lpil == "05" && lsubpil == "12" && lxls == "YA"
+cpil5sub13	lpil == "05" && lsubpil == "13" && lxls == "TIDAK"
+cpil5sub13x	lpil == "05" && lsubpil == "13" && lxls == "YA"
+cpil5sub14	lpil == "05" && lsubpil == "14" && lxls == "TIDAK"
+cpil5sub14x	lpil == "05" && lsubpil == "14" && lxls == "YA"
+cpil5sub15	lpil == "05" && lsubpil == "15" && lxls == "TIDAK"
+cpil5sub15x	lpil == "05" && lsubpil == "15" && lxls == "YA"
+cpil5sub16	lpil == "05" && lsubpil == "16" && lxls == "TIDAK"
+cpil5sub16x	lpil == "05" && lsubpil == "16" && lxls == "YA"
+cpil5sub17	lpil == "05" && lsubpil == "17" && lxls == "TIDAK"
+cpil5sub17x	lpil == "05" && lsubpil == "17" && lxls == "YA"
+cpil5sub18      lpil == "05" && lsubpil == "18" && lxls == "TIDAK"
+cpil5sub18x     lpil == "05" && lsubpil == "18" && lxls == "YA"
+
+cpil6sub1	lpil == "06" && lsubpil == "01" && lxls == "TIDAK"
+cpil6sub1x	lpil == "06" && lsubpil == "01" && lxls == "YA"
+cpil6sub1s	lpil == "06" && lsubpil == "01" && lxls == BLANKS && lsimpan != BLANKS
+cpil6sub2	lpil == "06" && lsubpil == "02" && lxls == "TIDAK"
+cpil6sub2x	lpil == "06" && lsubpil == "02" && lxls == "YA"
+cpil6sub3	lpil == "06" && lsubpil == "03" && lxls == "TIDAK"
+cpil6sub3x	lpil == "06" && lsubpil == "03" && lxls == "YA"
+cpil6sub4	lpil == "06" && lsubpil == "04" && lxls == "TIDAK"
+cpil6sub4x	lpil == "06" && lsubpil == "04" && lxls == "YA"
+cpil6sub5	lpil == "06" && lsubpil == "05" && lxls == "TIDAK"
+cpil6sub5x	lpil == "06" && lsubpil == "05" && lxls == "YA"
+cpil6sub6	lpil == "06" && lsubpil == "06" && lxls == "TIDAK"
+cpil6sub6x	lpil == "06" && lsubpil == "06" && lxls == "YA"
+cpil6sub7	lpil == "06" && lsubpil == "07" && lxls == "TIDAK"
+cpil6sub7x	lpil == "06" && lsubpil == "07" && lxls == "YA"
+cpil6sub8	lpil == "06" && lsubpil == "08" && lxls == "TIDAK"
+cpil6sub8x	lpil == "06" && lsubpil == "08" && lxls == "YA"
+cpil6sub9	lpil == "06" && lsubpil == "09" && lxls == "TIDAK"
+cpil6sub9x	lpil == "06" && lsubpil == "09" && lxls == "YA"
+cpil6sub10	lpil == "06" && lsubpil == "10" && lxls == "TIDAK"
+cpil6sub10x	lpil == "06" && lsubpil == "10" && lxls == "YA"
+cpil6sub11	lpil == "06" && lsubpil == "11" && lxls == "TIDAK"
+cpil6sub11x	lpil == "06" && lsubpil == "11" && lxls == "YA"
+cpil6sub12	lpil == "06" && lsubpil == "12" && lxls == "TIDAK"
+cpil6sub12x	lpil == "06" && lsubpil == "12" && lxls == "YA"
+cpil6sub13	lpil == "06" && lsubpil == "13" && lxls == "TIDAK"
+cpil6sub13x	lpil == "06" && lsubpil == "13" && lxls == "YA"
+cpil6sub14      lpil == "06" && lsubpil == "14" && lxls == "TIDAK"
+cpil6sub14x     lpil == "06" && lsubpil == "14" && lxls == "YA"
+cpil6sub15	lpil == "06" && lsubpil == "15" && lxls == "TIDAK"
+cpil6sub15x	lpil == "06" && lsubpil == "15" && lxls == "YA"
+cpil6sub15s	lpil == "06" && lsubpil == "15" && lxls == BLANKS && lsimpan != BLANKS
+
+cpil7sub1	lpil == "07" && lsubpil == "01" && lxls == "TIDAK"
+cpil7sub1x	lpil == "07" && lsubpil == "01" && lxls == "YA"
+
+cpil8sub1	lpil == "08" && lsubpil == "01" && lxls == "TIDAK"
+cpil8sub1x	lpil == "08" && lsubpil == "01" && lxls == "YA"
+cpil8sub2	lpil == "08" && lsubpil == "02" && lxls == "TIDAK"
+cpil8sub2x	lpil == "08" && lsubpil == "02" && lxls == "YA"
+cpil8sub3	lpil == "08" && lsubpil == "03" && lxls == "TIDAK"
+cpil8sub3x	lpil == "08" && lsubpil == "03" && lxls == "YA"
+cpil8sub4	lpil == "08" && lsubpil == "04" && lxls == "TIDAK"
+cpil8sub4x	lpil == "08" && lsubpil == "04" && lxls == "YA"
+cpil8sub5	lpil == "08" && lsubpil == "05" && lxls == "TIDAK"
+cpil8sub5x	lpil == "08" && lsubpil == "05" && lxls == "YA"
+cpil8sub6	lpil == "08" && lsubpil == "06" && lxls == "TIDAK"
+cpil8sub6x	lpil == "08" && lsubpil == "06" && lxls == "YA"
+cpil8sub7	lpil == "08" && lsubpil == "07" && lxls == "TIDAK"
+cpil8sub7x	lpil == "08" && lsubpil == "07" && lxls == "YA"
+cpil8sub8	lpil == "08" && lsubpil == "08" && lxls == "TIDAK"
+cpil8sub8x	lpil == "08" && lsubpil == "08" && lxls == "YA"
+cpil8sub9	lpil == "08" && lsubpil == "09" && lxls == "TIDAK"
+cpil8sub9x	lpil == "08" && lsubpil == "09" && lxls == "YA"
+cpil8sub10	lpil == "08" && lsubpil == "10" && lxls == "TIDAK"
+cpil8sub10x	lpil == "08" && lsubpil == "10" && lxls == "YA"
+cpil8sub11	lpil == "08" && lsubpil == "11" && lxls == "TIDAK"
+cpil8sub11x	lpil == "08" && lsubpil == "11" && lxls == "YA"
+cpil8sub12	lpil == "08" && lsubpil == "12" && lxls == "TIDAK"
+cpil8sub12x	lpil == "08" && lsubpil == "12" && lxls == "YA"
+cpil8sub13	lpil == "08" && lsubpil == "13" && lxls == "TIDAK"
+cpil8sub13x	lpil == "08" && lsubpil == "13" && lxls == "YA"
+cpil8sub14	lpil == "08" && lsubpil == "14" && lxls == "TIDAK"
+cpil8sub14x	lpil == "08" && lsubpil == "14" && lxls == "YA"
+cpil8sub15	lpil == "08" && lsubpil == "15" && lxls == "TIDAK"
+cpil8sub15x	lpil == "08" && lsubpil == "15" && lxls == "YA"
+cpil8sub16	lpil == "08" && lsubpil == "16" && lxls == "TIDAK"
+cpil8sub16x	lpil == "08" && lsubpil == "16" && lxls == "YA"
+cpil8sub17	lpil == "08" && lsubpil == "17" && lxls == "TIDAK"
+cpil8sub17x	lpil == "08" && lsubpil == "17" && lxls == "YA"
+cpil8sub18	lpil == "08" && lsubpil == "18" && lxls == "TIDAK"
+cpil8sub18x	lpil == "08" && lsubpil == "18" && lxls == "YA"
+cpil8sub19	lpil == "08" && lsubpil == "19" && lxls == "TIDAK"
+cpil8sub19x	lpil == "08" && lsubpil == "19" && lxls == "YA"
+cpil8sub20	lpil == "08" && lsubpil == "20" && lxls == "TIDAK"
+cpil8sub20x	lpil == "08" && lsubpil == "20" && lxls == "YA"
+cpil8sub21	lpil == "08" && lsubpil == "21" && lxls == "TIDAK"
+cpil8sub21x	lpil == "08" && lsubpil == "21" && lxls == "YA"
+cpil8sub22	lpil == "08" && lsubpil == "22" && lxls == "TIDAK"
+cpil8sub22x	lpil == "08" && lsubpil == "22" && lxls == "YA"
+
+cpil9sub1	lpil == "09" && lsubpil == "01" && lxls == "TIDAK"
+cpil9sub1x	lpil == "09" && lsubpil == "01" && lxls == "YA"
+cpil9sub2	lpil == "09" && lsubpil == "02" && lxls == "TIDAK"
+cpil9sub2x	lpil == "09" && lsubpil == "02" && lxls == "YA"
+cpil9sub3	lpil == "09" && lsubpil == "03" && lxls == "TIDAK"
+cpil9sub3x	lpil == "09" && lsubpil == "03" && lxls == "YA"
+cpil9sub4	lpil == "09" && lsubpil == "04" && lxls == "TIDAK"
+cpil9sub4x	lpil == "09" && lsubpil == "04" && lxls == "YA"
+cpil9sub5	lpil == "09" && lsubpil == "05" && lxls == "TIDAK"
+cpil9sub5x	lpil == "09" && lsubpil == "05" && lxls == "YA"
+cpil9sub6	lpil == "09" && lsubpil == "06" && lxls == "TIDAK"
+cpil9sub6x	lpil == "09" && lsubpil == "06" && lxls == "YA"
+cpil9sub7	lpil == "09" && lsubpil == "07" && lxls == "TIDAK"
+cpil9sub7x	lpil == "09" && lsubpil == "07" && lxls == "YA"
+cpil9sub8	lpil == "09" && lsubpil == "08" && lxls == "TIDAK"
+cpil9sub8x	lpil == "09" && lsubpil == "08" && lxls == "YA"
+
+cpil10sub1      lpil == "10" && lsubpil == "01" && lxls == "TIDAK"
+cpil10sub1x     lpil == "10" && lsubpil == "01" && lxls == "YA"
+cpil10sub2      lpil == "10" && lsubpil == "02" && lxls == "TIDAK"
+cpil10sub2x     lpil == "10" && lsubpil == "02" && lxls == "YA"
+cpil10sub3      lpil == "10" && lsubpil == "03" && lxls == "TIDAK"
+cpil10sub3x     lpil == "10" && lsubpil == "03" && lxls == "YA"
+cpil10sub4      lpil == "10" && lsubpil == "04" && lxls == "TIDAK"
+cpil10sub4x     lpil == "10" && lsubpil == "04" && lxls == "YA"
+cpil10sub5      lpil == "10" && lsubpil == "05" && lxls == "TIDAK"
+cpil10sub5x     lpil == "10" && lsubpil == "05" && lxls == "YA"
+cpil10sub6      lpil == "10" && lsubpil == "06" && lxls == "TIDAK"
+cpil10sub6x     lpil == "10" && lsubpil == "06" && lxls == "YA"
+cpil10sub7      lpil == "10" && lsubpil == "07" && lxls == "TIDAK"
+cpil10sub7x     lpil == "10" && lsubpil == "07" && lxls == "YA"
+cpil10sub9      lpil == "10" && lsubpil == "09" && lxls == "TIDAK"
+cpil10sub9x     lpil == "10" && lsubpil == "09" && lxls == "YA"
+
+cpil11sub1      lpil == "11" && lsubpil == "01" && lxls == "TIDAK"
+cpil11sub1x     lpil == "11" && lsubpil == "01" && lxls == "YA"
+
+cpil12sub1      lpil == "12" && lsubpil == "01" && lxls == "TIDAK"
+cpil12sub1x     lpil == "12" && lsubpil == "01" && lxls == "YA"
+cpil12sub2      lpil == "12" && lsubpil == "02" && lxls == "TIDAK"
+cpil12sub2x     lpil == "12" && lsubpil == "02" && lxls == "YA"
+cpil12sub3      lpil == "12" && lsubpil == "03" && lxls == "TIDAK"
+cpil12sub3x     lpil == "12" && lsubpil == "03" && lxls == "YA"
+cpil12sub4      lpil == "12" && lsubpil == "04" && lxls == "TIDAK"
+cpil12sub4x     lpil == "12" && lsubpil == "04" && lxls == "YA"
+cpil12sub5      lpil == "12" && lsubpil == "05" && lxls == "TIDAK"
+cpil12sub5x     lpil == "12" && lsubpil == "05" && lxls == "YA"
+cpil12sub6      lpil == "12" && lsubpil == "06" && lxls == "TIDAK"
+cpil12sub6x     lpil == "12" && lsubpil == "06" && lxls == "YA"
+cpil12sub7      lpil == "12" && lsubpil == "07" && lxls == "TIDAK"
+cpil12sub7x     lpil == "12" && lsubpil == "07" && lxls == "YA"
+
+cpil13sub1      lpil == "13" && lsubpil == "01" && lxls == "TIDAK"
+cpil13sub1x     lpil == "13" && lsubpil == "01" && lxls == "YA"
+cpil13sub2      lpil == "13" && lsubpil == "02" && lxls == "TIDAK"
+cpil13sub2x     lpil == "13" && lsubpil == "02" && lxls == "YA"
+
+cpil14sub1      lpil == "14" && lsubpil == "01" && lxls == "TIDAK"
+cpil14sub1x     lpil == "14" && lsubpil == "01" && lxls == "YA"
+cpil14sub2      lpil == "14" && lsubpil == "02" && lxls == "TIDAK"
+cpil14sub2x     lpil == "14" && lsubpil == "02" && lxls == "YA"
+
+cpil15      	lpil == "15" && lxls == "TIDAK"
+cpil15x     	lpil == "15" && lxls == "YA"
+
+cpil16      	lpil == "16" && lxls == "TIDAK"
+cpil16x     	lpil == "16" && lxls == "YA"
+
+cpil17          lpil == "17" && lxls == "TIDAK"
+cpil17x         lpil == "17" && lxls == "YA"
+
+MAP(mnext)
+lpil  	 	r_string1	REPLACE
+lsubpil   	r_string2	REPLACE
+
+MAP(mnext3)
+lscreen         r_string1       REPLACE
+lpil            r_string2       REPLACE
+lsubpil         r_string3       REPLACE
+lthbl		r_string5	REPLACE
+lcab		r_string6	REPLACE
+ltglawl         r_date1         REPLACE
+ltglakh         r_date2         REPLACE
+
+
+
+/*************** PIL 1 ***************/
+RTREE(reportpil1sub1)
+RT_COND cpil1sub1
+USES_SCRIPT(scr16431-p1s1.rptdesign)
+RT_MAP mparam
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub1x)
+RT_COND cpil1sub1x
+USES_SCRIPT(scr16431-p1s1.rptdesign)
+RT_MAP mparam
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub2)
+RT_COND cpil1sub2
+USES_SCRIPT(scr16431-p1s5.rptdesign)
+RT_MAP mparam
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub2x)
+RT_COND cpil1sub2x
+USES_SCRIPT(scr16431-p1s5.rptdesign)
+RT_MAP mparam
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub2s)
+RT_COND cpil1sub2s
+USES_SCRIPT(scr16431-p1s5.rptdesign)
+RT_MAP mparam
+RT_TYPE_FIELD lsimpan
+
+RTREE(reportpil1sub3)
+RT_COND cpil1sub3
+USES_SCRIPT(scr16431-p1s6.rptdesign)
+RT_MAP mparam
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub3x)
+RT_COND cpil1sub3x
+USES_SCRIPT(scr16431-p1s6.rptdesign)
+RT_MAP mparam
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub4)
+RT_COND cpil1sub4
+USES_SCRIPT(scr16431-p1s7.rptdesign)
+RT_MAP mparam
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub4x)
+RT_COND cpil1sub4x
+USES_SCRIPT(scr16431-p1s7.rptdesign)
+RT_MAP mparam
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub5)
+RT_COND cpil1sub5
+USES_SCRIPT(scr1643-p1s5.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub5x)
+RT_COND cpil1sub5x
+USES_SCRIPT(scr1643-p1s5.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub6)
+RT_COND cpil1sub6
+USES_SCRIPT(scr1643-p1s6.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub6x)
+RT_COND cpil1sub6x
+USES_SCRIPT(scr1643-p1s6.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub7)
+RT_COND cpil1sub7
+USES_SCRIPT(scr16431-p1s7a.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub7x)
+RT_COND cpil1sub7x
+USES_SCRIPT(scr16431-p1s7a.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub8)
+RT_COND cpil1sub8
+USES_SCRIPT(scr16432-p1s8.rptdesign)
+RT_MAP mparam5
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub8x)
+RT_COND cpil1sub8x
+USES_SCRIPT(scr16432-p1s8.rptdesign)
+RT_MAP mparam5
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub9)
+RT_COND cpil1sub9
+USES_SCRIPT(scr16431-p1s9.rptdesign)
+RT_MAP mparam3
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub9x)
+RT_COND cpil1sub9x
+USES_SCRIPT(scr16431-p1s9.rptdesign)
+RT_MAP mparam3
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub10)
+RT_COND cpil1sub10
+USES_SCRIPT(scr16431-p1s10.rptdesign)
+RT_MAP mparam7
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub10x)
+RT_COND cpil1sub10x
+USES_SCRIPT(scr16431-p1s10.rptdesign)
+RT_MAP mparam7
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub11)
+RT_COND cpil1sub11
+USES_SCRIPT(scr16431-p1s11.rptdesign)
+RT_MAP mparam7
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub11x)
+RT_COND cpil1sub11x
+USES_SCRIPT(scr16431-p1s11.rptdesign)
+RT_MAP mparam7
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub12)
+RT_COND cpil1sub12
+USES_SCRIPT(scr16431-p1s12.rptdesign)
+RT_MAP mparam8
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub12x)
+RT_COND cpil1sub12x
+USES_SCRIPT(scr16431-p1s12.rptdesign)
+RT_MAP mparam8
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub13)
+RT_COND cpil1sub13
+USES_SCRIPT(scr16431-p1s13.rptdesign)
+RT_MAP mparam7
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub13x)
+RT_COND cpil1sub13x
+USES_SCRIPT(scr16431-p1s13.rptdesign)
+RT_MAP mparam7
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub14)
+RT_COND cpil1sub14
+USES_SCRIPT(scr16431-p1s14.rptdesign)
+RT_MAP mparam
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub14x)
+RT_COND cpil1sub14x
+USES_SCRIPT(scr16431-p1s14.rptdesign)
+RT_MAP mparam
+RT_XLSX
+
+RTREE(reportpil1sub14s)
+RT_COND cpil1sub14s
+USES_SCRIPT(scr16431-p1s14.rptdesign)
+RT_MAP mparam
+RT_TYPE_FIELD lsimpan
+
+RTREE(reportpil1sub15)
+RT_COND cpil1sub15
+USES_SCRIPT(scr16431-p1s15.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub15x)
+RT_COND cpil1sub15x
+USES_SCRIPT(scr16431-p1s15.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub16)
+RT_COND cpil1sub16
+USES_SCRIPT(scr16431-p1s16.rptdesign)
+RT_MAP mparam9
+RT_HTML
+
+RTREE(reportpil1sub16x)
+RT_COND cpil1sub16x
+USES_SCRIPT(scr16431-p1s16.rptdesign)
+RT_MAP mparam9
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub17)
+RT_COND cpil1sub17
+USES_SCRIPT(scr16431-p1s17.rptdesign)
+RT_MAP mparam11
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub17x)
+RT_COND cpil1sub17x
+USES_SCRIPT(scr16431-p1s17.rptdesign)
+RT_MAP mparam11
+RT_XLSX
+
+
+RTREE(reportpil1sub18)
+RT_COND cpil1sub18
+USES_SCRIPT(scr16431-p1s18.rptdesign)
+RT_MAP mparam11
+RT_NXT_POSTING 4293
+RT_NXT_MAP  mnext
+RT_HTML
+
+RTREE(reportpil1sub18x)
+RT_COND cpil1sub18x
+USES_SCRIPT(scr16431-p1s18.rptdesign)
+RT_NXT_POSTING 4293
+RT_NXT_MAP  mnext
+RT_MAP mparam11
+RT_XLSX
+
+
+RTREE(reportpil1sub19)
+RT_COND cpil1sub19
+USES_SCRIPT(scr16431-p1s19.rptdesign)
+RT_MAP mparam11
+RT_NXT_POSTING 4293
+RT_NXT_MAP  mnext
+RT_HTML
+
+RTREE(reportpil1sub19x)
+RT_COND cpil1sub19x
+USES_SCRIPT(scr16431-p1s19.rptdesign)
+RT_NXT_POSTING 4293
+RT_NXT_MAP  mnext
+RT_MAP mparam11
+RT_XLSX
+
+RTREE(reportpil1sub20)
+RT_COND cpil1sub20
+USES_SCRIPT(scr16431-p1s20.rptdesign)
+RT_MAP mparam11
+RT_HTML
+
+RTREE(reportpil1sub20x)
+RT_COND cpil1sub20x
+USES_SCRIPT(scr16431-p1s20.rptdesign)
+RT_MAP mparam11
+RT_XLSX
+
+RTREE(reportpil1sub21)
+RT_COND cpil1sub21
+USES_SCRIPT(scr16431-p1s21.rptdesign)
+RT_MAP mparam11
+RT_HTML
+
+RTREE(reportpil1sub21x)
+RT_COND cpil1sub21x
+USES_SCRIPT(scr16431-p1s21.rptdesign)
+RT_MAP mparam11
+RT_XLSX
+
+RTREE(reportpil1sub22)
+RT_COND cpil1sub22
+USES_SCRIPT(scr16432-p1s22.rptdesign)
+RT_MAP mparam13
+RT_HTML
+
+RTREE(reportpil1sub22x)
+RT_COND cpil1sub22x
+USES_SCRIPT(scr16432-p1s22.rptdesign)
+RT_MAP mparam13
+RT_XLSX
+
+RTREE(reportpil1sub23)
+RT_COND cpil1sub23
+USES_SCRIPT(scr16431-p1s23.rptdesign)
+RT_MAP mparam
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub23x)
+RT_COND cpil1sub23x
+USES_SCRIPT(scr16431-p1s23.rptdesign)
+RT_MAP mparam
+RT_XLSX
+
+RTREE(reportpil1sub23s)
+RT_COND cpil1sub23s
+USES_SCRIPT(scr16431-p1s23.rptdesign)
+RT_MAP mparam
+RT_TYPE_FIELD lsimpan
+
+RTREE(reportpil1sub24)
+RT_COND cpil1sub24
+USES_SCRIPT(scr16431-p1s24.rptdesign)
+RT_MAP mparam15
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub24x)
+RT_COND cpil1sub24x
+USES_SCRIPT(scr16431-p1s24.rptdesign)
+RT_MAP mparam15
+RT_XLSX
+
+RTREE(reportpil1sub25)
+RT_COND cpil1sub25
+USES_SCRIPT(scr16431-p1s25.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub25x)
+RT_COND cpil1sub25x
+USES_SCRIPT(scr16431-p1s25.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+
+RTREE(reportpil1sub26)
+RT_COND cpil1sub26
+USES_SCRIPT(scr16431-p1s26.rptdesign)
+RT_MAP mparam
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub26x)
+RT_COND cpil1sub26x
+USES_SCRIPT(scr16431-p1s26.rptdesign)
+RT_MAP mparam
+RT_XLSX
+
+RTREE(reportpil1sub27)
+RT_COND cpil1sub27
+USES_SCRIPT(scr16431-p1s27.rptdesign)
+RT_MAP mparam11
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub27x)
+RT_COND cpil1sub27x
+USES_SCRIPT(scr16431-p1s27.rptdesign)
+RT_MAP mparam11
+RT_XLSX
+
+RTREE(reportpil1sub28)
+RT_COND cpil1sub28
+USES_SCRIPT(scr16431-p1s28.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub28x)
+RT_COND cpil1sub28x
+USES_SCRIPT(scr16431-p1s28.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub29)
+RT_COND cpil1sub29
+USES_SCRIPT(scr16431-p1s29.rptdesign)
+RT_MAP mparam18
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil1sub29x)
+RT_COND cpil1sub29x
+USES_SCRIPT(scr16431-p1s29.rptdesign)
+RT_MAP mparam18
+RT_XLSX
+RT_PRINT_BACKUP
+
+
+/*************** PIL 2 ***************/
+RTREE(reportpil2sub1)
+RT_COND cpil2sub1
+USES_SCRIPT(scr16432-p2s1.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil2sub1x)
+RT_COND cpil2sub1x
+USES_SCRIPT(scr16432-p2s1.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil2sub1s)
+RT_COND cpil2sub1s
+USES_SCRIPT(scr16432-p2s1.rptdesign)
+RT_MAP mparam2
+RT_TYPE_FIELD lsimpan
+RT_PRINT_BACKUP
+
+RTREE(reportpil2sub2)
+RT_COND cpil2sub2
+USES_SCRIPT(scr16432-p2s2.rptdesign)
+RT_MAP mparam3
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil2sub2x)
+RT_COND cpil2sub2x
+USES_SCRIPT(scr16432-p2s2.rptdesign)
+RT_MAP mparam3
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil2sub3)
+RT_COND cpil2sub3
+USES_SCRIPT(scr16432-p2s3.rptdesign)
+RT_NXT_POSTING 4826
+RT_NXT_MAP  mnext2
+RT_MAP mparam3
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil2sub3x)
+RT_COND cpil2sub3x
+USES_SCRIPT(scr16432-p2s3.rptdesign)
+RT_NXT_POSTING 4826
+RT_NXT_MAP  mnext2
+RT_MAP mparam3
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil2sub4)
+RT_COND cpil2sub4
+USES_SCRIPT(scr16432-p2s4.rptdesign)
+RT_NXT_POSTING 4826
+RT_NXT_MAP  mnext2
+RT_MAP mparam3
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil2sub4x)
+RT_COND cpil2sub4x
+USES_SCRIPT(scr16432-p2s4.rptdesign)
+RT_NXT_POSTING 4826
+RT_NXT_MAP  mnext2
+RT_MAP mparam3
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil2sub5)
+RT_COND cpil2sub5
+USES_SCRIPT(scr16432-p2s5.rptdesign)
+RT_NXT_POSTING 4826
+RT_NXT_MAP  mnext2
+RT_MAP mparam3
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil2sub5x)
+RT_COND cpil2sub5x
+USES_SCRIPT(scr16432-p2s5.rptdesign)
+RT_NXT_POSTING 4826
+RT_NXT_MAP  mnext2
+RT_MAP mparam3
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil2sub6)
+RT_COND cpil2sub6
+USES_SCRIPT(scr16432-p2s6.rptdesign)
+RT_NXT_POSTING 4826
+RT_NXT_MAP  mnext2
+RT_MAP mparam3
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil2sub6x)
+RT_COND cpil2sub6x
+USES_SCRIPT(scr16432-p2s6.rptdesign)
+RT_NXT_POSTING 4826
+RT_NXT_MAP  mnext2
+RT_MAP mparam3
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil2sub7)
+RT_COND cpil2sub7
+USES_SCRIPT(scr16432-p2s7.rptdesign)
+RT_NXT_POSTING 4826
+RT_NXT_MAP  mnext2
+RT_MAP mparam3
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil2sub7x)
+RT_COND cpil2sub7x
+USES_SCRIPT(scr16432-p2s7.rptdesign)
+RT_NXT_POSTING 4826
+RT_NXT_MAP  mnext2
+RT_MAP mparam3
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil2sub8)
+RT_COND cpil2sub8
+USES_SCRIPT(scr16432-p2s8.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil2sub8x)
+RT_COND cpil2sub8x
+USES_SCRIPT(scr16432-p2s8.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil2sub9)
+RT_COND cpil2sub9
+USES_SCRIPT(scr16432-p2s9.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil2sub9x)
+RT_COND cpil2sub9x
+USES_SCRIPT(scr16432-p2s9.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil2sub10x)
+RT_COND cpil2sub10x
+USES_SCRIPT(scr16432-p2s10.rptdesign)
+RT_NXT_POSTING 4826
+RT_NXT_MAP  mnext2
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil2sub11)
+RT_COND cpil2sub11
+USES_SCRIPT(scr16432-p2s11.rptdesign)
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil2sub11x)
+RT_COND cpil2sub11x
+USES_SCRIPT(scr16432-p2s11.rptdesign)
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil2sub12)
+RT_COND cpil2sub12
+USES_SCRIPT(scr16432-p2s12.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil2sub12x)
+RT_COND cpil2sub12x
+USES_SCRIPT(scr16432-p2s12.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+
+
+/*************** PIL 3 **************/
+RTREE(reportpil3sub1)
+RT_COND cpil3sub1
+USES_SCRIPT(scr16432-p3s1.rptdesign)
+RT_MAP mparam3
+RT_HTML
+/*RT_PRINT_BACKUP*/
+
+RTREE(reportpil3sub1x)
+RT_COND cpil3sub1x
+USES_SCRIPT(scr16432-p3s1.rptdesign)
+RT_MAP mparam3
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil3sub2)
+RT_COND cpil3sub2
+USES_SCRIPT(scr16432-p3s2.rptdesign)
+RT_MAP mparam3
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil3sub2x)
+RT_COND cpil3sub2x
+USES_SCRIPT(scr16432-p3s2.rptdesign)
+RT_MAP mparam3
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil3sub3)
+RT_COND cpil3sub3
+USES_SCRIPT(scr16432-p3s3.rptdesign)
+RT_MAP mparam3
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil3sub3x)
+RT_COND cpil3sub3x
+USES_SCRIPT(scr16432-p3s3.rptdesign)
+RT_MAP mparam3
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil3sub4)
+RT_COND cpil3sub4
+USES_SCRIPT(scr16432-p3s4.rptdesign)
+RT_MAP mparam3
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil3sub4x)
+RT_COND cpil3sub4x
+USES_SCRIPT(scr16432-p3s4.rptdesign)
+RT_MAP mparam3
+RT_XLSX
+RT_PRINT_BACKUP
+
+/************** PIL 4 ***************/
+RTREE(reportpil4sub1)
+RT_COND cpil4sub1
+USES_SCRIPT(scr16431-p4s1.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub1x)
+RT_COND cpil4sub1x
+USES_SCRIPT(scr16431-p4s1.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub2)
+RT_COND cpil4sub2
+USES_SCRIPT(scr16431-p4s2.rptdesign)
+RT_MAP mparam3
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub2x)
+RT_COND cpil4sub2x
+USES_SCRIPT(scr16431-p4s2.rptdesign)
+RT_MAP mparam3
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub3)
+RT_COND cpil4sub3
+USES_SCRIPT(scr16432-p4s3.rptdesign)
+RT_MAP mparam3
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub3x)
+RT_COND cpil4sub3x
+USES_SCRIPT(scr16432-p4s3.rptdesign)
+RT_MAP mparam3
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub4)
+RT_COND cpil4sub4
+USES_SCRIPT(scr16432-p4s4.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub4x)
+RT_COND cpil4sub4x
+USES_SCRIPT(scr16432-p4s4.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub5)
+RT_COND cpil4sub5
+USES_SCRIPT(scr16432-p4s5.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub5x)
+RT_COND cpil4sub5x
+USES_SCRIPT(scr16432-p4s5.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub6)
+RT_COND cpil4sub6
+USES_SCRIPT(scr16432-p4s6.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub6x)
+RT_COND cpil4sub6x
+USES_SCRIPT(scr16432-p4s6.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub7)
+RT_COND cpil4sub7
+USES_SCRIPT(scr16431-p4s7.rptdesign)
+RT_MAP mparam3
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub7x)
+RT_COND cpil4sub7x
+USES_SCRIPT(scr16431-p4s7.rptdesign)
+RT_MAP mparam3
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub8)
+RT_COND cpil4sub8
+USES_SCRIPT(scr16432-p4s8.rptdesign)
+/*RT_MAP mparam3*/
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub8x)
+RT_COND cpil4sub8x
+USES_SCRIPT(scr16432-p4s8.rptdesign)
+/*RT_MAP mparam3*/
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub9)
+RT_COND cpil4sub9
+USES_SCRIPT(scr16431-p4s9.rptdesign)
+RT_MAP mparam2
+RT_HTML
+
+RTREE(reportpil4sub9x)
+RT_COND cpil4sub9x
+USES_SCRIPT(scr16431-p4s9.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub10)
+RT_COND cpil4sub10
+RT_NXT_POSTING 4827
+RT_NXT_MAP  mnext3
+USES_SCRIPT(scr16431-p4s10.rptdesign)
+RT_MAP mparam11
+RT_HTML
+
+RTREE(reportpil4sub10x)
+RT_COND cpil4sub10x
+RT_NXT_POSTING 4827
+RT_NXT_MAP  mnext3
+USES_SCRIPT(scr16431-p4s10.rptdesign)
+RT_MAP mparam11
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub10s)
+RT_COND cpil4sub10s
+RT_NXT_POSTING 4827
+RT_NXT_MAP  mnext3
+USES_SCRIPT(scr16431-p4s10.rptdesign)
+RT_MAP mparam11
+RT_TYPE_FIELD lsimpan
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub11)
+RT_COND cpil4sub11
+USES_SCRIPT(scr16431-p4s11.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub11x)
+RT_COND cpil4sub11x
+USES_SCRIPT(scr16431-p4s11.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub14)
+RT_COND cpil4sub14
+USES_SCRIPT(scr16431-p4s14.rptdesign)
+RT_MAP mparam2
+RT_HTML
+
+RTREE(reportpil4sub14x)
+RT_COND cpil4sub14x
+USES_SCRIPT(scr16431-p4s14.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub15)
+RT_COND cpil4sub15
+USES_SCRIPT(scr16431-p4s15.rptdesign)
+RT_MAP mparam2
+RT_HTML
+
+RTREE(reportpil4sub15x)
+RT_COND cpil4sub15x
+USES_SCRIPT(scr16431-p4s15.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub16)
+RT_COND cpil4sub16
+USES_SCRIPT(scr16431-p4s16.rptdesign)
+RT_MAP mparam2
+RT_HTML
+
+RTREE(reportpil4sub16x)
+RT_COND cpil4sub16x
+USES_SCRIPT(scr16431-p4s16.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub17)
+RT_COND cpil4sub17
+USES_SCRIPT(scr16431-p4s17.rptdesign)
+RT_MAP mparam2
+RT_HTML
+
+RTREE(reportpil4sub17x)
+RT_COND cpil4sub17x
+USES_SCRIPT(scr16431-p4s17.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub18)
+RT_COND cpil4sub18
+USES_SCRIPT(scr16431-p4s18.rptdesign)
+RT_MAP mparam2
+RT_HTML
+
+RTREE(reportpil4sub18x)
+RT_COND cpil4sub18x
+USES_SCRIPT(scr16431-p4s18.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub19)
+RT_COND cpil4sub19
+USES_SCRIPT(scr16431-p4s19.rptdesign)
+RT_MAP mparam2
+RT_HTML
+
+RTREE(reportpil4sub19x)
+RT_COND cpil4sub19x
+USES_SCRIPT(scr16431-p4s19.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub20)
+RT_COND cpil4sub20
+USES_SCRIPT(scr16431-p4s20.rptdesign)
+RT_MAP mparam2
+RT_HTML
+
+RTREE(reportpil4sub20x)
+RT_COND cpil4sub20x
+USES_SCRIPT(scr16431-p4s20.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub21)
+RT_COND cpil4sub21
+USES_SCRIPT(scr16431-p4s21.rptdesign)
+RT_MAP mparam2
+RT_HTML
+
+RTREE(reportpil4sub21x)
+RT_COND cpil4sub21x
+USES_SCRIPT(scr16431-p4s21.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub22)
+RT_COND cpil4sub22
+USES_SCRIPT(scr16431-p4s22.rptdesign)
+RT_MAP mparam2
+RT_HTML
+
+RTREE(reportpil4sub22x)
+RT_COND cpil4sub22x
+USES_SCRIPT(scr16431-p4s22.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub23)
+RT_COND cpil4sub23
+USES_SCRIPT(scr16431-p4s23.rptdesign)
+RT_MAP mparam2
+RT_HTML
+
+RTREE(reportpil4sub23x)
+RT_COND cpil4sub23x
+USES_SCRIPT(scr16431-p4s23.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub24)
+RT_COND cpil4sub24
+USES_SCRIPT(scr16431-p4s24.rptdesign)
+RT_MAP mparam2
+RT_HTML
+
+RTREE(reportpil4sub24x)
+RT_COND cpil4sub24x
+USES_SCRIPT(scr16431-p4s24.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub25)
+RT_COND cpil4sub25
+USES_SCRIPT(scr16431-p4s25.rptdesign)
+RT_MAP mparam2
+RT_HTML
+
+RTREE(reportpil4sub25x)
+RT_COND cpil4sub25x
+USES_SCRIPT(scr16431-p4s25.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub26)
+RT_COND cpil4sub26
+USES_SCRIPT(scr16431-p4s26.rptdesign)
+RT_MAP mparam2
+RT_HTML
+
+RTREE(reportpil4sub26x)
+RT_COND cpil4sub26x
+USES_SCRIPT(scr16431-p4s26.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub27)
+RT_COND cpil4sub27
+USES_SCRIPT(scr16431-p4s27.rptdesign)
+RT_MAP mparam2
+RT_HTML
+
+RTREE(reportpil4sub27x)
+RT_COND cpil4sub27x
+USES_SCRIPT(scr16431-p4s27.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub28)
+RT_COND cpil4sub28
+USES_SCRIPT(scr16431-p4s28.rptdesign)
+RT_MAP mparam2
+RT_HTML
+
+RTREE(reportpil4sub28x)
+RT_COND cpil4sub28x
+USES_SCRIPT(scr16431-p4s28.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil4sub29)
+RT_COND cpil4sub29
+USES_SCRIPT(scr16431-p4s29.rptdesign)
+RT_MAP mparam2
+RT_HTML
+
+RTREE(reportpil4sub29x)
+RT_COND cpil4sub29x
+USES_SCRIPT(scr16431-p4s29.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+/************** PIL 5 ***************/
+RTREE(reportpil5sub1)
+RT_COND cpil5sub1
+USES_SCRIPT(scr16431-p1s2.rptdesign)
+RT_MAP mparam3
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil5sub1x)
+RT_COND cpil5sub1x
+USES_SCRIPT(scr16431-p1s2.rptdesign)
+RT_MAP mparam3
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil5sub2)
+RT_COND cpil5sub2
+USES_SCRIPT(scr16431-p1s3.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil5sub2x)
+RT_COND cpil5sub2x
+USES_SCRIPT(scr16431-p1s3.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil5sub3)
+RT_COND cpil5sub3
+USES_SCRIPT(scr16431-p1s4.rptdesign)
+RT_MAP mparam6
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil5sub3x)
+RT_COND cpil5sub3x
+USES_SCRIPT(scr16431-p1s4.rptdesign)
+RT_MAP mparam6
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil5sub4)
+RT_COND cpil5sub4
+USES_SCRIPT(scr16432-p5s4.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil5sub4x)
+RT_COND cpil5sub4x
+USES_SCRIPT(scr16432-p5s4.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil5sub5)
+RT_COND cpil5sub5
+USES_SCRIPT(scr16431-p5s5.rptdesign)
+RT_HTML
+
+RTREE(reportpil5sub5x)
+RT_COND cpil5sub5x
+USES_SCRIPT(scr16431-p5s5.rptdesign)
+RT_XLSX
+
+RTREE(reportpil5sub6)
+RT_COND cpil5sub6
+USES_SCRIPT(scr16431-p5s6.rptdesign)
+RT_MAP mparam10
+RT_HTML
+
+RTREE(reportpil5sub6x)
+RT_COND cpil5sub6x
+USES_SCRIPT(scr16431-p5s6.rptdesign)
+RT_MAP mparam10
+RT_XLSX
+
+RTREE(reportpil5sub7)
+RT_COND cpil5sub7
+USES_SCRIPT(scr16431-p5s7.rptdesign)
+RT_MAP mparam10
+RT_HTML
+
+RTREE(reportpil5sub7x)
+RT_COND cpil5sub7x
+USES_SCRIPT(scr16431-p5s7.rptdesign)
+RT_MAP mparam10
+RT_XLSX
+
+RTREE(reportpil5sub8)
+RT_COND cpil5sub8
+USES_SCRIPT(scr16431-p5s8.rptdesign)
+RT_MAP mparam10
+RT_HTML
+
+RTREE(reportpil5sub8x)
+RT_COND cpil5sub8x
+USES_SCRIPT(scr16431-p5s8.rptdesign)
+RT_MAP mparam10
+RT_XLSX
+
+RTREE(reportpil5sub9)
+RT_COND cpil5sub9
+USES_SCRIPT(scr16432-p5s9.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil5sub9x)
+RT_COND cpil5sub9x
+USES_SCRIPT(scr16432-p5s9.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil5sub10)
+RT_COND cpil5sub10
+USES_SCRIPT(scr16431-p5s10.rptdesign)
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil5sub10x)
+RT_COND cpil5sub10x
+USES_SCRIPT(scr16431-p5s10.rptdesign)
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil5sub11)
+RT_COND cpil5sub11
+USES_SCRIPT(scr16432-p5s11.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil5sub11x)
+RT_COND cpil5sub11x
+USES_SCRIPT(scr16432-p5s11.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil5sub12)
+RT_COND cpil5sub12
+USES_SCRIPT(scr16431-p5s12.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil5sub12x)
+RT_COND cpil5sub12x
+USES_SCRIPT(scr16431-p5s12.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil5sub13)
+RT_COND cpil5sub13
+USES_SCRIPT(scr16432-p5s13.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil5sub13x)
+RT_COND cpil5sub13x
+USES_SCRIPT(scr16432-p5s13.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil5sub14)
+RT_COND cpil5sub14
+USES_SCRIPT(scr16432-p5s14.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil5sub14x)
+RT_COND cpil5sub14x
+USES_SCRIPT(scr16432-p5s14.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil5sub15)
+RT_COND cpil5sub15
+USES_SCRIPT(scr16432-p5s15.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil5sub15x)
+RT_COND cpil5sub15x
+USES_SCRIPT(scr16432-p5s15.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil5sub16)
+RT_COND cpil5sub16
+USES_SCRIPT(scr16431-p5s16.rptdesign)
+RT_MAP mparam3 
+RT_HTML
+
+RTREE(reportpil5sub16x)
+RT_COND cpil5sub16x
+USES_SCRIPT(scr16431-p5s16.rptdesign)
+RT_MAP mparam3 
+RT_XLSX
+
+RTREE(reportpil5sub17)
+RT_COND cpil5sub17
+USES_SCRIPT(scr16432-p5s17.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil5sub17x)
+RT_COND cpil5sub17x
+USES_SCRIPT(scr16432-p5s17.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil5sub18)
+RT_COND cpil5sub18
+USES_SCRIPT(scr16431-p5s18.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil5sub18x)
+RT_COND cpil5sub18x
+USES_SCRIPT(scr16431-p5s18.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+/************** PIL 6 ***************/
+RTREE(reportpil6sub1)
+RT_COND cpil6sub1
+USES_SCRIPT(scr16432-p6s1.rptdesign)
+RT_MAP mparam17
+RT_HTML
+/*RT_PRINT_BACKUP*/
+
+RTREE(reportpil6sub1x)
+RT_COND cpil6sub1x
+USES_SCRIPT(scr16432-p6s1.rptdesign)
+RT_MAP mparam17
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub1s)
+RT_COND cpil6sub1s
+USES_SCRIPT(scr16432-p6s1.rptdesign)
+RT_MAP mparam3
+RT_TYPE_FIELD lsimpan
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub2)
+RT_COND cpil6sub2
+USES_SCRIPT(scr16432-p6s2.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub2x)
+RT_COND cpil6sub2x
+USES_SCRIPT(scr16432-p6s2.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub3)
+RT_COND cpil6sub3
+USES_SCRIPT(scr16432-p6s3.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub3x)
+RT_COND cpil6sub3x
+USES_SCRIPT(scr16432-p6s3.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub4)
+RT_COND cpil6sub4
+USES_SCRIPT(scr16432-p6s4.rptdesign)
+RT_MAP mparam3
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub4x)
+RT_COND cpil6sub4x
+USES_SCRIPT(scr16432-p6s4.rptdesign)
+RT_MAP mparam3
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub5)
+RT_COND cpil6sub5
+USES_SCRIPT(scr16432-p6s5.rptdesign)
+RT_MAP mparam3
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub5x)
+RT_COND cpil6sub5x
+USES_SCRIPT(scr16432-p6s5.rptdesign)
+RT_MAP mparam3
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub6)
+RT_COND cpil6sub6
+USES_SCRIPT(scr16432-p6s6.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub6x)
+RT_COND cpil6sub6x
+USES_SCRIPT(scr16432-p6s6.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub7)
+RT_COND cpil6sub7
+USES_SCRIPT(scr16432-p6s7.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub7x)
+RT_COND cpil6sub7x
+USES_SCRIPT(scr16432-p6s7.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub8)
+RT_COND cpil6sub8
+USES_SCRIPT(scr16432-p6s8.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub8x)
+RT_COND cpil6sub8x
+USES_SCRIPT(scr16432-p6s8.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub9)
+RT_COND cpil6sub9
+USES_SCRIPT(scr16432-p6s9.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub9x)
+RT_COND cpil6sub9x
+USES_SCRIPT(scr16432-p6s9.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub10)
+RT_COND cpil6sub10
+USES_SCRIPT(scr16432-p6s10.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub10x)
+RT_COND cpil6sub10x
+USES_SCRIPT(scr16432-p6s10.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub11)
+RT_COND cpil6sub11
+USES_SCRIPT(scr16432-p6s11.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub11x)
+RT_COND cpil6sub11x
+USES_SCRIPT(scr16432-p6s11.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub12)
+RT_COND cpil6sub12
+USES_SCRIPT(scr16432-p6s12.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub12x)
+RT_COND cpil6sub12x
+USES_SCRIPT(scr16432-p6s12.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub13)
+RT_COND cpil6sub13
+USES_SCRIPT(scr16432-p6s13.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub13x)
+RT_COND cpil6sub13x
+USES_SCRIPT(scr16432-p6s13.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub14)
+RT_COND cpil6sub14
+USES_SCRIPT(scr16432-p6s14.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub14x)
+RT_COND cpil6sub14x
+USES_SCRIPT(scr16432-p6s14.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil6sub15)
+RT_COND cpil6sub15
+USES_SCRIPT(scr16432-p6s15.rptdesign)
+RT_MAP mparam17
+RT_HTML
+/*RT_PRINT_BACKUP*/
+
+RTREE(reportpil6sub15x)
+RT_COND cpil6sub15x
+USES_SCRIPT(scr16432-p6s15.rptdesign)
+RT_MAP mparam17
+RT_XLSX
+/*RT_PRINT_BACKUP*/
+
+RTREE(reportpil6sub15s)
+RT_COND cpil6sub15s
+USES_SCRIPT(scr16432-p6s15.rptdesign)
+RT_MAP mparam3
+RT_TYPE_FIELD lsimpan
+/*RT_PRINT_BACKUP*/
+
+/************** PIL 7 ***************/
+RTREE(reportpil7sub1)
+RT_COND cpil7sub1
+USES_SCRIPT(scr16432-p7s1.rptdesign)
+RT_MAP mparam4
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil7sub1x)
+RT_COND cpil7sub1x
+USES_SCRIPT(scr16432-p7s1.rptdesign)
+RT_MAP mparam4
+RT_XLSX
+RT_PRINT_BACKUP
+
+/************** PIL 8 ***************/
+RTREE(reportpil8sub1)
+RT_COND cpil8sub1
+USES_SCRIPT(scr16431-p8s1.rptdesign)
+RT_MAP mparam4
+RT_HTML
+/*RT_PRINT_BACKUP*/
+
+RTREE(reportpil8sub1x)
+RT_COND cpil8sub1x
+USES_SCRIPT(scr16431-p8s1.rptdesign)
+RT_MAP mparam4
+RT_XLSX
+RT_PRINT_BACKUP
+
+
+RTREE(reportpil8sub2)
+RT_COND cpil8sub2
+USES_SCRIPT(scr16431-p8s2.rptdesign)
+RT_MAP mparam4
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub2x)
+RT_COND cpil8sub2x
+USES_SCRIPT(scr16431-p8s2.rptdesign)
+RT_MAP mparam4
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub3)
+RT_COND cpil8sub3
+USES_SCRIPT(scr16431-p8s3.rptdesign)
+RT_MAP mparam4
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub3x)
+RT_COND cpil8sub3x
+USES_SCRIPT(scr16431-p8s3.rptdesign)
+RT_MAP mparam4
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub4)
+RT_COND cpil8sub4
+USES_SCRIPT(scr16431-p8s4.rptdesign)
+RT_MAP mparam4
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub4x)
+RT_COND cpil8sub4x
+USES_SCRIPT(scr16431-p8s4.rptdesign)
+RT_MAP mparam4
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub5)
+RT_COND cpil8sub5
+USES_SCRIPT(scr16431-p8s5.rptdesign)
+RT_MAP mparam4
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub5x)
+RT_COND cpil8sub5x
+USES_SCRIPT(scr16431-p8s5.rptdesign)
+RT_MAP mparam4
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub6)
+RT_COND cpil8sub6
+USES_SCRIPT(scr16431-p8s6.rptdesign)
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub6x)
+RT_COND cpil8sub6x
+USES_SCRIPT(scr16431-p8s6.rptdesign)
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub7)
+RT_COND cpil8sub7
+USES_SCRIPT(scr16431-p8s7.rptdesign)
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub7x)
+RT_COND cpil8sub7x
+USES_SCRIPT(scr16431-p8s7.rptdesign)
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub8)
+RT_COND cpil8sub8
+USES_SCRIPT(scr16431-p8s8.rptdesign)
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub8x)
+RT_COND cpil8sub8x
+USES_SCRIPT(scr16431-p8s8.rptdesign)
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub9)
+RT_COND cpil8sub9
+USES_SCRIPT(scr16431-p8s9.rptdesign)
+RT_MAP mparam4 
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub9x)
+RT_COND cpil8sub9x
+USES_SCRIPT(scr16431-p8s9.rptdesign)
+RT_MAP mparam4 
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub10)
+RT_COND cpil8sub10
+USES_SCRIPT(scr16431-p8s10.rptdesign)
+RT_MAP mparam4 
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub10x)
+RT_COND cpil8sub10x
+USES_SCRIPT(scr16431-p8s10.rptdesign)
+RT_MAP mparam4 
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub11)
+RT_COND cpil8sub11
+USES_SCRIPT(scr16431-p8s11.rptdesign)
+RT_MAP mparam14
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub11x)
+RT_COND cpil8sub11x
+USES_SCRIPT(scr16431-p8s11.rptdesign)
+RT_MAP mparam14
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub12)
+RT_COND cpil8sub12
+USES_SCRIPT(scr16431-p8s12.rptdesign)
+RT_MAP mparam4
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub12x)
+RT_COND cpil8sub12x
+USES_SCRIPT(scr16431-p8s12.rptdesign)
+RT_MAP mparam4
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub13)
+RT_COND cpil8sub13
+USES_SCRIPT(scr16431-p8s13.rptdesign)
+RT_MAP mparam4
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub13x)
+RT_COND cpil8sub13x
+USES_SCRIPT(scr16431-p8s13.rptdesign)
+RT_MAP mparam4
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub14)
+RT_COND cpil8sub14
+USES_SCRIPT(scr16431-p8s14.rptdesign)
+RT_MAP mparam16
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub14x)
+RT_COND cpil8sub14x
+USES_SCRIPT(scr16431-p8s14.rptdesign)
+RT_MAP mparam16
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub15)
+RT_COND cpil8sub15
+USES_SCRIPT(scr16431-p8s15.rptdesign)
+RT_MAP mparam4
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub15x)
+RT_COND cpil8sub15x
+USES_SCRIPT(scr16431-p8s15.rptdesign)
+RT_MAP mparam4
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub16)
+RT_COND cpil8sub16
+USES_SCRIPT(scr16431-p8s16.rptdesign)
+RT_MAP mparam4
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub16x)
+RT_COND cpil8sub16x
+USES_SCRIPT(scr16431-p8s16.rptdesign)
+RT_MAP mparam4
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub17)
+RT_COND cpil8sub17
+USES_SCRIPT(scr16431-p8s17.rptdesign)
+RT_MAP mparam4
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub17x)
+RT_COND cpil8sub17x
+USES_SCRIPT(scr16431-p8s17.rptdesign)
+RT_MAP mparam4
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub18)
+RT_COND cpil8sub18
+USES_SCRIPT(scr16431-p8s18.rptdesign)
+RT_MAP mparam4
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub18x)
+RT_COND cpil8sub18x
+USES_SCRIPT(scr16431-p8s18.rptdesign)
+RT_MAP mparam4
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub19)
+RT_COND cpil8sub19
+USES_SCRIPT(scr16431-p8s19.rptdesign)
+RT_MAP mparam4
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub19x)
+RT_COND cpil8sub19x
+USES_SCRIPT(scr16431-p8s19.rptdesign)
+RT_MAP mparam4
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub20)
+RT_COND cpil8sub20
+USES_SCRIPT(scr16431-p8s20.rptdesign)
+RT_MAP mparam4
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub20x)
+RT_COND cpil8sub20x
+USES_SCRIPT(scr16431-p8s20.rptdesign)
+RT_MAP mparam4
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub21)
+RT_COND cpil8sub21
+USES_SCRIPT(scr16431-p8s21.rptdesign)
+RT_MAP mparam4
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub21x)
+RT_COND cpil8sub21x
+USES_SCRIPT(scr16431-p8s21.rptdesign)
+RT_MAP mparam4
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil8sub22)
+RT_COND cpil8sub22
+USES_SCRIPT(scr16431-p8s22.rptdesign)
+RT_MAP mparam2
+RT_HTML
+
+RTREE(reportpil8sub22x)
+RT_COND cpil8sub22x
+USES_SCRIPT(scr16431-p8s22.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+
+
+/************** PIL 9 ***************/
+RTREE(reportpil9sub1)
+RT_COND cpil9sub1
+USES_SCRIPT(scr16432-p9s1.rptdesign)
+RT_MAP mparam3
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil9sub1x)
+RT_COND cpil9sub1x
+USES_SCRIPT(scr16432-p9s1.rptdesign)
+RT_MAP mparam3
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil9sub2)
+RT_COND cpil9sub2
+USES_SCRIPT(scr16431-p9s2.rptdesign) 
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil9sub2x)
+RT_COND cpil9sub2x
+USES_SCRIPT(scr16431-p9s2.rptdesign)
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil9sub3)
+RT_COND cpil9sub3
+USES_SCRIPT(scr16432-p9s3.rptdesign)
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil9sub3x)
+RT_COND cpil9sub3x
+USES_SCRIPT(scr16432-p9s3.rptdesign)
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil9sub4)
+RT_COND cpil9sub4
+USES_SCRIPT(scr16432-p9s4.rptdesign)
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil9sub4x)
+RT_COND cpil9sub4x
+USES_SCRIPT(scr16432-p9s4.rptdesign)
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil9sub5)
+RT_COND cpil9sub5
+USES_SCRIPT(scr16432-p9s5.rptdesign)
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil9sub5x)
+RT_COND cpil9sub5x
+USES_SCRIPT(scr16432-p9s5.rptdesign)
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil9sub6)
+RT_COND cpil9sub6
+USES_SCRIPT(scr16432-p9s6.rptdesign)
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil9sub6x)
+RT_COND cpil9sub6x
+USES_SCRIPT(scr16432-p9s6.rptdesign)
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil9sub7)
+RT_COND cpil9sub7
+USES_SCRIPT(scr16432-p9s7.rptdesign)
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil9sub7x)
+RT_COND cpil9sub7x
+USES_SCRIPT(scr16432-p9s7.rptdesign)
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil9sub8)
+RT_COND cpil9sub8
+USES_SCRIPT(scr16431-p9s8.rptdesign)
+RT_MAP mparam2
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil9sub8x)
+RT_COND cpil9sub8x
+USES_SCRIPT(scr16431-p9s8.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+RT_PRINT_BACKUP
+
+/************** PIL 10 ***************/
+RTREE(reportpil10sub1)
+RT_COND cpil10sub1
+USES_SCRIPT(scr16431-p10s1.rptdesign)
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil10sub1x)
+RT_COND cpil10sub1x
+USES_SCRIPT(scr16431-p10s1.rptdesign)
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil10sub2)
+RT_COND cpil10sub2
+USES_SCRIPT(scr16431-p10s2.rptdesign)
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil10sub2x)
+RT_COND cpil10sub2x
+USES_SCRIPT(scr16431-p10s2.rptdesign)
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil10sub3)
+RT_COND cpil10sub3
+USES_SCRIPT(scr16431-p10s3.rptdesign)
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil10sub3x)
+RT_COND cpil10sub3x
+USES_SCRIPT(scr16431-p10s3.rptdesign)
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil10sub4)
+RT_COND cpil10sub4
+USES_SCRIPT(scr16431-p10s4.rptdesign)
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil10sub4x)
+RT_COND cpil10sub4x
+USES_SCRIPT(scr16431-p10s4.rptdesign)
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil10sub5)
+RT_COND cpil10sub5
+USES_SCRIPT(scr16431-p10s5.rptdesign)
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil10sub5x)
+RT_COND cpil10sub5x
+USES_SCRIPT(scr16431-p10s5.rptdesign)
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil10sub6)
+RT_COND cpil10sub6
+USES_SCRIPT(scr16431-p10s6.rptdesign)
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil10sub6x)
+RT_COND cpil10sub6x
+USES_SCRIPT(scr16431-p10s6.rptdesign)
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil10sub7)
+RT_COND cpil10sub7
+USES_SCRIPT(scr16431-p10s7.rptdesign)
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil10sub7x)
+RT_COND cpil10sub7x
+USES_SCRIPT(scr16431-p10s7.rptdesign)
+RT_XLSX
+RT_PRINT_BACKUP
+
+RTREE(reportpil10sub9)
+RT_COND cpil10sub9
+USES_SCRIPT(scr16431-p10s9.rptdesign)
+RT_HTML
+RT_PRINT_BACKUP
+
+RTREE(reportpil10sub9x)
+RT_COND cpil10sub9x
+USES_SCRIPT(scr16431-p10s9.rptdesign)
+RT_XLSX
+RT_PRINT_BACKUP
+
+/************** PIL 11 ***************/
+RTREE(reportpil11sub1)
+RT_COND cpil11sub1
+USES_SCRIPT(scr16432-p11s1.rptdesign)
+RT_MAP mparam6
+RT_HTML
+
+RTREE(reportpil11sub1x)
+RT_COND cpil11sub1x
+USES_SCRIPT(scr16432-p11s1.rptdesign)
+RT_MAP mparam6
+RT_XLSX
+
+/************** PIL 12 ***************/
+RTREE(reportpil12sub1)
+RT_COND cpil12sub1
+USES_SCRIPT(scr16421-p12s1.rptdesign)
+RT_MAP mparam2
+RT_HTML
+
+RTREE(reportpil12sub1x)
+RT_COND cpil12sub1x
+USES_SCRIPT(scr16421-p12s1.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+
+RTREE(reportpil12sub2)
+RT_COND cpil12sub2
+USES_SCRIPT(scr16431-p12s2.rptdesign)
+RT_HTML
+RT_MAP mparam2 
+RT_PRINT_BACKUP
+
+RTREE(reportpil12sub2x)
+RT_COND cpil12sub2x
+USES_SCRIPT(scr16431-p12s2.rptdesign)
+RT_XLSX
+RT_MAP mparam2 
+RT_PRINT_BACKUP
+
+RTREE(reportpil12sub3)
+RT_COND cpil12sub3
+USES_SCRIPT(scr16431-p12s3.rptdesign)
+RT_HTML
+RT_MAP mparam2
+RT_PRINT_BACKUP
+
+RTREE(reportpil12sub3x)
+RT_COND cpil12sub3x
+USES_SCRIPT(scr16431-p12s3.rptdesign)
+RT_XLSX
+RT_MAP mparam2
+RT_PRINT_BACKUP
+
+RTREE(reportpil12sub4)
+RT_COND cpil12sub4
+USES_SCRIPT(scr16432-p12s4.rptdesign)
+RT_HTML
+RT_MAP mparam12
+RT_PRINT_BACKUP
+
+RTREE(reportpil12sub4x)
+RT_COND cpil12sub4x
+USES_SCRIPT(scr16432-p12s4.rptdesign)
+RT_XLSX
+RT_MAP mparam12
+RT_PRINT_BACKUP
+
+RTREE(reportpil12sub5)
+RT_COND cpil12sub5
+USES_SCRIPT(scr16432-p12s5.rptdesign)
+RT_HTML
+RT_MAP mparam2
+RT_PRINT_BACKUP
+
+RTREE(reportpil12sub5x)
+RT_COND cpil12sub5x
+USES_SCRIPT(scr16432-p12s5.rptdesign)
+RT_XLSX
+RT_MAP mparam2
+RT_PRINT_BACKUP
+
+RTREE(reportpil12sub6)
+RT_COND cpil12sub6
+USES_SCRIPT(scr16432-p12s6.rptdesign)
+RT_HTML
+RT_MAP mparam12
+RT_PRINT_BACKUP
+
+RTREE(reportpil12sub6x)
+RT_COND cpil12sub6x
+USES_SCRIPT(scr16432-p12s6.rptdesign)
+RT_XLSX
+RT_MAP mparam12
+RT_PRINT_BACKUP
+
+RTREE(reportpil12sub7)
+RT_COND cpil12sub7
+USES_SCRIPT(scr16432-p12s7.rptdesign)
+RT_HTML
+RT_MAP mparam12
+RT_PRINT_BACKUP
+
+RTREE(reportpil12sub7x)
+RT_COND cpil12sub7x
+USES_SCRIPT(scr16432-p12s7.rptdesign)
+RT_XLSX
+RT_MAP mparam12
+RT_PRINT_BACKUP
+
+/************** PIL 13 ***************/
+RTREE(reportpil13sub1)
+RT_COND cpil13sub1
+USES_SCRIPT(scr16432-p13s1.rptdesign)
+RT_MAP mparam4
+RT_HTML
+
+RTREE(reportpil13sub1x)
+RT_COND cpil13sub1x
+USES_SCRIPT(scr16432-p13s1.rptdesign)
+RT_MAP mparam4
+RT_XLSX
+
+RTREE(reportpil13sub2)
+RT_COND cpil13sub2
+USES_SCRIPT(scr16432-p13s2.rptdesign)
+RT_MAP mparam4
+RT_HTML
+
+RTREE(reportpil13sub2x)
+RT_COND cpil13sub2x
+USES_SCRIPT(scr16432-p13s2.rptdesign)
+RT_MAP mparam4
+RT_XLSX
+
+/************** PIL 14 ***************/
+RTREE(reportpil14sub1)
+RT_COND cpil14sub1
+USES_SCRIPT(scr16432-p14s1.rptdesign)
+RT_MAP mparam6
+RT_HTML
+
+RTREE(reportpil14sub1x)
+RT_COND cpil14sub1x
+USES_SCRIPT(scr16432-p14s1.rptdesign)
+RT_MAP mparam6
+RT_XLSX
+
+RTREE(reportpil14sub2)
+RT_COND cpil14sub2
+USES_SCRIPT(scr16432-p14s2.rptdesign)
+RT_MAP mparam6
+RT_HTML
+
+RTREE(reportpil14sub2x)
+RT_COND cpil14sub2x
+USES_SCRIPT(scr16432-p14s2.rptdesign)
+RT_MAP mparam6
+RT_XLSX
+
+/************** PIL 15 ***************/
+RTREE(reportpil15)
+RT_COND cpil15
+USES_SCRIPT(scr16431-p15.rptdesign)
+RT_MAP mparam2
+RT_HTML
+
+RTREE(reportpil15x)
+RT_COND cpil15x
+USES_SCRIPT(scr16431-p15.rptdesign)
+RT_MAP mparam2
+RT_XLSX
+
+/************** PIL 16 ***************/
+RTREE(reportpil16)
+RT_COND cpil16
+USES_SCRIPT(scr16431-p16.rptdesign)
+RT_HTML
+
+RTREE(reportpil16x)
+RT_COND cpil16x
+USES_SCRIPT(scr16431-p16.rptdesign)
+RT_XLSX
+
+/************** PIL 17 ***************/
+RTREE(reportpil17)
+RT_COND cpil17
+USES_SCRIPT(scr16431-p17.rptdesign)
+RT_MAP mparam2
+RT_HTML
+
+RTREE(reportpil17x)
+RT_COND cpil17x
+RT_MAP mparam2
+USES_SCRIPT(scr16431-p17.rptdesign)
+RT_XLSX
+
+
+END_SCREEN

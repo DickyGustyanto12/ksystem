@@ -1,0 +1,92 @@
+SCREEN 3139 QUERY_TYPE t.PotensiPerCabDiv
+SCR_LOGFLD tbloto   
+SCR_FILE tbl
+SCR_QRY_SCAN dbscanmtd 
+SCR_QRY_SCAN2 dbscanmtdD 
+
+LOCAL
+PGM_FIELDS
+lversi  	STRING		21
+lPOTENSI	STRING		11
+lOPEN    	STRING		5
+
+
+MAP(mscanmtd)
+  mtdperdis1	tbljml		REPLACE
+
+DBCALCS(dbscanmtd)
+   	DBC_COMMAND     SCANSCAN  
+	DBC_TARGET 	mtdstskodbrg	lPOTENSI lOPEN tbldtmkode
+        DBC_SUM_MAP     mscanmtd 
+
+MAP(mscanmtdD)
+  mtdperdis1	tbljml2		REPLACE
+
+DBCALCS(dbscanmtdD)
+   	DBC_COMMAND     SCANSCAN  
+	DBC_TARGET 	mtdstskodbrg	lPOTENSI lOPEN tbldtmkode tblkode
+        DBC_SUM_MAP     mscanmtdD 
+
+
+IMAGE(master) 
+/--------------------------------------------------------\
+| /----------------------------------------------------\ |
+| | i.Cab  	__________                  __________ | |
+| | i.Dvs       ________________________               | |	
+| | t.PotensiC  ________________________.__            | |	
+| | t.PotensiD  ________________________.__            | |	
+| \----------------------------------------------------/ |
+\--------------------------------------------------------/
+
+FIELD(master)
+tbldtmkode	ALLCAPS SCROLL		INPUTRI		1
+tbldata		PROTECT                 INPUTRI		2      
+tblkode   	ALLCAPS SCROLL  	INPUTRI		3
+tbljml		PROTECT                 INPUTRI		4      
+tbljml2		PROTECT                 INPUTRI		5      
+
+
+DEFAULTS(master)
+lversi		INIT		v.29.07.24.1706
+lPOTENSI	INIT		POTENSI
+lOPEN		INIT		OPEN
+tbldata		INIT_ADD	POTENSI
+tbldata		INIT_QUERY	POTENSI
+tbltgl		INIT		{g_tgltrn}
+tbltype2	INIT		{g_usrkode}
+
+
+IMAGE(transt) 
+/-------------------------------t------------------------\
+| i.Kota                        | t.Potensi              |
+\-------------------------------.------------------------/
+
+IMAGE(trans) 
+|_______________________________|_____________________.__|
+
+FIELD(trans)
+   mtdnobuk     NOCHANGE SCROLL  	INPUTRI          4
+   mtdperdis1   PROTECT         	INPUTRI          5
+
+SUBFILE(trans)
+SFL_LINES(5)   
+SFL_TITLE(transt)
+
+SFL_TARGET
+mtdstskodbrg  lPOTENSI lOPEN tbldtmkode tblkode
+
+CALCS()
+c0		0
+cboleh		g_grpnam == "RI" || g_grpnam == "RAS"
+
+PERMIT(master)
+PMT_UPDALL_COND    	cboleh
+PMT_DEL_COND    	c0
+
+PERMIT(trans)
+PMT_ADD_COND    	c0
+PMT_UPDALL_COND    	c0
+PMT_DEL_COND    	c0
+
+
+END_SCREEN

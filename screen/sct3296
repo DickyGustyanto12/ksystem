@@ -1,0 +1,141 @@
+SCREEN 3296 APP_TYPE  i.ProsPikAng 
+SCR_ENTER_COND cstsisi
+SCR_ENTER_MSG Tidak boleh
+SCR_TGLTRN_PASS_OK
+
+CALCS()
+cstsisi		g_usrkode == "1000635" || g_usrkode == "1800060" || g_usrkode == "1935049" || g_usrkode == "1924139"
+
+LOCAL
+PGM_FIELDS
+ltcmnocek	STRING		21
+ltcmbank	STRING		21
+ltcmnobuk	STRING		21
+lD		STRING		2
+ldumm		STRING		2
+l1		INT2		2
+ltype		STRING		5
+lurut2		INT2		2
+lnamamap	STRING		31
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| | t.NoFaktur : ______________ ____________ t.NoHL : ______________ _____________ ____________  | |
+| \----------------------------------------------------------------------------------------------/ |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+ltcmnocek		ALLCAPS			INPUTRI	1
+tcmtotbuk		NOCHANGE		INPUTRI	2
+ltcmbank		NOCHANGE		INPUTRI	3
+ppssisa			NOCHANGE		INPUTRI	4
+ppssisprc		NOCHANGE		INPUTRI	4
+
+
+MAP(mcom)
+tcmgrup         jrncom          REPLACE
+tcmket          jrnket          REPLACE
+
+DEFAULTS(master)
+lD		INIT		D
+l1		INIT		1
+lurut2		INIT		2
+lnamamap	INIT		"mcom"
+
+EDITS(master)
+e.Validate	ltcmnocek	VALIDATE	tcmdknoidx  mtcm 0 {PlD}
+e.ValidatePps	ltcmbank	VALIDATE 	ppsbukidx mpps 0
+
+MAP(mtcm)
+tcmnocek	ltcmnocek	REPLACE
+tcmbank		ltcmbank	REPLACE
+tcmnobuk	ltcmnobuk	REPLACE
+
+MAP(mpps)
+ppssisa		ppssisa		REPLACE
+
+MAP(mdum)
+ldumm		ldumm		REPLACE
+
+CALCS()
+ctidakcukup	tcmtotbuk <= ppssisa + 1 && ppssts == "INPG"
+
+HOOKS(master)
+AFTER_INPUT     cur_field=ltcmbank       DO_MAP SHOW
+                IF ctidakcukup mdum
+                ELSE HKCURSOR STAY
+                     HKMSG h.TidakCukup
+
+IMAGE(trans) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=8} 
+| __________________|___________________|__________|_____________________|
+
+FIELD(trans)
+tcmnobuk  	NOCHANGE		INPUTRI 1
+tcmbank		NOCHANGE		INPUTRI 2
+tcmsts  	NOCHANGE		INPUTRI 3
+tcmtotbuk	NOCHANGE		INPUTRI 4
+
+CALCS()
+chlok		tcmtotal == 0
+
+SUBFILE(trans)
+SFL_SELECT	chlok
+SFL_LINES(10)    
+
+SFL_TARGET
+tcmbukurtidx  ltcmnobuk
+
+CALCS()
+cKM		"KM"
+
+MAP(mmapmap)
+tcmnobuk	tcmnobuk	REPLACE
+cKM		ltype		DO_CALC
+
+DBCALCS(dmapmap)
+	DBC_COMMAND 	MAPMAP
+	DBC_MAP		mmapmap
+
+CALCS()
+cppstotbyr	ppstotbyr + tcmtotbuk
+cppssisa	ppssisa - tcmtotbuk
+csisa0		ppssisa == 0
+
+MAP(mupdpps)
+cppstotbyr	ppstotbyr	DO_CALC
+cppssisa	ppssisa		DO_CALC
+gv_CLSD		ppssts		REPLACE_IF csisa0
+
+MAP(mupdtcm)
+tcmtotbuk	tcmtotal	REPLACE
+
+
+SPCALCS(sptrans)
+dmapmap
+DO_LIB ap_dbclc(DNAME dupdtcm,DCOMMAND UPDATE,DTARGET tcmprmidx tcmprm,DMAP mupdtcm);
+DO_LIB ap_adjrn(l1,tcmnobbm,ltcmnobuk,tcmket,tcmdk,ltype,tcmtotbuk,tcmtgl,tcmscr,tcmcab,g_strksg,g_strksg,tcmkode,lurut2,lnamamap);
+DO_LIB ap_dbclc(DNAME dupdpps,DCOMMAND UPDATE,DTARGET ppsbukidx tcmbank,DMAP mupdpps);
+
+POSTING(trans)
+	PST_COMMAND sptrans
+
+END_SCREEN

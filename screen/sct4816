@@ -1,0 +1,114 @@
+SCREEN 4816 APP_TYPE t.HistoriLaporan 
+
+LOCAL
+PGM_FIELDS
+lscreen  	STRING  21
+lpil		STRING	21
+lketpil      	STRING	51
+ltgl1		DATE	4
+ltgl2		DATE	4
+ldivisi		STRING	21
+lcab		STRING	21
+ldata		STRING	11
+ltgl		DATE	4
+lnip		STRING  21
+lmap            STRING  21
+ljamnow		TIME	4
+
+
+IMAGE(master)
+/-------------------------------------------------------------------------------\
+|              /---------------------------------------------\                  |
+|              |t.lpil    : __________                       |                  |
+|              |t.screen  : __________                       |                  |
+|              |t.ketpil  : ____________________________     |                  |
+|	       |t.Tgl	  : __________ sd __________	     |			|
+|	       |t.Dvs	  : __________			     |			|
+|	       |t.Cab	  : __________			     |			|
+|              \---------------------------------------------/                  |
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+lpil		ALLCAPS			INPUTRI	1
+lscreen         ALLCAPS                 INPUTRI	2
+lketpil		PROTECT			INPUTRI 3
+ltgl1		NONE {DD-MM-YY}		INPUTRI	4
+ltgl2		NONE {DD-MM-YY}		INPUTRI	5
+ldivisi		ALLCAPS			INPUTRI	6
+lcab		ALLCAPS			INPUTRI	7
+
+DEFAULTS(master)
+lscreen         INIT    {r_string1}
+lpil      	INIT	{r_string2}
+lketpil      	INIT    {r_string3}
+ltgl1		INIT	{r_date1}
+ltgl2		INIT	{r_date2}
+ldivisi		INIT	{r_string4}
+lcab		INIT	{r_string5}
+lnip		INIT	{g_usrkode}
+ltgl		INIT	{g_tgltrn}
+ldata           INIT    CEKLAP 
+ljamnow		INIT	SYSTIME
+
+IMAGE(transt)
+/------t---------------\
+|i.Sts |i.Nobuk        |
+\------.---------------/
+
+IMAGE(trans)
+|______|_______________|
+
+FIELD(trans)
+ppmsts		NOCHANGE          INPUTRI     1
+ppmnobuk      	NOCHANGE          INPUTRI     2
+
+CALCS()
+cadappm         ppmdata == gv_dtpiu && ppmfr == gv_F && ppmscr == "603" && ppmgrup == lcab && ppmdvs == ldivisi && ppmjmlctk2 < 2 && (ppmsts == "INPG" || ppmsts == "CLSD")
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_LINES(5)
+SFL_SELECT cadappm
+SFL_TARGET_GTE ppmtglstsplg ltgl1 {ltgl2}
+
+CALCS()
+cket            "sct" + STRIP(r_string1) + "p" + STRIP (aktdk) + "s" + STRIP(akttype2)
+cgudang         "GUDANG"
+c1644           r_string1 == "1644"
+
+
+MAP(maddakt)
+lpil            aktdk           REPLACE 
+lpil	        akttype2        REPLACE
+lscreen         aktkode		REPLACE
+lketpil      	aktket 		REPLACE
+ldata		aktdata		REPLACE
+cgudang         akttype         DO_CALC_IF c1644    
+ltgl		akttgl		REPLACE
+ljamnow		aktjam		REPLACE
+lnip		aktkode2	REPLACE
+cket    	aktlok          DO_CALC                
+
+MAP(mmapmap)
+lmap           lmap             REPLACE
+
+CALCS()
+cplus1		ppmjmlctk2 + 1
+
+MAP(mupdppm) 
+cplus1		ppmjmlctk2	DO_CALC
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+DO_LIB ap_dbclc(DNAME daddakt,DCOMMAND ADD,DFILE akt,DMAP maddakt);
+
+SPCALCS(spdetail)
+DO_LIB ap_dbclc(DNAME dupdppm,DCOMMAND UPDATE,DTARGET ppmprmidx ppmprm ,DMAP mupdppm);
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+PST_COMMAND spdetail
+
+END_SCREEN

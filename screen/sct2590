@@ -1,0 +1,66 @@
+SCREEN 2590 APP_TYPE t.HistoriKlikNsc 
+
+LOCAL
+PGM_FIELDS
+lusrkode 	STRING  21
+lscr		STRING	5
+ltrctotal       DFLOAT  8
+ljamnow         TIME    8
+ltrchitol       STRING  11
+lmap            STRING  2
+
+MAP(mjointrc)
+trctotal 		ltrctotal	REPLACE
+
+DBCALCS(djointrc)
+	DBC_COMMAND	JOIN
+	DBC_TARGET      trcdattglscr   ltrchitol g_tgltrn lscr 	
+	DBC_MAP		mjointrc
+
+IMAGE(master)
+/-------------------------------------------------------------------------------\
+|              /---------------------------------------------\                  |
+|              |t.Kode    : __________                       |                  |
+|              |t.Scr     : __________                       |                  |
+|              \---------------------------------------------/                  |
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+lusrkode        PROTECT			INPUTRI	3
+lscr            PROTECT			INPUTRI	3
+
+DEFAULTS(master)
+lusrkode        INIT    {r_string1}
+lscr      	INIT	{r_string2}
+ljamnow         INIT    SYSTIME
+ltrchitol       INIT    TRCHITOL
+
+CALCS()
+chit               ltrctotal + 1
+cdjointrc0         djointrc == 0
+cdjointrc1         djointrc == 1
+
+MAP(maddtrc)
+g_tgltrn       trctgl               REPLACE
+lusrkode       trcnobuk             REPLACE
+lusrkode       trckode              REPLACE
+lscr           trcscr               REPLACE
+ljamnow        trcjam               REPLACE
+ltrchitol      trcdata              REPLACE
+
+MAP(mupdtrc)
+chit           trctotal             DO_CALC
+
+MAP(mmapmap)
+lmap           lmap             REPLACE
+ltrctotal      ltrctotal        REPLACE_IF cdjointrc1
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+DO_LIB_IF cdjointrc0 ap_dbclc(DNAME daddtrc,DCOMMAND ADD,DFILE trc,DMAP maddtrc);
+DO_LIB_IF cdjointrc1 ap_dbclc(DNAME dupdtrc,DCOMMAND UPDATE_RANGE,DTARGET trcdattglscr ltrchitol g_tgltrn lscr,DMAP mupdtrc);
+
+POSTING(master)
+PST_COMMAND spmaster
+
+END_SCREEN

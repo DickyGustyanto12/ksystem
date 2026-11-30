@@ -1,0 +1,254 @@
+SCREEN 4445 APP_TYPE s.PostingSdmkeluar2
+
+LOCAL
+PGM_FIELDS
+lnobuk		STRING		21
+lpsidep2        STRING          21
+lpsisdep2       STRING          21
+lpsijabatan2    STRING          21
+lpsicabskr2     STRING          21
+lpsitglawl      DATE            4
+lpsists         STRING          5
+lmasasdm        DFLOAT          8
+lMTSKRY         STRING          11
+lmtdnoll        STRING          21
+ldum		INT2		2
+lALASAN         STRING          11
+lketnama_1      STRING          61
+lRESIGN         STRING          11
+lhrmnobuk	STRING		21
+lhrmsts		STRING		5
+lhrmnip1	STRING		21
+lhrmtgl2	DATE		4
+lhrmkep		STRING		21
+
+MAP(mjoinpsi2)
+psicabskr       lpsicabskr2     REPLACE
+psidep          lpsidep2        REPLACE
+psisdep         lpsisdep2       REPLACE
+psijabatan      lpsijabatan2    REPLACE
+psitglawl       lpsitglawl      REPLACE
+psists          lpsists         REPLACE
+
+DBCALCS(djoinpsi2)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      psikodidx       lhrmnip1
+        DBC_MAP         mjoinpsi2
+
+MAP(mjoinmtd)
+mtdnoll         lmtdnoll        REPLACE
+
+DBCALCS(djoinmtd)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      mtdstskodbrg    lMTSKRY gv_CLSD lhrmnip1
+        DBC_MAP         mjoinmtd
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            i.NoBuk    : _________________________                                            | |
+| \----------------------------------------------------------------------------------------------/ |
+|                                                                                                  |
+\--------------------------------------------------------------------------------------------------/
+
+FIELDS(master)
+lnobuk		ALLCAPS		INPUTRI	1
+
+DEFAULT(master)
+lnobuk		INIT		{r_string1}
+lALASAN         INIT            ALASAN
+lRESIGN         INIT            RESIGN
+
+EDITS(master)
+e.Validate	lnobuk		VALIDATE hrmbukidx mhrm 0
+
+MAP(mhrm)
+hrmnobuk	lhrmnobuk	REPLACE
+hrmsts		lhrmsts		REPLACE
+hrmnip1		lhrmnip1	REPLACE
+hrmtgl2		lhrmtgl2	REPLACE
+hrmkep		lhrmkep		REPLACE
+
+IMAGE(trans) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=8}
+| __________ __________ |
+
+FIELD(trans)
+hrmnobuk                NOCHANGE                INPUTRI 1
+hrmsts                  PROTECT                 INPUTRI 1
+
+SUBFILE(trans)
+SFL_LINES(5)
+
+SFL_TARGET
+hrmbukidx   lhrmnobuk
+
+IMAGE(trans2)
+ __________________ _________________
+
+FIELD(trans2)
+   ketkode     NOCHANGE SCROLL          INPUTRI 1
+   ketnama     PROTECT                  INPUTRI 2
+
+CALCS()
+c784            lhrmsts=="INPG" && (lhrmkep=="KL" || lhrmkep=="MKR" || lhrmkep=="MD")
+
+SUBFILE(trans2)
+SFL_LINES(8)
+SFL_COND c784
+SFL_TARGET
+ketdatbuktgl    lRESIGN lhrmnobuk lALASAN
+
+
+CALCS()
+cdjoinpsi21     djoinpsi2 == 1
+cmasasdm        lhrmtgl2 - lpsitglawl
+cadd784         lhrmsts == "INPG" && (lhrmkep == "MD" || lhrmkep == "KL" || lhrmkep =="MKR") && lmasasdm < 730 &&
+                (
+                (djoinmtd == 1 &&
+                (lmtdnoll == "BMDP" || lmtdnoll == "LDP" || lmtdnoll == "MDP" || lmtdnoll == "MDP MBL" || lmtdnoll == "MMDP" ||
+                 lmtdnoll == "MMDP EX LG" || lmtdnoll == "MMDP EXPRS" || lmtdnoll == "MT" || lmtdnoll == "MT 4W" || lmtdnoll == "MT DTN MB" ||
+                 lmtdnoll == "MT.DTN" || lmtdnoll == "MT.DTN A" || lmtdnoll == "ODP EXPRES" || lmtdnoll == "PICP" || lmtdnoll == "SDP" ||
+                 lmtdnoll == "SDP DTN A" || lmtdnoll == "SDP DTN MB" || lmtdnoll == "SDP DTN MT" || lmtdnoll == "SDP DTN2" || lmtdnoll == "SDP DTNPIU" ||
+                 lmtdnoll == "SDP MKTG" || lmtdnoll == "SDP MTLD" || lmtdnoll == "SDP PIU" || lmtdnoll == "SODP ACCT" || lmtdnoll == "SODP HMC" ||
+                 lmtdnoll == "SODP M2W" || lmtdnoll == "SODP PIUT" || lmtdnoll == "SODP SRVEY" || lmtdnoll == "SODP SVY" || lmtdnoll == "SSDP" ||
+                 lmtdnoll == "SDPACCT" || lmtdnoll == "SODPACCT" || lmtdnoll == "LDPLEADERSDEVPROGRAM" || lmtdnoll == "SDPPIUT" || lmtdnoll == "SODPPIUT" ||
+                 lmtdnoll == "SDPCRDT" || lmtdnoll == "SODPCRDT" || lmtdnoll == "MMDPEKS" || lmtdnoll == "ODP" || lmtdnoll == "PICPM2W" ||
+                 lmtdnoll == "SDPM2W" || lmtdnoll == "SODPM2W" || lmtdnoll == "SDPHMC" || lmtdnoll == "SODPHMC")
+                ) ||
+                (djoinpsi2 == 1 &&
+                (lpsidep2 == "4W&MORTGAGEDIVISION" && lpsisdep2 == "OPR4W&MORTGAGE" && lpsijabatan2 == "BMDP")
+                || (lpsidep2 == "ACCOUNTING" && lpsisdep2 == "OPERASIONALACCT" && (lpsijabatan2 == "SDPACCT" || lpsijabatan2 == "SODPACCT"))
+                || (lpsidep2 == "ALLBUSINESS" && lpsisdep2 == "MT" && lpsijabatan2 == "LDPLEADERSDEVPROGRAM")
+                || (lpsidep2 == "COLLECTIONDIVISION" && lpsisdep2 == "OPERASIONALPIUTANG" && (lpsijabatan2 == "SDPPIUT" || lpsijabatan2 == "SODPPIUT" ))
+                || (lpsidep2 == "CREDITDIVISION" && lpsisdep2 == "OPERASIONALCREDIT" && (lpsijabatan2 == "PICPCRDT" || lpsijabatan2 == "SDPCRDT" || lpsijabatan2 == "SODPCRDT"))
+                || (lpsidep2 == "EKSPEDISIEXPRESS" && lpsisdep2 == "DEVELOPMENTPROGRAM" && (lpsijabatan2 == "MMDPEKS" || lpsijabatan2 == "ODP"))
+                || (lpsidep2 == "MULTI2WHEELS" && lpsisdep2 == "OPERASIONALREFIMOTOR" && (lpsijabatan2 == "PICPM2W" || lpsijabatan2 == "SDPM2W" || lpsijabatan2 == "SODPM2W"))
+                || (lpsidep2 == "NEWMOTORCYCLE" && lpsisdep2 == "OPERASIONALNMC" && (lpsijabatan2 == "SDPHMC" || lpsijabatan2 == "SODPHMC"))
+                ))
+cnobuk784       "MD150" + THBLS(hrmtgl) + "-"
+ctotal		hrmtgl2-lpsitglawl
+cALASANMD       "ALASANMD"
+c1              1
+c2              2
+c3              3
+c4              4
+c5              5
+c6              6
+cPINALTYID      "PINALTYID"
+cBUKTIPID       "BUKTIPID"
+cbukti1         "BUKTI BAYAR PINALTY"
+cbukti2         "SURAT KESANGGUPAN BAYAR"
+cbukti3         "SURAT MD / SURAT PANGGILAN MANGKIR"
+cbukti4         "SURAT TL"
+cbukti5         "SURAT PERJANJIAN KERJA SDM"
+cbukti6         "BUKTI SURAT LAINNYA"
+cFOTO		"FOTO" + FLD_TO_STRING(tldnourt)
+
+MAP(mmapmap784)
+cnobuk784       tlmnobuk        DO_CALC
+cmasasdm        lmasasdm        DO_CALC_IF cdjoinpsi21
+DEBUG ldum      ldum    REPLACE
+
+MAP(maddtlm1)
+tlmnobuk        tlmnobuk        REPLACE
+gv_OPEN         tlmsts          REPLACE
+g_tgltrn        tlmtgl          REPLACE
+cPINALTYID      tlmdata         DO_CALC
+hrmnobuk        tlmnoasal       REPLACE
+hrmnip1         tlmplg          REPLACE
+ctotal		tlmjml		DO_CALC
+DEBUG   ldum    ldum    REPLACE
+
+MAP(maddtld1)
+c1              tldnourt        DO_CALC
+cPINALTYID      tlddata         DO_CALC
+tlmnobuk        tldbrg          REPLACE
+tlmnobuk        tldnobuk        REPLACE
+cBUKTIPID       tldukrwrn       DO_CALC
+cFOTO		tldsat		DO_CALC
+gv_OPEN         tldsts          REPLACE
+cbukti1         tldket          DO_CALC
+
+MAP(maddtld2)
+c2              tldnourt        DO_CALC
+cPINALTYID      tlddata         DO_CALC
+tlmnobuk        tldbrg          REPLACE
+tlmnobuk        tldnobuk        REPLACE
+cBUKTIPID       tldukrwrn       DO_CALC
+cFOTO           tldsat          DO_CALC
+gv_OPEN         tldsts          REPLACE
+cbukti2         tldket          DO_CALC
+
+MAP(maddtld3)
+c3              tldnourt        DO_CALC
+cPINALTYID      tlddata         DO_CALC
+tlmnobuk        tldbrg          REPLACE
+tlmnobuk        tldnobuk        REPLACE
+cBUKTIPID       tldukrwrn       DO_CALC
+cFOTO           tldsat          DO_CALC
+gv_OPEN         tldsts          REPLACE
+cbukti3         tldket          DO_CALC
+
+MAP(maddtld4)
+c4              tldnourt        DO_CALC
+cPINALTYID      tlddata         DO_CALC
+tlmnobuk        tldbrg          REPLACE
+tlmnobuk        tldnobuk        REPLACE
+cBUKTIPID       tldukrwrn       DO_CALC
+cFOTO           tldsat          DO_CALC
+gv_OPEN         tldsts          REPLACE
+cbukti4         tldket          DO_CALC
+
+MAP(maddtld5)
+c5              tldnourt        DO_CALC
+cPINALTYID      tlddata         DO_CALC
+tlmnobuk        tldbrg          REPLACE
+tlmnobuk        tldnobuk        REPLACE
+cBUKTIPID       tldukrwrn       DO_CALC
+cFOTO           tldsat          DO_CALC
+gv_OPEN         tldsts          REPLACE
+cbukti5         tldket          DO_CALC
+
+MAP(maddtld6)
+c6              tldnourt        DO_CALC
+cPINALTYID      tlddata         DO_CALC
+tlmnobuk        tldbrg          REPLACE
+tlmnobuk        tldnobuk        REPLACE
+cBUKTIPID       tldukrwrn       DO_CALC
+cFOTO           tldsat          DO_CALC
+gv_OPEN         tldsts          REPLACE
+cbukti6         tldket          DO_CALC
+
+MAP(mmapmap3)
+ketnama         lketnama_1      REPLACE
+DEBUG   ldum    ldum    REPLACE
+
+MAP(maddket)
+c1              ketnourt        DO_CALC
+cPINALTYID   	ketdata         DO_CALC
+cALASANMD       ketkode         DO_CALC
+tlmnobuk        ketnobuk        REPLACE
+lketnama_1      ketnama         REPLACE
+DEBUG   ldum    ldum    REPLACE
+
+SPCALCS(supd)
+        DO_LIB ap_dbclc(DNAME dmapmap784, DCOMMAND MAPMAP, DMAP mmapmap784);
+        DO_LIB_IF cadd784 ap_dbclc(DNAME daddtlm1,DCOMMAND ADD,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {stspjbuk},DMAP maddtlm1);
+        DO_LIB_IF cadd784 ap_dbclc(DNAME daddtld1,DCOMMAND ADD,DFILE tld,DMAP maddtld1);
+        DO_LIB_IF cadd784 ap_dbclc(DNAME daddtld2,DCOMMAND ADD,DFILE tld,DMAP maddtld2);
+        DO_LIB_IF cadd784 ap_dbclc(DNAME daddtld3,DCOMMAND ADD,DFILE tld,DMAP maddtld3);
+        DO_LIB_IF cadd784 ap_dbclc(DNAME daddtld4,DCOMMAND ADD,DFILE tld,DMAP maddtld4);
+        DO_LIB_IF cadd784 ap_dbclc(DNAME daddtld5,DCOMMAND ADD,DFILE tld,DMAP maddtld5);
+        DO_LIB_IF cadd784 ap_dbclc(DNAME daddtld6,DCOMMAND ADD,DFILE tld,DMAP maddtld6);
+
+SPCALCS(spdetail2)
+        DO_LIB_IF cadd784 ap_dbclc(DNAME dmapmap3, DCOMMAND MAPMAP, DMAP mmapmap3);
+        DO_LIB_IF cadd784 ap_dbclc(DNAME daddket,DCOMMAND ADD,DFILE ket,DMAP maddket);
+
+POSTING(trans)
+PST_COMMAND supd
+
+POSTING(trans2)
+PST_COMMAND spdetail2
+
+END_SCREEN

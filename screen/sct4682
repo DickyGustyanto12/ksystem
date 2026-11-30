@@ -1,0 +1,212 @@
+SCREEN 4682 APP_TYPE s.PostingParfum
+
+LOCAL
+PGM_FIELDS
+lnobuk		STRING		21 
+lkodeparfum	STRING 		21
+ljmlparfum 	INT2 		2
+lJENISPARFUM 	STRING 		21
+lnobukKP 	STRING 		21
+lnourt 		INT2		2
+lisijml 	DFLOAT		8
+lisijmlpo 	DFLOAT		8
+lbrchrgbl 	DFLOAT		8
+lbrckodecmp 	STRING 		21
+lcabang 	STRING 		21
+ldivisi 	STRING 		21
+lbisnis 	STRING 		21
+lsatuan 	STRING 		11
+l1		DFLOAT		8
+lU 		STRING 		2
+lY 		STRING 		2
+lT 		STRING 		2
+ltypeppn 	STRING 		2
+lperppn 	DFLOAT 		8
+lversi 		STRING 		21
+ljmlstok 	DFLOAT 		8 
+
+/* ------------------ djointld --------------*/
+MAP(mjointld)
+tldnourt 	lnourt 		REPLACE
+
+DBCALCS(djointld)
+DBC_COMMAND	JOIN_LAST_SFL
+DBC_TARGET 	tldbukurtidx lnobuk 
+DBC_MAP         mjointld
+
+
+/* ------------------ djoinbrg --------------*/
+MAP(mjoinbrg)
+brgsat 		lsatuan 	REPLACE
+
+DBCALCS(djoinbrg)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	brgdatkodidx gv_dtbarang tbdkode 
+        DBC_MAP         mjoinbrg
+
+/* ------------------ djoinbrc --------------*/
+MAP(mjoinbrc)
+brchrgbl	lbrchrgbl	REPLACE
+brckodecmp 	lbrckodecmp 	REPLACE
+
+DBCALCS(djoinbrc) 
+DBC_COMMAND     JOIN
+DBC_TARGET      brcdttypidx   gv_dtbarang tbdkode lcabang
+DBC_MAP         mjoinbrc
+
+
+/* ------------------ djoincmp --------------*/
+MAP(mjoincmp)
+cmpytppn 		ltypeppn 	REPLACE 
+cmpperppn 		lperppn 	REPLACE 
+
+DBCALCS(djoincmp)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	cmpkodidx   	tldplg 
+        DBC_MAP         mjoincmp
+
+IMAGE(master) 
+/------------------------------------------------------------------------\
+| /--------------------------------------------------------------------\ |
+| |i.NoBuk    : ____________________  ____________________ ___________ | |
+| \--------------------------------------------------------------------/ |
+|                                                          ___________   |
+\------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS SCROLL        	INPUTRI  	1 
+lkodeparfum	ALLCAPS SCROLL 		INPUTRI 	2
+ljmlparfum 	NUMERIC 		INPUTRI 	3
+lversi 		PROTECT 		INPUTRI 	4
+
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+lkodeparfum	INIT	{r_string2}
+lJENISPARFUM 	INIT 	JENISPARFUM
+l1		INIT 	1
+lU 		INIT 	U 
+lY 		INIT 	Y 
+lT 		INIT 	T 
+lversi 		INIT 	v.26.07.20.s1
+
+EDIT(master)
+e.validatetlm 	lnobuk 	VALIDATE tlmbukidx mtlm
+
+
+MAP(mtlm)
+tlmjml 		ljmlparfum 	REPLACE
+tlmcab 		lcabang 	REPLACE  
+tlmdvs 		ldivisi 	REPLACE
+tlmbisnis 	lbisnis 	REPLACE 
+tlmkode 	lkodeparfum	REPLACE
+tlmnoasal 	lnobukKP 	REPLACE
+
+IMAGE(trans)
+ ____________________ ____________________ _________                                                
+
+FIELD(trans)
+   tbdkode      NOCHANGE SCROLL         NONE      1
+   tbdket       PROTECT  SCROLL         NONE      2
+   tbddf1       PROTECT  SCROLL         NONE      3
+
+
+SUBFILE(trans)
+SFL_LINES(15)
+SFL_TARGET	            
+	tbddatkodurt gv_dttabel lnobukKP lkodeparfum 
+
+
+CALCS()
+cisi0 		0
+cisi1 		1
+cisiurt 	lnourt + 1
+cjointld0 	djointld == 0 
+cjointld1 	djointld == 1 
+cjoinbrg1	djoinbrg == 1 
+cjoinbrc1 	djoinbrc == 1 
+
+chitjmlA  	((ljmlparfum * tbddf1) * tbddf2) / tbddf3 
+cbulat 		DO_LIB  ap_bulat(lisijml,l1,&lisijml,lU);
+chitjmlB	tldtmp1 * tbddf3                              
+cmpppnY 	djoincmp == 1 && ltypeppn == "Y"
+cmpppnT 	djoincmp == 1 && ltypeppn == "T"
+cYppn  		tldsisbrg == "Y" && djoinbrc == 1 
+cTppn  		tldsisbrg == "T" && djoinbrc == 1 
+chithrgbrg 	lbrchrgbl	/*	lbrchrgbl * 111 / 100*/
+ctotal 		tldjml * tldhrg 
+chittotal 	tlmtotal + tldsubtot
+chitppn 	(tldsubtot * tldtmp2) /100 /*tldsubtot - (tldsubtot / ((100 + tldtmp2) / 100))	*/
+cadappn 	tldsisbrg == "Y" 
+cttlhut		tldsubtot  /*tldsubtot - tldtotdis*/
+
+cstoklbh 	((tldjmlren >= tldperdis) && tldkat != "OIL" && tldkat != "BOTOL" && tldkat != "PACKAGING")
+cstokkrg 	((tldjmlren < tldperdis ) && tldkat != "OIL" && tldkat != "BOTOL" && tldkat != "PACKAGING")
+chitpoA		tldperdis - tldjmlren 
+chitpoB 	tldperdis4 / tbddf3
+cbulat2		DO_LIB  ap_bulat(lisijmlpo,l1,&lisijmlpo,lU);
+chitpoC		tldperdis5 *tbddf3
+cjkbrgoil	tldkat == "OIL" || tldkat == "BOTOL" || tldkat == "PACKAGING"
+/* hitung jumlah barang x komposisi parfum */
+chitjmlR	ljmlparfum * tbddf2	
+
+
+
+MAP(mmap1)
+cisi0 		ljmlstok	DO_CALC 
+lbrckodecmp 	lbrckodecmp	REPLACE_IF cjoinbrc1
+
+
+MAP(maddtld)
+lnobuk 		tldnobuk 	REPLACE
+gv_OPEN 	tldsts 		REPLACE
+cisi1 		tldnourt 	DO_CALC_IF cjointld0
+cisiurt 	tldnourt 	DO_CALC_IF cjointld1
+tbdkettype	tldkat 		REPLACE
+tbdkode 	tldbrg 		REPLACE
+lbrckodecmp 	tldplg 		REPLACE_IF cjoinbrc1
+lY       	tldsisbrg	REPLACE_IF cmpppnY  
+lT       	tldsisbrg	REPLACE_IF cmpppnT   
+lperppn 	tldtmp2 	REPLACE_IF cmpppnY    
+lsatuan 	tldsat 		REPLACE_IF cjoinbrg1
+chitjmlA	lisijml 	DO_CALC
+cbulat 		tldtmp1 	DO_CALC
+chitjmlB 	tldperdis	DO_CALC
+chitjmlR 	tldjml2 	DO_CALC
+
+ljmlstok 	tldjmlren	REPLACE 
+cisi0 		tldjml 		DO_CALC_IF cstoklbh
+chitjmlB	tldjml		DO_CALC_IF cjkbrgoil
+chitpoA		tldperdis4 	DO_CALC_IF cstokkrg 
+chitpoB 	lisijmlpo  	DO_CALC_IF cstokkrg 
+cbulat2	 	tldperdis5	DO_CALC_IF cstokkrg 
+chitpoC 	tldjml 		DO_CALC_IF cstokkrg 
+
+chithrgbrg	tldhrg 		DO_CALC_IF cYppn      
+lbrchrgbl	tldhrg 		REPLACE_IF cTppn    
+ctotal 		tldsubtot 	DO_CALC               
+chitppn 	tldtotdis  	DO_CALC_IF cadappn  
+cttlhut 	tldjml3 	DO_CALC 
+tlmnoasal 	tldgrup2 	REPLACE 
+tbddf2 		tldperdis2 	REPLACE
+tbddf3 		tldperdis3 	REPLACE 
+DEBUG		tldperdis2	tldperdis2	REPLACE	
+
+MAP(mscanbrd)	
+brdsisprc 	ljmlstok	REPLACE
+
+MAP(mupdtlm)
+chittotal 	tlmtotal 	DO_CALC
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmap1,DCOMMAND MAPMAP,DMAP mmap1);
+DO_LIB ap_dbclc(DNAME dscanbrd,DCOMMAND SCANSCAN,DTARGET brdbrglokoto gv_INPG tbdkode lcabang lbrckodecmp,DBC_SUM_MAP mscanbrd);
+DO_LIB ap_dbclc(DNAME daddtld,DCOMMAND ADD,DFILE tld ,DMAP maddtld);
+DO_LIB ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmbukidx lnobuk,DMAP mupdtlm);
+
+
+POSTING(trans)
+PST_COMMAND	sptrans
+
+
+END_SCREEN

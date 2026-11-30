@@ -1,0 +1,362 @@
+SCREEN 411 QUERY_TYPE t.MasterGudang  
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk
+SCR_QRY_SCAN dbscanppmclsd
+SCR_QRY_SCAN2 dbscanppminpg
+
+LOCAL
+PGM_FIELDS
+lurut                   INT2             2
+ltomdet_d		STRING		31
+ltomdet_2d		STRING		31
+linfoexp		STRING		21
+lDTGUDANG21		STRING		21
+lrute			STRING		21
+lProp           	STRING          21
+lliburtk		STRING		21
+ldtkota21		STRING		21
+lkodetoko    		STRING		21
+ltelat			DFLOAT		8
+ltotvolum660clsd	DFLOAT		8
+ltotvolum661clsd	DFLOAT		8
+ltotvolm3clsd  		DFLOAT		8
+ltotvolum660inpg	DFLOAT		8
+ltotvolum661inpg	DFLOAT		8
+ltotvolm3inpg  		DFLOAT		8
+ljambuka		TIME		4
+ljamtutup		TIME		4
+ltkmjam			TIME		4
+ltkmjam2		TIME		4
+ltkmtype		STRING		21
+ltlmplg 		STRING		21
+lvolm3			DFLOAT		8
+lkapasitas		DFLOAT		8
+
+CALCS()
+c0         	0
+cblanks		BLANKS
+cstsclsd	tlmsts == "CLSD"
+cinpgOk		tlmsts == "INPG" && tlmtothrg > 0
+ckapasitas	((ltotvolm3clsd + ltotvolm3inpg) / tlmtothrg)*100
+chanya459	(ppmstskrm == "459" || ppmstskrm == "D459")
+cvol661m3	ppmperdis4/1000000
+cvol660m3	ppmtotpph/1000000
+cvol661ada	ppmscr == "661" && ppmperdis4 > 0
+cvol660ada	ppmscr == "660" && ppmtotpph > 0
+cvolm3clsd	ltotvolum661clsd + ltotvolum660clsd
+cvolm3inpg	ltotvolum661inpg + ltotvolum660inpg
+
+MAP(mjointbdu)
+tbdnourt  lurut   REPLACE
+
+DBCALCS(djointbdu)
+        DBC_COMMAND     JOIN_LAST_SFL
+	DBC_TARGET	tbddatkodidx    gv_dttabel lDTGUDANG21 tlmnobuk
+	DBC_MAP		mjointbdu
+
+MAP(mmapscan459clsd)
+cblanks		ltotvolm3clsd	DO_CALC
+cvolm3clsd	ltotvolm3clsd	DO_CALC
+ckapasitas	lkapasitas	DO_CALC_IF cinpgOk
+c0		lkapasitas	DO_CALC_IF cstsclsd
+
+MAP(mscanppm459clsd)
+cvol661m3	ltotvolum661clsd	DO_CALC_IF cvol661ada
+cvol660m3	ltotvolum660clsd	DO_CALC_IF cvol660ada
+
+DBCALCS(dbscanppmclsd)
+DBC_COMMAND	SCANSCAN
+DBC_TARGET	ppmfrstscab     gv_dtpiu gv_F gv_CLSD tlmcab
+DBC_SELECT	chanya459
+DBC_SUM_MAP	mscanppm459clsd
+DBC_MAP		mmapscan459clsd
+
+MAP(mmapscan459inpg)
+cblanks		ltotvolm3inpg	DO_CALC
+cvolm3inpg	ltotvolm3inpg	DO_CALC
+ckapasitas	lkapasitas	DO_CALC_IF cinpgOk
+c0		lkapasitas	DO_CALC_IF cstsclsd
+
+MAP(mscanppm459inpg)
+cvol661m3	ltotvolum661inpg	DO_CALC_IF cvol661ada
+cvol660m3	ltotvolum660inpg	DO_CALC_IF cvol660ada
+
+DBCALCS(dbscanppminpg)
+DBC_COMMAND	SCANSCAN
+DBC_TARGET	ppmfrstscab     gv_dtpiu gv_F gv_INPG tlmcab
+DBC_SELECT	chanya459
+DBC_SUM_MAP	mscanppm459inpg
+DBC_MAP		mmapscan459inpg
+
+MAP(mjtkmopr)
+tkmjam          ltkmjam         REPLACE
+tkmjam2         ltkmjam2        REPLACE
+tkmtype         ltkmtype        REPLACE
+
+DBCALCS(djointkmopr)
+DBC_COMMAND     JOIN
+DBC_TARGET      tkmdtkdstlok    gv_alamat lkodetoko
+DBC_MAP         mjtkmopr
+
+MAP(mjtlm459)
+tlmplg		ltlmplg  	REPLACE
+
+DBCALCS(djointlm459)
+DBC_COMMAND	JOIN 
+DBC_TARGET	tlmbukidx	ppmnobuk
+DBC_MAP		mjtlm459
+
+IMAGE(master)
+/---------------------------------\
+|/-------------------------------\|
+||t.NoBuk    ____________________||  
+||t.Cab      __________  _____   ||
+||t.Bis      __________          ||
+|\-------------------------------/|
+|/-------------------------------\|
+||t.DimenGdg _______.__ t.M3     ||
+||t.PjangGdg _______.__ t.meter  ||
+||t.LebarGdg _______.__ t.meter  ||
+||t.TnggiGdg _______.__ t.meter  ||
+||t.Kapasitas_______.__ t.%      ||
+|\-------------------------------/|
+| __________   ___________      __|
+\---------------------------------/
+
+FIELD(master)
+   tlmnobuk           PROTECT          			INPUTRI        	2
+   tlmcab             ALLCAPS          			INPUTRI        	3
+   tlmsts             NOCHANGE         			INPUTRI        	4
+   tlmdvs             NOCHANGE         			INPUTRI        	5
+
+   tlmtothrg	      PROTECT        			INPUTRI		7 
+   tlmtotpph	      PROTECT        			INPUTRI		8 
+   tlmtotppn	      PROTECT        			INPUTRI		9 
+   tlmtotdis	      PROTECT        			INPUTRI		10
+   lkapasitas	      PROTECT        			INPUTRI		11
+   ltomdet_d	      TOMBOL				INPUTRI 	55
+   ltomdet_2d	      TOMBOL				INPUTRI 	55
+   tlmdata            PROTECT QPROTECT            	INPUTRI        	99
+
+
+DEFAULTS(master)
+tlmdata		INIT_QUERY	       DTGUDANG
+tlmdata		INIT    	       DTGUDANG
+tlmsts          INIT_QUERY             INPG
+tlmsts          DFALT_LIST             INPG CLSD 
+tlmdvs		DFALT_SCAN        	BLANKS 
+					EXP "EXPRESS"
+tlmscr          INIT                    {g_scrnumstr}
+lDTGUDANG21	INIT			DTGUDANG
+linfoexp	INIT			INFOEXP
+ldtkota21	INIT			DTKOTA
+ltomdet_d	INIT			"1d.Data Gudang"
+ltomdet_2d	INIT			"2d.Daftar Barang"
+
+
+EDITS(master)
+t.MandatoryCab	tlmcab    MANDATORY
+t.MandatoryDvs	tlmdvs    MANDATORY
+t.ValidateCab   tlmcab  VALIDATE cabkodidx mcab 0
+Tombol d tidak ltomdet_d SHOW_SFL trans
+Tombol 2d tidak ltomdet_2d SHOW_SFL transa
+
+MAP(mcab)
+cabkode		tlmcab		REPLACE
+lkapasitas	tlmtotal	REPLACE
+
+CALCS()
+cotY		g_curcmd==1
+ckode           "GUDANG"+STRIP(tlmcab)
+csdhisi		tlmnobuk != BLANKS
+
+MAP(mkode)
+ckode           tlmnobuk        DO_CALC_IF cotY    
+
+HOOKS(master)
+AFTER_INPUT	cur_keybd=EN     	DO_MAP SHOW mkode
+BEFORE_INPUT	cur_field=tlmcab  	DO_SKIP_IF csdhisi
+BEFORE_INPUT	cur_field=tlmdvs  	DO_SKIP_IF csdhisi
+
+IMAGE(transt)
+/----t---------t---------t-----------t-----------t-----------t-----------\
+|t.No|t.Cabang |t.Nama   |t.PjangGdg |t.LebarGdg |t.TnggiGdg |t.VolumGdg |
+\----.---------.---------.-----------.-----------.-----------.-----------/
+
+IMAGE(trans)
+!____!_________|_________|_______.__ |_______.__ |_______.__ |_______.__ !
+
+FIELD(trans)
+tbdnourt     PROTECT                    INPUTRI          1
+tbdkode2     PROTECT                    INPUTRI          2
+tbdkode      NOCHANGE                   INPUTRI          3
+tbddf7       NUMERIC                    INPUTRI          4
+tbddf8       NUMERIC                    INPUTRI          5
+tbddf9       NUMERIC                    INPUTRI          6
+tbddf10      PROTECT                    INPUTRI          7
+
+EDITS(trans)
+e.MandatoryPanjang tbddf7 MANDATORY
+e.MandatoryLebar tbddf8 MANDATORY
+e.MandatoryTinggi tbddf9 MANDATORY
+
+
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_TITLE(transt)
+SFL_TARGET
+tbddatkodidx	gv_dttabel lDTGUDANG21 tlmnobuk
+
+SFL_MAP
+gv_dttabel	tbddata		REPLACE
+tlmdata 	tbddtmkode	REPLACE
+tlmnobuk	tbdtblkode	REPLACE
+tlmcab		tbdlv1		REPLACE
+tlmdvs		tbdlv2		REPLACE
+
+CALCS()
+csatu           1
+curut           lurut + 1
+cjointbdu0      djointbdu == 0 && g_curcmd == 1
+cjointbdu1      djointbdu == 1 && g_curcmd == 1
+chitvolum	tbddf7*tbddf8*tbddf9
+ckodegdg	"GUDANG"+FLD_TO_STRING(tbdnourt)
+
+MAP(murut)
+csatu           tbdnourt        DO_CALC_IF cjointbdu0
+curut           tbdnourt        DO_CALC_IF cjointbdu1
+ckodegdg	tbdkode		DO_CALC_IF cotY
+tlmcab		tbdkode2	REPLACE
+
+MAP(misihit)
+chitvolum	tbddf10		DO_CALC
+
+HOOKS(trans)
+BEFORE_INPUT	cur_field=tbdkode 	DO_MAP SHOW murut
+AFTER_INPUT	cur_keybd=EN		DO_MAP SHOW misihit
+
+IMAGE(transat)
+/-----------------t------t-------t-----t--------t-----------------t-------t-------t---------t--------\
+|t.Awb            |t.Koli|t.Vm3|t.BrtKg|t.Bisnis  |t.Rute           |t.Leadtime|t.Libur|t.JamBuka|t.JamTtp| 
+\-----------------.------.-------.-----.--------.-----------------.-------.-------.---------.--------/
+
+
+IMAGE(transa)
+!_________________|____|____.__| ___.__|__________|_________________|  _______ |_______|_________|________!_ _ _ _
+
+FIELD(transa)
+ppmnobuk     PROTECT                    INPUTRI          1
+ppmjmlctk2   PROTECT                    INPUTRI          2 
+lvolm3       PROTECT                    INPUTRI          3 
+ppmjmlctk3   PROTECT                    INPUTRI          4 
+ppmdvs       PROTECT                    INPUTRI          5
+lrute        PROTECT                    INPUTRI          6 
+ltelat       PROTECT                    INPUTRI          7 
+lliburtk     PROTECT                    INPUTRI          8
+ljambuka     PROTECT                    INPUTRI          9 
+ljamtutup    PROTECT                    INPUTRI          10
+ppmmua	     PROTECT SCROLL UNSEEN		INPUTRI		 55
+ppmnopjk     PROTECT SCROLL UNSEEN		INPUTRI		 55
+ppmpst	     PROTECT SCROLL UNSEEN		INPUTRI		 55
+ppmktp	     PROTECT SCROLL UNSEEN		INPUTRI		 55
+
+
+EDITS(transa)
+t.ValidateTlcTuj        ppmmua          VALIDATE tbddatkodidx mtbdtlc2 {Pgv_dttabel} {Plinfoexp} {Pgv_kotaex21}
+e.ValidateKota          ppmnopjk        VALIDATE tbldtdtmkod mtblx stbl  {Pgv_dtkota} {PlProp}
+t.ValidateKec           ppmpst          VALIDATE tbddatkodidx mtbdx stbd {Pgv_dtkota} {PlProp} {Pppmnopjk}
+t.ValidateKel           ppmktp          VALIDATE tbtdattypkod mtbtx stbt {Pgv_dtkota} {Pldtkota21} {PlProp} {Pppmnopjk} {Pppmpst}
+
+CALCS()
+cjtkmopr1       djointkmopr == 1
+cjointlm1	djointlm459 == 1
+ctelat1    g_tgltrn > ppmtglfak
+ctelat2    g_tgltrn <= ppmtglfak
+ctelat     g_tgltrn - ppmtglfak
+
+MAP(mtbdtlc2)
+tbdkode         ppmmua          REPLACE
+tbdkettype      lProp           REPLACE
+ctelat          ltelat          DO_CALC_IF ctelat1
+c0              ltelat          DO_CALC_IF ctelat2
+cblanks		lkodetoko	DO_CALC
+ltlmplg		lkodetoko	REPLACE_IF cjointlm1
+cblanks         ljambuka        DO_CALC
+ltkmjam         ljambuka        REPLACE_IF cjtkmopr1
+cblanks         ljamtutup       DO_CALC
+ltkmjam2        ljamtutup       REPLACE_IF cjtkmopr1
+cblanks         lliburtk        DO_CALC
+ltkmtype	lliburtk	REPLACE
+cblanks		lvolm3		DO_CALC
+cvol661m3	lvolm3		DO_CALC_IF cvol661ada
+cvol660m3	lvolm3		DO_CALC_IF cvol660ada
+
+MAP(mtblx)
+tblkode         ppmnopjk        REPLACE
+
+MAP(mtbdx)
+tbdkode         ppmpst          REPLACE
+
+MAP(mtbtx)
+tbtkode         ppmktp          REPLACE
+tbtusrcrt       lrute           REPLACE
+
+CALCS()
+cstsinpg	tlmsts == "INPG"
+chanya459d	ppmcab == tlmcab && (ppmstskrm == "459" || ppmstskrm == "D459")
+
+SUBFILE(transa)
+SFL_SORT_BY_FIELD ppmtglfak
+SFL_LINES(10)
+SFL_TITLE(transat)
+SFL_COND	cstsinpg
+SFL_SELECT	chanya459d
+SFL_TARGET_GTE
+ppmfrstscab 	gv_dtpiu gv_F gv_CLSD {gv_dtpiu} {gv_F} {gv_INPG} 
+
+
+CALCS()
+ctotvola	tlmtothrg + tbddf10
+ctotdf7a	tlmtotpph + tbddf7
+ctotdf8a	tlmtotppn + tbddf8
+ctotdf9a	tlmtotdis + tbddf9
+ctotvolu	tlmtothrg - ~tbddf10 + tbddf10
+ctotdf7u	tlmtotpph - ~tbddf7 + tbddf7
+ctotdf8u	tlmtotppn - ~tbddf8 + tbddf8
+ctotdf9u	tlmtotdis - ~tbddf9 + tbddf9
+
+MAP(mupdtlma)
+ctotvola 	tlmtothrg	DO_CALC /* volume  */
+ctotdf7a	tlmtotpph	DO_CALC /* panjang */
+ctotdf8a	tlmtotppn	DO_CALC /* lebar   */
+ctotdf9a	tlmtotdis	DO_CALC /* tinggi  */
+
+MAP(mupdtlmu)
+ctotvolu 	tlmtothrg	DO_CALC /* volume  */
+ctotdf7u	tlmtotpph	DO_CALC /* panjang */
+ctotdf8u	tlmtotppn	DO_CALC /* lebar   */
+ctotdf9u	tlmtotdis	DO_CALC /* tinggi  */
+
+SPCALCS(sptransA)
+DO_LIB ap_dbclc(DNAME dupdtlm1,DCOMMAND UPDATE,DTARGET tlmprmidx tlmprm,DMAP mupdtlma);
+
+SPCALCS(sptransU)
+DO_LIB ap_dbclc(DNAME dupdtlm2,DCOMMAND UPDATE,DTARGET tlmprmidx tlmprm,DMAP mupdtlmu);
+
+POSTING(trans)
+PST_ADDCMD	sptransA
+PST_UPDCMD	sptransU
+
+CALCS()
+cpmdel		g_grpnam == "RI"
+
+PERMIT(trans)
+PMT_DEL_COND   	cpmdel
+
+PERMIT(transa)
+PMT_ADD_COND	c0
+PMT_UPDALL_COND	c0
+PMT_DEL_COND   	c0
+
+END_SCREEN

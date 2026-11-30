@@ -1,0 +1,131 @@
+SCREEN 4882 APP_TYPE api_detail1brg
+
+LOCAL
+PGM_FIELDS
+lINKN		STRING  5
+lTipeRequest    STRING  21
+lDTAREA		STRING	11
+lftmnofak31	STRING	31
+lDETAILBRG31    STRING	31
+lerror          STRING  51
+lerrormsg    	STRING  201
+lno    		INT2   	2
+lnamfil         STRING  31
+lrequestreply   STRING  31
+lmsttitle       STRING  31
+ldettitle       STRING  31
+lmstlabels      STRING  201
+ldetlabels      STRING  201
+lmstfields      STRING  201
+ldetfields      STRING  201
+lmstnamamap     STRING  31
+ldetnamamap     STRING  31
+ldatetype       INT2    2
+lmapnam		STRING  21
+lcalcnam        STRING  21
+lsavedata	INT2    2
+lTELP		STRING  11
+lKGW21   	STRING	21
+lmnext          STRING  31
+lnoscr          INT2    2
+lDETAILBRG 	STRING	11
+l1		INT2	2
+lALAMAT		STRING	11
+lDTBARANG	STRING	11
+lDISCKLIK       STRING  11
+lNOHISTORIS     STRING  21
+l4887           INT2    2                                                                                                                                                                              
+lm4887          STRING  15
+lversi          STRING  21
+
+IMAGE(master) 
+/----------------------------------------\
+| i.NoBuk   : ____________________       |
+\----------------------------------------/
+
+FIELDS(master)
+   ftmnofak            NONE           INPUTRI          1 
+
+DEFAULTS(master)
+lINKN		INIT	INKN
+lDTBARANG	INIT	DTBARANG
+lDTAREA	        INIT	DTAREA
+lTELP		INIT	TELP
+lnamfil         INIT    {r_string1}
+ldatetype       INIT	1
+lmapnam         INIT    BLANKS
+lcalcnam        INIT    BLANKS
+
+/*
+lmstlabels      INIT    "TipeRequest+KodeBrg+UserLogin+Bisnis"
+lmstfields      INIT    "ftmkode4+ftmbrg+ftmno1+ftmno2"
+lmstlabels      INIT    "api_detail1brg:[{TipeRequest}]+Data:[{KodeBrg+UserLogin+Bisnis}]"
+*/
+
+lmstlabels      INIT    "api_detail1brg:[{TipeRequest+KodeBrg+UserLogin+Bisnis+Provinsi}]"
+lmstfields      INIT    "ftmkode4+ftmbrg+ftmno1+ftmno2+ftmno3"
+ldetlabels      INIT    ""
+ldetfields      INIT    ""
+
+lrequestreply   INIT    "reply"
+lmsttitle       INIT 	"master" /* changed to master, error in json_tokenise  */
+ldettitle       INIT 	"detail"
+ldetnamamap     INIT    "mdetail"
+lmstnamamap     INIT    "mmaster"
+lsavedata	INIT	1
+lno             INIT    3
+lno             INIT_UPDATE      3
+lerror	        INIT    "SALAH"
+lerrormsg	INIT	"TESTERORR"
+lKGW21		INIT	KGW21
+lnoscr		INIT	2983
+lmnext		INIT	mnext
+lDETAILBRG 	INIT	DETAILBRG
+lDETAILBRG31	INIT	DETAILBRG31
+l1		INIT	1
+lALAMAT		INIT	ALAMAT
+lTipeRequest	INIT	DETAILBRG
+lNOHISTORIS     INIT    NOHISTORIS
+lDISCKLIK       INIT    DISCKLIK
+l4887           INIT    4887
+lm4887          INIT    m4887     
+lversi          INIT    27022026.1533
+
+MAP(mdetail)
+ftmnofak	ahmnofak	REPLACE
+ftmcab		ahmcab		REPLACE
+lDETAILBRG31 	ahmno1  	REPLACE
+lDETAILBRG    	ahmdata 	REPLACE
+gv_INPG		ahmsts		REPLACE
+ftmoto		ahmnobuk3	REPLACE
+
+MAP(mmaster)
+lDETAILBRG    	ftmdata 	REPLACE
+lDETAILBRG    	ftmnofak 	REPLACE
+gv_INPG		ftmsts		REPLACE
+g_tgltrn        ftmtgl1         REPLACE
+
+EDITS(master)
+No Bukti tidak ada ftmnofak VALIDATE_DUP ftmdatbukidx mftmok {PlDETAILBRG}  
+
+MAP(mftmok)
+   ftmnofak	ftmnofak 	REPLACE
+   ftmnofak	lftmnofak31 	REPLACE
+
+HOOKS(master)
+/*
+BEFORE_INPUT cur_field=ftmnofak DO_LIB ap_rdjsn(lnamfil,lmstlabels,lmstfields,lmstnamamap,ldetlabels,ldetfields,ldetnamamap,lsavedata);
+*/   
+BEFORE_INPUT	cur_field=ftmnofak DO_LIB ap_rdjsa(lnamfil,lmstlabels,lmstfields,lmstnamamap,lsavedata);
+
+MAP(m4887)
+lDETAILBRG      r_string1       REPLACE
+
+SPCALCS(spmaster)
+DO_LIB          ap_nxpst(l4887,lm4887);
+
+POSTING(master)
+   PST_COMMAND     spmaster       
+
+END_SCREEN
+

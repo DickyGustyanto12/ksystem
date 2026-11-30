@@ -1,0 +1,456 @@
+SCREEN 2902 APP_TYPE t.Prosdashboard
+SCR_TGLTRN_PASS_OK 
+
+LOCAL
+PGM_FIELDS
+lusaha		STRING		21
+lpilstr		STRING		21
+lpil		INT2		2
+/*ldum		INT2		2*/
+lpil2902	STRING		21
+lket		STRING		61
+ltgl1		DATE		4
+ltgl2		DATE		4
+lnobuk		STRING		21
+lF		STRING		3
+lDASHBOARD	STRING		11
+lDASHGRGT	STRING		11
+lDASHPIUT	STRING		11
+lGRGTJL		STRING		11
+lGRGTTG		STRING		11
+lHK		STRING		11
+lefektif	STRING		11
+lDTTGJL		STRING		11
+ltgtjl		DFLOAT		8
+ldvs		STRING		21
+lcab		STRING		21
+lhreffm		INT2		2
+lbirnobuk	STRING		21
+lrekwo		STRING		21
+lbiwo		STRING		21
+lnobukwo	STRING		21
+   lnotrn 		INT2  		 2 
+   lnol     		INT2  		 2 
+   lksg   		STRING		 11 
+   lasal  		STRING		 3 
+   l1			INT2		 2
+   l2			INT2		 2
+   lD   		STRING		 2 
+   lK   		STRING		 2 
+lnoppmlama		STRING		21
+lketwo			STRING		61
+lnamamap		STRING		31
+ltrnlama		INT2		2
+/*ltgl0			DATE		4*/
+lhariwo			INT2		2
+ltes			INT2		2
+ltgllama		DATE		4
+l2204		STRING		11
+lkonver		STRING		21
+
+
+
+DBCALCS(djointbd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tbddatkodidx   gv_dttabel lkonver lkonver jrnnobbm 
+
+CALCS()
+ctes			ltgl2 - ppmtgljtp 
+
+MAP(mjoincad)
+cadtot1			lhariwo			REPLACE
+ctes			ltes			DO_CALC
+
+DBCALCS(djoincad)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	cadcabdtidx   ppmcab gv_cabbis ppmcab ppmdvs 
+	DBC_MAP		mjoincad	
+
+MAP(mjointgm)
+tgmhreff	lefektif	REPLACE
+
+DBCALCS(djointgm)
+	DBC_COMMAND     JOIN
+	DBC_TARGET      tgmdattglidx  gv_dttgl ltgl2                           
+	DBC_MAP		mjointgm
+
+MAP(mjoincmd)
+cmddf1		ltgtjl		REPLACE
+cmddvs		ldvs		REPLACE
+cmdcab		lcab		REPLACE
+
+DBCALCS(djoincmd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	cmddatcmpkod	lDTTGJL ppmplg
+	DBC_MAP		mjoincmd
+
+
+DBCALCS(djoinbirg3)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	birbukdatidx   lbirnobuk lDASHPIUT
+
+MAP(mcab)
+cabusaha		lusaha		REPLACE
+
+DBCALCS(djoincab)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	cabkodidx	ppmcab
+	DBC_MAP		mcab
+
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            t.Pil    : ____   ___________________________________                             | |
+               t.Tanggal: ________ t.sd ________  ____
+| \----------------------------------------------------------------------------------------------/ |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lpilstr		NOCHANGE		INPUTRI 1
+lket		PROTECT SCROLL		INPUTRI 2
+ltgl1		NONE {DD-MM-YYYY}	INPUTRI 3
+ltgl2		NONE {DD-MM-YYYY}	INPUTRI 4
+lhreffm		NOCHANGE		INPUTRI 5
+
+
+CALCS()
+ctglawlbln	ststglprjgl + 1
+cnobukjual	"GRGTJL" + THBLS_YY(g_tgltrn) + THBLS_MM(g_tgltrn)
+cnobuktgt	"GRGTTG" + THBLS_YY(g_tgltrn) + THBLS_MM(g_tgltrn)
+ctahunbl        THBLS(ltgl2)
+cjointgm	djointgm == 1
+cjoincmd	djoincmd == 1
+cpil1		lpilstr == "1"
+cpil2           lpilstr == "2"
+cpil3		lpilstr == "3"
+cpil4		lpil == 4
+cpil5		lpil == 5
+cpil6		lpil == 6
+cpil7		lpil == 7
+
+MAP(mbukti)
+ppmnobuk	jrnnobuk2	REPLACE
+
+DEFAULTS(master)
+lDASHPIUT	INIT		DASHPIUT
+lpil2902	INIT		PIL2902
+ltgl1		INIT		{ctglawlbln}
+ltgl2		INIT		{g_tgltrn}
+lF		INIT		F
+lDASHBOARD	INIT		DASHBOARD
+lDASHGRGT	INIT		DASHGRGT
+lGRGTJL		INIT		GRGTJL
+lGRGTTG		INIT		GRGTTG
+lHK		INIT		HK
+lbiwo		INIT		"612.000.203"
+lrekwo		INIT		"132.000.201"
+l2204		INIT		2204
+lkonver		INIT		KONVERBBMEXP
+
+lnol		INIT		0
+lD  		INIT		D
+lK  		INIT		K
+lksg		INIT		BLANKS
+lasal		INIT		HP
+/*ltgl0		INIT		0000-00-00*/
+ltgllama	INIT		01-05-2021
+lnamamap	INIT		"mbukti"
+
+
+
+
+EDITS(master)
+e.Mandatorypil		lpilstr MANDATORY
+e.Validatepil		lpilstr VALIDATE tbldtdtmkod mtbl stbl {Pgv_dttabel} {Plpil2902}
+
+
+MAP(mtbl)
+tblkode			lpilstr		REPLACE
+tblket			lket		REPLACE
+tbljml			lpil		REPLACE
+
+CALCS()
+cHK		tgmtype == "HK"
+c1		1
+
+MAP(mscantgmeffm)
+c1		lhreffm		DO_CALC_IF cHK
+
+DBCALCS(dbscaneffm)
+	DBC_COMMAND	SCANSCAN
+	DBC_TARGET	tgmdattglidx	gv_tgl11	ltgl1
+	DBC_LAST_TARGET	tgmdattglidx	gv_tgl11	ltgl2
+	DBC_SUM_MAP	mscantgmeffm
+
+HOOKS(master)
+AFTER_INPUT		cur_field=lpilstr	DO_SCAN dbscaneffm
+
+IMAGE(trans) 
+|_____________________|________|__________|
+    
+FIELD(trans)
+ppmnobuk	NOCHANGE		INPUTRI	2
+ppmsts		PROTECT SCROLL		INPUTRI 3
+ppmtglfak	PROTECT {DD-MM-YYYY}	INPUTRI 3
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_COND  cpil1                                                   
+SFL_TARGET
+ppmdatstsbuk	gv_dtpiu lF
+
+/*ppmtglstsplg		ltgl1 {ltgl2}*/
+
+IMAGE(transg1) 
+|_____________________|________|__________|
+    
+FIELD(transg1)
+ppmnobuk	NOCHANGE		INPUTRI	1
+ppmsts		PROTECT SCROLL		INPUTRI 2
+ppmtglfak	PROTECT {DD-MM-YYYY}	INPUTRI 3
+
+SUBFILE(transg1)
+SFL_LINES(10)        
+SFL_COND cpil2                                          
+SFL_TARGET
+ppmdatstsbuk	gv_dtpiu lF
+
+IMAGE(transg2) 
+|_____________________|________|__________|
+    
+FIELD(transg2)
+ppmnobuk	NOCHANGE		INPUTRI	2
+ppmsts		PROTECT SCROLL		INPUTRI 3
+ppmtglfak	PROTECT {DD-MM-YYYY}	INPUTRI 3
+
+SUBFILE(transg2)
+SFL_LINES(10) 
+SFL_COND cpil3                                                 
+SFL_TARGET
+	ppmdatstsbuk    gv_dtpiu lF
+
+IMAGE(transg3) 
+| _____________________ | 
+
+FIELD(transg3)
+ppmnobuk		NOCHANGE		INPUTRI 1
+
+CALCS()
+cfakturok		ppmsts == "INPG" || (ppmsts == "CLSD" && ppmtglbyrakh > ststglprjgl)
+
+SUBFILE(transg3)
+SFL_SELECT cfakturok
+SFL_COND cpil4
+SFL_LINES(15)    
+
+SFL_TARGET
+ppmdatstsbuk   gv_dtpiu gv_F 
+
+IMAGE(transg4) 
+| _____________________ | ________ | _______ | ________ |
+
+FIELD(transg4)
+ppmnobuk		NOCHANGE		INPUTRI 1
+ppmtglfak		PROTECT {DD-MM-YYYY}	INPUTRI 2
+ppmtgljtp		PROTECT {DD-MM-YYYY}	INPUTRI 2
+ppmtglbyrsbl		PROTECT {DD-MM-YYYY}	INPUTRI 2
+
+CALCS()
+cbelumwo	djoincab == 1 && lusaha != "XPDC" && ppmtglfak >= ltgllama && djoincad == 1 && ltes >= lhariwo && (ppmtglbyrsbl == BLANKS || ppmtglbyrsbl == ppmtglfak) && (ppmmua != "KLAIM" || ppmkdpiu != "KLAIM") && (ppmmua != "KASUS" || ppmkdpiu != "KASUS") && (ppmmua != "MSLH" || ppmkdpiu != "MSLH")
+
+
+SUBFILE(transg4)
+SFL_COND cpil5
+SFL_SELECT cbelumwo
+SFL_LINES(15)    
+
+SFL_TARGET
+ppmdatstsbuk   gv_dtpiu gv_F gv_INPG
+
+
+IMAGE(transg5) 
+| _____________________ | ________ | _______ | ________ |
+
+FIELD(transg5)
+ppmnobuk		NOCHANGE		INPUTRI 1
+ppmtglfak		PROTECT {DD-MM-YYYY}	INPUTRI 2
+ppmtgljtp		PROTECT {DD-MM-YYYY}	INPUTRI 2
+ppmtglbyrsbl		PROTECT {DD-MM-YYYY}	INPUTRI 2
+
+CALCS()
+csudahwo		ppmtglbyrsbl >= ltgl1 && ppmtglbyrsbl <= ltgl2
+
+SUBFILE(transg5)
+SFL_COND cpil6
+SFL_SELECT csudahwo
+SFL_LINES(15)    
+
+SFL_TARGET
+ppmdatstsbuk   gv_dtpiu gv_F gv_CLSD
+
+
+IMAGE(transg6) 
+| _____________________ | ________ | __________________________________ |
+
+FIELD(transg6)
+jrnnobuk		NOCHANGE		INPUTRI 1
+jrnthbl			PROTECT SCROLL		INPUTRI 2
+jrnoto			PROTECT SCROLL		INPUTRI 2
+
+CALCS()
+cspil7			jrncabtuj == "MIGRASI" && djointbd == 0
+
+SUBFILE(transg6)
+SFL_COND cpil7
+SFL_SELECT cspil7
+SFL_LINES(15)    
+
+SFL_TARGET
+jrnthcabidx   l2204 
+
+
+
+
+MAP(mmapmaptrans)
+lpilstr		lpilstr		REPLACE
+
+MAP(mmapmapjual)
+cnobukjual	birnobuk	DO_CALC
+
+MAP(mmapmaptgt)
+cnobuktgt	birnobuk	DO_CALC
+
+MAP(maddjual)
+lnobuk		birnobuk	REPLACE
+
+MAP(maddbirjual)
+birnobuk                birnobuk               	REPLACE                     
+lDASHGRGT               birdata                 REPLACE
+ctahunbl                birthbl                 DO_CALC
+ppmcab			birlok			REPLACE
+lGRGTJL	                birkode1                REPLACE
+ltgl2			birtgl			REPLACE
+ppmplg			birkode2		REPLACE
+ppmdvs			birkode3		REPLACE
+ppmtotfak		birtotal1		REPLACE
+ppmhpp			birtotal2		REPLACE
+
+MAP(maddbirtgt)
+birnobuk		birnobuk		REPLACE
+lDASHGRGT               birdata                 REPLACE
+ctahunbl                birthbl                 DO_CALC
+ltgl2			birtgl			REPLACE
+lGRGTTG                 birkode1                REPLACE
+ppmplg			birkode2		REPLACE
+ldvs			birkode3		REPLACE
+ltgtjl			birtotal1		REPLACE_IF cjoincmd
+ltgtjl			birtotal2		REPLACE_IF cjoincmd
+lefektif		birtotal5		REPLACE_IF cjointgm
+
+
+
+/*
+birnobuk = NOMOR FAKTUR PPM atau 603
+birkode1 = "DASHGRGT"
+birkode2 = KODE PELANGGAN
+birkode3 = DIVISI
+birtotal1 = NETTO
+birtotal2 = ppmhpp
+*/
+CALCS()
+cbir3ksg	djoinbirg3 == 0
+
+MAP(maddbir3)
+lDASHPIUT	birdata		REPLACE
+lbirnobuk	birnobuk	REPLACE
+lhreffm		birhreff	REPLACE
+
+
+
+CALCS()
+cbirnobuk3	STRIP(ppmnobuk) 
+cnobukwo	"HAPUSPIUTANG"+THBLS(ltgl2)
+cgantinomor	ppmnobuk != lnoppmlama
+ct1		lnotrn + 1
+cketwo		"HAPUS PIUTANG " + STRIP(ppmnobuk)
+cWO		"WO"
+
+MAP(mmapmap3)
+cbirnobuk3	lbirnobuk	DO_CALC
+
+
+MAP(mmapmap4)
+cnobukwo	lnobukwo	DO_CALC
+ct1		lnotrn	   	DO_CALC_IF cgantinomor
+cketwo		lketwo		DO_CALC
+
+
+MAP(mmapmap4a)
+lnotrn		ltrnlama	REPLACE
+ppmnobuk	lnoppmlama	REPLACE
+
+
+
+
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmaptrans,DCOMMAND MAPMAP,DMAP mmapmaptrans);
+DO_LIB ap_dbclc(DNAME daddbirjl,DCOMMAND ADD,DFILE bir,DMAP maddjual);
+
+SPCALCS(sptransg1)
+DO_LIB	ap_dbclc(DNAME dmapjl,DCOMMAND MAPMAP,DMAP mmapmapjual);
+DO_LIB  ap_dbclc(DNAME daddjual,DCOMMAND ADD,DFILE bir,DLTARGET birbukdatidx birnobuk,DLLEN {stspjbuk}, DMAP maddbirjual);
+
+SPCALCS(sptransg2)
+DO_LIB	ap_dbclc(DNAME dmaptgt,DCOMMAND MAPMAP,DMAP mmapmaptgt);
+DO_LIB  ap_dbclc(DNAME daddtgt,DCOMMAND ADD,DFILE bir,DLTARGET birbukdatidx birnobuk,DLLEN {stspjbuk},DMAP maddbirtgt);
+
+SPCALCS(sptransg3)
+DO_LIB			ap_dbclc(DNAME dmapmap3,DCOMMAND MAPMAP,DMAP mmapmap3);
+DO_LIB_IF cbir3ksg	ap_dbclc(DNAME daddbir3,DCOMMAND ADD,DFILE bir,DMAP maddbir3);
+
+MAP(mupdppm4)
+ltgl2		ppmtglbyrsbl		REPLACE
+lrekwo		ppmnobbm		REPLACE
+cWO		ppmfinexin		DO_CALC
+
+MAP(mupdppm5)
+lrekwo		ppmnobbm		REPLACE
+cWO		ppmfinexin		DO_CALC
+
+
+SPCALCS(sptransg4)
+DO_LIB ap_dbclc(DNAME dmapmap4,DCOMMAND MAPMAP,DMAP mmapmap4);
+DO_LIB ap_adjrn(lnotrn,lbiwo,lnobukwo,lketwo,lD,lasal,ppmsisa,ltgl2,g_scrnumstr,ppmcab,lksg,ppmdvs,lksg,l1,lnamamap);
+DO_LIB ap_adjrn(lnotrn,lrekwo,lnobukwo,lketwo,lD,lasal,ppmsisa,ltgl2,g_scrnumstr,ppmcab,lksg,lksg,lksg,l2,lnamamap);
+DO_LIB ap_adjrn(lnotrn,ppmnobbm,lnobukwo,lketwo,lK,lasal,ppmsisa,ltgl2,g_scrnumstr,ppmcab,lksg,lksg,lksg,l2,lnamamap);
+DO_LIB ap_dbclc(DNAME dmapmap4a,DCOMMAND MAPMAP,DMAP mmapmap4a);
+DO_LIB ap_dbclc(DNAME dupdppm4,DCOMMAND UPDATE,DTARGET ppmprmidx ppmprm,DMAP mupdppm4);
+
+SPCALCS(sptransg5)
+DO_LIB ap_dbclc(DNAME dupdppm5,DCOMMAND UPDATE,DTARGET ppmprmidx ppmprm,DMAP mupdppm5);
+
+
+POSTING(trans)
+PST_COMMAND	sptrans
+
+POSTING(transg1)
+PST_COMMAND	sptransg1
+
+POSTING(transg2)
+PST_COMMAND	sptransg2
+
+POSTING(transg3)
+PST_COMMAND	sptransg3
+
+POSTING(transg4)
+PST_COMMAND	sptransg4
+
+POSTING(transg5)
+PST_COMMAND	sptransg5
+
+
+
+
+END_SCREEN

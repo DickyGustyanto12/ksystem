@@ -1,0 +1,303 @@
+SCREEN 3514 APP_TYPE s.Postingarmada2
+
+LOCAL
+PGM_FIELDS
+lDTAKTIVA	STRING		11
+lDTKOTA21	STRING		21
+lDTKOTA		STRING		11
+ljateng		STRING		21
+lINFOEXP        STRING          21
+lRUTESUBRUTE    STRING          21
+lscr		STRING		11
+lALAMAT		STRING		11
+lnobuk 		STRING		21 
+lDTTUGAS	STRING		11
+ltanggal	DATE		4
+lDTPIU		STRING		11
+l459		STRING		5
+l471		STRING		5
+ldum		STRING		5
+l3516		INT2		2
+lm3516		STRING		15
+l3517		INT2		2
+lm3517		STRING		15
+l3566		INT2		2
+lm3566		STRING		15
+l3567		INT2		2
+lm3567		STRING		15
+ltype		STRING		11
+lKIRIMAN	STRING		11
+larmadaOdol	STRING		11
+
+
+
+
+
+CALCS()
+cga2302			brgkat == "GA2302"
+cODOL			"ODOL"
+
+MAP(mjoinbrg)
+cODOL			larmadaOdol		DO_CALC_IF cga2302
+
+DBCALCS(djoinbrg)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	brgdatkodidx   lDTAKTIVA mtsbrdoto 
+	DBC_MAP		mjoinbrg
+
+DBCALCS(djoinbim)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	bimbuk2idx   mtsnobuk
+
+DBCALCS(djointlm485)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tlmbukidx    lnobuk
+
+CALCS()
+crute1           tbtcab == tlmplg
+crute2		 tbtcab == tlmnobbm
+
+DBCALCS(djointbt1)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tbtdattypkod gv_dttabel gv_dttabel21 lINFOEXP lRUTESUBRUTE tlmnobbm 
+        DBC_SELECT      crute1	
+
+DBCALCS(djointbt2)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tbtdattypkod gv_dttabel gv_dttabel21 lINFOEXP lRUTESUBRUTE tlmplg 
+        DBC_SELECT      crute2	
+
+DBCALCS(djointbtrute)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tbtdattypkod lDTKOTA lDTKOTA21 ljateng tlmgrup tlmuntuk tlmnoasal	
+
+IMAGE(master) 
+/-----------------------------------------------------\
+| /--------------------------------------------------\|
+| |            i.NoBuk    : ______________           ||
+| \--------------------------------------------------/|
+\-----------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	3 
+
+DEFAULTS(master)
+lDTAKTIVA	INIT	DTAKTIVA
+lKIRIMAN	INIT	KIRIMAN
+lnobuk		INIT	{r_string1}
+lscr		INIT	{r_string2}
+ltanggal	INIT	{g_tgltrn}
+lDTTUGAS	INIT	DTTUGAS
+lDTPIU		INIT	DTPIU
+l459		INIT	459
+l471		INIT	471
+lINFOEXP	INIT	INFOEXP
+lRUTESUBRUTE	INIT	RUTESUBRUTE
+ljateng		INIT	JAWATENGAH
+lDTKOTA		INIT	DTKOTA
+lDTKOTA21	INIT	DTKOTA
+l3516		INIT	3516
+lm3516		INIT	m3516
+l3517		INIT	3517
+lm3517		INIT	m3517
+l3566		INIT	3566
+lm3566		INIT	m3566
+l3567		INIT	3567
+lm3567		INIT	m3567
+ltype		INIT	{r_string3}
+lALAMAT		INIT		ALAMAT
+
+IMAGE(trans) 
+|______________________|
+    
+FIELD(trans)
+mtsnobuk 		ALLCAPS 		INPUTRI     1 
+
+CALCS()
+csama			mtsnopsn == lnobuk && mtssts != "VOID"
+cbkn485			lscr != "485"
+
+SUBFILE(trans)
+SFL_SELECT csama
+SFL_COND cbkn485
+SFL_LINES(12)        /* Jml record yang kelihatan di layar */
+
+SFL_TARGET
+mtsdattglidx   lDTTUGAS 	ltanggal
+
+IMAGE(transg1) 
+|______________________|
+    
+FIELD(transg1)
+tlmnobuk	ALLCAPS 		INPUTRI     1 
+
+CALCS()
+c485		lscr == "485"
+c4851		lscr == "485" && ltype == "1"
+c4852		lscr == "485" && ltype == "2"
+
+SUBFILE(transg1)
+SFL_COND c485
+SFL_LINES(12)        /* Jml record yang kelihatan di layar */
+
+SFL_TARGET
+tlmbukidx   lnobuk
+
+IMAGE(trans2) 
+|_____________|_________|_____|
+
+FIELD(trans2)
+ppmcabinduk	NOCHANGE	INPUTRI     	1 
+ppmnobuk	NOCHANGE	INPUTRI		1
+ppmstskrm	NOCHANGE	INPUTRI		1
+
+CALCS()
+cawbpilih	ppmtglfak >= 01082025 && (ppmstskrm == "459" || ppmstskrm == "471") && ppmnopjk == tlmgrup 
+		&& ppmpst == tlmuntuk && ppmktp == tlmnoasal && (ppmscr == "661" || ppmscr == "660")  && ppmgrup2 == BLANKS
+		&& (ppmsts == "INPG" || ppmsts == "CLSD")
+
+SUBFILE(trans2)
+SFL_COND c4852
+SFL_LINES(12)        /* Jml record yang kelihatan di layar */
+SFL_SELECT cawbpilih
+SFL_TARGET
+ppmdatindsts   lDTPIU tlmnobbm
+
+CALCS()
+cdjoinbim0		djoinbim == 0
+cdjoinbim1		djoinbim == 1
+cdjoinbrg1		djoinbrg == 1
+cBLANKS			BLANKS
+
+MAP(maddbim)
+mtsnobuk		bimnobuk		REPLACE
+mtsnobuk		bimnobuk2		REPLACE
+mtsbrdoto		bimsup			REPLACE
+cBLANKS			larmadaOdol		DO_CALC
+larmadaOdol		larmadaOdol		REPLACE_IF cdjoinbrg1
+
+
+
+
+MAP(mupdbimksg)
+cBLANKS			bimtotal		DO_CALC
+cBLANKS			bimjml			DO_CALC
+
+cBLANKS			bimhrg			DO_CALC
+cBLANKS			bimjml2			DO_CALC
+cBLANKS			bimhrg2			DO_CALC
+
+cBLANKS			bimperdis3		DO_CALC
+cBLANKS			bimperdis4		DO_CALC
+cBLANKS			bimperdis5		DO_CALC
+
+
+/* ========= 458 ============ */
+
+MAP(m3516)
+lnobuk		r_string1	REPLACE
+lscr		r_string2	REPLACE
+
+CALCS()
+cdjointlm485	djointlm485 == 1 
+ctbtsrute1	djointbt1 == 0 && tlmstsapr == "OK" && tlmtype1 == "1"
+ctbtsrute1a	djointbt2 == 0 && tlmstsapr == "OK" && tlmtype1 == "1"
+cACC		tlmstsapr == "OK"
+cTL		tlmstsapr == "TL"
+cTACC		"TACC"
+cdjointbtrute	lscr == "485" && ltype == "2" && djointbtrute == 1
+ctbtsrute2	djointbt1 == 1 && tlmstsapr == "OK" && tlmtype1 == "2"
+ctbtsubrute	tbttblkode == "RUTESUBRUTE" && tbtcab != tlmplg && tbtusrcrt == tlmgrup && tbtkolek == tlmuntuk
+
+MAP(mupdtlm)
+gv_CLSD		tlmsts		REPLACE_IF cACC
+cTACC		tlmsts		DO_CALC_IF cTL
+
+MAP(maddtbt1)
+gv_dttabel	tbtdata		REPLACE
+gv_dttabel21	tbttype		REPLACE
+lINFOEXP	tbtdtmkode	REPLACE	
+lRUTESUBRUTE	tbttblkode	REPLACE
+tlmnobbm	tbttbdkode	REPLACE
+tlmnobuk	tbtkode		REPLACE
+tlmplg		tbtcab		REPLACE
+ljateng		tbtkat		REPLACE
+tlmgrup 	tbtusrcrt 	REPLACE
+tlmuntuk	tbtkolek	REPLACE
+tlmnoasal	tbtkode2	REPLACE
+tlmjml		tbtdf1		REPLACE
+tlmjml2		tbtdf2		REPLACE
+
+MAP(maddtbt2)
+gv_dttabel	tbtdata		REPLACE
+gv_dttabel21	tbttype		REPLACE
+lINFOEXP	tbtdtmkode	REPLACE	
+lRUTESUBRUTE	tbttblkode	REPLACE
+tlmplg		tbttbdkode	REPLACE
+tlmnobuk	tbtkode		REPLACE
+tlmnobbm	tbtcab		REPLACE
+ljateng		tbtkat		REPLACE
+tlmgrup 	tbtusrcrt 	REPLACE
+tlmuntuk	tbtkolek	REPLACE
+tlmnoasal	tbtkode2	REPLACE
+tlmjml		tbtdf1		REPLACE
+tlmjml2		tbtdf2		REPLACE
+
+MAP(mupdtbtrute)
+tlmplg		tbtusrcrt	REPLACE
+
+MAP(mupdppmrute)
+tlmplg		ppmcabinduk	REPLACE
+
+MAP(mupdtbtsrute)
+tlmplg		tbtcab		REPLACE
+
+MAP(m3517)
+ppmnobuk	r_string2	REPLACE
+tlmplg		r_string1	REPLACE
+lscr		r_string3	REPLACE
+
+
+MAP(m3567)
+mtsnobuk	r_string1	REPLACE
+
+MAP(m3566)
+mtsnobuk	r_string1	REPLACE
+
+
+MAP(mmapmap)
+ldum	ldum 	REPLACE
+
+DBCALCS(dmapmap)
+DBC_COMMAND	MAPMAP
+DBC_MAP		mmapmap
+
+SPCALCS(sptrans)
+DO_LIB_IF cdjoinbim0 ap_dbclc(DNAME daddbim,DCOMMAND ADD,DFILE bim,DMAP maddbim);
+DO_LIB_IF cdjoinbim1 ap_dbclc(DNAME dupdbim,DCOMMAND UPDATE,DTARGET bimbuk2idx mtsnobuk,DMAP mupdbimksg);
+DO_LIB ap_nxpst(l3566,lm3566);
+DO_LIB ap_nxpst(l3567,lm3567);
+
+SPCALCS(sptransg1)
+DO_LIB_IF ctbtsrute1	ap_dbclc(DNAME daddtbt1, DCOMMAND ADD, DFILE tbt, DMAP maddtbt1);
+DO_LIB_IF ctbtsrute1a	ap_dbclc(DNAME daddtbt2, DCOMMAND ADD, DFILE tbt, DMAP maddtbt2);
+DO_LIB_IF c4851		ap_nxpst(l3516,lm3516);
+DO_LIB_IF cdjointbtrute	ap_dbclc(DNAME dupdtbtrute, DCOMMAND UPDATE, DTARGET tbtdattypkod lDTKOTA lDTKOTA21 ljateng tlmgrup tlmuntuk tlmnoasal,DMAP mupdtbtrute);
+DO_LIB_IF ctbtsrute2	ap_dbclc(DNAME dupdtbtsrute, DCOMMAND UPDATE_RANGE, DTARGET tbtdatkod2id gv_dttabel tlmnoasal, DMAP mupdtbtsrute, DBC_COND ctbtsubrute);
+DO_LIB_IF cdjointlm485	ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmbukidx lnobuk, DMAP mupdtlm);
+dmapmap
+
+SPCALCS(sptrans2)
+DO_LIB_IF c4852		ap_dbclc(DNAME dupdppmrute, DCOMMAND UPDATE, DTARGET ppmotoidx ppmoto, DMAP mupdppmrute);
+DO_LIB_IF c4852		ap_nxpst(l3517,lm3517);
+
+POSTING(trans)
+	PST_COMMAND sptrans
+
+POSTING(transg1)	
+	PST_COMMAND sptransg1
+
+POSTING(trans2)
+	PST_COMMAND sptrans2
+
+END_SCREEN

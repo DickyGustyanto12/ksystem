@@ -1,0 +1,138 @@
+SCREEN 3083 APP_TYPE api_wa1nsc
+SCR_TGLTRN_PASS_OK
+
+LOCAL
+PGM_FIELDS
+   lnamfil               	STRING                 31
+   linplabels               	STRING                201
+   linpfields               	STRING                201
+   ldatetype             	INT2                    2
+   lsavedata		  	INT2			2
+
+   lNoFaktur              	STRING             21
+lmstlabels		STRING			201
+lmstfields		STRING			201
+
+lkeyword		STRING			21
+lport			STRING			11
+lip_server		STRING			21
+lmessage		STRING			400
+lsystime		TIME			4
+l2			INT2			2
+l21			INT2			2
+lnomerbaru		STRING			21
+lpanjang                INT2			2
+lid			STRING			21
+lpushName		STRING			51
+lisGroup		STRING			11
+lphone			STRING			21
+lmessageType		STRING			11
+lfile			STRING			11
+lmimeType		STRING			11
+ldeviceId		STRING			11
+lsender			STRING			21
+ltimestamp		STRING			31
+
+IMAGE(master) 
+/-----------------------------------\
+| i.NoBuk   : ____________________  |
+\-----------------------------------/
+
+FIELDS(master)
+   lNoFaktur            NONE           INPUTRI          1 
+
+DEFAULTS(master)
+  lnamfil   INIT     {r_string1}
+  ldatetype INIT	1
+  linplabels   INIT     "id+pushName+isGroup+message+phone+messageType+file+mimeType+deviceId+sender+timestamp"
+  linpfields   INIT     "lid+lpushName+lisGroup+lmessage+lphone+lmessageType+lfile+lmimeType+ldeviceId+lsender+ltimestamp"
+  lmstlabels	INIT	""
+  lmstfields	INIT	""
+  lsavedata	INIT		0
+  lsystime	INIT	SYSTIME
+  l2		INIT	1
+  l21		INIT	21
+
+HOOKS(master)
+   BEFORE_INPUT cur_field=lNoFaktur DO_LIB ap_rdjsn(lnamfil,linplabels,linpfields,g_strksg,g_strksg,g_strksg,g_strksg,lsavedata);
+
+CALCS()
+cnomer		"CRM" + THBLS(g_tgltrn)
+cpanjang        DO_LIB ap_strln(lmessage,&lpanjang);
+
+MAP(mmapmap)
+cnomer		tlmnobuk	DO_CALC
+cpanjang        lpanjang        DO_CALC
+
+DBCALCS(dmapmap)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmap
+
+CALCS()
+cWA		"WA"
+cTERIMA		"TERIMA"
+ctgl1		tlmtgl + 1
+ctlmdata	"DTCRMIN"
+cnomerbaru	DO_LIB ap_amstr(lphone,l2,l21,&lnomerbaru);
+csystime        SYSTIME
+c20dgtbwh       lpanjang <= 20
+c20dgtats       lpanjang > 20 || lmessage=="Pesan ini telah dihapus"
+
+MAP(maddsubtlm)
+cnomer		tlmnobuk	DO_CALC
+cnomerbaru	lnomerbaru	DO_CALC
+lnomerbaru	tlmnobbm	REPLACE
+lnomerbaru	tlmket		REPLACE
+lnomerbaru	tlmpst		REPLACE
+csystime	tlmjam1		DO_CALC
+g_tgltrn	tlmtgl		REPLACE
+ctgl1		tlmtgl2		DO_CALC
+cWA		tlmdari		DO_CALC
+ctlmdata	tlmdata		DO_CALC
+gv_OPEN		tlmsts		REPLACE_IF c20dgtats
+gv_VOID		tlmsts		REPLACE_IF c20dgtbwh
+lid		lid		REPLACE
+lpushName	lpushName	REPLACE
+lisGroup	lisGroup	REPLACE
+lphone		lphone		REPLACE
+lmessageType 	lmessageType	REPLACE
+lfile		lfile		REPLACE
+lmimeType 	lmimeType	REPLACE
+ldeviceId 	ldeviceId	REPLACE
+lsender		lsender		REPLACE
+ltimestamp	ltimestamp	REPLACE
+
+DBCALCS(daddsubtlm)
+	DBC_COMMAND	ADD
+	DBC_FILE	tlm
+	DBC_MAP		maddsubtlm
+	DBC_LAST_LEN	{stspjbuk}
+	DBC_LAST_TARGET	tlmbukidx
+
+MAP(maddchd)
+tlmnobuk	chdnobuk	REPLACE
+lnomerbaru	chdkode2	REPLACE
+lsender		chdkode		REPLACE
+cTERIMA         chdtype		DO_CALC
+lmessage	chdket		REPLACE
+cWA		chddata		DO_CALC
+gv_CLSD		chdsts		REPLACE
+lport		lport		REPLACE
+lkeyword	lkeyword	REPLACE
+lip_server	lip_server	REPLACE
+g_tgltrn	chdtgl		REPLACE
+csystime	chdjam 		DO_CALC
+
+/*---------------------------------------------------------------*/
+SPCALCS(spmaster)
+   dmapmap 
+   daddsubtlm
+   DO_LIB ap_dbclc(DNAME daddchd,DCOMMAND ADD,DFILE chd,DMAP maddchd);
+
+POSTING(master)
+   PST_COMMAND     spmaster       
+
+END_SCREEN
+
+
+

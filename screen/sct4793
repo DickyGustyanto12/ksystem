@@ -1,0 +1,167 @@
+SCREEN 4793 APP_TYPE  s.Nxt126
+SCR_TGLTRN_PASS_OK
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		 21 
+lbbcbbmno	STRING		21
+lbbcgol1	STRING		21
+lbbcgol2	STRING		21
+lbbcbbantu	STRING		11
+lbbcdk		STRING		11
+lthbls		STRING		11
+labbthbl	STRING		11
+ltglm1		DATE		4
+lcabgrup	STRING		21
+
+MAP(mjoinbbg)
+bbgbbmno	lbbcbbmno	REPLACE
+bbggol1		lbbcgol1	REPLACE
+bbggol1		lbbcgol2	REPLACE
+bbgbbantu	lbbcbbantu	REPLACE
+bbgdk		lbbcdk		REPLACE
+
+
+DBCALCS(djoinbbg)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	bbgnoidx	tldlok
+	DBC_MAP		mjoinbbg
+
+DBCALCS(djoinbbc)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	bbcdatnoth		gv_dtbln tldlok lthbls tldbrg tlddvs
+
+
+DBCALCS(djoinabb)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	abbdatnothcb   gv_dttgl tldlok labbthbl tldbrg tlddvs 
+
+MAP(mjoincab)
+cabgrup			lcabgrup		REPLACE
+
+DBCALCS(djoincab)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	cabkodidx	tldbrg
+	DBC_MAP		mjoincab
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            i.NoBuk    : ___________________                                                  | |
+| \----------------------------------------------------------------------------------------------/ |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	3 
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+
+IMAGE(transt) 
+/-------------------t-----------------t------------------t-----------------------------\
+|    i.NoBuk        | i.KodeBrg       |    i.Total       | i.NamaBrg                   |
+\-------------------.-----------------.------------------.-----------------------------/
+
+IMAGE(trans) 
+| _______________   | _______________ |_______________.__|_____________________________|
+
+FIELD(trans)
+tldbrg		NOCHANGE		INPUTRI 1
+tldlok		PROTECT SCROLL		INPUTRI 2
+tldjml		PROTECT			INPUTRI 3
+tlddvs		PROTECT SCROLL		INPUTRI 4
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_LINES(15)    
+
+SFL_TARGET
+tldbukurtidx		lnobuk
+
+CALCS()
+cTHBLS			THBLS(tlmtgl)
+cdjoincab		djoincab == 1
+
+MAP(maddbbc)
+tldlok			bbcno		REPLACE
+gv_dtbln		bbcdata		REPLACE
+cTHBLS			bbcthbl		DO_CALC
+tldbrg			bbccab		REPLACE
+tlddvs			bbcdvs		REPLACE
+lcabgrup			bbcgrup		REPLACE_IF cdjoincab
+
+lbbcbbmno		bbcbbmno	REPLACE
+lbbcgol1		bbcgol1		REPLACE
+lbbcgol2		bbcgol2		REPLACE
+lbbcbbantu		bbcbbantu	REPLACE
+lbbcdk			bbcdk		REPLACE
+
+CALCS()
+cdjoinbbg1		djoinbbg == 1
+cblanks			BLANKS
+cTHBLSTG		THBLS(ltglm1) + THBLS_DD(ltglm1)
+ctglm1			tlmtgl - 1
+
+MAP(mmapmap)
+cblanks			lbbcbbmno	DO_CALC
+cblanks			lbbcgol1	DO_CALC
+cblanks			lbbcgol2	DO_CALC
+cblanks			lbbcbbantu	DO_CALC
+cblanks			lbbcdk		DO_CALC
+ctglm1			ltglm1		DO_CALC
+
+cTHBLS			lthbls		DO_CALC
+cTHBLSTG		labbthbl	DO_CALC
+lbbcbbmno		lbbcbbmno	REPLACE_IF cdjoinbbg1
+lbbcgol1		lbbcgol1	REPLACE_IF cdjoinbbg1
+lbbcgol2		lbbcgol2	REPLACE_IF cdjoinbbg1
+lbbcbbantu		lbbcbbantu	REPLACE_IF cdjoinbbg1
+lbbcdk			lbbcdk		REPLACE_IF cdjoinbbg1
+
+CALCS()
+ctldjml		bbcbudget + tldjml
+cplafon		tldsat == "UPLPLA"
+csaldoawal	tldsat == "SALDOAWL"
+c0		0
+
+MAP(mupdbbc)
+ctldjml		bbcbudget		DO_CALC_IF cplafon
+c0		bbcmtdebbl		DO_CALC
+c0		bbcmtkrebl		DO_CALC
+tldjml		bbcsdawlbl		REPLACE_IF csaldoawal
+tldjml		bbcsdakhbl		REPLACE_IF csaldoawal
+
+CALCS()
+cTGL		"TGL"
+
+MAP(maddabb)
+cTGL		abbdata		DO_CALC
+tldlok		abbno		REPLACE
+labbthbl	abbthbl		REPLACE
+tldbrg		abbcab		REPLACE
+tlddvs		abbdvs		REPLACE
+tldjml		abbsdawlbl	REPLACE
+tldjml		abbsdakhbl	REPLACE
+
+
+CALCS()
+cdjoinbbc0		djoinbbc == 0
+cdjoinabb0		djoinabb == 0
+cdjoinabb1		djoinabb == 1
+cdjoinbbc1		djoinbbc == 1
+
+MAP(mupdtlm)
+gv_CLSD			tlmsts 		REPLACE
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+DO_LIB_IF cdjoinbbc0 ap_dbclc(DNAME daddbbc,DCOMMAND ADD,DFILE bbc ,DMAP maddbbc);
+DO_LIB_IF cdjoinbbc1 ap_dbclc(DNAME dupdbbc,DCOMMAND UPDATE,DTARGET bbcdatnoth   gv_dtbln tldlok lthbls tldbrg tlddvs,DMAP mupdbbc);	
+DO_LIB_IF cdjoinabb1 ap_dbclc(DNAME ddelabb,DCOMMAND DELETE,DTARGET abbdatnothcb   gv_dttgl tldlok labbthbl tldbrg tlddvs);
+DO_LIB_IF cdjoinabb0 ap_dbclc(DNAME dupdabb,DCOMMAND ADD,DFILE abb ,DMAP maddabb);
+DO_LIB ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmbukidx lnobuk ,DMAP mupdtlm);	
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+END_SCREEN

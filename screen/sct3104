@@ -1,0 +1,230 @@
+SCREEN 3104 QUERY_TYPE s.PtBisnis
+SCR_FILE cab
+SCR_LOGFLD cabkode  
+
+LOCAL
+PGM_FIELDS
+ltomdet_d    	    STRING		  30
+lthbl        	    STRING		  11
+lgol01 		STRING		  21
+lgol03		STRING		  21
+
+/*------------------djoincadBIS--------------*/
+DBCALCS(djoincadBIS)
+DBC_COMMAND	JOIN
+DBC_TARGET 	cadcabdtidx   cabkode gv_cabbis 
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+| /-------------------------------------------------------\/-------------------------------------\ |
+| |i.KodePersh  : __________       i.Typ      : _____     ||i.RlThnLalu        : __________      | |
+| |i.Nama       : _____________________________________   ||i.RlThnBerjalan    : __________      | |
+| |i.Alamat     : _____________________________________   ||i.KodeFaktur       : __________      | |
+| |i.Kota       : ______________________                  ||i.SidikJari        : __________      | |
+| |i.Npwp       : ______________________                  ||i.Sts              : ______          | |
+| |i.Pkp        : _______________  i.TglKK    : __________||i.Gedung           : __________      | |
+| |i.SeriPjk    : _______________                         ||                                     | |
+| \-------------------------------------------------------/\-------------------------------------/ |
+| /---i.KhususDealer------------------\	/--------------------------------------------------------\ |
+| | i.Dealer  : _______________       | | i.Ac  : ______________________________                 | |
+| | i.Md      : _______________       |	| i.Nama: ______________________________		 | |
+| | i.Finco   : _______________       |	| i.Bank: ______________________________	         | |
+| \-----------------------------------/ \--------------------------------------------------------/ |
+| /---i.Kb---------------------------------------------------------------------------------------\ |
+| | i.Kas     : _______________           i.Bank: ______________________________                 | |
+| \----------------------------------------------------------------------------------------------/ |
+| ______________________                                                        _____              |
+\--------------------------------------------------------------------------------------------------/
+
+/* Utk Nusantara Cid,KdJam,SidikJari*/
+*/
+
+FIELD(master)
+   cabkode           ALLCAPS             INPUTRI          1 
+   cabusaha          NOCHANGE            INPUTRI          2 
+   cabrlth           ALLCAPS             INPUTRI                 11
+
+   cabnama           ALLWORDCAPS         INPUTRI          3 
+   cabrlbl           ALLCAPS             INPUTRI                 12
+
+   cabalamat         ALLWORDCAPS SCROLL  INPUTRI          4 
+   cabkdfak          ALLCAPS             INPUTRI                 15 
+
+   cabkota           ALLWORDCAPS SCROLL  INPUTRI          5
+   cabytfp	     NOCHANGE		 INPUTRI		 16
+   /*cabcidvpn         ALLCAPS             INPUTRI               16   */
+   /*cabkdjam          ALLCAPS             INPUTRI               17*/
+
+   cabnpwp           NONE SCROLL         INPUTRI          6 
+   cabsts            NOCHANGE            INPUTRI                 17 
+
+   cabpkp            NONE SCROLL         INPUTRI          7  /* No PKP */
+   cabtglkk          NONE NOLIMIT {DD-MM-YY}     INPUTRI  9  /* Tgl Pengukuhan */
+   cabtwr            ALLCAPS             INPUTRI                 19    /* Tower / gedung */
+   cabkdpjk          ALLCAPS             INPUTRI          10    /* Noseri Pajak   */
+
+cabdealer       ALLCAPS       INPUTRI        30
+cabac           ALLCAPS       INPUTRI              40
+cabcmp          ALLCAPS       INPUTRI        31
+cabnamacek      ALLCAPS       INPUTRI              41
+cabcmp2         NOCHANGE      INPUTRI        32
+cabbankcek      ALLCAPS       INPUTRI              42
+cabnobbm        ALLCAPS       INPUTRI              42
+cabnobbm2       ALLCAPS       INPUTRI              42
+
+   ltomdet_d  	     TOMBOL	      	 INPUTRI	  	50 
+   cabpos            PROTECT QPROTECT UNSEEN INPUTRI      	51
+
+DEFAULTS(master)
+cabcmp2		DFALT_SCAN		IN EX
+lthbl		INIT			1907
+lgol01		INIT			01
+lgol03		INIT			03
+cabsts		DFALT_SCAN		INPG "Perusahaan Sudah Aktif"
+					RENC "Perusahaan Belum Aktif"
+					CLSD "Perusahaan Tidak Aktif"
+cabpos    	INIT           		PST
+cabpos    	INIT_QUERY    		PST
+cabusaha  	DFALT_SCAN     		UMUM "Sebagai Umum"
+				        DEALER "Sebagai Dealer & Service"
+					FINCO  "Sebagai Finance Company"
+cabytfp   	DFALT_LIST     		T Y
+ltomdet_d    	INIT   			"1d.Divisi/Bisnis"
+
+CALCS()
+cdealer		cabusaha  == "DEALER"
+
+EDITS(master)
+e.Mandatory cabkode MANDATORY
+e.Mandatory cabkdfak MANDATORY
+e.Mandatory cabrlbl MANDATORY
+e.Mandatory cabrlth MANDATORY
+e.Mandatory cabnama MANDATORY
+
+e.Dupkey cabkode DUPKEY cabkodidx
+e.ValidateBbm cabrlbl VALIDATE bbggolnoidx mbbg sbbgGolLB {Pgv_03}
+e.ValidateBbm cabrlth VALIDATE bbggolnoidx mbbg2 sbbgGolLB {Pgv_03}
+e.Mandatory cabdealer MANDATORY_IF cdealer
+e.ValidateCmpHl cabcmp VALIDATE cmpkodidx mcmp scmp_DLR 
+e.ValidateBbmKs cabnobbm VALIDATE bbgbbtnoidx mbbgKS sbbgKB {Pgv_KS}
+e.ValidateBbmBk cabnobbm2 VALIDATE bbgbbtnoidx mbbgBK sbbgKB {Pgv_BK}
+/*e.ValidateCmpHl cabcmp2 VALIDATE cmpkodidx mcmp2 scmp_DLR*/
+
+MAP(mbbgKS)
+bbgno	cabnobbm	REPLACE
+
+MAP(mbbgBK)
+bbgno	cabnobbm2	REPLACE
+
+MAP(mcmp)
+cmpkode		cabcmp		REPLACE
+
+/*
+MAP(mcmp2)
+cmpkode		cabcmp2		REPLACE
+*/
+
+MAP(mbbg)
+bbgno		cabrlbl		REPLACE
+
+MAP(mbbg2)
+bbgno		cabrlth		REPLACE
+
+MAP(mkode)
+cabkode		cabpst		REPLACE
+
+HOOKS(master)
+AFTER_INPUT	cur_field=cabkode	DO_MAP SHOW mkode
+
+
+IMAGE(transt) 
+/-----------t----------------------t--------t-------------t------t-------t-------t--------\
+|  i.Kode   | i.Keterangan         |i.Bisnis|i.TypeJl     |i.DenF| i.DenM|i.DenTP|i.Ongkos|
+\-----------.----------------------.--------.-------------.------.-------.-------.--------/
+
+IMAGE(trans) 
+|___________|______________________|________|_____________| __.__| __.__ | __.__ |________|
+
+FIELD(trans)
+   cadkode      ALLCAPS SCROLL  	INPUTRI          1
+   cadket       ALLCAPS         	INPUTRI          2
+   cadgrpush    PROTECT         	INPUTRI          3
+   cadthbl      PROTECT         	INPUTRI          4
+   cadtot1      PROTECT         	INPUTRI          5
+   cadtot2      PROTECT         	INPUTRI          6
+   cadtot4      PROTECT         	INPUTRI          7
+   cadtot3      PROTECT         	INPUTRI          8
+
+EDITS(trans)
+e.Mandatory cadkode MANDATORY
+e.Mandatory cadket MANDATORY
+e.Dupkey cadkode DUPKEY cadcabdtidx {Pcabkode} {Pgv_cabbis} {Pcabkode}
+e.ValidateBis cadkode VALIDATE dtmdtkodidx mdtm sdtm {Pgv_bisnis} 
+
+MAP(mdtm)
+dtmkode		cadkode		REPLACE
+dtmket  	cadket 		REPLACE
+dtmcab  	cadgrpush	REPLACE /* Bisnis */
+dtmtypejl	cadthbl		REPLACE  /* Tampilan Jual */
+dtmbsrkurs	cadtot1		REPLACE
+dtmbsrkursp	cadtot2		REPLACE
+dtmongkos  	cadtot3		REPLACE
+dtmperppn  	cadtot4		REPLACE
+
+DEFAULTS(trans)
+caddata		INIT	   {gv_cabbis}  /* Pusat Bisnis */
+cadscr          INIT       {g_scrnumstr}
+
+SUBFILE(trans)
+SFL_LINES(5)   
+SFL_TITLE(transt)
+
+SFL_TARGET
+cadcabdtidx   cabkode gv_cabbis 
+
+SFL_MAP
+cabkode          cadkdcab  
+cabkode          cadtype
+
+IMAGE(transat) 
+/--------------t-------------t------------t--------------t-----------------t---------------\
+|i.Rek         |i.ThBl       |i.Cab       |i.Dvs         |i.Saldo          | i.Ket         |
+\--------------.-------------.------------.--------------.-----------------.---------------/
+
+IMAGE(transa) 
+|______________|_____________|___________ |______________|______________.__|________________|
+    
+FIELD(transa)
+   bbcno           ALLCAPS 		INPUTRI     1 
+   bbcthbl         ALLCAPS SCROLL	INPUTRI     2 
+   bbccab          ALLCAPS SCROLL	INPUTRI     2 
+   bbcdvs          ALLCAPS SCROLL	INPUTRI     2 
+   bbcsdawlbl      PROTECT        	INPUTRI     3 
+   bbcsdakhbl      PROTECT        	INPUTRI     4 
+
+EDITS(transa)
+e.ValidateBbm bbcno VALIDATE bbgnoidx mbbg5 0
+
+MAP(mbbg5)
+bbgbbmno	bbgbbmno	REPLACE
+bbggol1		bbggol1		REPLACE
+bbggol2		bbggol2		REPLACE
+bbgbbantu	bbgbbantu	REPLACE
+bbgdk    	bbgdk    	REPLACE
+
+SUBFILE(transa)
+SFL_LINES(6)       /* Rumusnya : 22 - base_row trans */
+SFL_TITLE(transat)
+
+SFL_TARGET_GTE
+bbcdtcabgol1   gv_dtbln lthbl cabkode lgol01 {gv_dtbln} {lthbl} {cabkode} {lgol03}  
+
+CALCS()
+cjoincadBIS	 djoincadBIS == 1
+
+PERMIT(master)
+PMT_EXIT_COND  cjoincadBIS
+PMT_EXIT_MOV_COND cjoincadBIS
+PMT_EXIT_MSG Harap Mengisi Bisnis Dari Perusahaan Ini 
+
+END_SCREEN

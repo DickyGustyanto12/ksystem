@@ -1,0 +1,69 @@
+SCREEN 3028 APPLICATION_TYPE t.checkJumlahRekord
+SCR_TGLTRN_PASS_OK
+
+LOCAL
+PGM_FIELDS
+/* doda symbol name		field type	field length */
+	lfilnam			STRING	        4 
+	ljmlrecord              INT4            4 
+	lsaveke			STRING	        31
+	lalmmailok              STRING          85
+        lpesan                  STRING          255
+        lketsub                 STRING          61
+	lattach         	STRING          61
+	lcc	         	STRING          61
+     	lpil			INT2		2
+
+IMAGE(master) {BASE_ROW=2} 
+/-----------------------------------------------------------------------------\
+spasi
+spasi
+ t.NamaFile    : ________                                                      
+spasi
+spasi
+ i.Pil         : __
+spasi
+spasi
+ t.JmlRecord   : ________________________________    
+
+\-----------------------------------------------------------------------------/
+FIELD(master)
+   lfilnam             NONE  ENDTAB     MEDIUM         1 /* file name */
+   lpil                NOCHANGE         MEDIUM         2 /* file name */
+   ljmlrecord          NOCHANGE         MEDIUM         3 /* file name */
+
+EDITS(master)
+Harus masukkan nama file lfilnam  MANDATORY
+
+DEFAULT(master)
+lpil	    DFALT_SCAN_BLANKS	1 "ip 253"
+				2 "ip 5"
+lfilnam	   INIT		all
+lalmmailok INIT		"divithardware@nusantara-sakti.com"
+lcc	   INIT		"ary.cahyadi@nusantara-sakti.com"
+lpesan 	   INIT		"Berikut laporan jumlah record file"
+
+CALCS()
+cpil1		lpil == 1
+cpil2		lpil == 2
+cnama1		"jmlrecord253.txt"
+cnama2		"jmlrecord5.txt"
+cat1		"laporan/jmlrecord253.txt"
+cat2		"laporan/jmlrecord5.txt"
+cketsub1  	"laporan record file ip 253"
+cketsub2  	"laporan record file ip 5"
+
+MAP(mpil)
+cnama1		lsaveke		DO_CALC_IF cpil1
+cnama2		lsaveke		DO_CALC_IF cpil2
+cat1		lattach		DO_CALC_IF cpil1
+cat2		lattach		DO_CALC_IF cpil2
+cketsub1	lketsub 	DO_CALC_IF cpil1
+cketsub2	lketsub 	DO_CALC_IF cpil2
+
+HOOKS(master)
+AFTER_INPUT	cur_field=lfilnam 	DO_MAP SHOW mpil
+AFTER_INPUT	cur_field=lfilnam 	DO_LIB ap_jlrcd(lfilnam,&ljmlrecord,lsaveke);
+AFTER_INPUT	cur_field=lfilnam 	DO_LIB ap_kreml(lalmmailok,lketsub,lpesan,lcc,lattach);
+
+END_SCREEN

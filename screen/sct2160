@@ -1,0 +1,313 @@
+SCREEN 2160 APPLICATION_TYPE t.Tracking
+SCR_NO_REKAM_NOCLEAR
+SCR_NOLOGIN_OK
+
+LOCAL
+PGM_FIELDS
+lmtsuntuk	STRING		21
+lPODEX		STRING		11
+lversi		STRING		31
+lket		STRING		651
+lnobuk 		STRING		 21 
+ltomcari	STRING		21
+l2590           INT2             2
+lm2590          STRING          15
+lnobuk2		STRING		21
+ltcltujuan	STRING		21
+lINFOEXP	STRING		21
+lKOTAEX		STRING		21
+lnamatujuan	STRING		251
+ltoko		STRING		21
+lpenerima	STRING		61
+ldtpiu		STRING		11
+llink1		STRING		101
+llink2		STRING		101
+lketstr1	STRING		101
+lketstr2	STRING		101
+lTRMEXP		STRING		11
+lblanks		INT2		2
+lno1		INT2		2
+lno6		INT2		2
+lnipdriver	STRING		21
+lpsinama	STRING		61
+laktnobuk       STRING          21
+laktnobuk1      STRING          21
+laktnobuk2      STRING          21
+l459            STRING          21
+l471            STRING          21
+lPENUGASAN      STRING          11
+
+
+MAP(mtbdtcl)
+tbdket		lnamatujuan	REPLACE
+
+DBCALCS(djointbdtcl)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tbddatkodidx gv_dttabel lINFOEXP lKOTAEX ltcltujuan
+        DBC_MAP         mtbdtcl
+
+MAP(mppm)
+ppmmua		ltcltujuan	REPLACE
+
+DBCALCS(djoinppm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	ppmbukidx lnobuk
+	DBC_MAP		mppm
+
+MAP(mplgeks)
+amtket2         lpenerima         REPLACE
+
+DBCALCS(djoinamt)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      amtdatotoidx ldtpiu  aktbrg
+        DBC_MAP         mplgeks
+
+MAP(malmtoko)
+almnama		lpenerima	REPLACE
+
+DBCALCS(djoinalmtoko)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      almotodatidx aktkode
+        DBC_MAP         malmtoko
+
+MAP(mcmptoko)
+cmpnama		lpenerima	REPLACE
+
+DBCALCS(djoincmptoko)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      cmpkodidx ltoko
+        DBC_MAP         mcmptoko
+
+CALCS()
+csatsama	mtdsat == aktkode
+
+MAP(mmtd)
+mtdbrg		ltoko		REPLACE
+
+DBCALCS(djoinmtd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	mtdbukurtidx aktnobuk
+	DBC_SELECT	csatsama
+	DBC_MAP		mmtd
+
+
+
+MAP(maktpng)
+aktnobuk        laktnobuk1      REPLACE
+
+DBCALCS(djoinaktpng)
+        DBC_COMMAND     JOIN_LAST_SFL
+        DBC_TARGET      aktbrgtglidx   lnobuk lPENUGASAN l459
+        DBC_MAP         maktpng
+
+MAP(maktpng2)
+aktnobuk        laktnobuk2      REPLACE
+
+DBCALCS(djoinaktpng2)
+        DBC_COMMAND     JOIN_LAST_SFL
+        DBC_TARGET      aktbrgtglidx   lnobuk lPENUGASAN l471
+        DBC_MAP         maktpng2
+
+
+MAP(mmts)
+mtshcex		lnipdriver		REPLACE
+mtsuntuk	lmtsuntuk		REPLACE
+
+DBCALCS(djoinmts)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	mtsbukidx laktnobuk
+	DBC_MAP		mmts
+
+MAP(mket)
+ketstr1		lketstr1		REPLACE
+ketstr2		lketstr2		REPLACE
+
+DBCALCS(djoinket)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	ketdatbukkod   lPODEX aktnobuk lnobuk2
+	DBC_MAP		mket
+
+MAP(mpsi)
+psinama         lpsinama       REPLACE
+
+DBCALCS(djoinpsi)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      psikodidx lnipdriver
+        DBC_MAP         mpsi
+
+IMAGE(master) 
+/---------------------------------------\
+ /-------------------------------------\
+ t.Ket2160  
+ spasi
+  t.NoResi  __________________________    
+ spasi
+           _________________________ 
+ \-------------------------------------/
+ spasi
+\---------------------------------------/
+
+FIELD(master)
+lnobuk    	ALLCAPS              MEDIUM 	1 
+ltomcari	BUTTON		     NONE	2
+
+DEFAULTS(master)
+lno1		INIT		1
+lno6		INIT		6
+lTRMEXP		INIT		TRMEXP
+lversi		INIT		v11062026a
+ldtpiu		INIT		DTPIU
+lKOTAEX		INIT		KOTAEX
+lINFOEXP	INIT		INFOEXP
+ltomcari	INIT		"TRACK"
+l2590           INIT        	2590
+lm2590          INIT        	m2590
+lPODEX		INIT		PODEX
+lblanks		INIT		BLANKS
+l459            INIT            459
+l471            INIT            471
+lPENUGASAN      INIT            PENUGASAN
+
+
+EDITS(master)
+t.ValidateAwb  lnobuk VALIDATE tlmbukidx mtlm 
+
+MAP(mtlm)
+tlmnobuk 		lnobuk			REPLACE
+tlmnoasal		lnobuk2			REPLACE
+
+MAP(m2590)
+g_usrkode       r_string1  REPLACE
+g_scrnumstr     r_string2  REPLACE
+lnobuk          r_string3  REPLACE
+tlmcab          r_string4  REPLACE
+
+HOOKS(master)
+CLICKED     	cur_field=ltomcari      DO_LIB ap_nxpst(l2590,lm2590);   
+
+IMAGE(transt) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=3}
+/--------------------------t-------------t-----------t---------t------\
+|    i.Ket                 |  t.Link1    |  t.Link2  | i.Tgl   |i.Jam |
+\--------------------------.-------------.-----------.---------.------/
+
+IMAGE(trans) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=6}
+|__________________________|_____________|___________|_________|______|_
+
+FIELD(trans)
+lket            TEXTAREA 3 PROTECT      SMALL         1
+llink1		PROTECT			SMALL	      1
+llink2		PROTECT			SMALL	      1
+akttgl          PROTECT {DD-MM-YYYY}   SMALL         2
+aktjam          PROTECT {99:99}         SMALL         2
+aktkode		NOCHANGE UNSEEN			SMALL	      2
+
+EDITS(trans)
+e.Validate aktkode VALIDATE ppmbukidx mketakt 0 
+
+CALCS()
+cdjoinket		djoinket == 1 && akttype == "461" && aktdata == "POD"
+cket453			"BARANG SEDANG PROSES PACKING DI GUDANG DLP"
+cket455			"BARANG SEDANG PROSES PENALIAN DI GUDANG DLP"
+cket456			"BARANG DALAM PROSES SERAH DARI GUDANG DLP KE EKSPEDISI"
+cket457			"BARANG DITERIMA GUDANG EKSPEDISI"
+cketjualDLP		"JUAL DLP"
+cketjualEXP		"JUAL EXP"
+cket458			"BARANG SEDANG PROSES SORTIR EKSPEDISI"
+cket459pickup   	"BARANG DALAM PROSES PENUGASAN PICKUP OLEH DRIVER" + " " +STRIP(lpsinama)
+cket459drs		"BARANG DALAM PROSES PENUGASAN DAN MUAT OLEH DRIVER" + " " + STRIP(lpsinama) 
+cket459forwarding	"BARANG DALAM PROSES PENUGASAN VENDOR"                                       
+cket459hub		"BARANG DALAM PROSES PENUGASAN KIRIM DEPO OLEH DRIVER" + " " + STRIP(lpsinama) 
+cket459toko		"PENUGASAN TOKO AMBIL SENDIRI OLEH TOKO" + " " + STRIP(lpenerima)                       
+cket460			"DRIVER TERIMA PENUGASAN KIRIM"         
+cket461			"BARANG SEDANG PROSES KIRIM KE" + " " + STRIP(lnamatujuan)        
+cket463			"BARANG DITERIMA DI HUB"                
+cket466			"BARANG DALAM PROSES RETUR"             
+cketkrmtoko		"BERHASIL DIAMBIL OLEH TOKO" + " " + STRIP(lpenerima)                                                        
+cketblktoko		"GAGAL DIAMBIL OLEH TOKO" + " " + STRIP(lpenerima)                   
+ckettoko		"PROSES AMBIL OLEH TOKO" + " " + STRIP(lpenerima)
+cketrtr			"BARANG SUDAH DI RETUR KE TOKO"         
+cketsrhtrmexp		"BARANG SEDANG PROSES SERAH TERIMA EKSPEDISI"
+ckettrmexp2		"BARANG SEDANG PROSES SORTIR EKSPEDISI DI" + " " + STRIP(lnamatujuan)
+
+cketPACKING		aktdata == "PACKING"		/*453*/
+cketPENALIAN		aktdata == "PENALIAN"		/*455*/
+cketSERAH		aktdata == "SERAH"		/*456*/
+cketTERIMA		aktdata == "RESI"		/*457*/
+cketJUALDLP		aktdata == "PSTJL"		/* 603*/
+cketJUALEXP		aktdata == "JUAL"		/* 660 */
+cketSORTIR		aktdata == "TRMEXP" && akttype2 != "Op"		/*458*/
+cketPENUGASANPICKUP	aktdata == "PENUGASAN" && djoinmts == 1 && lmtsuntuk == "PICKUP" && djoinpsi == 1			/*459*/
+cketPENUGASANDRS	aktdata == "PENUGASAN" && djoinmts == 1 && lmtsuntuk == "DRS" && djoinpsi == 1 				/*459*/
+cketPENUGASANFORWARDING	aktdata == "PENUGASAN" && djoinmts == 1 && lmtsuntuk == "FORWARDING"					/*459*/
+cketPENUGASANHUB	aktdata == "PENUGASAN" && djoinmts == 1 && lmtsuntuk == "HUB" && djoinpsi == 1 				/*459*/
+cketPENUGASANTOKO	aktdata == "PENUGASAN" && djoinmts == 1 && lmtsuntuk == "TOKO" && djoinmtd == 1 && djoincmptoko == 1	/*459*/
+cketTERIMAPENUGASAN	aktdata == "TPENUGASAN"	&& aktket == "ISI_BENSIN1"	/*460*/
+cketPROSESKRM		aktdata == "TPENUGASAN" && aktket != "ISI_BENSIN1" && aktket != "ISI_BENSIN2" && djoinppm == 1 && djointbdtcl == 1 /*461*/
+cketHUB			aktdata == "TRMDEPO"            /*463*/
+cketRETUR		aktdata == "RETUR"              /*466*/
+cketTRMEXP2		aktdata == "TRMEXP2"
+
+cketPOD			aktdata == "POD" && djoinmts == 1 && lmtsuntuk != "TOKO" &&
+			(djoinppm == 1   && djointbdtcl == 1 && ((djoinmtd == 1 && djoincmptoko == 1) || djoinamt == 1 || djoinalmtoko == 1))
+
+cketKRMtk		 aktdata == "POD" && djoinmts == 1 && lmtsuntuk == "TOKO" && (djoinmtd == 1 && djoincmptoko == 1) /*KRM*/
+cketBLKtk		 aktdata == "POD" && djoinmts == 1 && lmtsuntuk == "TOKO" && (djoinmtd == 1 && djoincmptoko == 1)/*BLK*/
+
+
+cketRTR			aktdata == "RTR"                /*RTR*/
+cketOPT			aktdata == "OTP" && djoinmtd == 1 && djoincmptoko == 1 /*TOKO*/
+cblanks			BLANKS
+ctipesrhtrm		aktdata == "TRGTTRMEX"
+cdjoinaktpng            djoinaktpng == 1
+cdjoinaktpng2           djoinaktpng2 == 1
+
+MAP(mketakt)
+lblanks         	laktnobuk1      REPLACE
+laktnobuk1      	laktnobuk       REPLACE_IF cdjoinaktpng
+lblanks         	laktnobuk2      REPLACE
+laktnobuk2      	laktnobuk       REPLACE_IF cdjoinaktpng2
+cblanks			lket	DO_CALC
+cket453			lket	DO_CALC_IF cketPACKING		
+cket455			lket	DO_CALC_IF cketPENALIAN	
+cket456			lket	DO_CALC_IF cketSERAH  		
+cket457			lket	DO_CALC_IF cketTERIMA   		
+cketjualDLP		lket	DO_CALC_IF cketJUALDLP 		
+cketjualEXP		lket	DO_CALC_IF cketJUALEXP 		
+cket458			lket	DO_CALC_IF cketSORTIR   		
+cket459pickup		lket	DO_CALC_IF cketPENUGASANPICKUP		
+cket459drs		lket	DO_CALC_IF cketPENUGASANDRS		
+cket459forwarding	lket	DO_CALC_IF cketPENUGASANFORWARDING
+cket459hub		lket	DO_CALC_IF cketPENUGASANHUB		
+cket459toko		lket	DO_CALC_IF cketPENUGASANTOKO
+cket460			lket	DO_CALC_IF cketTERIMAPENUGASAN
+cket461			lket	DO_CALC_IF cketPROSESKRM	
+ckettoko		lket	DO_CALC_IF cketOPT	
+cket463			lket	DO_CALC_IF cketHUB      		
+cket466			lket	DO_CALC_IF cketRETUR    		
+
+aktket			lket	REPLACE_IF cketPOD
+cketkrmtoko		lket	DO_CALC_IF cketKRMtk	
+cketblktoko		lket	DO_CALC_IF cketBLKtk    		
+
+cketrtr			lket	DO_CALC_IF cketRTR
+cketsrhtrmexp		lket	DO_CALC_IF ctipesrhtrm
+ckettrmexp2		lket	DO_CALC_IF cketTRMEXP2      		
+cblanks			llink1	DO_CALC
+lketstr1		llink1	REPLACE_IF cdjoinket
+cblanks			llink2	DO_CALC
+lketstr2		llink2	REPLACE_IF cdjoinket
+
+
+CALCS()
+cdataok          aktdata != "PICKMUL" && aktdata != "PICKSLS" && aktdata != "PODTTD" && aktdata != "AWBTTD" && aktket != "ISI_BENSIN2" && akttype2 != "Op" && akttype != "HISJUAL" && aktdata != "KIRIM" && aktdata != "BALIK" && aktdata != "PODFOTO" && aktdata != "ACCTOKO" && aktdata != "FORMBRG" && aktdata != "PODTOKO" && aktdata != "SRTJLN" && aktdata != "MTFP" && aktdata != "PACKINGCTK" && aktdata != "TRGTPICK" && aktdata != "TRGTLOAD" && aktdata != "TRGTDRIVER" && aktdata != "TRGTKIRIM" && aktdata != BLANKS && aktdata != "TRGTPACK" && aktdata != "CASDET" && aktdata != "TRGTPENALI" && aktdata != "DTLKRM"
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_SELECT cdataok
+SFL_LINES(15)
+SFL_SORT_BY_FIELD aktprm	/*akttgl aktjam*/
+SFL_SORT_UPDOWN UP
+SFL_TARGET
+aktkodtypidx   lnobuk2
+
+END_SCREEN

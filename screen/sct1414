@@ -1,0 +1,138 @@
+SCREEN 1414 QUERY_TYPE i.UplParfum
+SCR_FILE mts
+SCR_NXT_POSTING_IF cOPEN 4702
+SCR_LOGFLD mtsnobuk 
+SCR_DOCUPLFLD mtsnobuk
+SCR_UPL_DIRFLD mtstgl
+SCR_DOCUPLFLD_DBCALCS dupdmts
+SCR_NXT_MAP mnext
+
+SCR_NXT_MSG IF cbknopen1 Belum Upload File
+            IF cbknopen2 Nama File Tidak Boleh Kosong
+LOCAL
+PGM_FIELDS
+lversi		STRING		21
+lOK		STRING		5
+
+MAP(mnext)
+mtsnobuk  	r_string1    	REPLACE
+mtsket    	r_string2    	REPLACE
+mtsscr    	r_string3    	REPLACE
+mtsjml		r_double1	REPLACE
+
+CALCS()
+cOPEN       		mtssts == "OPEN" && mtstypbrg == "OK" && mtsket != BLANKS||mtssts == "INPG" && mtstypbrg == "OK" && mtsket != BLANKS 
+cbknopen1      		mtssts == "OPEN" && mtstypbrg == BLANKS
+cbknopen2      		mtsket == BLANKS
+cnamafile      		"docupload/" + THBLS(mtstgl) + "/" + STRIP(mtsnobuk) + "/lapparfum.txt"
+
+
+MAP(mupdpmb)
+lOK			mtstypbrg	REPLACE
+cnamafile		mtsket		DO_CALC
+gv_INPG                 mtssts          REPLACE
+
+
+DBCALCS(dupdmts)
+DBC_COMMAND  UPDATE
+DBC_TARGET mtsprmidx mtsprm 
+DBC_MAP mupdpmb
+
+
+IMAGE(master) 
+/-------------------------------------\
+ /------------------------------------\
+  i.Tgl     : _________________                                
+  i.NoDo    : _________________   
+  t.Tipe    : ________________
+  i.Sts     : _________  _____                                
+  i.Dlmt    : _______________
+  i.Namfil  : _______________________
+              _________       ________  
+ \------------------------------------/ 
+ /---------DOCUPLOAD------------------\
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+  
+                         
+ \------------------------------------/
+\-------------------------------------/
+
+FIELD(master)
+   mtstgl         PROTECT NOCHANGE {DD-MM-YY} INPUTRI   1 
+   mtsnobuk       PROTECT                     INPUTRI   2
+   mtsgrup	  NOCHANGE		      INPUTRI   3 
+   mtssts         NOCHANGE                    INPUTRI   4 
+   mtstypbrg      PROTECT		      INPUTRI   5
+   mtsjml	  NOCHANGE NUMERIC            INPUTRI	6
+   mtsket	  PROTECT                     INPUTRI	7
+   lversi         PROTECT                     INPUTRI   9
+   mtsdata	  PROTECT                     INPUTRI	8
+
+DEFAULT(master)
+lversi	  INIT	      V07102025
+lOK	  INIT	      OK
+mtstgl    INIT        {g_tgltrn}
+mtssts    INIT        OPEN
+mtsscr    INIT        {g_scrnumstr}
+mtsdata   INIT        UPLPARFUM
+mtsdata   INIT_QUERY  UPLPARFUM
+mtsdvs    INIT        H2
+mtsgrup   DFALT_SCAN  	BLANKS
+		      	UPL_LAP_ADS
+                        UPL_LAP_TARGET
+
+mtsjml	DFALT_SCAN    1 "Tab (	)"
+                      2 "Titik Koma (;)"
+                      3 "Garis Tegak (|)"
+
+EDITS(master)
+e.Mandatory	mtsnobuk	MANDATORY
+e.Mandatory	mtsgrup		MANDATORY
+
+CALCS()
+cotY       	stsotobukti == "Y"
+cnomer     	"USP" + THBLS(g_tgltrn) + "-"
+ctypadd    	g_curcmd == 1
+
+MAP(mnomer)
+cnomer     	mtsnobuk    	DO_CALC_IF ctypadd
+
+HOOKS(master)
+AFTER_INPUT    	cur_field=mtssts  	DO_MAP SHOW IF cotY mnomer
+
+IMAGE(transt)
+/----------------------t----------\
+| i.KdBrg              | i.Nom    |
+\----------------------.----------/
+
+IMAGE(trans)
+|______________________|__________|
+
+FIELD(trans)
+	mtdbrg		NOCHANGE	INPUTRI		1
+	mtdhrg		NOCHANGE	INPUTRI		2
+
+CALCS()
+cCLSD		mtssts == "CLSD" || mtssts == "INPG"
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_COND cCLSD
+SFL_TITLE(transt)
+SFL_TARGET
+	mtdbukurtidx	mtsnobuk
+
+MAP(maddsub)
+mtsnobuk        mtsnobuk  REPLACE
+
+SPCALCS(sadd)
+DO_LIB_IF cotY	ap_dbclc(DNAME daddsub,DCOMMAND ADD_SUB,DFILE mts,DLTARGET mtsbukidx mtsnobuk,DLLEN {stspjbuk},DMAP maddsub);
+
+POSTING(master)
+   PST_SUB_ADDCMD sadd
+
+END_SCREEN
+

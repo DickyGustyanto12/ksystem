@@ -1,0 +1,221 @@
+SCREEN 4670 APP_TYPE  s.PostJualKredit
+/*
+SCR_NXT_POSTING 4545
+SCR_NXT_MAP mnext
+*/
+
+LOCAL
+PGM_FIELDS
+lversi		STRING		21
+lnobuk 		STRING		21 
+
+/*lscr            STRING          5*/
+lbrdnobuk	STRING		21
+lbrdsts  	STRING		5 
+lkunciabsen	STRING		11
+lCL    		STRING		3
+lINPG  		STRING		5
+l403   		STRING		5
+l603   		STRING		5
+lnip403		STRING		21
+lnipadh		STRING		21
+ltglbsk		DATE		4
+lthbl21		STRING		21
+ladh		STRING		21
+
+/*
+MAP(mnext)
+lnobuk		r_string1	REPLACE
+lscr  		r_string11	REPLACE
+*/
+
+DBCALCS(djoinabk) 
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	abkdatstskym   lkunciabsen lINPG lnip403 l403 g_tgltrn
+
+DBCALCS(djoinabkKVs) 
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	abkdatstskym   lkunciabsen lINPG ppmsales l603 ltglbsk ppmnobuk
+
+DBCALCS(djoinabkKVi) 
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	abkdatstskym   lkunciabsen lINPG ppmktp l603 ltglbsk ppmnobuk
+
+DBCALCS(djoinabkKVa) 
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	abkdatstskym   lkunciabsen lINPG lnipadh l603 ltglbsk ppmnobuk
+
+MAP(mjoinsgmadh)
+sgmstr5         lnipadh         REPLACE
+
+DBCALCS(djoinsgmadh)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      sgmdatstrbrg    gv_dtpiccab ppmdvs ladh lthbl21 ppmcab ppmcab
+        DBC_MAP         mjoinsgmadh
+
+IMAGE(master) 
+/--SCT4670----------------s.PostingJual------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |           i.NoBuk     : ____________________                                                 | |
+| \----------------------------------------------------------------------------------------------/ |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+   lnobuk    ALLCAPS             INPUTRI  	3 
+
+
+DEFAULTS(master)
+lversi 		INIT 	v07.05.23.2209 
+lnobuk		INIT	 {r_string1}
+
+lkunciabsen	INIT	KUNCIABSEN
+lINPG		INIT	INPG
+l403		INIT	403
+l603		INIT	603
+lCL 		INIT	CL 
+ladh		INIT	ADH
+
+IMAGE(trans) 
+ ______________ _____________ ______________ ____________________ ____________
+
+FIELD(trans)
+   ppmnobuk	NOCHANGE	NONE    1
+   ppmplg       NOCHANGE   	NONE    1
+   ppmgrup      NOCHANGE   	NONE    1
+   ppmcab      	PROTECT SCROLL  NONE    2
+   ppmdvs      	PROTECT SCROLL  NONE    2
+
+SUBFILE(trans)
+SFL_LINES(11) 
+
+SFL_TARGET
+ppmbukidx    lnobuk
+
+IMAGE(trans2t)  
+/--------------------t--------------------t--------------------t-----t----------\
+|                    |                    |                    |     |          |
+\--------------------.--------------------.--------------------.-----.----------/
+
+IMAGE(trans2) 
+|____________________|____________________|____________________|_____|__________|
+                        
+FIELD(trans2)
+btfbrdoto      	PROTECT   	INPUTRI     1 
+btfbrg          NOCHANGE       	INPUTRI     2 
+lbrdnobuk      	PROTECT   	INPUTRI     3 
+lbrdsts        	PROTECT   	INPUTRI     4 
+lnip403        	PROTECT   	INPUTRI     5 
+
+EDITS(trans2)
+t.ValidateBrd	btfbrdoto VALIDATE brdotoidx mbrd 0
+t.ValidateMts	lbrdnobuk VALIDATE mtsbukidx mmts 0
+
+MAP(mmts)
+mtstype1	lnip403		REPLACE
+
+MAP(mbrd)
+brdnobuk	lbrdnobuk	REPLACE
+brdsts		lbrdsts		REPLACE
+
+SUBFILE(trans2)
+SFL_TITLE(trans2t)
+SFL_LINES(3)    /* Rumusnya : 23 - base_row trans2 */
+SFL_TARGET
+btfbukstsidx	ppmnobuk lCL
+
+
+CALCS()
+cjoinabk1	djoinabk == 1
+cbrdsdhclsd	lbrdsts == "CLSD"
+
+cjoinKVs    	ppmsts == "INPG" && ppmsup == "KV" && ppmsales != BLANKS && djoinabkKVs == 0 
+cjoinKVi    	ppmsts == "INPG" && ppmsup == "KV" && ppmktp != BLANKS && djoinabkKVi == 0 
+cjoinKVa    	ppmsts == "INPG" && ppmsup == "KV" && lnipadh != BLANKS && djoinabkKVa == 0 
+cjoinsgmadh	djoinsgmadh == 1
+c603            "603"
+c603KV          "603KV"
+cbentuk603kv    "SEGERA SELESAIKAN PEMBAYARAN FAKTUR KANVAS"
+ctglbsk		g_tgltrn + 1
+cthbl		THBLS(ltglbsk)
+cRINP		"RINP"
+
+MAP(mmap2)
+lbrdnobuk	lbrdnobuk	REPLACE
+lbrdsts		lbrdsts		REPLACE
+lnip403		lnip403		REPLACE
+ctglbsk		ltglbsk		DO_CALC
+cthbl		lthbl21		DO_CALC
+
+MAP(mupdabkINKV)
+gv_CLSD	        abksts          REPLACE_IF cbrdsdhclsd
+
+MAP(maddabkKVs)
+lkunciabsen     abkdata         REPLACE
+ppmsales        abkkym          REPLACE
+cRINP           abksts          DO_CALC
+ppmnobuk        abknobuk        REPLACE
+ltglbsk         abktgl          REPLACE
+c603            abkscr          DO_CALC
+c603KV          abktype         DO_CALC
+cbentuk603kv    abkkym2         DO_CALC
+ppmnobuk 	abknoll 	REPLACE
+
+MAP(maddabkKVi)
+lkunciabsen     abkdata         REPLACE
+ppmktp          abkkym          REPLACE
+cRINP           abksts          DO_CALC
+ppmnobuk        abknobuk        REPLACE
+ltglbsk         abktgl          REPLACE
+c603            abkscr          DO_CALC
+c603KV          abktype         DO_CALC
+cbentuk603kv    abkkym2         DO_CALC
+ppmnobuk 	abknoll 	REPLACE
+
+
+MAP(maddabkKVa)
+lkunciabsen     abkdata         REPLACE
+lnipadh         abkkym          REPLACE_IF cjoinsgmadh
+cRINP           abksts          DO_CALC
+ppmnobuk        abknobuk        REPLACE
+ltglbsk         abktgl          REPLACE
+c603            abkscr          DO_CALC
+c603KV          abktype         DO_CALC
+cbentuk603kv    abkkym2         DO_CALC
+ppmnobuk 	abknoll 	REPLACE
+
+
+SPCALCS(sptrans)
+DO_LIB	ap_dbclc(DNAME dmap,DCOMMAND MAPMAP,DMAP mmap2);
+DO_LIB_IF cjoinKVs ap_dbclc(DNAME daddabkKVs,DCOMMAND ADD,DFILE abk,DMAP maddabkKVs);
+DO_LIB_IF cjoinKVi ap_dbclc(DNAME daddabkKVi,DCOMMAND ADD,DFILE abk,DMAP maddabkKVi);
+DO_LIB_IF cjoinKVa ap_dbclc(DNAME daddabkKVa,DCOMMAND ADD,DFILE abk,DMAP maddabkKVa);
+
+SPCALCS(sptrans2)
+DO_LIB	ap_dbclc(DNAME dmap2,DCOMMAND MAPMAP,DMAP mmap2);
+DO_LIB_IF cjoinabk1 ap_dbclc(DNAME dupdabkINKV,DCOMMAND UPDATE_RANGE,DTARGET abkdatstskym lkunciabsen lINPG lnip403 l403 g_tgltrn,DMAP mupdabkINKV);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+
+END_SCREEN

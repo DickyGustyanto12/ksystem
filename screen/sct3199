@@ -1,0 +1,224 @@
+SCREEN 3199 APP_TYPE  s.Postingcair
+
+LOCAL
+PGM_FIELDS
+/*lrekadm         STRING      21*/
+lalmsurvey	STRING	    11
+l1		INT2	    2
+l0		INT2	    2
+/*lbulanke        INT2  	    2
+lhapusflg       INT2        2*/
+lurt1    	INT2	    8 
+lurt3    	INT2	    8 
+lurt4    	INT2	    8 
+/*lawlbln         DATE        4
+lawlblnbsk      DATE        4
+ltgl25          DATE        4*/
+lTGL            STRING      11
+lnobuk 		STRING	    21 
+lrekpiu		STRING	    21 
+ldtarsip	STRING	    11 /*field untuk arsip*/
+lm2w            STRING          21
+lstarsip        STRING          11
+lpic            STRING          5
+lhmc            STRING          21
+lspv            STRING          21
+lpicpiut        STRING          21
+lbm             STRING          21
+lthbl           STRING          21
+ltbtkode2       STRING          21
+lspm            STRING          21
+lalmprop	STRING		21
+lalmkota	STRING		21
+lalmkec		STRING		21
+lalmkel		STRING		21
+lalmjalan	STRING		151
+lkunciabsen	STRING		11
+l865		STRING		5
+lcairpinj       STRING		11
+ltgl            DATE   	         4
+
+
+lpernyataan	STRING		21
+
+MAP(mjoinalm)
+almprop		lalmprop	REPLACE
+almkota		lalmkota	REPLACE
+almkec		lalmkec		REPLACE
+almkel		lalmkel		REPLACE
+almjalan	lalmjalan	REPLACE
+
+DBCALCS(djoinalm)
+DBC_COMMAND     JOIN
+DBC_TARGET      almdatotobuk    lalmsurvey btmplg
+DBC_MAP		mjoinalm
+    
+DBCALCS(djoinpik)
+DBC_COMMAND     JOIN
+DBC_TARGET      pikdatbukidx    gv_dtpiu bkmnobuk
+  
+
+MAP(mjointbtkel)
+tbtkode2	ltbtkode2	REPLACE
+
+DBCALCS(djointbtkel)
+DBC_COMMAND	JOIN
+DBC_TARGET	tbtdattypkod	gv_dtkota gv_dtkota21 lalmprop lalmkota lalmkec lalmkel
+DBC_MAP		mjointbtkel
+
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            i.Kode     : ____________                                                         | |
+| \----------------------------------------------------------------------------------------------/ |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+ltgl     	ALLCAPS {DD-MM-YYYY} INPUTRI  	3 
+
+CALCS()
+cthbl           THBLS(g_tgltrn)
+
+DEFAULTS(master)
+lthbl           INIT            {cthbl}
+lspv            INIT            SPVKOL
+lbm             INIT            BM
+lhmc            INIT            HMC
+lpicpiut        INIT    PICPIUT
+lalmsurvey	INIT	ALMSURVEY
+lTGL            INIT    TGL
+lnobuk		INIT	{r_string1}
+lurt1		INIT	1
+lurt3		INIT	3
+lurt4		INIT	4
+l1		INIT	1
+l0		INIT	0
+ldtarsip	INIT	DTARSIP
+lm2w            INIT    M2W
+lstarsip        INIT    STARSIP
+lpic            INIT    PIC
+lspm            INIT    SPM
+lkunciabsen	INIT	KUNCIABSEN
+l865		INIT	865
+lpernyataan	INIT	PERNYATAAN
+lcairpinj       INIT    CAIRPINJ
+ltgl            INIT    {g_tgltrn}
+
+
+IMAGE(trans) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=8} 
+| __________________________ |________|_______________|______________|
+
+FIELD(trans)
+bkmnobuk		NOCHANGE		INPUTRI 1
+bkmsts			PROTECT                 INPUTRI 2
+bkmnobs			NOCHANGE		INPUTRI 3
+btmnopj			NOCHANGE		INPUTRI 3
+
+EDITS(trans)
+e.Validatefaktur	bkmnobs VALIDATE btmbukidx    mbtm 
+e.Valdiatenegoharga	bkmnobs	VALIDATE nhmdatbukidx mnhm {Pgv_dtbukutamu}
+e.Validatefaktur	btmnopj VALIDATE pikdatbukidx mpik {Pgv_dtpiu}
+e.ValidateNoBukTamu	bkmnobs VALIDATE jmnnoidx mjmn 
+
+MAP(mnhm)
+nhmnobuk		nhmnobuk	REPLACE
+
+MAP(mbtm)
+btmnobuk		btmnobuk	REPLACE
+
+MAP(mpik)
+piknobuk		btmnopj 	REPLACE
+
+MAP(mjmn)
+jmnno			jmnno		REPLACE
+jmnspec1        	jmnspec1        REPLACE
+jmnspec2       		jmnspec2        REPLACE
+jmnth          		jmnth           REPLACE
+jmnkota         	jmnkota         REPLACE
+jmnlok          	jmnlok          REPLACE
+jmnnopol        	jmnnopol        REPLACE
+jmnnamamb		jmnnamamb	REPLACE
+
+
+CALCS()
+cCLSD    bkmsts=="CLSD"
+
+SUBFILE(trans)
+SFL_SELECT cCLSD
+SFL_LINES(5)    
+
+SFL_TARGET
+bkmtgldtjnst   ltgl lcairpinj 
+/*bkmbukidx   lnobuk */
+
+CALCS()
+cK		"K"
+caddpik		djoinalm == 1
+cbknGDI		btmtypbyr != "MGA"
+cGDI		btmtypbyr == "MGA"
+c1		1
+cjointbtkel	djointbtkel==1
+cjoinpik        djoinpik==0
+
+
+MAP(maddpik)
+bkmscr                	pikscr              REPLACE			
+bkmtgl  		piktglriil	    REPLACE
+gv_dtpiu          	pikdata             REPLACE			
+bkmnobuk           	piknobuk            REPLACE			
+btmlokjual             	pikcabpiu           REPLACE			
+btmlokjual              pikcab	 	    REPLACE_IF cGDI
+btmcab			pikcab	 	    REPLACE_IF cbknGDI
+btmdvs         		pikdvs              REPLACE			
+bkmbisnis          	pikbisnis           REPLACE
+bkmtgl	           	piktglfak           REPLACE			
+nhmtenor       		piklama             REPLACE_IF cbknGDI			
+c1             		piklama             DO_CALC_IF cGDI			
+nhmtglang1  		piktglang1          REPLACE			
+piktglang1         	piktgljtp           REPLACE			
+nhmbsrang 	        pikangbl            REPLACE			
+nhmtotpok      		piksispok           REPLACE			
+nhmtotpok      		piksispokabl        REPLACE			
+nhmtotpok      		piktotpok           REPLACE			
+gv_INPG        		piksts              REPLACE
+cK           		piktk               DO_CALC
+btmnokk			piknokk		    REPLACE
+btmplg			pikktp		    REPLACE
+btmplg			pikplg		    REPLACE
+nhmperbg           	pikperbgf           REPLACE
+nhmbgstd           	pikperbgm           REPLACE
+btmtypbyr          	piktypbyr           REPLACE
+lrekpiu			piknobbm	    REPLACE
+btmnobuk		piknobtm	    REPLACE
+lalmprop		lalmprop	    REPLACE_IF caddpik
+lalmkota		lalmkota	    REPLACE_IF caddpik
+lalmkec			lalmkec		    REPLACE_IF caddpik
+lalmkel			lalmkel		    REPLACE_IF caddpik
+ltbtkode2		pikkel		    REPLACE_IF cjointbtkel
+
+SPCALCS(sptrans)
+DO_LIB_IF cjoinpik ap_dbclc(DNAME daddpik, DCOMMAND ADD,DFILE pik,DMAP maddpik);
+
+POSTING(trans)
+	PST_COMMAND sptrans
+
+END_SCREEN

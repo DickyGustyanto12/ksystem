@@ -1,0 +1,148 @@
+SCREEN 816 QUERY_TYPE t.QUOTASTOK
+SCR_FILE tgm
+SCR_LOGFLD tgmprm
+
+LOCAL
+PGM_FIELDS
+lversi          STRING          21
+lthbl           STRING          21
+ltbddata        STRING          11
+lBRCDATA        STRING          11
+ltomdet_1d      STRING          30
+
+IMAGE(master)
+/------------------------------------------------\
+|/----------------------------------------------\|
+|| t.Tgl     : _____________ __________ ____ ___||
+|| t.Thbl    : _____________                    ||
+|\----------------------------------------------/|
+|/----------------------------------------------\|
+|| _____________                                ||
+|\----------------------------------------------/|
+\------------------------------------------------/
+
+FIELD(master)
+tgmtgl          NONE {DD-MM-YYYY}               INPUTRI 1
+tgmdata         PROTECT QPROTECT UNSEEN        INPUTRI 2
+tgmoto          PROTECT QPROTECT UNSEEN       INPUTRI 3
+tgmtype         PROTECT          UNSEEN       INPUTRI 4
+
+lthbl           ALLCAPS                         INPUTRI 5
+ltomdet_1d      TOMBOL                          INPUTRI 6
+
+DEFAULT(master)
+lversi          INIT            v03082026
+ltomdet_1d      INIT            "1d. Detail 1"
+tgmdata         INIT_ADD        TGL
+tgmdata         INIT_QUERY      TGL
+tgmtgl          INIT_QUERY      {g_tgltrn}
+tgmtype         INIT_ADD        HK
+tgmtype         INIT_QUERY      HK
+ltbddata        INIT            QUOTASTOK
+lBRCDATA        INIT            BARANGBAGI
+
+
+
+EDITS(master)
+e.Validate      tgmoto    VALIDATE      tgmotoidx mthbl
+
+CALCS()
+cthbl          THBLS(tgmtgl)
+
+MAP(mthbl)
+cthbl           lthbl   DO_CALC
+
+IMAGE(transt)
+/-------t---------t---------t--------------t--------------t-----------\
+|t.Thbl | t.Cab   | t.Dvs   |t.AreaBsr     | t.Area       | t.Pic     |
+\-------.---------.---------.--------------.--------------.-----------/
+
+IMAGE(trans)
+|_______|_________|_________|______________|______________|___________|
+
+FIELD(trans)
+tbdkode2        ALLCAPS         INPUTRI 1
+tbdlv1          ALLCAPS         INPUTRI 2
+tbdlv2          ALLCAPS         INPUTRI 3
+tbdlv4          ALLCAPS         INPUTRI 5
+tbdkode         ALLCAPS         INPUTRI 4
+tbdlv3          ALLCAPS         INPUTRI 6
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_TITLE(transt)
+SFL_TARGET
+        tbddatkod2id   ltbddata lthbl
+
+IMAGE(trans2t)
+/-----------------------------------------------------------------------------------------------------------\
+|t.KodeBrg      __________________  ______|                                |                                |
+|t.TgtJualNas   _______________.__        |                                |                                |
+|t.TgtJualArea  _______________.__        |                                |                                |
+|t.StokTtl      __________________        |                                |                                |
+|t.QuotaKlik    __________________        |                                |                                |
+|t.QuotaAhass   __________________        |                                |                                |
+|t.QuotaDlp     __________________        |                                |                                |
+|t.QuotaBrbg    _______________.__        |           t.Pergros            |           t.Perretail          |
+|------t------------t------t--------------t--------t-------t-------t-------t--------t-------t-------t-------|
+|t.Cab | i.Area     |t.Thbl|t.KodeBrg     | t.QAwl |t.(+)  |t.(-)  |t.QAkh | t.QAwl |t.(+)  |t.(-)  |t.QAkh |
+\------.------------.------.--------------.--------.-------.-------.-------.--------.-------.-------.-------/
+
+FIELD(trans2t)
+brckode         ALLCAPS         INPUTRI 1
+brcstr2         ALLCAPS         INPUTRI 2
+brcmsk          NUMERIC         INPUTRI 3
+brcdf3          NUMERIC         INPUTRI 4
+brcklr          NUMERIC         INPUTRI 5   /* stok total */
+brchrgpjakh     NUMERIC         INPUTRI 5   /* quota klik */
+brcsdawl        NUMERIC         INPUTRI 5   /* quota ahass */
+brcdf5          NUMERIC         INPUTRI 6   /* quota dlp */
+brcdf4          NUMERIC         INPUTRI 6   /* quota dlp */
+
+IMAGE(trans2)
+|______|____________|______|______________|________|_______|_______|_______|________|_______|_______|_______| 
+
+FIELD(trans2)
+brccab          ALLCAPS         INPUTRI 1
+brctype2        ALLCAPS         INPUTRI 2
+brcbrg          ALLCAPS         INPUTRI 3
+brckode         ALLCAPS         INPUTRI 4
+/* GROSIR*/
+brcdf1          ALLCAPS         INPUTRI 5
+brchrgbl        ALLCAPS         INPUTRI 6
+brchrgjl        ALLCAPS         INPUTRI 7
+brcsdakhbl      ALLCAPS         INPUTRI 8
+/* RETAIL */
+brcdf2          ALLCAPS         INPUTRI 9
+brchrgbl2       ALLCAPS         INPUTRI 10
+brchrgjl2       ALLCAPS         INPUTRI 11
+brchrgblakh     ALLCAPS         INPUTRI 12
+
+SUBFILE(trans2)
+SFL_LINES(10)
+SFL_TITLE(trans2t)
+SFL_TARGET
+        brcdttypidx   lBRCDATA tbdkode2 tbdlv1 tbdlv2 tbdkode
+  /*    brcdttypidx   brcdata  brcbrg brccab brctype brctype2 */        
+ /*     brcdttypidx   brcdata  brcbrg brccab brctype brctype2 brckode */
+
+CALCS()
+c0		0
+cboleh		g_usrkode=="1004315"
+
+PERMIT(master)
+PMT_UPDALL_COND c0
+PMT_DEL_COND 	c0
+
+PERMIT(trans)
+PMT_ADD_COND	cboleh
+PMT_UPDALL_COND cboleh
+PMT_DEL_COND 	cboleh
+
+PERMIT(trans2)
+PMT_ADD_COND	cboleh
+PMT_UPDALL_COND cboleh
+PMT_DEL_COND 	cboleh
+
+
+END_SCREEN

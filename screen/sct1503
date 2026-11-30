@@ -1,0 +1,282 @@
+SCREEN 1503 REPORT_TYPE s.LapNrc 
+
+LOCAL
+PGM_FIELDS
+lpil   	    	    	INT2		2
+lthbl   		STRING		11
+lthbl2   		STRING		11
+lth     		STRING		5
+ltype   		STRING		11
+lcab_awl		STRING		21
+lcab_akh		STRING		21
+lpt     		STRING		21
+lpete   		STRING		21
+lnamapete   		STRING		21
+linfoumum		STRING		21
+ltanggal		DATE		4
+ltanggal2		DATE		4
+ldata   		STRING		21
+lcek			INT2		2
+
+IMAGE(report) 
+/--------------------------s.LapNrc-----------------------------------------\
+spasi
+ /---------------------------------------------\ /-----------------------------------\
+    i.Data     : _________
+    i.Tgl      : ____________ s/d ____________    i.Cab   : __________  ___________
+    i.Typ      : ___________             	  i.ThBl  : __________  ___________
+    i.Pil      : __ t.pt : ______ ____________	  i.Th    : __________
+    t.Cek      : __	                                 
+ \---------------------------------------------/ \-----------------------------------/
+spasi
+\---------------------------------------------------------------------------/
+
+FIELD(report)
+ldata     		NOCHANGE                INPUTRI		1
+ltanggal  		NONE {DD-MM-YY}         INPUTRI		2
+ltanggal2  		NONE {DD-MM-YY}         INPUTRI		3
+lcab_awl  		ALLCAPS                 INPUTRI		    8
+lcab_akh  		ALLCAPS                 INPUTRI		    9
+
+ltype     		NOCHANGE                INPUTRI		4
+lthbl   		ALLCAPS       		INPUTRI 	    10
+lthbl2   		ALLCAPS       		INPUTRI 	    11
+lpil      		NOCHANGE                INPUTRI		5
+lpete     		ALLCAPS                 INPUTRI		    6
+lnamapete     		PROTECT                 INPUTRI		    6
+lth     		ALLCAPS       		INPUTRI 	    12
+lcek			NOCHANGE		INPUTRI 	7
+
+CALCS()
+csts1			ststglprjgl != BLANKS
+csts0			ststglprjgl == BLANKS
+cststglprjgl		ststglprjgl + 1
+
+DEFAULTS(report)
+IF csts1 ltanggal	INIT		{cststglprjgl}
+IF csts0 ltanggal	INIT		{g_tgltrn}
+
+ldata  		DFALT_SCAN         	BLN "Data Neraca Bulanan"
+					THN "Data Neraca Tahunan"
+lpt		INIT			PT
+linfoumum	INIT			INFOUMUM
+ltype		INIT			CAB /*{stssetnrc}*/
+/*
+ltype  		DFALT_SCAN  		CAB "Neraca per Cabang"
+                          		PST "Neraca per Bisnis"
+					*/
+
+lpil    	DFALT_SCAN         	1 "Neraca 1 Bulan "
+					2 "Neraca 12 Bulan "
+					3 "Neraca Saldo 6 Kolom"
+					4 "Neraca Express"
+					5 "Neraca 1 Bulan Per Bisnis"
+					6 "Neraca 1 Bulan Dlp"
+					7 "Neraca 1 Bulan Parfum"
+					8 "Neraca 1 Bulan Dlp Per Cab"
+
+lcek		DFALT_SCAN		1 "Saldo Akhir"
+					2 "Saldo Awal"
+CALCS()
+cpil1		lpil == 1
+cpil2		lpil == 2
+cpil1BLN	lpil == 1 && ldata == "BLN"
+cpil1TGL	lpil == 1 && ldata == "TGL"
+cpil4		lpil == 4
+cpil5		lpil == 5
+cpil5t		lpil != 5
+cpil6		lpil == 6
+cpil7		lpil == 7
+
+EDITS(report)
+e.MandatoryTgl ltanggal MANDATORY
+e.MandatoryData ldata MANDATORY
+e.MandatoryPil lpil MANDATORY
+e.MandatoryBl lthbl MANDATORY_IF cpil1
+e.MandatoryTh lth MANDATORY_IF cpil2
+e.MandatoryPT lpete MANDATORY_IF cpil5
+e.MandatoryPT lpete MANDATORY_IF cpil7
+e.ValidateCab lcab_awl VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+e.Validatethbl lpete VALIDATE tbddatkodidx mtbd stbd {Pgv_dttabel} {Plinfoumum} {Plpt}
+
+HELPS(report)
+h.CabKsg lcab_awl
+
+MAP(mcab)
+cabkode		lcab_awl	REPLACE
+cabkode		lcab_akh	REPLACE
+
+MAP(mtbd)
+tbdkode		lpete   	REPLACE
+tbdkettype	lnamapete	REPLACE
+
+CALCS()
+cthbl		THBLS(ltanggal)
+cth		THBLS_YYYY(ltanggal)
+czzz		"zzz"
+cBLANKS		BLANKS
+cbknTHN		ldata != "THN"
+cthksg		lthbl2 == BLANKS
+ccabksg		lcab_awl == BLANKS && ltype == "CAB"
+ctgl    	THBLS_YYYY(ltanggal) + THBLS_MM(ltanggal) + THBLS_DD(ltanggal)
+
+MAP(misi)
+cthbl		lthbl 		DO_CALC_IF cpil1BLN
+ctgl 		lthbl 		DO_CALC_IF cpil1TGL
+cth  		lth   		DO_CALC_IF cpil2
+
+MAP(mksg)
+cBLANKS		lthbl		DO_CALC_IF cpil2
+cBLANKS		lth  		DO_CALC_IF cpil1
+cBLANKS		lth  		DO_CALC_IF cpil6
+
+MAP(mcab_zzz)
+czzz		lcab_akh	DO_CALC
+
+MAP(mtgl)
+ltanggal	ltanggal2	NO_REPLACE
+
+MAP(mthbl2)
+lthbl		lthbl2		REPLACE
+
+HOOKS(report)
+BEFORE_INPUT		cur_field=lcab_awl   		DO_SKIP_IF cpil5
+BEFORE_INPUT		cur_field=lcab_akh   		DO_SKIP_IF cpil5
+BEFORE_INPUT		cur_field=lpete      		DO_SKIP_IF cpil5t
+BEFORE_INPUT		cur_field=lthbl      		DO_SKIP_IF cpil2
+BEFORE_INPUT		cur_field=lth      		DO_SKIP_IF cbknTHN
+
+AFTER_INPUT		cur_field=lcab_awl 		DO_MAP SHOW IF ccabksg mcab_zzz
+AFTER_INPUT		cur_field=lthbl    		DO_MAP SHOW IF cthksg mthbl2   
+AFTER_INPUT		cur_field=ltanggal 		DO_MAP SHOW mtgl
+AFTER_INPUT		cur_field=ltanggal 		DO_MAP SHOW misi
+AFTER_INPUT		cur_field=lpil	 		DO_MAP SHOW misi
+AFTER_INPUT		cur_field=lpil	 		DO_MAP SHOW mksg
+
+MAP(mparam1)
+lthbl   		lthbl   			REPLACE
+lcab_awl		lcab_awl			REPLACE	
+lcab_akh		lcab_akh			REPLACE				
+
+MAP(mparam1a)
+lth       		lth     			REPLACE
+
+MAP(mparam2)
+lthbl     		lthbl     			REPLACE
+lcab_awl		lcab_awl			REPLACE
+lcab_akh		lcab_akh			REPLACE				
+
+MAP(mparam3)
+lthbl                   lthbl                           REPLACE
+lthbl                   lthbl                           REPLACE
+
+MAP(mparam4)
+lthbl			lthbl				REPLACE
+lpete    		lpete   			REPLACE
+
+CALCS()
+cpil1CAB		lpil == 1 && ltype == "CAB" && lcek == 2
+cpil1CABa		lpil == 1 && ltype == "CAB" && lcek == 1
+cpil2CAB		lpil == 2 && ltype == "CAB"
+cpil3CAB		lpil == 3 && ltype == "CAB"
+cpil1PST		lpil == 1 && ltype == "PST"
+cpil3PST		lpil == 3 && ltype == "PST"
+cpil5a			lpil == 5 && lcek == 1
+cpil5b			lpil == 5 && lcek == 2
+cpil6CABa		lpil == 6 && ltype == "CAB" && lcek == 1
+cpil7a			lpil == 7 && lcek == 1
+cpil7b			lpil == 7 && lcek == 2
+cpil8CABa		lpil == 8 && ltype == "CAB" && lcek == 1
+
+RTREE(report1)
+RT_COND cpil1CAB                   
+USES_SCRIPT(scr1503a.rptdesign)  
+RT_MAP	mparam1
+RT_HTML
+
+RTREE(report2)
+RT_COND cpil2CAB                   
+USES_SCRIPT(scr1503b.rptdesign)  
+RT_MAP	mparam1a
+RT_HTML
+
+RTREE(report3)
+RT_COND cpil3CAB                   
+USES_SCRIPT(scr1503nrc-1.rptdesign)  
+RT_MAP	mparam2
+RT_HTML
+
+/*
+RTREE(report4)
+RT_COND cpil4
+USES_SCRIPT(scr1503d.rptdesign)  
+RT_MAP	mparam3
+RT_HTML
+*/
+
+RTREE(report4)
+RT_COND cpil1PST                   
+USES_SCRIPT(scr1503a_b.rptdesign)  
+RT_MAP	mparam1
+RT_HTML
+
+RTREE(report5)
+RT_COND cpil3PST                   
+USES_SCRIPT(scr1503nrc-3.rptdesign)  
+RT_MAP	mparam1
+RT_HTML
+
+RTREE(report6)
+RT_COND cpil1CABa
+USES_SCRIPT(scr1503a1.rptdesign)  
+RT_MAP	mparam1
+RT_HTML
+
+RTREE(report7)
+RT_COND cpil4
+USES_SCRIPT(scr1503express.rptdesign)
+RT_MAP  mparam3
+RT_HTML
+
+RTREE(report8)
+RT_COND cpil5a
+USES_SCRIPT(scr1503a1p5.rptdesign)
+RT_MAP  mparam4
+RT_HTML
+
+RTREE(report8b)
+RT_COND cpil5b
+USES_SCRIPT(scr1503a2p5.rptdesign)
+RT_MAP  mparam4
+RT_HTML
+
+
+RTREE(report9)
+RT_COND cpil6CABa
+USES_SCRIPT(scr1503e1.rptdesign)  
+RT_MAP	mparam1
+RT_HTML
+
+
+RTREE(report10)
+RT_COND cpil7a
+USES_SCRIPT(scr1503a1p7.rptdesign)
+RT_MAP  mparam4
+RT_HTML
+
+RTREE(report10b)
+RT_COND cpil7b
+USES_SCRIPT(scr1503a2p7.rptdesign)
+RT_MAP  mparam4
+RT_HTML
+
+
+RTREE(report11)
+RT_COND cpil8CABa
+USES_SCRIPT(scr1503e1cab.rptdesign)  
+RT_MAP	mparam1
+RT_HTML
+
+
+
+END_SCREEN

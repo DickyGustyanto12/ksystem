@@ -1,0 +1,587 @@
+SCREEN 3135 QUERY_TYPE t.DataTabelMaster
+SCR_FILE tbd
+SCR_LOGFLD tbdkode  
+
+LOCAL
+PGM_FIELDS
+ldum		STRING	2
+lTGTBRKS	STRING	11
+ltomdet1	STRING	31
+lBI		STRING	21
+lDIVISI		STRING	21
+ltbtnourt1	INT2	2
+ltbtnourt2	INT2	2
+ltbtnourt3	INT2	2
+ltbtnourt4	INT2	2
+lHRD21		STRING	21
+lODTM21		STRING	21
+lJDWCONCO	STRING	21
+lBRONZE		STRING	21
+lSILVER		STRING	21
+lGOLD		STRING	21
+lPLATINUM	STRING	21
+ltomdet		STRING	31
+ltomdet2 	STRING	31
+lKOMPONEN	STRING	21
+lxls		STRING	15
+lpil		INT2	2
+lthbl21		STRING	21
+
+MAP(mjointbt1)
+tbtnourt		ltbtnourt1	REPLACE
+
+DBCALCS(djointbt1)
+	DBC_COMMAND	JOIN_LAST_SFL
+	DBC_TARGET	tbtdattypkod   gv_dttabel lSILVER lHRD21 lODTM21 lJDWCONCO
+	DBC_MAP		mjointbt1
+
+MAP(mjointbt2)
+tbtnourt                ltbtnourt2       REPLACE
+
+DBCALCS(djointbt2)
+        DBC_COMMAND     JOIN_LAST_SFL
+        DBC_TARGET      tbtdattypkod   gv_dttabel lGOLD lHRD21 lODTM21 lJDWCONCO
+        DBC_MAP         mjointbt2
+
+MAP(mjointbt3)
+tbtnourt                ltbtnourt3       REPLACE
+
+DBCALCS(djointbt3)
+        DBC_COMMAND     JOIN_LAST_SFL
+        DBC_TARGET      tbtdattypkod   gv_dttabel lPLATINUM lHRD21 lODTM21 lJDWCONCO
+        DBC_MAP         mjointbt3
+
+MAP(mjointbt4)
+tbtnourt                ltbtnourt4       REPLACE
+
+DBCALCS(djointbt4)
+        DBC_COMMAND     JOIN_LAST_SFL
+        DBC_TARGET      tbtdattypkod   gv_dttabel lBRONZE lHRD21 lODTM21 lJDWCONCO
+        DBC_MAP         mjointbt4
+
+
+IMAGE(master)
+/-------------------------------------------------\
+| /----------------------------------------------\|
+| |i.Data        : ______________________        ||
+| |              : ______________________        ||
+| |i.Kode        : _______________               ||
+| |i.Keterangan  : _____________________________ ||
+| |i.Keterangan2 : _____________________________ ||
+| |t.Tanggal     : _____________________________ ||
+| \----------------------------------------------/|
+| _________________________  _________            |
+|                                                 |
+\-------------------------------------------------/
+
+FIELD(master)
+   tbddtmkode        NOCHANGE           INPUTRI          1 
+   tbdtblkode        NOCHANGE           INPUTRI          2 
+   tbdkode           ALLCAPS          	INPUTRI          3 
+   tbdket            ALLCAPS          	INPUTRI          4 
+   tbdlv1            ALLCAPS          	INPUTRI          5 
+   tbdtgl1	     NONE NOLIMIT {DD-MM-YY} INPUTRI     6
+   ltomdet1          TOMBOL           	INPUTRI          7 
+   tbddata           PROTECT QPROTECT 	INPUTRI          8 
+
+CALCS()
+cGA		tbddtmkode=="GA" && tbdtblkode!="BIAYAGA"
+cHRD		tbddtmkode=="HRD"
+cthbl21		THBLS(g_tgltrn)
+
+DEFAULTS(master)
+tbddata		INIT       	"DTTABEL"
+tbdtblkode      INIT_QUERY_F11  tbdtblkode=="BIAYAGA" || tbdtblkode=="TYPEAKTIVA" || tbdtblkode=="RUANG" || tbdtblkode=="LANTAI" || tbdtblkode=="GRUP" || tbdtblkode=="ODTM" || tbddtmkode=="PERSONAL" || tbdtblkode=="SENSUS"
+tbddata   	INIT_QUERY 	"DTTABEL"
+ltomdet1	INIT		"1d.Detail"
+lBI     	INIT		BI 
+lDIVISI 	INIT		DIVISI
+lSILVER 	INIT		SILVER
+lJDWCONCO	INIT		JDWCONCO
+lTGTBRKS	INIT		TGTBRKS
+lHRD21   	INIT		HRD
+lODTM21    	INIT		ODTM
+lGOLD   	INIT		GOLD
+lPLATINUM	INIT		PLATINUM
+lBRONZE		INIT		BRONZE
+lKOMPONEN	INIT		KOMPONEN
+lthbl21  	INIT		{cthbl21}
+tbddtmkode	DFALT_SCAN_BLANKS GA HRD PERSONAL
+IF cGA 		tbdtblkode	DFALT_SCAN_BLANKS	TYPEAKTIVA " "
+					RUANG " "
+					LANTAI " "
+					GRUP " "                   
+					BIAYAGA " "                   
+					SENSUS " "                   
+IF cHRD		tbdtblkode	DFALT_SCAN_BLANKS	ODTM ER CMBN REKRUTMEN TRAINING   
+
+EDITS(master)
+e.Mandatory	tbddtmkode	MANDATORY
+e.Mandatory	tbdtblkode	MANDATORY
+e.Mandatory	tbdkode		MANDATORY
+e.Mandatory	tbdket		MANDATORY
+i.Dupkey tbdkode DUPKEY tbddatkodidx {Ptbddata} {Ptbddtmkode} {Ptbdtblkode}
+
+IMAGE(transt)
+/---------------------------------------------------------------------------------------------------------------------------\
+| __________________  ____________________                                                                                  |
+/------t----------------t--------t--------t----------t--------t-------------t-------------t-----------t----------t----------\
+|i.Kode| i.Keterangan   |i.RekBia|t.RekAkt| t.RekAkm |t.RekSst|t.Susut/Tidak|t.Maintenance|t.MasaSusut|t.MasaGuna| t.Lokasi |
+\------.----------------.--------.--------.----------.--------.-------------.-------------.-----------.----------.----------/
+FIELD(transt)
+ltomdet         TOMBOL          INPUTRI 1
+ltomdet2        TOMBOL          INPUTRI 1
+
+DEFAULTS(transt)
+ltomdet        INIT            "d.Merk Aktiva"
+ltomdet2        INIT            "2d.Komponen Maintenance"
+
+IMAGE(trans)
+|______|________________|________|________|__________|________|_____________|_____________|___________|__________|__________/
+
+FIELD(trans)
+tbtkode         ALLCAPS                 INPUTRI         1
+tbtket          ALLCAPS SCROLL          INPUTRI         2
+tbtkat          ALLCAPS SCROLL          INPUTRI         3
+tbtcab          ALLCAPS                 INPUTRI         4
+tbtkolek        ALLCAPS                 INPUTRI         5
+tbtusrcrt       ALLCAPS                 INPUTRI         6
+tbtscr          NOCHANGE                INPUTRI         7
+tbtyt           NOCHANGE                INPUTRI         8
+tbtkettype      NOCHANGE                INPUTRI         9
+tbttblket       NOCHANGE                INPUTRI         10
+tbttbdket       NOCHANGE                INPUTRI         11
+
+DEFAULTS(trans)
+tbtscr          DFALT_SCAN_BLANKS       Y
+                                        T
+tbtyt           DFALT_SCAN_BLANKS       Y
+                                        T
+tbtkettype      DFALT_SCAN_BLANKS       12
+                                        18
+                                        24
+                                        36
+                                        48
+                                        60
+                                        96
+                                        120
+                                        180
+					240
+tbttblket       DFALT_SCAN_BLANKS       12
+                                        18
+                                        24
+                                        36
+                                        48
+                                        60
+                                        96
+                                        120
+                                        180
+                                        240
+tbttbdket       DFALT_SCAN_BLANKS       PRIBADI
+                                        GEDUNG
+                                        PRIBADI&GEDUNG
+
+EDITS(trans)
+e.Mandatory  tbtkode MANDATORY
+e.Mandatory  tbtket  MANDATORY
+e.Mandatory tbtkat MANDATORY
+e.Dupkey tbtkode DUPKEY tbtdattypkod {Ptbddata} {Ptbdtype} {Ptbddtmkode} {Ptbdtblkode} {Ptbdkode}
+e.ValidateBbm tbtkat VALIDATE bbgbbtnoidx mbbg09g9 sbbg {PlBI}
+e.Validate8101 tbtcab VALIDATE bbgbbtnoidx mbbg10g9 sbbg {Pgv_AT}
+e.Validate8101 tbtkolek VALIDATE bbgbbtnoidx mbbg11g9 sbbg {Pgv_AAT}
+e.Validate8101 tbtusrcrt VALIDATE bbgbbtnoidx mbbg12g9 sbbg {Pgv_BSST}
+
+MAP(mbbg09g9)
+bbgno           tbtkat          REPLACE
+
+MAP(mbbg10g9)
+bbgno           tbtcab          REPLACE
+
+MAP(mbbg11g9)
+bbgno           tbtkolek        REPLACE
+
+MAP(mbbg12g9)
+bbgno           tbtusrcrt       REPLACE
+
+SUBFILE(trans)
+SFL_LINES(4)       
+SFL_TITLE(transt)
+SFL_COND cGA
+SFL_TARGET
+tbtdattypkod   gv_dtaktiva tbdtype tbddtmkode tbdtblkode tbdkode
+
+SFL_MAP
+    gv_dtaktiva       tbtdata           REPLACE
+    tbdtype           tbttype           REPLACE
+    tbddtmkode        tbtdtmkode        REPLACE
+    tbdtblkode        tbttblkode        REPLACE
+    tbdkode           tbttbdkode        REPLACE
+
+IMAGE(trans2t)
+/------------------t-------------------------\
+|      i.Kode      |       i.Keterangan      |
+\------------------.-------------------------/
+
+IMAGE(trans2)
+|__________________|_________________________|
+
+FIELD(trans2)
+tbekode         ALLCAPS SCROLL          INPUTRI         1
+tbeket          ALLCAPS SCROLL          INPUTRI         2
+
+SUBFILE(trans2)
+SFL_LINES(4)
+SFL_TITLE(trans2t)
+SFL_COND	cGA
+SFL_TARGET
+tbedattypkod   gv_dttabel tbttblkode tbttblkode tbttbdkode tbtkode
+
+SFL_MAP
+    gv_dttabel        tbedata           REPLACE
+    tbttblkode        tbetype           REPLACE
+    tbttblkode        tbetblkode        REPLACE
+    tbttbdkode        tbetbdkode        REPLACE
+    tbtkode           tbetbtkode        REPLACE
+
+IMAGE(trans2at)
+/------------------t------------------------t-----------------------t----------------\
+|    t.Komponen    |     t.NamaKomponen     | t.MaksimumMaintenance | t.UsiaKomponen |
+\------------------.------------------------.-----------------------.----------------/
+
+IMAGE(trans2a)
+|__________________|________________________|_______________________|________________|
+
+FIELD(trans2a)
+tbekode         ALLCAPS SCROLL          INPUTRI         1
+tbeket		ALLCAPS SCROLL		INPUTRI		2
+tbedf1          ALPHANUMERIC {999999}   INPUTRI         3
+tbedf2          ALPHANUMERIC {999999}   INPUTRI         4
+
+SUBFILE(trans2a)
+SFL_LINES(4)
+SFL_TITLE(trans2at)
+SFL_COND        cGA
+SFL_TARGET
+tbedattypkod   gv_dttabel lKOMPONEN tbttblkode tbttbdkode tbtkode
+
+SFL_MAP
+    gv_dttabel        tbedata           REPLACE
+    lKOMPONEN         tbetype           REPLACE
+    tbttblkode        tbetblkode        REPLACE
+    tbttbdkode        tbetbdkode        REPLACE
+    tbtkode           tbetbtkode        REPLACE
+
+IMAGE(transg1t)
+/-----------------t-----------t--------t-------t--------t--------------------\
+|i.Kode           | t.Kode    | t.S    | t.G   | t.P    | t.Ket              |
+\-----------------.-----------.--------.-------.--------.--------------------/
+
+IMAGE(transg1)
+|_________________|___________|________|_______|________|____________________|
+
+FIELD(transg1)
+   tbtkode       PROTECT                INPUTRI     1
+   tbttype 	 ALLCAPS		INPUTRI		1 
+   tbttot        ALLCAPS                INPUTRI     1
+   tbtdf1        ALLCAPS                INPUTRI     1
+   tbtdf2        ALLCAPS                INPUTRI     1
+   tbtket        NONE SCROLL            INPUTRI     2
+
+CALCS()
+cHRD1   (tbddtmkode == "HRD" && (tbdkode == "JDWCONCO" || tbdkode=="BOBOTCONCO")) || (tbddtmkode =="PERSONAL" && (g_grpnam =="RI" || g_grpnam=="IT") && tbdtblkode!="PERSTO")
+cHRD2	(tbddtmkode == "HRD" && tbdkode=="JDWCONCO") 
+cHRD3	tbddtmkode =="PERSONAL" && g_grpnam =="RI" 
+cbukan_bobot	tbdkode!="BOBOTCONCO"
+cbobot		tbdkode=="BOBOTCONCO"
+c1		1
+ctbh1		ltbtnourt1 + 1
+ctbh2		ltbtnourt2 + 1
+ctbh3		ltbtnourt3 + 1
+ctbh4		ltbtnourt4 + 1
+cjointbt1_0	djointbt1==0 && g_curcmd==1 && tbttype=="SILVER" 
+cjointbt1_1	djointbt1==1 && g_curcmd==1 && tbttype=="SILVER" 
+
+cjointbt2_0	djointbt2==0 && g_curcmd==1 && tbttype=="GOLD" 
+cjointbt2_1	djointbt2==1 && g_curcmd==1 && tbttype=="GOLD" 
+
+cjointbt3_0	djointbt3==0 && g_curcmd==1 && tbttype=="PLATINUM"
+cjointbt3_1	djointbt3==1 && g_curcmd==1 && tbttype=="PLATINUM"
+
+cjointbt4_0     djointbt4==0 && g_curcmd==1 && tbttype=="BRONZE"
+cjointbt4_1     djointbt4==1 && g_curcmd==1 && tbttype=="BRONZE"
+
+cgabkode	STRIP(tbttype) + FLD_TO_STRING(tbtnourt)
+ckat		tbttype=="SILVER" || tbttype=="GOLD" || tbttype=="PLATINUM"
+
+EDITS(transg1)
+t.Validate	tbtkode	VALIDATE_BUF3_IF cbobot tbddatkodidx mtbd stbd {Pgv_dttabel} {Pgv_personal} {PlDIVISI} 
+t.Mandatory	tbtket MANDATORY_IF ckat
+
+MAP(mtbd)
+#tbdkode		tbtkode	REPLACE
+
+MAP(mnourt)
+DEBUG c1		tbtnourt	DO_CALC_IF cjointbt1_0
+ctbh1		tbtnourt	DO_CALC_IF cjointbt1_1
+
+c1		tbtnourt	DO_CALC_IF cjointbt2_0
+ctbh2		tbtnourt	DO_CALC_IF cjointbt2_1
+
+c1		tbtnourt	DO_CALC_IF cjointbt3_0
+ctbh3		tbtnourt	DO_CALC_IF cjointbt3_1
+
+c1              tbtnourt        DO_CALC_IF cjointbt4_0
+ctbh4           tbtnourt        DO_CALC_IF cjointbt4_1
+
+cgabkode	tbtkode		DO_CALC
+
+HOOKS(transg1)
+BEFORE_INPUT	cur_field=tbttot	DO_SKIP_IF cbukan_bobot
+BEFORE_INPUT	cur_field=tbtdf1	DO_SKIP_IF cbukan_bobot
+BEFORE_INPUT	cur_field=tbtdf2	DO_SKIP_IF cbukan_bobot
+AFTER_INPUT      cur_field=tbttype	DO_MAP SHOW mnourt
+
+SUBFILE(transg1)
+SFL_LINES(10)
+SFL_TITLE(transg1t)
+SFL_COND cHRD1
+SFL_TARGET
+tbtdatkodtyp   gv_dttabel tbddtmkode tbdtblkode tbdkode
+
+SFL_MAP
+    gv_dttabel        tbtdata           REPLACE
+    tbddtmkode        tbtdtmkode        REPLACE
+    tbdtblkode        tbttblkode        REPLACE
+    tbdkode           tbttbdkode        REPLACE
+
+IMAGE(transg2t)
+/---------------t-----------------------------------t------------\
+| i.Kode        | i.Keterangan                      | i.RekBia   |
+\---------------.-----------------------------------.------------/
+
+IMAGE(transg2)
+|_______________|___________________________________|____________|
+
+FIELD(transg2)
+tbtkode       ALLCAPS                   INPUTRI     1
+tbtket        ALLCAPS SCROLL            INPUTRI     2
+tbtkat        ALLCAPS SCROLL            INPUTRI     3
+
+CALCS()
+cBIAGA		tbdtblkode=="BIAYAGA"
+
+EDITS(transg2)
+e.Mandatory  tbtkode MANDATORY
+e.Mandatory  tbtket  MANDATORY
+e.Mandatory tbtkat MANDATORY
+e.Dupkey tbtkode DUPKEY tbtdattypkod {Ptbddata} {Ptbdtype} {Ptbddtmkode} {Ptbdtblkode} {Ptbdkode}
+e.ValidateBbm tbtkat VALIDATE bbggolnoidx mbbg09 sbbgGol {Pgv_05}
+
+MAP(mbbg09)
+bbgno           tbtkat          REPLACE
+
+SUBFILE(transg2)
+SFL_LINES(4)     
+SFL_COND cBIAGA      
+SFL_TITLE(transg2t)
+
+SFL_TARGET
+tbtdattypkod   tbddata tbdtype tbddtmkode tbdtblkode tbdkode
+
+SFL_MAP
+    tbddata           tbtdata           REPLACE
+    tbdtype           tbttype           REPLACE
+    tbddtmkode        tbtdtmkode        REPLACE
+    tbdtblkode        tbttblkode        REPLACE
+    tbdkode           tbttbdkode        REPLACE
+
+IMAGE(transg3t)
+/---------------t-----------------------------------t------------\
+| i.Kode        | t.Level                           | t.%TO      |
+\---------------.-----------------------------------.------------/
+
+IMAGE(transg3)
+|_______________|___________________________________|____________|
+
+FIELD(transg3)
+tbttbdkode    ALLCAPS                   INPUTRI     1
+tbtkode       NOCHANGE            INPUTRI     2
+tbtdf1        ALLCAPS SCROLL            INPUTRI     3
+
+DEFAULTS(transg3)
+tbtkode		DFALT_SCAN_BLANKS	STAFF OFFICER SUPERVISOR MANAGER GM
+
+CALCS()
+cPERSTO         tbdtblkode=="PERSTO" 
+
+EDITS(transg3)
+e.Mandatory  tbtkode  MANDATORY
+e.Mandatory tbtdf1 MANDATORY
+
+SUBFILE(transg3)
+SFL_LINES(4)
+SFL_COND cPERSTO
+SFL_TITLE(transg3t)
+SFL_TARGET
+tbtdattypkod   tbddata tbdtype tbddtmkode tbdtblkode tbdkode
+
+SFL_MAP
+    tbddata           tbtdata           REPLACE
+    tbdtype           tbttype           REPLACE
+    tbddtmkode        tbtdtmkode        REPLACE
+    tbdtblkode        tbttblkode        REPLACE
+    tbdkode           tbttbdkode        REPLACE
+
+IMAGE(trans2g1t)
+/------------------t---------t-------------------------\
+|      i.Kode      |t.Kuota  |       i.Keterangan      |
+\------------------.---------.-------------------------/
+
+IMAGE(trans2g1)
+|__________________|_________|_________________________|
+
+FIELD(trans2g1)
+tbekode         ALLCAPS SCROLL          INPUTRI         1
+tbedf1		NUMERIC			INPUTRI		2
+tbeket          ALLCAPS SCROLL          INPUTRI         2
+
+SUBFILE(trans2g1)
+SFL_LINES(4)
+SFL_TITLE(trans2g1t)
+SFL_COND        cHRD2
+SFL_TARGET
+tbedattypkod   gv_dttabel tbttblkode tbttblkode tbttbdkode tbtkode
+
+SFL_MAP
+    gv_dttabel        tbedata           REPLACE
+    tbttblkode        tbetype           REPLACE
+    tbttblkode        tbetblkode        REPLACE
+    tbttbdkode        tbetbdkode        REPLACE
+    tbtkode           tbetbtkode        REPLACE
+
+
+IMAGE(trans2g2t)
+/-----------------------t---------------------------------\
+|      i.Kode           |               i.Keterangan      |
+\-----------------------.---------------------------------/
+
+IMAGE(trans2g2)
+|_______________________|_________________________________|
+
+FIELD(trans2g2)
+tbekode         ALLCAPS SCROLL          INPUTRI         1
+tbeket          ALLCAPS SCROLL          INPUTRI         2
+
+SUBFILE(trans2g2)
+SFL_LINES(4)
+SFL_TITLE(trans2g2t)
+SFL_COND        cHRD3
+SFL_TARGET
+tbedattypkod   gv_dttabel   gv_dttabel21    tbttblkode  tbdkode  tbtkode
+
+SFL_MAP
+    gv_dttabel        tbedata           REPLACE
+    gv_dttabel	      tbetype		REPLACE 
+    tbttblkode	      tbetblkode 	REPLACE
+    tbdkode	      tbetbdkode 	REPLACE
+    tbtkode	      tbetbtkode 	REPLACE 
+/************************************************/
+DBCALCS(djointld132)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tldstsbrgukr lTGTBRKS gv_CLSD lthbl21 tbttbdkode tbtkode
+
+CALCS()
+ctldperdis3             tldperdis1 * (tbtdf1/100)	
+cjointld132_1		djointld132==1
+
+MAP(mupdtld132)
+tbtdf1          tldperdis2      REPLACE
+ctldperdis3     tldperdis3      DO_CALC
+
+MAP(mmap1)
+DEBUG	ldum	ldum	REPLACE
+
+SPCALCS(supdtld132)
+DO_LIB ap_dbclc(DNAME dmap1,DCOMMAND MAPMAP,DMAP mmap1);
+DO_LIB_IF cjointld132_1 ap_dbclc(DNAME dupdtld132,DCOMMAND UPDATE_RANGE,DTARGET tldstsbrgukr lTGTBRKS gv_CLSD lthbl21 tbttbdkode tbtkode,DMAP mupdtld132); 
+
+POSTING(transg3)
+PST_ADDCMD      supdtld132
+PST_UPDCMD      supdtld132
+
+CALCS()
+cga		g_grpnam=="GAHEAD" || g_grpnam=="HRDDVH" || g_grpnam=="HRDODTM" || g_grpnam=="RI" || g_grpnam=="IT" || g_grpnam=="RAS" || g_grpnam=="RASMGR" || g_grpnam=="ADHHEAD" || g_grpnam=="ADHDVH" || g_grpnam=="ADHSPV"
+chrd	        g_grpnam=="HRDDVH" || g_grpnam=="HRDODTM" || g_grpnam=="RI" || g_grpnam=="IT"
+cRI             g_grpnam=="RI"
+c0		0
+
+PERMIT(master)
+PMT_ADD_COND	cga
+PMT_UPDALL_COND	cga
+PMT_DEL_COND	c0
+
+PERMIT(trans)
+PMT_ADD_COND	cga
+PMT_UPDALL_COND	cga
+PMT_DEL_COND	c0
+
+PERMIT(transg1)
+PMT_ADD_COND	chrd
+PMT_UPDALL_COND	chrd
+PMT_DEL_COND	chrd
+
+
+PERMIT(trans2)
+PMT_ADD_COND	cga
+PMT_UPDALL_COND	cga
+PMT_DEL_COND	c0
+
+PERMIT(trans2g1)
+PMT_ADD_COND	chrd
+PMT_UPDALL_COND	chrd
+PMT_DEL_COND	chrd
+
+PERMIT(trans2g2)
+PMT_ADD_COND	cRI  
+PMT_UPDALL_COND	cRI 
+PMT_DEL_COND	cRI 
+
+IMAGE(report) {LSTFLD_ADVANCE}
+/----------------------------------------------------------------------------\
+        spasi
+	t.Data		: _________________
+	t.Type		: _________________
+        i.Pil           : _____
+        t.Xls           : _____
+        spasi
+\----------------------------------------------------------------------------/
+
+FIELD(report)
+    tbddtmkode      PROTECT           INPUTRI 1
+    tbdtblkode      PROTECT           INPUTRI 2
+    lpil            NUMERIC           INPUTRI 3
+    lxls            NONE              INPUTRI 4
+
+EDITS(report)
+Harus masukkan data lpil MANDATORY
+
+DEFAULTS(report)
+lpil    DFALT_SCAN_BLANKS 1 "Laporan Komponen Maintenance"
+lxls    DFALT_LIST      TIDAK
+                        YA
+
+CALCS()
+cpil1           lpil == 1 && lxls == "TIDAK"
+cpil1y          lpil == 1 && lxls == "YA"
+
+RTREE(report)
+RT_COND cpil1
+USES_SCRIPT(scr31351-p1.rptdesign)
+RT_HTML
+
+RTREE(reporty)
+RT_COND cpil1y
+USES_SCRIPT(scr31351-p1.rptdesign)
+RT_XLSX
+
+END_SCREEN

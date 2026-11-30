@@ -1,0 +1,134 @@
+SCREEN 3084 APP_TYPE s.replyToJsonRequest
+SCR_TGLTRN_PASS_OK
+
+LOCAL
+PGM_FIELDS
+   lnamfil               	STRING                 31
+   lrequestreply         	STRING                 31
+   lmsttitle         		STRING                 31
+   ldettitle         		STRING                 31
+   lmstlabels               	STRING                201
+   ldetlabels               	STRING                201
+   linplabels               	STRING                201
+   linpfields               	STRING                201
+   lmstfields               	STRING                201
+   lmstfields1               	STRING                201
+   ldetfields               	STRING                201
+   ldatetype             	INT2                    2
+   lmapnam		  	STRING		21
+   lcalcnam               	STRING                21
+   lnumfail               	INT2			 2
+   lsavedata		  	INT2			2
+lNoFaktur			STRING		21
+lNoBukti		STRING		21
+lKeterangan		STRING		51
+lStatus                      STRING          3
+lKodePartner		STRING		21
+lRequestID		STRING		21
+lTanggal		DATE		4
+lJam			TIME		2
+lTglRinci		DATE		4
+lJamRinci		TIME		2
+
+DBCALCS(djoinakt)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	aktkodtypidx   lNoFaktur
+
+IMAGE(master) 
+/-------------------------------------\
+| /---------------------------------\ |
+| |i.NoBuk   : ____________________ | |
+| \---------------------------------/ |
+\-------------------------------------/
+
+FIELDS(master)
+   lNoFaktur            NONE           INPUTRI          1 
+
+DEFAULTS(master)
+  lnamfil   		INIT     {r_string1}
+  ldatetype 	INIT	1
+  lmapnam    	INIT  	BLANKS
+  lcalcnam    	INIT  	BLANKS
+  linplabels   	INIT    "NoFaktur+KodePartner+RequestID+Tanggal+Jam"
+  linpfields   	INIT    "lNoFaktur+lKodePartner+lRequestID+lTanggal+lJam"
+
+  lmstlabels   	INIT    "NoFaktur+Status"	
+  lmstfields   	INIT    "lNoFaktur+lStatus"
+
+  ldetlabels   	INIT    "NoSubFaktur+NoBukti+Keterangan+TglRinci+JamRinci"
+  ldetfields   	INIT    "lNoFaktur+lNoBukti+lKeterangan+lTglRinci+lJamRinci"
+  lrequestreply INIT    "reply"
+  lmsttitle    	INIT 	"" 
+  ldettitle    	INIT 	"Details"
+  lsavedata	INIT	0
+
+HOOKS(master)
+   BEFORE_INPUT cur_field=lNoFaktur DO_LIB ap_rdjsn(lnamfil,linplabels,linpfields,g_strksg,g_strksg,g_strksg,g_strksg,lsavedata);
+
+IMAGE(transt)
+/-----------------------t-----------------------\
+|i.Rek                  | i.Keterangan          |
+\-----------------------.-----------------------/
+
+IMAGE(trans)
+|______________________ |______________________ |
+
+FIELD(trans)
+   aktkode          NOCHANGE            INPUTRI           1
+   aktprm        NOCHANGE            INPUTRI           2
+
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_TITLE(transt)
+SFL_SORT_BY_FIELD aktprm
+SFL_SORT_UPDOWN  UP
+
+SFL_TARGET
+aktkodtypidx   lNoFaktur
+
+
+CALCS()
+c00		"00"
+cada		djoinakt == 1
+c14		"14"
+ctada		djoinakt == 0
+
+MAP(mmapmap)
+c00		lStatus		DO_CALC_IF cada
+c14		lStatus		DO_CALC_IF ctada
+
+DBCALCS(dmapmap)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmap
+
+MAP(mmapmap1)
+aktkode		lNoFaktur	REPLACE
+aktnobuk	lNoBukti	REPLACE
+aktket		lKeterangan	REPLACE
+aktcrttgl	lTglRinci	REPLACE
+aktjam		lJamRinci	REPLACE
+
+DBCALCS(dmapmap1)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmap1
+
+/*---------------------------------------------------------------*/
+SPCALCS(spmaster)
+   dmapmap
+   DO_LIB ap_jsnmt(lrequestreply,lmsttitle,lmstlabels,lmstfields);
+
+SPCALCS(spdet1)
+   dmapmap1
+    DO_LIB_IF cada ap_jsndt(ldettitle,ldetlabels,ldetfields);
+
+POSTING(master)
+   PST_COMMAND     spmaster       
+
+POSTING(trans)
+   PST_COMMAND     spdet1
+
+END_SCREEN
+
+
+

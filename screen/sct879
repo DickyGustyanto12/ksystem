@@ -1,0 +1,377 @@
+SCREEN 879 QUERY_TYPE t.UbahGrupToko 
+SCR_FILE tlm 
+SCR_LOGFLD tlmnobuk   
+SCR_NXT_POSTING 4629
+SCR_NXT_COND cubhgrupok
+SCR_NXT_MAP mnext
+SCR_NXT_MSG  IF condket1 t.UploadFoto
+             IF condket2 t.AprovalSampaiOK    
+             IF condket3 t.NoKtpTidakBolehKosong
+
+SCR_UPLFLD tlmdata tlmnobuk
+SCR_UPL_DELCOND cisi0
+SCR_UPLFLD_DBCALCS dupdtlmupl
+
+SCR_APR capprove
+SCR_APRFLD tlmnobuk 
+SCR_APR_COND cmshOPEN
+
+CALCS()
+cisiOK         "OK"           
+cisi0        	tlmsts2 != "OK"
+
+MAP(mupdtlmupl)
+cisiOK		tlmsts2	   	DO_CALC
+
+DBCALCS(dupdtlmupl)
+        DBC_COMMAND     UPDATE
+        DBC_TARGET      tlmprmidx   tlmprm      
+        DBC_MAP         mupdtlmupl
+
+LOCAL
+PGM_FIELDS
+lDUKCAPIL		STRING		21
+ltgllhr			DATE		4
+lnoktp			STRING		21
+lnamaktp		STRING		21
+lalamatktp		STRING		21
+lpropktp		STRING		21
+lkotaktp		STRING		21
+lkecktp			STRING		21
+lkelktp			STRING		21
+lkdposktp		STRING		21
+lrw			STRING		21
+lrt			STRING		21
+lKTP			STRING		11
+lDTUBHGRUP		STRING 		11
+lversi 			STRING 		11
+lcmpnamaA		STRING 		31
+lcmpnamaB		STRING 		31
+lcmpnamaC		STRING 		31
+llimitapr		DFLOAT 		8
+lnamafldsts             STRING          30
+lnamafldfak             STRING          30
+lnamaidxfak             STRING          30
+lyturutapr              STRING          3
+lnamauser		STRING 		61
+lnamauserapr		STRING 		61
+
+CALCS()
+cubhgrupok 		tlmsts == "OPEN" && tlmsts2 == "OK" && tlmstsapr == "OK" && ((tlmtype1 == "KTP" && lnoktp != BLANKS) || tlmtype1 != "KTP")
+condket1		tlmsts == "OPEN" && tlmsts2 == BLANKS
+condket2		tlmsts == "OPEN" && tlmstsapr != "OK"
+condket3		lnoktp == BLANKS
+
+
+/* ------------------ djoinplgB--------------*/
+DBCALCS(djoinplgB)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	cmpkodidx tlmgrup 
+
+MAP(mnext)
+tlmnobuk        r_string1       REPLACE
+tlmplg          r_string2       REPLACE
+tlmgrup         r_string3       REPLACE
+tlmgrup2        r_string4       REPLACE
+lnoktp		r_string5	REPLACE
+lnamaktp	r_string6	REPLACE
+lalamatktp	r_string7	REPLACE
+lpropktp	r_string9	REPLACE
+lkotaktp	r_string10	REPLACE
+lkecktp		r_string11	REPLACE
+lkelktp		r_string12	REPLACE
+lkdposktp	r_string13	REPLACE
+lrw		r_string14	REPLACE
+lrt		r_string15	REPLACE
+tlmtgl          r_date1         REPLACE
+tlmtype1	r_string16 	REPLACE
+tlmnoasal	r_string17	REPLACE
+ltgllhr         r_date2         REPLACE
+
+
+IMAGE(master) 
+/--------------------------------------\
+|/------------------------------------\|
+||t.NoBuk    _______________________  ||
+||i.Tgl      _______________________  ||
+||i.Sts      ________ _______         ||
+||t.Upload   ________                 ||
+||spasi                               ||
+||t.Tipe     _______________________  ||
+||t.Toko     _______________________  ||
+||i.Nama     _______________________  ||
+||t.GrpLama  _______________________  ||
+||i.Nama     _______________________  ||
+||t.GrpBaru  _______________________  ||
+||i.Nama     _______________________  ||
+||t.Alasan   _______________________  ||
+||spasi                               ||
+||t.usr      ________ ______________  ||
+||t.NipACC   ________ ______________  ||
+|\------------------------------------/|
+|t.Catatan879                          |
+|/--UPLOAD----------------------------\|
+||                                    ||
+||                                    ||
+||                                    ||
+|\------------------------------------/|
+|            __________ ____________   |
+\--------------------------------------/
+
+FIELD(master)
+tlmnobuk         PROTECT SCROLL                         INPUTRI         1
+tlmtgl           PROTECT {DD-MM-YYYY}                   INPUTRI         2
+tlmsts  	 PROTECT           			INPUTRI 	3
+tlmstsapr    	 PROTECT 				INPUTRI 	4
+tlmsts2      	 PROTECT 				INPUTRI 	5
+tlmtype1 	 ALLCAPS SCROLL 			INPUTRI     	6
+tlmplg 		 ALLCAPS 				INPUTRI     	7
+lcmpnamaA	 PROTECT SCROLL 			INPUTRI  	8
+tlmgrup		 PROTECT 				INPUTRI		9
+lcmpnamaB    	 PROTECT SCROLL 			INPUTRI    	10 
+tlmgrup2 	 ALLCAPS 				INPUTRI 	11
+lcmpnamaC 	 PROTECT SCROLL 			INPUTRI 	12
+tlmket		 TEXTAREA 3          	 		INPUTRI 	13
+tlmdari 	 PROTECT 				INPUTRI 	14
+lnamauser	 PROTECT SCROLL 			INPUTRI 	15
+tlmusrapr  	 PROTECT 			        INPUTRI         16
+lnamauserapr	 PROTECT SCROLL				INPUTRI 	17
+
+tlmdata   	 PROTECT 				INPUTRI 	18
+lversi 		 PROTECT 				INPUTRI 	19
+
+DEFAULTS(master)
+lKTP			INIT		KTP
+tlmdata 		INIT_ADD	DTUBHGRUP 
+tlmdata 		INIT_QUERY	DTUBHGRUP
+tlmsts 			INIT_ADD   	OPEN
+tlmsts 			INIT_QUERY   	OPEN
+tlmtype1		DFALT_SCAN	TOKO
+					KTP
+tlmtgl			INIT_ADD	{g_tgltrn}	
+tlmtgl			INIT_QUERY	{g_tgltrn}	
+tlmdari			INIT_ADD 	{g_usrkode}	
+lDTUBHGRUP		INIT 		DTUBHGRUP
+tlmkodeapr 		INIT 		APR_UBHGRUP
+lnamafldsts             INIT            "tlmstsapr"
+lnamafldfak             INIT            "tlmnobuk"
+lnamaidxfak             INIT            "tlmbukidx"
+llimitapr		INIT 		1
+lversi 			INIT 		2904261500
+lDUKCAPIL		INIT		DUKCAPIL
+
+CALCS()
+cmshOPEN 	tlmsts == "OPEN" && tlmstsapr == " "
+capprove        DO_LIB ap_aprmt(tlmnobuk,gv_aprumum,tlmcab,tlmkodeapr,llimitapr,lnamafldsts,lnamafldfak,lnamaidxfak,tlmjmltlk,lyturutapr,g_usrstr,g_usrstr);
+cadagrup	tlmgrup != BLANKS && djoinplgB == 1  
+cjktoko		tlmtype1 == "TOKO"
+cjkktp		tlmtype1 == "KTP"
+
+EDITS(master)
+t.MandatoryToko		tlmplg 	 MANDATORY
+t.MandatoryGrup		tlmgrup2 MANDATORY_IF cjktoko 
+/*t.MandatoryNofak	tlmnoasal MANDATORY_IF cjkktp
+*/
+t.MandatoryAlasan 	tlmket 	 MANDATORY 
+t.ValidateTokoA 	tlmplg   VALIDATE cmpkodidx mcmpA
+t.ValidateTokoB		tlmgrup  VALIDATE_IF cadagrup cmpkodidx mcmpB
+t.ValidateTokoC		tlmgrup2 VALIDATE cmpkodidx mcmpC
+t.ValidateUsr		tlmdari  VALIDATE psikodidx mpsiusr
+t.ValidateApr		tlmusrapr VALIDATE psikodidx mpsiusrapr
+
+
+CALCS()
+cstsOPEN	tlmsts == "OPEN"
+
+MAP(mcmpA)
+cmpnama 	lcmpnamaA	REPLACE
+cmpkode2	tlmgrup 	REPLACE_IF cstsOPEN
+
+MAP(mcmpB)
+cmpnama 	lcmpnamaB	REPLACE
+
+MAP(mcmpC)
+cmpnama 	lcmpnamaC	REPLACE
+
+MAP(mpsiusr)
+psinama 	lnamauser	REPLACE
+
+MAP(mpsiusrapr)
+psinama 	lnamauserapr 	REPLACE	
+
+
+CALCS()
+cnomer          "UG" + THBLS(tlmtgl) + "-"
+cotY            stsotobukti == "Y"
+cadd_otY        g_curcmd == 1 && stsotobukti == "Y"
+
+MAP(mnomer)
+cnomer          tlmnobuk        DO_CALC_IF cadd_otY
+
+HOOKS(master)
+AFTER_INPUT     cur_keybd=EN            DO_MAP SHOW mnomer
+BEFORE_INPUT	cur_field=tlmgrup2	DO_SKIP_IF cjkktp
+
+
+IMAGE(transt)
+/--------------------------------------------------------------------------\
+|/-----------------------------------\/-----------------------------------\|
+||t.KTP                              ||t.UbahKTP                          ||
+||i.Data    ________________________ ||Spasi                              ||
+||i.NoKTP   ________________________ ||i.NoKTP   ________________________ ||
+||i.Nama    ________________________ ||i.Nama    ________________________ ||
+||t.Alamat  ________________________ ||t.Alamat  ________________________ ||
+||t.Provinsi________________________ ||t.Provinsi________________________ ||
+||t.Kota    ________________________ ||t.Kota    ________________________ ||
+||t.Kec     ________________________ ||t.Kec     ________________________ ||
+||t.Kel     ________________________ ||t.Kel     ________________________ ||
+||t.Kodepos ________________________ ||t.Kodepos ________________________ ||
+||i.RW      ________________________ ||i.RW      ________________________ ||
+||i.RT      ________________________ ||i.RT      ________________________ ||
+||                                   ||t.Tgllhr  ________________________ ||
+|\-----------------------------------/\-----------------------------------/|
+\--------------------------------------------------------------------------/
+
+IMAGE(trans)
+
+FIELD(transt)
+almdata		PROTECT		INPUTRI		1
+almnobuk	PROTECT		INPUTRI		2
+lnoktp		ALLCAPS		INPUTRI		3
+almnama		PROTECT		INPUTRI		4
+lnamaktp	ALLCAPS		INPUTRI		5
+almjalan	PROTECT		INPUTRI		6
+lalamatktp	ALLCAPS		INPUTRI		7
+almprop		PROTECT		INPUTRI		8
+lpropktp	ALLCAPS		INPUTRI		9
+almkota		PROTECT		INPUTRI		10
+lkotaktp	ALLCAPS		INPUTRI		11
+almkec		PROTECT		INPUTRI		12
+lkecktp		ALLCAPS		INPUTRI		13
+almkel		PROTECT		INPUTRI		14
+lkelktp		ALLCAPS		INPUTRI		15
+almkdpos	PROTECT		INPUTRI		16
+lkdposktp	ALLCAPS		INPUTRI		17
+almrw		PROTECT		INPUTRI		18
+lrw		ALLCAPS		INPUTRI		19
+almrt		PROTECT		INPUTRI		20
+lrt		ALLCAPS		INPUTRI		21
+ltgllhr		NOLIMIT {DD-MM-YYYY}	INPUTRI		22
+
+EDITS(transt)
+e.Mandatoryktp lnoktp MANDATORY
+e.Mandatorynama lnamaktp MANDATORY
+e.Mandatory1 lalamatktp MANDATORY
+e.Mandatory2 lpropktp MANDATORY
+e.Mandatory3 lkotaktp MANDATORY
+e.Mandatory4 lkecktp MANDATORY
+e.Mandatory5 lkelktp MANDATORY
+e.Mandatory6 lkdposktp MANDATORY
+e.Mandatory7 ltgllhr MANDATORY
+e.ValidateProp  lpropktp VALIDATE dtmdtkodidx   mdtmProp1 sdtm {Pgv_dtkota}
+e.ValidateKota  lkotaktp VALIDATE tbldtdtmkod   mtblKota1 stbl {Pgv_dtkota} {Palmprop}
+e.ValidateKec   lkecktp VALIDATE tbddatkodidx  mtbdKec1 stbd {Pgv_dtkota} {Palmprop} {Palmkota}
+e.ValidateKel   lkelktp VALIDATE tbtdattypkod  mtbtKel1 stbt {Pgv_dtkota} {Pgv_dtkota21} {Palmprop} {Palmkota} {Palmkec}
+
+MAP(mdtmProp1)
+dtmkode         lpropktp         REPLACE
+
+MAP(mtblKota1)
+tblkode         lkotaktp        REPLACE
+
+MAP(mtbdKec1)
+tbdkode         lkecktp          REPLACE
+
+MAP(mtbtKel1)
+tbtkode         lkelktp          REPLACE
+
+MAP(mcopy)
+almnobuk        lnoktp          REPLACE
+almnama         lnamaktp        REPLACE
+almjalan        lalamatktp      REPLACE
+almprop         lpropktp        REPLACE
+almkota         lkotaktp        REPLACE
+almkec          lkecktp         REPLACE
+almkel          lkelktp         REPLACE
+almkdpos        lkdposktp       REPLACE
+almrw           lrw             REPLACE
+almrt           lrt             REPLACE
+
+HOOKS(transt)
+BEFORE_INPUT    cur_field=lnoktp        DO_MAP SHOW mcopy
+
+
+SUBFILE(trans)
+SFL_LINES(1)
+SFL_TITLE(transt)
+SFL_COND cjkktp
+SFL_TARGET 
+	almdatotobuk	lKTP	tlmplg
+SFL_MAP
+	lKTP		almdata
+	tlmplg		almbukoto
+
+IMAGE(trans2t)
+/--------------------------------------------------------------------------\
+|/-----------------------------------\/-----------------------------------\|
+||i.NoKTP   ________________________ ||t.Tgl     ____________ t.Sts _____ ||
+||i.Nama    ________________________ ||t.Hasil   ________________________ ||
+||t.Tgllhr  ________________________ ||t.Hasil   ________________________ ||
+|\-----------------------------------/\-----------------------------------/|
+\--------------------------------------------------------------------------/
+
+IMAGE(trans2)
+
+FIELD(trans2t)
+tldnoll         PROTECT         INPUTRI         1
+tldtglfak       PROTECT {DD-MM-YYYY}    INPUTRI         2
+tldsts          PROTECT         INPUTRI         3
+psmnama         PROTECT         INPUTRI         4
+tldkat          ALLCAPS         INPUTRI         5
+psmtgllahir     PROTECT         INPUTRI         6
+tldnobbm        ALLCAPS         INPUTRI         7
+
+SUBFILE(trans2)
+SFL_LINES(1)
+SFL_TITLE(trans2t)
+SFL_COND cjkktp
+SFL_SORT_BY_FIELD tldsts
+SFL_SORT_UPDOWN DOWN
+SFL_TARGET 
+tldbukbrglok   tlmplg	lDUKCAPIL
+
+
+MAP(maddoto)
+tlmnobuk        tlmnobuk                REPLACE
+
+SPCALCS(sadd)
+DO_LIB_IF cotY   ap_dbclc(DNAME daddoto,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {stspjbuk},DMAP maddoto);
+
+
+POSTING(master)
+   PST_SUB_ADDCMD sadd
+
+
+CALCS()
+condadd		g_grpnam == "RI" || g_grpnam == "IT" || g_grpnam == "RAS" || g_grpnam == "ADH" || g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD"
+condupd 	tlmsts == "OPEN" && g_usrkode == tlmdari
+conddel		tlmsts == "OPEN" && tlmsts2 == BLANKS && tlmstsapr == BLANKS 
+c0		0
+cstsopen	tlmsts == "OPEN"
+
+PERMIT(master)
+        PMT_ADD_COND            condadd
+        PMT_UPDALL_COND         condupd
+        PMT_DEL_COND            conddel
+
+PERMIT(trans)
+        PMT_ADD_COND            c0
+        PMT_UPDALL_COND         cstsopen
+        PMT_DEL_COND            c0
+					     
+PERMIT(trans2)
+        PMT_ADD_COND            c0
+        PMT_UPDALL_COND         c0
+        PMT_DEL_COND            c0
+
+END_SCREEN

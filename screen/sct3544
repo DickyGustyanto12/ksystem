@@ -1,0 +1,234 @@
+SCREEN 3544 APP_TYPE t.Sqlnpbtexp
+
+LOCAL
+PGM_FIELDS
+ldum            INT2            2
+lsgmstr3        STRING          21
+lpil            STRING          21
+ltgl1           DATE            4
+ltgl2           DATE            4
+ltgl1m1         DATE            4
+ltgl2m1         DATE            4
+lthbl           STRING          5
+lthblm1         STRING          5
+leff            INT2            2
+leffm1          INT2            2
+ldtpiccab       STRING          11
+lsgmplg         STRING          21
+lsgmstr2        STRING          21
+lsgmstr1        STRING          21
+ltmpkode        STRING          21
+lsgmtype        STRING          21
+lDASHBOARD      STRING          21
+lTGL            STRING          11
+lm1             INT2            2
+lnoip           STRING          20
+lnamadb         STRING          20
+lNAS            STRING          21
+l2              INT2            2
+ldata           STRING          11
+lHK             STRING          11
+lY              STRING          2
+ljam            TIME            4
+lversi          STRING          21
+ltgmth          STRING          5
+lnamamapsql     STRING          20
+lnamamapmap     STRING          20
+lperintahsql    STRING          50000
+lTARGET         STRING          21
+lCABGMX         STRING          21
+lINFOEXP        STRING          21
+lRUTE           STRING          21
+lDRIVER         STRING          21
+lperintahdel1   STRING          1000
+lnilai1		DFLOAT		8
+lnilai2		DFLOAT		8
+
+
+IMAGE(master)
+/-----------------------------------------------------\
+| /--------------------------------------------------\|
+| |i.Ket1     : ____________________________________ ||
+| |t.Tanggal  : ______________ t.sd      : _________ ||
+| |t.Tglm1    : ______________ t.sd      : _________ ||
+| |t.Thbl     : ______________ t.THBLm1  : _________ ||
+| |t.Hreffskr : ______________ t.Hreffm1 : _________ ||
+| |________ ___________ ________ _________ _________ ||
+| \--------------------------------------------------/|
+\-----------------------------------------------------/
+
+FIELD(master)
+lpil            ALLCAPS                 INPUTRI 1
+ltgl1           NONE {DD-MM-YYYY}       INPUTRI 2
+ltgl2           NONE {DD-MM-YYYY}       INPUTRI 3
+ltgl1m1         NONE {DD-MM-YYYY}       INPUTRI 4
+ltgl2m1         NONE {DD-MM-YYYY}       INPUTRI 5
+lthbl           PROTECT                 INPUTRI 6
+lthblm1         PROTECT                 INPUTRI 7
+leff            NUMERIC                 INPUTRI 8
+leffm1          NUMERIC                 INPUTRI 9
+ldtpiccab       ALLCAPS                 INPUTRI 10
+lsgmplg         ALLCAPS                 INPUTRI 11
+lsgmstr2        ALLCAPS                 INPUTRI 12
+lsgmstr1        ALLCAPS                 INPUTRI 12
+lsgmtype        ALLCAPS                 INPUTRI 14
+
+DEFAULTS(master)
+lDASHBOARD      INIT            DASH453GUDANG
+lTGL            INIT            TGL
+lm1             INIT            -1
+lpil            DFALT_SCAN      SQL
+lnoip           INIT            "198.168.2.217"
+lnamadb         INIT            "ksdbdlp"
+l2              INIT            2
+ldata           INIT            DBGUDANG
+lHK             INIT            HK
+lY              INIT            Y
+ljam            INIT            SYSTIME
+ldtpiccab       INIT            DTPICCAB
+lsgmstr1        INIT            {r_string1}
+ltmpkode        INIT            {r_string1}
+lsgmstr2        INIT            {r_string4}
+ltgmth          INIT            {r_string4}
+
+lversi          INIT            v.04.08.25.1639
+ltgl1           INIT            {r_date1}
+ltgl2           INIT            {r_date2}
+lNAS            INIT            NAS
+lnamamapsql     INIT            "mmapsql"
+lnamamapmap     INIT            "mmapmap"
+lTARGET         INIT            TARGET
+lCABGMX         INIT            CABGMX
+lINFOEXP	INIT		INFOEXP
+lRUTE		INIT		RUTE
+lDRIVER		INIT		DRIVER
+lperintahdel1   INIT            "delete from dsb where dsbtgl1 = curdate() and dsbdata = 'DBGUDANG' and dsbtype1 = {lsgmstr1}"
+
+IMAGE(transt)
+/---------------------t---------------------t----------------------------------\
+| t.Kode              | t.Kode              | t.Ket                            |
+\---------------------.---------------------.----------------------------------/
+
+IMAGE(trans)
+|_____________________|_____________________|__________________________________|
+
+FIELD(trans)
+tbttblkode      ALLCAPS                 INPUTRI     1
+tbtkode         ALLCAPS                 INPUTRI     2
+tbtket          ALLCAPS SCROLL          INPUTRI     3
+
+SUBFILE(trans)
+SFL_LINES(8)        /* Jml record yang kelihatan di layar */
+SFL_TITLE(transt)
+SFL_SORT_BY_FIELD tbtnourt
+SFL_TARGET
+tbtdatkodtyp  gv_dttemplate lDASHBOARD
+
+IMAGE(trans2)   /*NASIONAL*/
+|_____________|__________________________________|
+
+FIELD(trans2)
+cadkode         NOCHANGE SCROLL         INPUTRI         1
+cadkdcab        NOCHANGE SCROLL         INPUTRI         1
+
+CALCS()
+c451	     tbttblkode == "GUDANG" && tbtkode == "451"
+c453         tbttblkode == "GUDANG" && tbtkode == "453"
+c455         tbttblkode == "GUDANG" && tbtkode == "455"		
+/*ccondrekap   ltmpkode == "REKAP" && tbttblkode == "GUDANG"*/
+
+
+DEFAULTS(trans2)
+IF   c451        lperintahsql    INIT            "select
+		COUNT(DISTINCT aktnobuk) AS lnilai1,
+		COUNT(DISTINCT CASE WHEN ppmstskrm <> '450' AND ppmstskrm <> '451' THEN aktnobuk END) AS lnilai2
+		FROM akt
+		INNER JOIN cab as cab on cabkode = akttype and cabusaha != 'XPDC'
+		INNER JOIN ppm ON aktnobuk = ppmnobuk
+		WHERE aktdata = 'TRGTPICK' AND akttgl = CURDATE()
+		AND ppmsts <> 'OPEN' AND ppmdata = 'DTPIU'
+		AND aktkode2 = {cadkode} AND akttype = {cadkdcab} "
+
+IF   c453         lperintahsql    INIT            "select
+		COUNT(DISTINCT aktnobuk) AS lnilai1,
+                COUNT(DISTINCT CASE WHEN ppmstskrm > '453' THEN aktnobuk END) AS lnilai2
+		FROM akt
+		INNER JOIN cab as cab on cabkode = akttype and cabusaha != 'XPDC'
+		INNER JOIN ppm ON aktnobuk = ppmnobuk
+		WHERE aktdata = 'TRGTPACK' AND akttgl = CURDATE()
+		AND ppmsts <> 'OPEN' AND ppmdata = 'DTPIU'
+		AND aktkode2 = {cadkode} AND akttype = {cadkdcab} "
+
+IF   c455         lperintahsql    INIT            "select
+		COUNT(DISTINCT aktnobuk) AS lnilai1,
+                COUNT(DISTINCT CASE WHEN ppmstskrm > '455' THEN aktnobuk END) AS lnilai2
+		FROM akt
+		INNER JOIN cab as cab on cabkode = akttype and cabusaha != 'XPDC'
+		INNER JOIN ppm ON aktnobuk = ppmnobuk
+		WHERE aktdata = 'TRGTPENALI' AND akttgl = CURDATE()
+		AND ppmsts <> 'OPEN' AND ppmdata = 'DTPIU'
+		AND aktkode2 = {cadkode} AND akttype = {cadkdcab} "
+
+CALCS()
+cbukan13		cadgrpush != "EXPRESS"
+
+SUBFILE(trans2)
+SFL_LINES(15)
+SFL_SELECT	cbukan13
+SFL_TARGET
+caddatkodidx   gv_cabbis
+
+MAP(mmapsql)
+lnilai1		dsbtot1         REPLACE
+lnilai2		dsbtot2         REPLACE
+
+MAP(mmapmap)
+g_tgltrn        dsbtgl1         REPLACE
+ldata           dsbdata         REPLACE
+lsgmstr1        dsbtype1        REPLACE
+tbttblkode      dsbtype2        REPLACE
+tbtkode         dsbtype3        REPLACE
+lsgmstr2        dsbtype5        REPLACE
+cadkdcab	dsbkode1	REPLACE
+cadkode 	dsbkode2	REPLACE
+g_usrkode       dsbusrcrt       REPLACE
+g_tgltrn        dsbtglcrt       REPLACE
+ljam            dsbjamcrt       REPLACE
+tbtnourt        dsbjml10        REPLACE
+tbtket          dsbket2         REPLACE
+
+MAP(mapmaphasil)
+ldum		ldum		REPLACE
+
+MAP(mapmap2)
+cabkode         lsgmstr3        REPLACE
+tbttblkode      tbttblkode      REPLACE
+tbtkode         tbtkode         REPLACE
+tbttbdkode      tbttbdkode      REPLACE
+
+MAP(mapmap)
+tbttype         lsgmplg         REPLACE
+
+SPCALCS(spmaster)
+DO_LIB ap_dsdel(lperintahdel1,lnoip,lnamadb);   /* delete */
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmaptrans,DCOMMAND MAPMAP, DMAP mapmap);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME dmapmaptrans2,DCOMMAND MAPMAP,DMAP mapmap2);
+DO_LIB		ap_dssql(lperintahsql,lnamamapsql,l2);
+DO_LIB		ap_dbclc(DNAME dmapmaphasil1,   DCOMMAND MAPMAP, DMAP mapmaphasil);
+DO_LIB		ap_dsmap(lnamamapmap);
+DO_LIB		ap_dsadd(lnoip,lnamadb);
+
+POSTING(master)
+PST_COMMAND     spmaster
+
+POSTING(trans)
+PST_COMMAND     sptrans
+
+POSTING(trans2)
+PST_COMMAND     sptrans2
+
+END_SCREEN

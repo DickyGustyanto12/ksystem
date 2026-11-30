@@ -1,0 +1,86 @@
+SCREEN 3561 APP_TYPE  s.Nxt3511tlm2
+SCR_NXT_POSTING 3562 
+SCR_NXT_MAP mnext
+
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		 21 
+lno3511		STRING		 21 
+lDTPIU		STRING		 11 
+l20    		INT2  		 2 
+
+
+MAP(mnext)
+lnobuk        r_string10   REPLACE
+lno3511       r_string11   REPLACE
+
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            i.NoBuk    : ______________                                                       | |
+| \----------------------------------------------------------------------------------------------/ |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	3 
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string10}
+lno3511		INIT	{r_string11}
+l20		INIT	20
+lDTPIU		INIT	DTPIU
+
+
+IMAGE(trans) 
+|_______________|_____________|____________|____________|
+
+FIELD(trans)
+ppdnobuk		NOCHANGE	INPUTRI 1
+ppdplg  		PROTECT 	INPUTRI 1
+ppdbrg  		PROTECT 	INPUTRI 1
+ppdjml     		PROTECT 	INPUTRI 1
+
+EDITS(trans)
+e.ValidateCmpPD ppdplg VALIDATE cmpplgkodidx mcmpPLG scmpDTPLG {Pgv_dtplg}
+
+MAP(mcmpPLG)
+cmpkode		ppdplg		REPLACE
+ 
+SUBFILE(trans)
+SFL_LINES(2)    
+
+SFL_TARGET
+ppdbukurtidx	lnobuk
+
+
+IMAGE(trans2) 
+|______________________                                 |
+
+FIELD(trans2)
+tlmnobuk		NOCHANGE	INPUTRI 1
+
+SUBFILE(trans2)
+SFL_LINES(2)    
+
+SFL_TARGET
+tlmbukidx ppdnomst2
+
+
+MAP(mmapmap)
+lnobuk  	lnobuk  	REPLACE
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP, DMAP mmapmap);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME dupdtlm,DCOMMAND DELETE,DTARGET tlmprmidx tlmprm);
+
+POSTING(trans)
+PST_COMMAND sptrans	
+
+POSTING(trans2)
+PST_COMMAND sptrans2	
+
+END_SCREEN

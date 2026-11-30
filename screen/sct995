@@ -1,0 +1,229 @@
+SCREEN 995 QUERY_TYPE t.UbhLogSdm
+SCR_FILE hrm
+SCR_LOGFLD hrmnobuk
+SCR_NXT_COND cpost_OK
+SCR_UPL_DELCOND cnotOK
+SCR_UPLFLD gv_ks3 hrmnobuk
+SCR_UPL_DIRFLD hrmtgl  /* Nama Upload Foto */
+SCR_UPLFLD_DBCALCS dupdhrmfoto
+SCR_NXT_MAP mnext
+SCR_APR_COND cOPENINPG
+SCR_APR_MSG  IF capr1   t.sdhapr
+SCR_APR capprove
+SCR_APRFLD hrmnobuk
+SCR_NXT_POSTING 4863
+SCR_NXT_MSG IF csts1 t.jalankan121 
+            IF csts2 t.TglHrsHariIni 
+            IF csts3 t.BlmUplFoto    
+
+LOCAL
+PGM_FIELDS
+lcabnama        STRING  21
+
+lT2		INT2	2
+lhrmnobuk	STRING	21
+lnamafldsts	STRING	30
+lnamaidxfak     STRING  30
+lnamafldfak     STRING  30
+lyturutapr      STRING  3
+lUBHLOGIN	STRING	11
+ldum		STRING	3
+l1       	 INT2	2
+l4       	 INT2	2
+lpsinama	STRING		21
+lhrmdf1 	STRING		21
+lenter  	STRING		11
+lnilai          DFLOAT  8
+
+MAP(mnext)
+hrmnobuk		r_string1		REPLACE
+
+DBCALCS(djoinapr150)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      aprbukkeurt  hrmnobuk
+
+CALCS()
+cpost_OK                (hrmsts=="OPEN" && hrmkep == "OK" && hrmstsapr=="OK" && CHKTG(hrmtgl) == 1) 
+
+cOPENINPG               hrmsts=="OPEN" && hrmkep == "OK" && hrmstsapr==BLANKS
+
+csts1			hrmsts=="OPEN" && hrmkep == "OK" && hrmstsapr == BLANKS
+csts2			hrmsts=="OPEN" && CHKTG(hrmtgl) == 0
+csts3			hrmsts=="OPEN" && hrmkep == BLANKS
+capr1                   hrmsts=="OPEN" && djoinapr150==1
+capprove          	DO_LIB ap_aprmt(hrmnobuk,gv_aprumum,hrmcab,hrmkodeapr,lnilai,lnamafldsts,lnamafldfak,lnamaidxfak,hrmjmltlk,lyturutapr,g_usrstr,g_usrstr);
+cnotOK          	hrmcab2== BLANKS
+
+IMAGE(master) {BASE_ROW=2} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/--------------------------------------------------\
+| /----------------------------------------------\ |
+| |i.NoBuk    : _______________        _________ | |
+| |i.Tgl      : _______________                  | |
+| |i.Sts      : _______________                  | |
+| |i.User     : _______________                  | |
+| |t.Type     : ___ ___________                  | |
+| |i.Nip      : _______________                  | |
+| |i.Nama     : ___________________________      | |
+| |i.Cab      : _____ _____________________      | |
+| |t.Dvs      : ______                           | |
+| |i.Dvs      : _______________                  | |
+| |t.Jabatan  : _______________                  | |
+| |t.Ket      : _______________                  | |
+| |                      ______                  | |
+| \----------------------------------------------/ |
+| /----------------------------------------------\ |
+| |i.KdApr    : ___________   ___   ___________  | |
+| \----------------------------------------------/ |
+|  t.OkUp   : _________                            |
+| /--UPLOAD--------------------------------------\ |
+| |                                              | |
+| |                                              | |
+| |                                              | |
+| |                                              | |
+| |                                              | |
+| |                                              | |
+| |                                              | |
+| |                                              | |
+| \----------------------------------------------/ |
+\--------------------------------------------------/
+
+
+FIELD(master)
+hrmnobuk        PROTECT              	INPUTRI     1
+hrmdata         PROTECT QPROTECT        INPUTRI     2
+hrmtgl          ALLCAPS {DD-MM-YY}      INPUTRI     3
+hrmsts          PROTECT              	INPUTRI     4
+hrmnip2         PROTECT              	INPUTRI     5
+hrmdf1          ALLCAPS                 INPUTRI     6 
+lhrmdf1         PROTECT                 INPUTRI     6 
+hrmnip1         ALLCAPS                 INPUTRI     7 
+lpsinama		PROTECT			INPUTRI	    8
+hrmcab          PROTECT              	INPUTRI     11 
+lcabnama	PROTECT         	INPUTRI	    12
+hrmdvs          PROTECT              	INPUTRI     13
+hrmdvs2	        PROTECT                 INPUTRI     14
+hrmcab2	        PROTECT                 INPUTRI     15
+hrmket1	        TEXTAREA                INPUTRI     17
+lenter          NOCHANGE             	INPUTRI     27
+hrmkodeapr      PROTECT              	INPUTRI     23
+hrmstsapr       PROTECT              	INPUTRI     24
+hrmusrapr       PROTECT              	INPUTRI     25
+hrmkep          PROTECT              	INPUTRI     28
+
+DEFAULTS(master)
+lhrmnobuk		INIT_UPDATE	{hrmnobuk}
+l1			INIT		1
+lT2			INIT		2
+l4 			INIT		4
+lnamafldsts     INIT            "hrmstsapr"
+lnamafldfak     INIT            "hrmnobuk"
+lnamaidxfak     INIT            "hrmbukidx"
+hrmdata         INIT_ADD        UBHLOGIN 
+hrmdata         INIT_QUERY      UBHLOGIN 
+hrmtgl          INIT_ADD        {g_tgltrn}
+hrmtgl          INIT_UPDATE     {g_tgltrn}
+lnilai          INIT            1
+hrmsts          INIT_ADD        OPEN
+hrmnip2		INIT_ADD	{g_usrkode}
+hrmnip2		INIT_UPDATE	{g_usrkode}
+hrmscr          INIT            {g_scrnumstr}
+lyturutapr      INIT            Y
+lenter          INIT            ENTER
+lUBHLOGIN       INIT            UBHLOGIN
+
+hrmdf1          DFALT_SCAN              BLANKS
+                                        1 "ABSEN"
+                                        2 "BATAL"
+
+CALCS()
+cnomer          "ULOG"+STRIP(cabkdfak)+THBLS(g_tgltrn)
+cTGL_OK         hrmtgl  == g_tgltrn
+/*c150_0          lada150 ==0
+c1                      1
+cada150         hrmnobuk != lhrmnobuk && hrmsts!="VOID"*/
+cotY            g_curcmd ==1
+cAprUbah	"APRHMC_SDMKSUS"
+cok		"OK"
+ct1             hrmdf1 == 1
+ct2             hrmdf1 == 2
+ct1a		"ABSEN"
+ct2a		"BATAL"
+/*
+MAP(mmaphrm)
+c1              lada150         DO_CALC_IF cada150
+
+DBCALCS(dbscanhrm)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      hrmdatniptgl    lUBHLOGIN    hrmnip1
+        DBC_SUM_MAP     mmaphrm
+*/
+MAP(mupdhrmfoto)
+cok             hrmkep          DO_CALC
+
+DBCALCS(dupdhrmfoto)
+        DBC_COMMAND     UPDATE
+        DBC_TARGET      hrmprmidx       hrmprm
+        /*DBC_COND      cUploadExist*/
+        DBC_MAP         mupdhrmfoto
+
+EDITS(master)
+e.Validate hrmnip1 VALIDATE psikodidx mpsi_resign2 0
+e.Validate hrmcab VALIDATE cabkodidx mcabpt 
+e.Mandatory hrmnip1 MANDATORY
+e.Mandatory hrmket1 MANDATORY
+e.MandatoryTipe hrmdf1 MANDATORY
+
+MAP(mpsi_resign2)
+psikode			hrmnip1         REPLACE
+psinama                 lpsinama        REPLACE
+psidvs                  hrmdvs          REPLACE
+psidep                  hrmdvs2         REPLACE
+psijabatan              hrmcab2         REPLACE
+psicabskr               hrmcab          REPLACE
+cAprUbah                hrmkodeapr      DO_CALC
+
+MAP(mcabpt)
+cabkode         hrmcab          REPLACE
+cabnama         lcabnama        REPLACE
+
+MAP(mkode)
+cnomer          hrmnobuk        DO_CALC_IF cotY
+
+MAP(mdum)
+ldum		ldum		REPLACE
+
+MAP(mtype1)
+ct1a            lhrmdf1         DO_CALC_IF ct1
+ct2a            lhrmdf1         DO_CALC_IF ct2
+
+HOOKS(master)
+AFTER_INPUT     cur_field=hrmcab   DO_MAP SHOW mkode
+/*AFTER_INPUT     cur_field=hrmnip1  DO_SCAN dbscanhrm*/
+AFTER_INPUT     cur_field=hrmdf1   DO_MAP SHOW mtype1
+/*AFTER_INPUT     cur_field=hrmnip1       DO_MAP SHOW
+                IF c150_0   mdum
+                ELSE HKCURSOR STAY
+                HKMSG t.SdhPernahInput150*/
+
+AFTER_INPUT     cur_keybd=EN       DO_MAP SHOW
+                IF cTGL_OK    mdum
+                ELSE HKCURSOR STAY
+                HKMSG t.TanggalHariIni
+
+MAP(maddbuk)
+  hrmnobuk        hrmnobuk        REPLACE
+
+SPCALCS(sadd)
+DO_LIB_IF cotY          ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE hrm,DLTARGET hrmbukidx hrmnobuk,DLLEN {stspjbuk},DMAP maddbuk);
+
+POSTING(master)
+        PST_SUB_ADDCMD  sadd
+
+CALCS()
+cbknOPEN        (hrmsts == "OPEN" && hrmstsapr == BLANKS)
+
+PERMIT(master)
+        PMT_DEL_COND    cbknOPEN
+        PMT_UPDALL_COND cbknOPEN
+
+END_SCREEN

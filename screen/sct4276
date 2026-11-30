@@ -1,0 +1,177 @@
+SCREEN 4276 APP_TYPE  s.PostingKPI
+
+LOCAL
+PGM_FIELDS
+ltlmnobuk       	STRING          21
+lKUNCIABSEN     	STRING          11
+l109			STRING		5
+lKPIHASIL               STRING          11
+lKPIPROSES              STRING          11
+lKPIPEOPLE              STRING          11
+lKPIJLM4W               STRING          11
+lDTKPISDM               STRING          11
+ltldjmla                DFLOAT          8
+ltldjmlb                DFLOAT          8
+ltldjmlc                DFLOAT          8
+ltldjmld                DFLOAT          8
+lketdf2                 DFLOAT          8
+
+MAP(mjoinket)
+ketdf2                  lketdf2                 REPLACE
+
+DBCALCS(djoinket)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      ketdatbukkod    gv_dtkpijab11 tldnobuk tldnobuk
+        DBC_MAP         mjoinket
+
+DBCALCS(djoinpsdKpi)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      psddatpsmkod    lDTKPISDM tlmplg tlmdari
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            t.MtsNoBuk    : ______________                                                    | |
+| \----------------------------------------------------------------------------------------------/ |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+ltlmnobuk       ALLCAPS             INPUTRI     1
+
+EDITS(master)
+e.Validate ltlmnobuk VALIDATE tlmbukidx mtlm 0
+
+MAP(mtlm)
+tlmnobuk        tlmnobuk        REPLACE
+
+DEFAULTS(master)
+tlmnobuk       	INIT   			{r_string1}
+lKUNCIABSEN	INIT			KUNCIABSEN
+l109		INIT			109
+lKPIHASIL       INIT                    KPIHASIL
+lKPIPROSES      INIT                    KPIPROSES
+lKPIPEOPLE      INIT                    KPIPEOPLE
+lKPIJLM4W       INIT                    KPIJLM4W
+lDTKPISDM       INIT                    DTKPISDM
+
+/*----------KETERANGAN-NILAI-----------*/
+CALCS()
+cSdhOk		tlmsts == "OPEN" && tlmstsapr == "OK"
+cClsd 		tlmsts == "CLSD"
+cClsd0		tlmsts == "CLSD" && djoinpsdKpi == 0
+cClsd1		tlmsts == "CLSD" && djoinpsdKpi == 1
+cKHasil         (tlmtotppn / 100) * tlmjml
+cKHasilb        (tlmperpph / 100) * tlmperppn
+cKHasilc        (tlmtotdis / 100) * tlmtothrg
+cKHasild        (ketdf1 / 100) * ketdf3
+cTotal1         tlmtotpph + tlmjml2 + tlmperdis + lketdf2
+cjoinket        djoinket == 1 || djoinket == 0
+
+cbatas1         tlmtotal < 60
+cbatas2         tlmtotal >= 60  && tlmtotal < 80
+cbatas3         tlmtotal >= 80  && tlmtotal < 90
+cbatas4         tlmtotal >= 90  && tlmtotal < 100
+cbatas5         tlmtotal >= 110
+
+cDW             "DEADWOOD"
+cAV             "AVERAGE"
+cPROS           "PROSPECTIVE"
+cSTARP          "STAR+"
+cSTAR           "STAR"
+cDTKPISDM	"DTKPISDM"
+
+cDwd            "DEADWOOD"
+cBrz            "BRONZE"
+cSlv            "SILVER"
+cGld            "GOLD"
+cPlt            "PLATINUM"
+
+cgd1            psdtot <= 60
+cgd2            psdtot >= 60 && psdtot <= 79
+cgd3            psdtot >= 80 && psdtot <= 89
+cgd4            psdtot >= 90 && psdtot <= 99
+cgd5            psdtot >= 100
+
+MAP(mupdket)
+ltldjmld                ketdf1                  REPLACE
+cKHasild                ketdf2                  DO_CALC
+
+MAP(mupdtlm)
+ltldjmla                tlmtotppn               REPLACE
+ltldjmlb                tlmperpph               REPLACE
+ltldjmlc                tlmtotdis               REPLACE
+cKHasil                 tlmtotpph               DO_CALC
+cKHasilb                tlmjml2                 DO_CALC
+cKHasilc                tlmperdis               DO_CALC
+cTotal1                 tlmtotal                DO_CALC_IF cjoinket
+cDW                     tlmgrup                 DO_CALC_IF cbatas1
+cPROS                   tlmgrup                 DO_CALC_IF cbatas2
+cAV                     tlmgrup                 DO_CALC_IF cbatas3
+cSTAR                   tlmgrup                 DO_CALC_IF cbatas4
+cSTARP                  tlmgrup                 DO_CALC_IF cbatas5
+gv_CLSD         	tlmsts			REPLACE
+
+MAP(mupdabk)
+gv_CLSD		abksts		REPLACE
+
+MAP(mscantlda)
+tldjml             ltldjmla        REPLACE
+
+DBCALCS(dscantlda)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      tldstsbrgukr    lKPIHASIL gv_INPG tlmnobuk
+        DBC_SUM_MAP     mscantlda
+
+MAP(mscantldb)
+tldjml             ltldjmlb        REPLACE
+
+DBCALCS(dscantldb)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      tldstsbrgukr    lKPIPROSES gv_INPG tlmnobuk
+        DBC_SUM_MAP     mscantldb
+
+MAP(mscantldc)
+tldjml             ltldjmlc        REPLACE
+
+DBCALCS(dscantldc)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      tldstsbrgukr    lKPIPEOPLE gv_INPG tlmnobuk
+        DBC_SUM_MAP     mscantldc
+
+MAP(mscantldd)
+tldjml             ltldjmld        REPLACE
+
+DBCALCS(dscantldd)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      tldstsbrgukr    lKPIJLM4W gv_INPG tlmnobuk
+        DBC_SUM_MAP     mscantldd
+
+MAP(maddpsd)
+cDTKPISDM		psddata		DO_CALC
+tlmplg			psdpsmkode	REPLACE
+tlmdari			psdkode		REPLACE
+tlmtotal		psdtot2		REPLACE
+
+MAP(mupdpsd)
+tlmtotal                psdtot2         REPLACE
+cDwd                    psdstr5         DO_CALC_IF cgd1
+cBrz                    psdstr5         DO_CALC_IF cgd2
+cSlv                    psdstr5         DO_CALC_IF cgd3
+cGld                    psdstr5         DO_CALC_IF cgd4
+cPlt                    psdstr5         DO_CALC_IF cgd5
+
+SPCALCS(spdetail)
+dscantlda
+dscantldb
+dscantldc
+dscantldd
+DO_LIB_IF cSdhOk ap_dbclc(DNAME dupdket,DCOMMAND UPDATE,DTARGET ketdatbukkod gv_dtkpijab11 tlmnobuk tlmnobuk,DMAP mupdket);
+DO_LIB_IF cSdhOk ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmprmidx   tlmprm,DMAP mupdtlm);
+DO_LIB_IF cClsd  ap_dbclc(DNAME dupdabk,DCOMMAND UPDATE_RANGE,DTARGET abkdatstskym lKUNCIABSEN gv_INPG tlmplg l109 tlmtgl tlmnobuk,DMAP mupdabk);
+DO_LIB_IF cClsd0 ap_dbclc(DNAME daddpsd,DCOMMAND ADD,DFILE psd,DMAP maddpsd);
+DO_LIB_IF cClsd1 ap_dbclc(DNAME dupdpsd,DCOMMAND UPDATE,DTARGET psddatpsmkod lDTKPISDM tlmplg tlmdari,DMAP mupdpsd);
+
+POSTING(master)
+PST_COMMAND spdetail
+
+END_SCREEN

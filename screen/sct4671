@@ -1,0 +1,72 @@
+SCREEN 4671 APP_TYPE  t.Nxt1426
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		21 
+lkunciabsen	STRING		11
+
+/*--------------JOIN----------------*/
+
+DBCALCS(djoinabk1426)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatbukidx   lkunciabsen lnobuk
+
+
+IMAGE(master) 
+/--------------------------------------------------------------------------\
+| /----------------------------------------------------------------------\ |
+| |            i.NoBuk    : _______________				 | |
+| \----------------------------------------------------------------------/ |
+\--------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	1
+
+
+EDITS(master)
+e.Validate lnobuk VALIDATE tlmbukidx mtlm
+
+MAP(mtlm)
+tlmnobuk	tlmnobuk	REPLACE
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+lkunciabsen     INIT    KUNCIABSEN
+
+IMAGE(trans) 
+|_______________|________|________|______|
+
+FIELD(trans)
+tlmnobuk		NOCHANGE	INPUTRI 1
+tlmplg  		PROTECT 	INPUTRI 2
+tlmtype1		NOCHANGE 	INPUTRI 3
+tlmsts    		PROTECT 	INPUTRI 4
+
+SUBFILE(trans)
+SFL_LINES(5)    
+SFL_TARGET tlmbukidx lnobuk 
+
+/*--------------MAP & KONDISI---------------------*/
+
+CALCS()
+cadareminder	djoinabk1426 == 1
+
+MAP(mupdtlm1426)
+gv_CLSD		tlmsts		REPLACE
+
+MAP(mupdabk1426)
+gv_CLSD		abksts		REPLACE
+
+MAP(mupdtld1426)
+gv_CLSD		tldsts		REPLACE
+
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dupdtlm1426,DCOMMAND UPDATE,DTARGET tlmbukidx lnobuk, DMAP mupdtlm1426);
+DO_LIB ap_dbclc(DNAME dupdtld1426,DCOMMAND UPDATE_RANGE,DTARGET tldbukurtidx lnobuk, DMAP mupdtld1426);
+DO_LIB_IF cadareminder ap_dbclc(DNAME dupdabk1426,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen lnobuk, DMAP mupdabk1426);
+
+POSTING(trans)
+PST_COMMAND sptrans	
+
+END_SCREEN

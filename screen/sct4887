@@ -1,0 +1,326 @@
+SCREEN 4887 APP_TYPE s.sendJsonMasterDetailGetReturnStatus
+
+LOCAL
+PGM_FIELDS
+lnobukawal			STRING		21
+lnobukawal31			STRING		31
+ltracking   			STRING		21
+lsopir      			STRING		21
+lnamasopir     			STRING		21
+luser       			STRING		21
+lresi       			STRING		21
+lftmoto       			STRING		21
+linvoice       			STRING		51
+ltgltrack   			DATE		4
+ljamtrack			TIME		4
+lservice			STRING		21
+ltglestimasi			DATE		4
+lsystime			TIME		4
+
+/* json */
+lurl                            STRING		101
+lnamfil                         STRING          31
+lreturnlabel                    STRING	   	50
+lexpectedreturnvalue            STRING		50
+lrequestreply                   STRING          31
+lmsttitle                       STRING          31
+ldettitle                       STRING          31
+lmstlabel                       STRING          201
+lmstfields                      STRING          201
+ldetlabel                       STRING          201
+ldetfields                      STRING          201
+lekspedisi                      STRING          21 
+lscr                            STRING          5  
+lversi				STRING		21
+lKet                            STRING          61
+lScr                            STRING          5
+lDTBARANG	STRING	11
+lDISCKLIK       STRING  11
+lbrchrgjl	DFLOAT  8
+lNOHISTORIS     STRING  21
+lkategori       STRING  21
+ldiskon         DFLOAT  8
+lstok           DFLOAT  8
+lstok1          DFLOAT  8
+lstok1a         DFLOAT  8
+lbisnis         STRING  21
+lbrgnama        STRING  21
+lbrgkode	STRING	21
+lINKN		STRING  5
+lINPG		STRING  5
+ldetlabels      STRING  201
+lmstfields      STRING  201
+lTipeRequest	STRING  21
+lbrdcab         STRING  21
+lhrgtlhdsc      DFLOAT  8
+lhrgptgn        DFLOAT  8
+lCABSTOK        STRING  11
+lcabang         STRING  21
+ltipebrg       STRING  21
+
+CALCS()
+cseldata        ftmdata == "DETAILBRG"
+
+MAP(mjoinbrg)
+brgnama         lbrgnama        REPLACE
+brgkode         lbrgkode        REPLACE
+brgmtjual       lkategori       REPLACE
+brgprefik       ltipebrg        REPLACE
+
+MAP(mjoinpsi)
+psinama         lnamasopir      REPLACE
+
+MAP(mjoinbrc)
+brchrgjl        lbrchrgjl       REPLACE
+
+MAP(mjoinbrcdisc)
+brcdf1          ldiskon         REPLACE
+
+MAP(maprepscan)
+brdcab          lbrdcab         REPLACE         
+
+MAP(mscanbrd)
+brdsisprc       lstok1          REPLACE
+
+MAP(mscanbrda)
+brdsisprc       lstok1a           REPLACE
+
+MAP(mrepcabang)
+cadtype         lcabang         REPLACE
+
+DBCALCS(djoinpsi)
+DBC_COMMAND     JOIN
+DBC_TARGET      psikodidx	lsopir
+DBC_MAP         mjoinpsi
+
+DBCALCS(djoinbrg)
+DBC_COMMAND     JOIN
+DBC_TARGET      brgdatkodidx   lDTBARANG ftmbrg
+DBC_MAP         mjoinbrg
+
+DBCALCS(djoinbrc)
+DBC_COMMAND     JOIN
+DBC_TARGET      brcdtbrgidx   lDTBARANG ftmbrg lcabang ftmbrg
+DBC_MAP         mjoinbrc
+
+DBCALCS(djoinbrcdiscad)
+DBC_COMMAND     JOIN
+DBC_TARGET      brcdttypidx   lDISCKLIK lkategori ftmno1 ftmno2
+DBC_MAP         mjoinbrcdisc
+
+DBCALCS(djoinbrcdiscgad)
+DBC_COMMAND     JOIN
+DBC_TARGET      brcdttypidx   lDISCKLIK lkategori lNOHISTORIS ftmno2
+DBC_MAP         mjoinbrcdisc
+
+DBCALCS(dscanbrd1)
+DBC_COMMAND     SCANSCAN
+DBC_SUM_MAP     mscanbrd
+DBC_TARGET      brdstscabbrg   lINKN lcabang ftmbrg
+DBCALCS(dscanbrd1a)
+DBC_COMMAND     SCANSCAN
+DBC_SUM_MAP     mscanbrda
+DBC_TARGET      brdstscabbrg   lINPG lcabang ftmbrg
+
+DBCALCS(dscanbrd2)
+DBC_COMMAND     JOIN
+DBC_MAP         maprepscan
+DBC_TARGET      brdstbrlkust   lINKN  ftmbrg
+
+DBCALCS(djoinrtmsbg)
+DBC_COMMAND     JOIN
+DBC_MAP         mrepcabang
+DBC_TARGET      caddatkodidx lCABSTOK ftmno3 ftmno2
+
+IMAGE(master) 
+/----------------------------------------\
+| i.NoBuk   : ____________________ ______|
+\----------------------------------------/
+
+FIELDS(master)
+   lnobukawal            NONE           INPUTRI          1 
+   lscr                  NONE           INPUTRI          1 
+
+
+DEFAULTS(master)
+lnobukawal      INIT    {r_string2}
+lnobukawal31    INIT    {r_string2}
+ltracking       INIT    {r_string1}
+ltgltrack       INIT    {r_date1}
+ljamtrack       INIT    {r_time1}
+luser           INIT    {r_string3}
+linvoice        INIT    {r_string4}
+lbisnis         INIT    {r_string4}
+lresi           INIT    {r_string5}
+lekspedisi      INIT    {r_string6}
+lservice        INIT    {r_string7}
+ltglestimasi    INIT    {r_date1}
+lsopir          INIT    {r_string9}
+lscr            INIT    {r_string10}
+lversi	        INIT    25022026.1533  
+lINPG		INIT    INPG
+lINKN   	INIT    INKN
+lTipeRequest	INIT	DETAILBRG
+lNOHISTORIS     INIT    NOHISTORIS
+lDISCKLIK       INIT    DISCKLIK
+lDTBARANG	INIT	DTBARANG
+lCABSTOK        INIT    CABSTOK
+
+/* json 
+
+lurl          	INIT   "https://api-dev2.kliknss.co.id:8443/hooks/sparepart"
+*/
+lurl                  INIT    "https://api-dev2.kliknss.co.id:8443/hooks/sparepart"
+  lnamfil               INIT    "ftm"
+  lreturnlabel          INIT    "error"
+  lexpectedreturnvalue  INIT    "false"
+  lrequestreply         INIT    "request"
+  lmsttitle             INIT    "master"
+  lmstlabel             INIT    "nobuk"
+  lmstfields            INIT    "ftmnofak"
+  ldettitle             INIT    "detail"
+
+
+IMAGE(trans)
+|_____________|_____________|_____________|
+FIELD(trans)
+ftmbrg       ALLCAPS INPUTRI 1
+ftmno1       ALLCAPS INPUTRI 2
+ftmno2       PROTECT NONE    3
+
+CALCS()
+cdetbrg         r_string1 == "DETAILBRG" || r_string1=="PACKING" || r_string1=="PENALIAN" || r_string1=="SERAH" 
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_COND        cdetbrg
+SFL_TARGET      ftmstsfakidx gv_INPG ltracking
+
+/*****************************************/
+
+
+
+CALCS()
+cbkndetbrg      ltracking != "DETAILBRG"
+cjoinpsi	djoinpsi
+cdjoinbrd1      djoinbrg==1 && (ltipebrg=="AHMAKI" || ltipebrg == "AHMBAN" || ltipebrg== "AHMOLI" || ltipebrg == "AHMPART") && dscanbrd1>=0 
+cdjoinbrd1a     djoinbrg==1 && (ltipebrg!="AHMAKI" && ltipebrg != "AHMBAN" && ltipebrg!= "AHMOLI" && ltipebrg != "AHMPART") && dscanbrd1a>=0 
+cdjoinbrd2      (dscanbrd2 == 1 || dscanbrd2 == 0)
+cjoinbrg        djoinbrg == 1
+cjoinbrc	djoinbrc == 1
+cdjoindiscad    (djoinbrcdiscad == 1 || djoinbrcdiscgad == 1)
+cdjoincbgrtm    djoinrtmsbg == 1 
+chrgslhdsc      lbrchrgjl * ((100 - ldiskon) / 100)
+chrgptgan       lbrchrgjl * (ldiskon / 100)
+cBLANKS         BLANKS
+cstok1a         (lstok1a * 10)/100
+cpack           (r_string1=="PACKING" || r_string1=="PENALIAN" || r_string1=="SERAH" ) /* 453, 454, 455, 456 - 4560 */ 
+c1mstlabel	"invoice+nobuk+tracking+Keterangan+Screen+tanggal+jam"
+c1mstfields	"linvoice+lnobukawal+ltracking+lKet+lScr+ltgltrack+ljamtrack"
+
+cresi   	(r_string1=="RESI" || r_string1=="SORTIR")    /* 457, 458 - 4561*/
+c2mstlabel	"invoice+nobuk+tracking+noresi+tanggal+jam"
+c2mstfields	"linvoice+lnobukawal+ltracking+lresi+ltgltrack+ljamtrack"
+
+ckirim   	(r_string1=="KIRIM" || r_string1 == "PENUGASAN" || r_string1 == "BERANGKAT")   /* 461 - 4567 */
+c3mstlabel	"invoice+nobuk+tracking+noresi+tanggal+jam+ekspedisi+service+tglestimasi+driver+drivername"
+c3mstfields	"linvoice+lnobukawal+ltracking+lresi+ltgltrack+ljamtrack+lekspedisi+lservice+ltglestimasi+lsopir+lnamasopir"
+
+cdetailbrg      (r_string1=="DETAILBRG")
+c4mstlabel      "TipeRequest+KodeBrg+UserLogin+Bisnis+Provinsi"
+c4mstfields     "lTipeRequest+ftmbrg+ftmno1+ftmno2+ftmno3"
+
+c1mstlabeldet   "TipeRequest+KodeBrg+Cabang+Stok+Harga+Diskon+HrgStlhDsc+PotonganRP"
+c1mstfieldsdet  "lTipeRequest+ftmbrg+lcabang+lstok+lbrchrgjl+ldiskon+lhrgtlhdsc+lhrgptgn"
+
+csystime	SYSTIME
+cPICKINGMULAI   "PICKING MULAI"
+c450x           lScr=="450" || lscr=="480A"
+cPICKSLSket     "PICKING SELESAI"
+c451x           lScr=="451" || lScr=="480B"
+cPACKING        "PACKING"
+c452x           lScr=="452"
+cPACKINGCTK     "PACKINGCTK"
+c453x           lScr=="453"
+cPACKISIBRT     "PACKISIBRT"
+c454x           lScr=="454"
+cPENALIAN       "PENALIAN"
+c455x           lScr=="455"
+cSERAH          "SERAH"
+c456x           lScr=="456"
+
+MAP(mmapmap)
+lnamasopir	lnamasopir	REPLACE_IF cjoinpsi
+lscr            lScr            REPLACE
+
+cPICKINGMULAI   lKet            DO_CALC_IF c450x
+cPICKSLSket     lKet            DO_CALC_IF c451x
+cPACKING        lKet            DO_CALC_IF c452x
+cPACKINGCTK     lKet            DO_CALC_IF c453x
+cPACKISIBRT     lKet            DO_CALC_IF c454x
+cPENALIAN       lKet            DO_CALC_IF c455x
+cSERAH          lKet            DO_CALC_IF c456x
+
+c1mstlabel	lmstlabel	DO_CALC_IF cpack
+c1mstfields	lmstfields	DO_CALC_IF cpack
+
+c2mstlabel	lmstlabel	DO_CALC_IF cresi   
+c2mstfields	lmstfields	DO_CALC_IF cresi   
+
+c3mstlabel	lmstlabel	DO_CALC_IF ckirim  
+c3mstfields	lmstfields	DO_CALC_IF ckirim
+
+c4mstlabel	lmstlabel	DO_CALC_IF cdetailbrg  
+c4mstfields	lmstfields	DO_CALC_IF cdetailbrg
+
+lbrgnama        lbrgnama        REPLACE_IF cjoinbrg
+lkategori       lkategori       REPLACE_IF cjoinbrg
+
+DEBUG           lKet    lKet    REPLACE
+
+MAP(mmapdet)
+lbrgkode        lbrgkode        REPLACE_IF cjoinbrg
+ldiskon         ldiskon         REPLACE_IF cdjoindiscad
+lcabang         lcabang         REPLACE_IF cdjoincbgrtm
+lstok1          lstok           REPLACE_IF cdjoinbrd1
+cstok1a         lstok           DO_CALC_IF cdjoinbrd1a
+lbrdcab         lbrdcab         REPLACE_IF cdjoinbrd2
+lbrchrgjl       lbrchrgjl	REPLACE_IF cjoinbrc
+chrgslhdsc      lhrgtlhdsc      DO_CALC
+chrgptgan       lhrgptgn        DO_CALC
+c1mstlabeldet	ldetlabels	DO_CALC	
+c1mstfieldsdet	ldetfields	DO_CALC
+
+MAP(maddaktftm)
+ltracking       aktdata         REPLACE
+ltracking       aktkode2        REPLACE
+lnobukawal      aktkode         REPLACE
+lnobukawal      aktnobuk        REPLACE
+ftmno	        akttype         REPLACE
+ftmtgl1         akttgl          REPLACE
+ftmtgl4         akttgl2         REPLACE
+ftmalamat1      aktket          REPLACE
+ldiskon         aktdf1          REPLACE
+lresi           aktbrg          REPLACE
+
+MAP(mupdstsftmapi)
+gv_CLSD         ftmsts          REPLACE
+
+SPCALCS(spmaster)
+DO_LIB                  ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+DO_LIB_IF cdetailbrg    ap_jsnmt(lrequestreply,lmsttitle,lmstlabel,lmstfields);
+DO_LIB_IF cbkndetbrg    ap_rqjsp(lurl,g_strksg,lmstlabel,lmstfields,lreturnlabel,lexpectedreturnvalue);
+
+SPCALCS(sptrans)
+DO_LIB                  ap_dbclc(DNAME dmapmap1,DCOMMAND MAPMAP,DMAP mmapdet);
+DO_LIB                  ap_dbclc(DNAME dupdftmapi,DCOMMAND UPDATE,DTARGET ftmprmidx ftmprm,DMAP mupdstsftmapi);
+DO_LIB_IF cdetailbrg    ap_jsndt(ldettitle,ldetlabels,ldetfields);
+
+
+POSTING(master)
+   PST_COMMAND     spmaster       
+
+POSTING(trans)
+   PST_COMMAND     sptrans       
+
+END_SCREEN

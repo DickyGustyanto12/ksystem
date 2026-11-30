@@ -1,0 +1,468 @@
+SCREEN 4898 APP_TYPE  t.Nxt473
+SCR_NXT_POSTING_IF cbalik1 4574 
+SCR_NXT_MAP mnext
+
+LOCAL
+PGM_FIELDS
+lretur                  STRING      21
+lALASAN                 STRING      21
+lALASANBALIKXPDC        STRING      21        
+ltlmnobuk               STRING      21
+lnobuk466               STRING      21
+lbiayaawb               DFLOAT      4
+lketawb                 STRING      61
+lberatawb               INT2        2
+lkoliawb                INT2        2
+lnipkgi13               STRING      21
+lnipkgw13               STRING      21
+ltlmnobbm               STRING      21
+ltlmcab                 STRING      21
+ltlmgrup                STRING      21
+ltlmsts                 STRING      5
+lNIPGUDANG              STRING      21
+lINFOEXP                STRING      21    
+l476                    STRING      5
+ldriver                 STRING      21    
+lkunciabsen             STRING      11
+lnobuk	                STRING      21
+lscreen	                STRING	    21
+lnopenugasan            STRING      21
+ltoko		        STRING	    21
+lKOLI		        STRING	    11
+lDTPOD                  STRING      11
+ltlmkode	        STRING	    21
+ltlmtype1	        STRING	    21
+lSPOD                   STRING      21
+ldum	                STRING      5
+lversi                  STRING      21  
+
+CALCS()
+cbalik1         (ltlmsts == "473" && lscreen == "476") || lscreen == "473"
+
+MAP(mnext)
+lnobuk         r_string1       REPLACE
+lscreen        r_string2       REPLACE
+
+/* JOIN PPM */
+MAP(mjoinppm)
+ppmjmlctk2      lkoliawb        REPLACE
+ppmjmlctk3      lberatawb       REPLACE
+ppmket          lketawb         REPLACE
+ppmtotfak       lbiayaawb       REPLACE
+
+DBCALCS(djoinppm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      ppmbukidx ltlmkode
+        DBC_MAP         mjoinppm
+
+
+/* JOIN ABK */
+DBCALCS(djoinabk476)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatstskym   lkunciabsen gv_INPG ldriver l476 g_tgltrn ltlmnobuk    
+
+DBCALCS(djoinabk476kdh)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatstskym   lkunciabsen gv_INPG tbdkode l476 g_tgltrn ltlmnobuk 
+
+DBCALCS(djoinabk466)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatbukidx    lkunciabsen tlmnobuk 
+
+MAP(malasanblk)
+tbdlv1          lretur  REPLACE
+
+DBCALCS(djointbdblk)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tbddatkodidx gv_dttabel lALASAN lALASANBALIKXPDC ltlmgrup
+        DBC_MAP         malasanblk
+
+IMAGE(master)
+/--------------------------------------------------------------\
+|/------------------------------------------------------------\|
+|| i.NoBuk    : _______________ ____________ _______ _________||
+|| ________________________                                   ||
+|\------------------------------------------------------------/|
+\--------------------------------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS         INPUTRI     1
+lnopenugasan    ALLCAPS         INPUTRI     2
+ltoko           ALLCAPS         INPUTRI     3
+ltlmtype1	ALLCAPS		INPUTRI     4
+lversi          NOCHANGE        INPUTRI     5
+
+DEFAULTS(master)
+lnobuk          INIT            {r_string1}
+lscreen         INIT            {r_string2}
+lversi          INIT            v04.08.2026.1117
+lKOLI		INIT	        KOLI
+lDTPOD          INIT            DTPOD
+lSPOD           INIT            SPOD
+l476            INIT            476
+lkunciabsen     INIT            KUNCIABSEN
+lINFOEXP        INIT            INFOEXP
+lNIPGUDANG      INIT            NIPGUDANG
+lnipkgi13       INIT            1041044
+lnipkgw13       INIT            1729030
+lALASAN         INIT            ALASAN
+lALASANBALIKXPDC INIT           ALASANBALIKXPDC
+
+EDITS(master)
+e.Validate lnobuk VALIDATE tlmbukidx mtlm
+
+MAP(mtlm)
+tlmnobuk        ltlmnobuk            REPLACE
+tlmsts          ltlmsts             REPLACE
+tlmdari         ldriver             REPLACE    
+tlmnoasal       lnopenugasan        REPLACE
+tlmplg	        ltoko               REPLACE
+tlmkode	        ltlmkode	    REPLACE
+tlmtype1        ltlmtype1	    REPLACE
+tlmgrup         ltlmgrup            REPLACE
+tlmcab          ltlmcab             REPLACE
+tlmnobbm        ltlmnobbm           REPLACE
+
+IMAGE(trans)
+|_________________|______________|________________|___________
+
+FIELD(trans)
+tkdstr1         NOCHANGE        INPUTRI     1
+tkdnoll         NOCHANGE        INPUTRI     2
+tkdstr2         NOCHANGE        INPUTRI     3
+tkdstr3         NOCHANGE        INPUTRI     4
+
+CALCS()
+ckonnopngs      tkdstr1 == lnopenugasan
+cjkpodblk	    ltlmtype1 == "BALIK" && ltlmsts == "473"
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_COND   cjkpodblk
+SFL_SELECT ckonnopngs
+SFL_TARGET tkddatbukll lDTPOD ltlmkode 
+
+
+IMAGE(transg1)
+|_________________|______________|________________|___________|___________
+
+FIELD(transg1)
+tldnobuk        NOCHANGE        INPUTRI     1
+tldbrg          NOCHANGE        INPUTRI     2
+tldnoll         NOCHANGE        INPUTRI     3
+tldukrwrn       NOCHANGE        INPUTRI     4
+tldstr2         NOCHANGE        INPUTRI     5
+
+CALCS()
+cjkpodkirim     ltlmtype1 == "KIRIM"
+cjkkoli1scan	tldstr2 == "KOLI1SCAN"
+
+SUBFILE(transg1)
+SFL_LINES(5)
+SFL_COND   cjkpodkirim
+SFL_SELECT cjkkoli1scan
+SFL_TARGET tldbukurtidx lnobuk
+
+IMAGE(trans2)
+|_________________|______________|________________|___________
+
+FIELD(trans2)
+tkdstr1         NOCHANGE        INPUTRI     1
+tkdnoll         NOCHANGE        INPUTRI     2
+tkdstr2         NOCHANGE        INPUTRI     3
+tkdstr3         NOCHANGE        INPUTRI     4
+
+CALCS()
+ckonnopngs2      tkdstr1 == lnopenugasan && tkdnoll != tldbrg
+
+SUBFILE(trans2)
+SFL_LINES(5)
+SFL_COND   cjkpodkirim
+SFL_SELECT ckonnopngs2
+SFL_TARGET tkddatbukll lDTPOD tldukrwrn
+
+IMAGE(transg2)
+|_________________|______________|
+
+FIELD(transg2)
+tbdkode         NOCHANGE        INPUTRI 1
+tbdlv1          NOCHANGE        INPUTRI 2
+
+CALCS()
+c476inp1        ltlmtype1 == "BALIK" && ltlmsts == "INP1"
+cnipgdgcab      tbdlv1 == tlmcab
+
+SUBFILE(transg2)
+SFL_LINES(10)
+SFL_COND c476inp1
+SFL_SELECT cnipgdgcab
+SFL_TARGET tbddatkodidx gv_dttabel lINFOEXP lNIPGUDANG
+
+IMAGE(transg3)
+|_________________|______________|________________|___________
+
+FIELD(transg3)
+tlmnoasal       NOCHANGE        INPUTRI     1
+tlmsts          NOCHANGE        INPUTRI     2
+tlmtype1        NOCHANGE        INPUTRI     3
+tlmgrup2        NOCHANGE        INPUTRI     4
+
+CALCS()
+c476inp2        ltlmtype1 == "BALIK" && ltlmsts == "INP2"
+
+SUBFILE(transg3)
+SFL_LINES(5)
+SFL_COND   c476inp2
+SFL_TARGET tlmbukidx ltlmnobuk 
+
+IMAGE(transg4)
+|_________________|______________|________________|___________
+
+FIELD(transg4)
+tlmnoasal       NOCHANGE        INPUTRI     1
+tlmsts          NOCHANGE        INPUTRI     2
+tlmtype1        NOCHANGE        INPUTRI     3
+tlmgrup2        NOCHANGE        INPUTRI     4
+
+CALCS()
+c476inpg        ltlmtype1 == "BALIK" && ltlmsts == "INPG" 
+c476ok          ltlmtype1 == "BALIK" && ltlmsts == "INPG" && (djointbdblk == 1 && lretur == BLANKS)
+c476rtr         ltlmtype1 == "BALIK" && ltlmsts == "INPG" && (djointbdblk == 1 && lretur == "RETUR")
+cabkrtr0        ltlmtype1 == "BALIK" && ltlmsts == "INPG" && (djointbdblk == 1 && lretur == "RETUR") && djoinabk466 == 0
+
+SUBFILE(transg4)
+SFL_LINES(5)
+SFL_COND   c476inpg
+SFL_TARGET tlmbukidx ltlmnobuk 
+
+/*--------------------MAP & KONDISI-------------------------*/
+
+CALCS()
+cnilkoli	    1
+cBALIK		    "BALIK"
+cKIRIM		    "KIRIM"
+cPODEXP		    "PODEXP"
+c473            "473"
+c476            "476"
+c471            "471"
+c466            "466"
+cDRTR           "DRTR"
+cINP2           "INP2"
+cSYSTIME        SYSTIME
+cabk4760        djoinabk476 == 0 && ltlmsts == "473"
+cketabk476      "SELESAIKAN 476"
+cabk4760kdh      djoinabk476kdh == 0 && ltlmsts == "INP1"
+cketabk476a     "REVIEW 476 3d."
+cBLKGDG         "BALIK GUDANG"
+cgdgrtl         "GDKGW-EXPRTL"
+cpodblk         ltlmtype1 == "BALIK"
+cnobuk466       "STO" + ltlmcab + THBLS(g_tgltrn)
+cdjoinppm       djoinppm == 1
+ccabkgi         ltlmcab == "KGI13"
+ccabkgw         ltlmcab == "KGW13"
+cFRTR           "FAKTUR_RETUR"
+cSERTEROLI      "SERTEROLI"
+cketabk466a     "SELESAIKAN 466"
+cabk476inpg     abksts == "INPG" && abkscr == "476"
+cbesok          g_tgltrn + 1
+ckdapr		"APR_SERTEREXP"
+
+MAP(mmapcek)
+DEBUG ldum		ldum		    REPLACE
+
+MAP(mupdtld473koli)
+cnilkoli	    tldjml		    DO_CALC
+
+MAP(maddtldkoli743blk)
+lnobuk	        tldnobuk        REPLACE
+tkdnoll         tldbrg          REPLACE
+tkdnobuk        tldukrwrn       REPLACE
+tkdstr2         tldnoll         REPLACE
+tkdstr3         tldplg          REPLACE
+tkdstr4         tldlok          REPLACE
+cnilkoli        tldjml          DO_CALC
+cBALIK		tldgrup2	DO_CALC
+lnopenugasan	tldstr1		REPLACE
+cPODEXP		tlddata		DO_CALC
+DEBUG ldum	ldum		REPLACE
+
+MAP(maddtldkoli743krm)
+lnobuk          tldnobuk        REPLACE
+tkdnoll         tldbrg          REPLACE
+tkdnobuk        tldukrwrn       REPLACE
+tkdstr2         tldnoll         REPLACE
+tkdstr3         tldplg          REPLACE
+tkdstr4         tldlok          REPLACE
+cnilkoli        tldjml          DO_CALC
+cKIRIM          tldgrup2        DO_CALC
+lnopenugasan    tldstr1         REPLACE
+cPODEXP		    tlddata		    DO_CALC
+DEBUG ldum		ldum		    REPLACE
+
+MAP(maddaktkoli)
+lSPOD           aktdata         REPLACE
+c473            akttype         DO_CALC_IF cjkpodkirim
+c476            akttype         DO_CALC_IF cjkpodblk
+tldnoll         aktkode         REPLACE
+tldukrwrn       aktkode2        REPLACE
+tldbrg          aktbrg          REPLACE
+tlmnobuk        aktnobuk        REPLACE
+tlmtgl          akttgl          REPLACE
+g_usrkode       aktcrtusr       REPLACE
+g_tgltrn        aktcrttgl       REPLACE
+cSYSTIME        aktjam          DO_CALC
+DEBUG ldum	    ldum		    REPLACE
+
+MAP(mupdtlmjamselesai)
+cSYSTIME        tlmjam2         DO_CALC
+
+MAP(maddabk476driver)
+ldriver         abkkym          REPLACE
+lkunciabsen     abkdata         REPLACE
+gv_INPG         abksts          REPLACE
+l476            abkscr          REPLACE
+g_tgltrn        abktgl          REPLACE
+ltlmnobuk       abknobuk        REPLACE
+DEBUG cketabk476      abkkym2         DO_CALC
+
+MAP(maddabk476kdh)
+tbdkode         abkkym          REPLACE
+lkunciabsen     abkdata         REPLACE
+gv_INPG         abksts          REPLACE
+l476            abkscr          REPLACE
+g_tgltrn        abktgl          REPLACE
+ltlmnobuk       abknobuk        REPLACE
+DEBUG cketabk476a      abkkym2         DO_CALC            
+
+MAP(mupdppm476)
+cBLKGDG         ppmcabpos       DO_CALC_IF c476inp1
+cgdgrtl         ppmcabpos       DO_CALC_IF c476ok
+c471            ppmstskrm       DO_CALC_IF c476ok
+cgdgrtl         ppmcabpos       DO_CALC_IF c476rtr
+cDRTR           ppmstskrm       DO_CALC_IF c476rtr
+
+MAP(mupdppmfak476)
+c471            ppmstskrm       DO_CALC_IF c476ok
+cDRTR           ppmstskrm       DO_CALC_IF c476rtr
+
+MAP(mtlmrtr)
+cnobuk466       lnobuk466       DO_CALC
+lnobuk466       tlmnobuk       REPLACE
+
+MAP(maddtlm466)
+tlmnobuk        tlmnobuk        REPLACE
+g_tgltrn        tlmtgl          REPLACE
+ltlmcab         tlmcab          REPLACE
+gv_OPEN         tlmsts          REPLACE
+lnipkgi13       tlmplg          REPLACE_IF ccabkgi
+lnipkgw13       tlmplg          REPLACE_IF ccabkgw
+cFRTR           tlmbisnis       DO_CALC
+cSERTEROLI      tlmdata         DO_CALC
+c466            tlmscr          DO_CALC
+lkoliawb        tlmtotal        REPLACE_IF cdjoinppm
+lberatawb       tlmjml          REPLACE_IF cdjoinppm
+ckdapr		tlmkodeapr	DO_CALC
+
+MAP(maddtld466)
+cnilkoli        tldnourt        DO_CALC
+tlmnobuk        tldnobuk        REPLACE
+ltlmkode        tldbrg          REPLACE
+gv_OPEN         tldsts          REPLACE
+cSERTEROLI      tlddata         DO_CALC
+g_tgltrn        tldtglfak       REPLACE
+ltlmcab         tldcab          REPLACE
+c466            tldscr          DO_CALC
+lketawb         tldket          REPLACE_IF cdjoinppm
+lkoliawb        tldjml          REPLACE_IF cdjoinppm
+lberatawb       tldhrg          REPLACE_IF cdjoinppm
+lbiayaawb       tldhrgnet       REPLACE_IF cdjoinppm
+
+ltlmnobbm       tldlok2         REPLACE
+
+MAP(maddabk466)
+lnipkgw13       abkkym          REPLACE_IF ccabkgw
+lnipkgi13       abkkym          REPLACE_IF ccabkgi
+lkunciabsen     abkdata         REPLACE
+gt_RINP         abksts          REPLACE
+c466            abkscr          DO_CALC
+cbesok          abktgl          DO_CALC
+tlmnobuk        abknobuk        REPLACE
+DEBUG cketabk466a      abkkym2         DO_CALC  
+
+MAP(mupdabk)
+gv_CLSD         abksts          REPLACE
+
+MAP(mupdtlm476)
+cINP2           tlmsts          DO_CALC_IF c476inp1
+gv_INPG         tlmsts          REPLACE_IF c476inp2
+gv_CLSD         tlmsts          REPLACE_IF c476inpg
+
+MAP(mmapmap3548)
+DEBUG		ldum	ldum 	REPLACE
+
+DBCALCS(dmapmap)
+DBC_COMMAND	MAPMAP
+DBC_MAP		mmapmap3548
+
+
+/*------------------POSTING-----------------------*/
+SPCALCS(spmaster)
+DO_LIB_IF cabk4760      ap_dbclc(DNAME daddabk476, DCOMMAND ADD, DFILE abk, DMAP maddabk476driver);
+DO_LIB_IF cpodblk       ap_dbclc(DNAME dupdppm476, DCOMMAND UPDATE, DTARGET ppmbukidx ltlmkode, DMAP mupdppm476);
+DO_LIB_IF cpodblk       ap_dbclc(DNAME dupdppmfak476, DCOMMAND UPDATE, DTARGET ppmbukidx ltlmnobbm, DMAP mupdppmfak476);
+dmapmap
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME daddtldkoli743,DCOMMAND ADD,DFILE tld, DMAP maddtldkoli743blk);
+DO_LIB ap_dbclc(DNAME daddaktkoli,DCOMMAND ADD,DFILE akt, DMAP maddaktkoli);
+DO_LIB ap_dbclc(DNAME dupdtlmjamselesaiblk,DCOMMAND UPDATE,DTARGET tlmbukidx tlmnobuk,DMAP mupdtlmjamselesai);
+
+SPCALCS(sptransg1)
+DO_LIB ap_dbclc(DNAME dupdtld473koli ,DCOMMAND UPDATE,DTARGET tldprmidx tldprm,DMAP mupdtld473koli);
+DO_LIB ap_dbclc(DNAME dmapcek,DCOMMAND MAPMAP,DMAP mmapcek);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME daddtldkoli743a,DCOMMAND ADD,DFILE tld, DMAP maddtldkoli743krm);
+DO_LIB ap_dbclc(DNAME daddaktkoli2,DCOMMAND ADD,DFILE akt, DMAP maddaktkoli);
+DO_LIB ap_dbclc(DNAME dupdtlmjamselesaikrm,DCOMMAND UPDATE,DTARGET tlmbukidx tlmnobuk,DMAP mupdtlmjamselesai);
+
+
+SPCALCS(sptransg2)
+DO_LIB_IF cabk4760kdh   ap_dbclc(DNAME daddabk476a, DCOMMAND ADD, DFILE abk, DMAP maddabk476kdh);
+DO_LIB                  ap_dbclc(DNAME dupdtlm476, DCOMMAND UPDATE, DTARGET tlmbukidx ltlmnobuk, DMAP mupdtlm476);
+dmapmap
+
+SPCALCS(sptransg3)
+DO_LIB                  ap_dbclc(DNAME dupdtlm476inp2, DCOMMAND UPDATE, DTARGET tlmbukidx ltlmnobuk, DMAP mupdtlm476);
+
+SPCALCS(sptransg4)
+DO_LIB                  ap_dbclc(DNAME dupdabk476kdh, DCOMMAND UPDATE_RANGE, DTARGET abkdatbukidx lkunciabsen ltlmnobuk, DMAP mupdabk, DBC_COND cabk476inpg);
+DO_LIB_IF c476rtr       ap_dbclc(DNAME dmapmap466, DCOMMAND MAPMAP, DMAP mtlmrtr);
+DO_LIB_IF c476rtr       ap_dbclc(DNAME daddtlm466, DCOMMAND ADD, DFILE tlm, DLTARGET tlmbukidx tlmnobuk DMAP maddtlm466);
+DO_LIB_IF c476rtr       ap_dbclc(DNAME daddtld466, DCOMMAND ADD, DFILE tld, DMAP maddtld466);
+DO_LIB_IF cabkrtr0      ap_dbclc(DNAME daddabk466, DCOMMAND ADD, DFILE abk, DMAP maddabk466);
+DO_LIB                  ap_dbclc(DNAME dupdtlm476inpg, DCOMMAND UPDATE, DTARGET tlmbukidx ltlmnobuk, DMAP mupdtlm476);
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(transg1)
+PST_COMMAND sptransg1
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+
+POSTING(transg2)
+PST_COMMAND     sptransg2
+
+POSTING(transg3)
+PST_COMMAND     sptransg3
+
+POSTING(transg4)
+PST_COMMAND sptransg4
+
+END_SCREEN
+

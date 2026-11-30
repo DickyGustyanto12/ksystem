@@ -1,0 +1,148 @@
+SCREEN  175 QUERY_TYPE t.LupaPassword            
+SCR_FILE hrm
+SCR_LOGFLD hrmnobuk
+SCR_NXT_MAP mnext
+SCR_NXT_POSTING 4295
+SCR_APR capprove
+SCR_APR_COND cstsOPEN
+SCR_APRFLD hrmnobuk
+SCR_NXT_COND cOPEN_OK
+SCR_NXT_MSG IF csts2 t.TekanVyDuluUtkMintaApr
+            IF csts3 t.AtasanBlmApr
+            IF csts4 t.TglHrsHariIni
+
+LOCAL
+PGM_FIELDS
+lversi			STRING		11
+lnama			STRING		31
+lkodebukti              STRING          21
+lnamacab		STRING		31
+lnamafldsts             STRING          30
+lnamafldfak             STRING          30
+lnamaidxfak             STRING          30
+lyturutapr              STRING          3
+
+IMAGE(master)
+/-------t.LupaPassword------------\
+|/-------------------------------\|
+||t.NoBuk  : ____________________||  
+||t.Tgl    : __________  ________||
+||t.Sts    : __________          ||
+||t.Nip    : __________          ||
+||t.Nama   : ____________________||
+||t.Cab    : _____ ______________||
+||t.Dvs    : ______________      ||
+||t.Jab    : ______________      || 
+||t.Ket    : ____________________|| 
+|\-------------------------------/|
+|/-------------------------------\|
+||t.Kodeapr: _______________   __||
+||           ___ ___________     ||
+|\-------------------------------/|
+|t.Ket175a                        |
+|t.Ket175b                        |
+|t.Ket175c                        |
+|t.Ket175d                        |
+|t.Ket175e                        |
+|t.Ket175f                        |
+\---------------------------------/
+
+FIELD(master)
+   hrmnobuk           PROTECT          			INPUTRI        	1
+   hrmtgl             PROTECT NOLIMIT {DD-MM-YY}  	INPUTRI        	2
+   hrmdata            PROTECT QPROTECT            	INPUTRI        	3
+   hrmsts             PROTECT          			INPUTRI        	4
+   hrmnip1            ALLCAPS          			INPUTRI        	5
+   lnama              PROTECT	       			INPUTRI		6
+   hrmcab	      PROTECT          			INPUTRI		7
+   lnamacab	      PROTECT	       			INPUTRI		8
+   hrmdvs	      PROTECT	       			INPUTRI		9 
+   hrmkep	      PROTECT	       			INPUTRI		10 
+   hrmket1	      ALLCAPS          			INPUTRI		11
+   hrmkodeapr	      PROTECT	       			INPUTRI		12
+   hrmstspst 	      PROTECT QPROTECT			INPUTRI		13
+   hrmstsapr	      PROTECT	       			INPUTRI		14
+   hrmusrapr	      PROTECT	       			INPUTRI		15
+
+DEFAULTS(master)
+lversi		INIT			200726
+hrmdata		INIT_QUERY	       LUPAPWD
+hrmdata		INIT_ADD	       LUPAPWD	
+hrmtgl		INIT_ADD	       {g_tgltrn}
+hrmtgl          INIT_UPDATE        	{g_tgltrn}
+hrmnip1		INIT_ADD	       {g_usrkode}
+hrmsts		INIT_ADD	       OPEN
+hrmscr          INIT                    {g_scrnumstr}
+lnamafldsts     INIT                    "hrmstsapr"
+lnamafldfak     INIT                    "hrmnobuk"
+lnamaidxfak     INIT                    "hrmbukidx"
+lyturutapr      INIT                    Y
+hrmdf1		INIT			1
+
+EDITS(master)
+t.ValidateNip   hrmnip1 VALIDATE psikodidx mpsix 0
+t.ValidateCab   hrmcab VALIDATE cabkodidx mcab  
+t.ValidateTbd   hrmkep VALIDATE tbddatkodidx mtbd  {Pgv_dttabel} {Pgv_personal} {Pgv_jabatan}
+t.MandatoryNip  hrmnip1 MANDATORY
+t.Mandatory hrmket1 MANDATORY
+
+CALCS()
+cstsOPEN        hrmsts == "OPEN" && hrmstsapr == ""
+cOPEN_OK	hrmsts == "OPEN" && hrmstsapr == "OK" && CHKTG(hrmtgl) == 1 
+csts2   	hrmsts=="OPEN" && hrmstsapr==BLANKS 
+csts3   	hrmsts=="OPEN" && hrmstsapr=="IN"
+csts4   	hrmsts=="OPEN" && CHKTG(hrmtgl)==0
+
+capprove        DO_LIB ap_aprmt(hrmnobuk,gv_aprumum,hrmcab,hrmkodeapr,hrmdf1,lnamafldsts,lnamafldfak,lnamaidxfak,hrmjmltlk,lyturutapr,g_usrstr,g_usrstr);
+
+MAP(mnext)
+hrmnobuk        r_string1       REPLACE
+ 
+MAP(mpsix)
+psikode		hrmnip1		REPLACE
+psinama		lnama		REPLACE
+psijabatan	hrmkep		REPLACE
+psicabskr	hrmcab		REPLACE
+psidvs		hrmdvs		REPLACE
+
+MAP(mcab)
+cabkode		hrmcab		REPLACE
+cabnama		lnamacab	REPLACE
+
+MAP(mtbd)
+tbdrekbrg	hrmkodeapr	REPLACE
+
+CALCS()
+cotY		g_curcmd==1
+ckodebukti      DO_LIB ap_amdvs(hrmdvs,hrmscr,lkodebukti);
+ckode           STRIP(lkodebukti) + STRIP(cabkdfak) + THBLS(hrmtgl)
+cdvs1           hrmdvs != BLANKS
+/*chmcm2w		hrmdvs=="HMC" || hrmdvs=="M2W"
+*/
+
+MAP(mkode)
+ckodebukti      lkodebukti      DO_CALC_IF cdvs1
+ckode           hrmnobuk        DO_CALC_IF cotY    
+
+HOOKS(master)
+AFTER_INPUT	cur_field=hrmnip1	DO_MAP SHOW mkode
+/*AFTER_INPUT	cur_keybd=EN		DO_LIB_IF chmcm2w ap_ceksj(hrmnip1);
+*/
+MAP(maddbuk)
+hrmnobuk        hrmnobuk        REPLACE
+
+SPCALCS(sadd)
+DO_LIB_IF cotY          ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE hrm,DLTARGET hrmbukidx hrmnobuk,DLLEN {stspjbuk},DMAP maddbuk);
+
+POSTING(master)
+        PST_SUB_ADDCMD  sadd
+
+CALCS()
+cboleh			hrmsts=="OPEN"
+c0			0
+
+PERMIT(master)
+PMT_UPDALL_COND		cboleh
+PMT_DEL_COND		c0
+
+END_SCREEN

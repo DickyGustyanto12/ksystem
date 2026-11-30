@@ -1,0 +1,94 @@
+SCREEN 2591 REPORT_TYPE t.CetakPDF
+
+LOCAL
+PGM_FIELDS
+lnobuk		STRING	21
+ldokumen	STRING	21
+lscr		STRING	11
+ltglawl		DATE	4
+ltglakh		DATE	4
+ltglctk		DATE	4
+lpdfname	STRING	100
+
+IMAGE(report)
+/-----------------------------------------------------\
+| /-------------------------------------------------\ |
+| |i.NoBuk : ___________________ _____ ____________ | |
+| |t.Per   : __________ t.sd__________ __________   | |
+| |                                                 | |
+| \-------------------------------------------------/ |
+\-----------------------------------------------------/
+
+FIELD(report)
+lnobuk         NOCHANGE                INPUTRI 1
+lscr           PROTECT                 INPUTRI 1
+ldokumen       PROTECT                 INPUTRI 1
+ltglawl	       PROTECT {DD-MM-YYYY}    INPUTRI 1
+ltglakh	       PROTECT {DD-MM-YYYY}    INPUTRI 1
+ltglctk	       PROTECT {DD-MM-YYYY}    INPUTRI 1
+
+
+CALCS()
+cpdf1    	ldokumen == "INVOICEJUAL"
+cpdf2    	ldokumen == "KONFIRMASI"
+cpdf3		ldokumen == "KUITANSIDT"
+cpdf4		ldokumen == "KUITANSI"
+
+cpdfname1	"eFaktur" + lnobuk + "-" + FLD_TO_STRING(ltglctk) + ".pdf"
+cpdfname2	"eBilling" + lnobuk + "-" + FLD_TO_STRING(ltglawl) +  FLD_TO_STRING(ltglakh) + ".pdf"
+cpdfname3	"eTransaksi" + lnobuk + "-" + FLD_TO_STRING(ltglctk) + ".pdf"
+cpdfname4	"eKuitansi" + lnobuk + "-" + FLD_TO_STRING(ltglctk) + ".pdf"
+
+DEFAULTS(report)
+lnobuk          INIT    {r_string1}
+lscr            INIT    {r_string2}
+ldokumen        INIT    {r_string3}
+ltglawl		INIT	{r_date1}
+ltglakh		INIT	{r_date2}
+ltglctk		INIT	{r_date3}
+IF cpdf1	lpdfname	INIT	{cpdfname1}
+IF cpdf2	lpdfname	INIT	{cpdfname2}
+IF cpdf3	lpdfname	INIT	{cpdfname3}
+IF cpdf4	lpdfname	INIT	{cpdfname4}
+
+
+
+MAP(mparam)
+lnobuk		lnobuk		REPLACE
+
+MAP(mparam2)
+lnobuk		lnobuk		REPLACE
+ltglctk		ltglctk		REPLACE
+ltglawl		ltglawl		REPLACE
+ltglakh		ltglakh		REPLACE
+
+RTREE(report)
+RT_COND cpdf1     
+USES_SCRIPT(scr2591-p1.rptdesign)
+RT_MAP mparam
+RT_PDF 
+RT_SAVE_TO({lpdfname})
+
+RTREE(report2)
+RT_COND cpdf2     
+USES_SCRIPT(scr2591-p2.rptdesign)
+RT_MAP mparam2
+RT_PDF 
+RT_SAVE_TO({lpdfname})
+
+RTREE(report3)
+RT_COND cpdf3     
+USES_SCRIPT(scr2591-p3.rptdesign)
+RT_MAP mparam2
+RT_PDF 
+RT_SAVE_TO({lpdfname})
+
+RTREE(report4)
+RT_COND cpdf4     
+USES_SCRIPT(scr2591-p4.rptdesign)
+RT_MAP mparam2
+RT_PDF 
+RT_SAVE_TO({lpdfname})
+
+END_SCREEN
+

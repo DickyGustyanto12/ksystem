@@ -1,0 +1,56 @@
+SCREEN 4295 APP_TYPE t.PostingLupaPassword  
+
+LOCAL
+PGM_FIELDS
+lnobuk	STRING		21
+lkode	STRING		21
+/*loldpass STRING		21
+loldencpwd STRING	21*/
+lnewpass STRING		21
+lnewencpwd STRING	21
+ldum		STRING	21
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/-------------------------------------------------------------------------------\
+               t.NoBuk      : ______________ _______________
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS             INPUTRI     1
+hrmnip1		NOCHANGE	    INPUTRI	2
+
+DEFAULTS(master)
+lnobuk		INIT		{r_string1}
+
+EDITS(master)
+t.Validate	lnobuk VALIDATE hrmbukidx mnobuk
+t.Validate	hrmnip1 VALIDATE usrkodidx musrmap
+
+CALCS()
+cINPG		"INPG"
+cstsOPEN	hrmsts=="OPEN"                           
+
+MAP(mnobuk)
+hrmnobuk	lnobuk		REPLACE
+
+MAP(musrmap)
+    usrkode             lkode                   REPLACE
+
+MAP(mupdhrm)
+cINPG		hrmsts		DO_CALC_IF cstsOPEN
+
+MAP(mmap)
+DEBUG		ldum		ldum	REPLACE
+hrmnip1		lnewpass			REPLACE
+hrmnip1		lnewencpwd			REPLACE
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmap);
+/*DO_LIB DOEDITS_HOME ap_pwchg(lkode,loldpass,loldencpwd,lnewpass,lnewencpwd);*/
+DO_LIB ap_pwrst(lkode,lnewpass);
+DO_LIB ap_dbclc(DNAME dupdhrm,DCOMMAND UPDATE,DTARGET hrmbukidx hrmnobuk,DMAP mupdhrm);
+
+POSTING(master)
+	PST_COMMAND spmaster
+
+END_SCREEN

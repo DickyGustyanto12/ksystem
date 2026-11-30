@@ -1,0 +1,78 @@
+SCREEN  4249  APP_TYPE s.absensi
+
+LOCAL
+PGM_FIELDS
+   ltanggal		DATE		4
+   l4229                INT2            2
+   lm4229               STRING          15
+
+IMAGE(master) 
+/-------------------------------------------------------------------\ 
+|  /-------------------------------------------------------------\  |
+|  |        ___________                                          |  |
+|  \-------------------------------------------------------------/  |
+\-------------------------------------------------------------------/
+
+FIELD(master)
+   ltanggal          NOLIMIT {DD-MM-YYYY}              NONE     1
+
+DEFAULTS(master)
+   ltanggal			INIT	{g_tgltrn}
+
+EDITS(master)
+e.MandatoryAbd ltanggal	MANDATORY
+
+IMAGE(transt)
+/--------------------t----------------------t-----------t----------\
+|i.NoBukti           |i.Nip                 |i.Tgl      | i.Sts    |
+\--------------------.----------------------.-----------.----------/
+
+IMAGE(trans)
+|___________________ |______________________|___________|__________|
+
+FIELD(trans)
+   abdoto          NOCHANGE             INPUTRI           1
+   abdkym          PROTECT              INPUTRI           2
+   abdtgl          PROTECT {DD-MM-YYYY} INPUTRI           2
+   abdsts          PROTECT              INPUTRI           2
+
+MAP(m4229)
+abdkym		r_string1	REPLACE
+abdtgl		r_date1		REPLACE
+
+DEFAULTS(trans)
+l4229		INIT	4229
+lm4229		INIT	m4229
+EDITS(trans)
+No Bukti tidak ada abdoto VALIDATE abdotoidx mabdok 0
+
+MAP(mabdok)
+   abdoto     abdoto        REPLACE
+
+HOOKS(trans)
+AFTER_INPUT     cur_field=abdoto       DO_LIB ap_nxpst(l4229,lm4229);
+
+CALCS()
+cabdok		abdkym == "1000178" || abdkym == "1000343" || abdkym == "1000325"
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_TITLE(transt)
+SFL_SELECT	cabdok
+SFL_TARGET
+abdtglkymidx ltanggal
+
+MAP(mmapmap)
+abdkym	abdkym	REPLACE
+
+DBCALCS(dmapmap)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmap
+
+SPCALCS(spcal1)
+	dmapmap
+
+POSTING(trans)
+	PST_COMMAND spcal1
+
+END_SCREEN

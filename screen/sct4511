@@ -1,0 +1,53 @@
+SCREEN 4511 APP_TYPE s.Posting477
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		 21 
+lurl		STRING		 5000
+llon		STRING		11
+llat		STRING		11
+
+
+IMAGE(master) 
+/-----------------------------------------------------\
+| /--------------------------------------------------\|
+| |            i.NoBuk    : ______________           ||
+| \--------------------------------------------------/|
+\-----------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	3 
+
+IMAGE(trans) 
+|_________________________|__________________________________________|
+
+FIELD(trans)
+tldnobuk	NOCHANGE		INPUTRI     1 
+tldket		PROTECT SCROLL		INPUTRI     2 
+
+CALCS()
+clonlatisi	tldjmlren != 0 && tldjmlpos != 0
+
+SUBFILE(trans)
+SFL_SELECT clonlatisi
+SFL_LINES(15)    
+
+SFL_TARGET
+tldbukurtidx	lnobuk	
+
+CALCS()
+curl		STRIP(llon) +"," + STRIP(llat)
+
+MAP(mmapmap)
+tldjmlren	llon		REPLACE
+tldjmlpos	llat		REPLACE
+curl		lurl		DO_CALC
+DEBUG	lnobuk	lnobuk		REPLACE
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND	MAPMAP,DMAP mmapmap);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+END_SCREEN

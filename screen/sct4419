@@ -1,0 +1,126 @@
+SCREEN 4419 APP_TYPE s.Posting506
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		 21 
+l0       	INT2  		 2 
+l1       	INT2  		 2 
+lurut3       	INT2  		 2 
+lurut4       	INT2  		 2 
+lpmbdata        STRING           11
+lpmbdvs         STRING           21
+lpmbbisnis      STRING           21
+lpmbcab         STRING           21
+lpmbtype        STRING           11
+lpmbsup         STRING           21
+lpmbtglfak      DATE             4
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            i.NoBuk    : ______________                                                       | |
+| \----------------------------------------------------------------------------------------------/ |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS             INPUTRI  	3 
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string10}
+l1		INIT	1
+l0		INIT	0
+lurut3		INIT	3
+lurut4		INIT	4
+
+IMAGE(transt) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=5}
+/-------------------t-----------------t-------------------\
+|    i.NoBuk        | i.KodeBrg       |   i.Total         |
+\-------------------.-----------------.-------------------/
+
+IMAGE(trans) {NO_CLS} {LSTFLD_ADVANCE} {FRSFLD_BACKUP} {BASE_ROW=8} 
+| _______________   | _______________ | _______________.__|
+
+FIELD(trans)
+   bimnobuk           NOCHANGE		INPUTRI     1 
+   bimrekhut          NOCHANGE		INPUTRI     2 
+   bimhrg             PROTECT SCROLL	INPUTRI     3 
+
+EDITS(trans)
+e.Validate  bimnobuk VALIDATE pmbbukidx mpmb 0
+
+MAP(mpmb)
+pmbnobuk       bimnobuk        REPLACE
+pmbdata        lpmbdata        REPLACE
+pmbdvs         lpmbdvs         REPLACE
+pmbbisnis      lpmbbisnis      REPLACE
+pmbcab         lpmbcab         REPLACE
+pmbtype        lpmbtype        REPLACE
+pmbsup         lpmbsup         REPLACE
+pmbtglfak      lpmbtglfak      REPLACE
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_LINES(15)    
+
+SFL_TARGET
+bimbukurtidx   lnobuk 
+
+CALCS()
+cbatalpst         g_batalpst == 2
+
+MAP(maddpmb) /*HUT ppn pph*/
+bimnobuk2       pmbnobuk       REPLACE
+bimnobuk        pmbnoll        REPLACE
+bimhrg          pmbtothrg      REPLACE
+bimhrg          pmbtotfak      REPLACE
+bimhrg          pmbaftdis      REPLACE
+bimhrg          pmbsisa        REPLACE
+bimhrg          pmbsisprc      REPLACE
+bimrekhut       pmbnobbm       REPLACE
+bimtglfak       pmbtgljtp      REPLACE
+bimtype         pmbgrup        REPLACE
+gv_F            pmbfr          REPLACE
+
+lpmbdata        pmbdata        REPLACE
+lpmbdvs         pmbdvs         REPLACE
+lpmbbisnis      pmbbisnis      REPLACE
+lpmbcab         pmbcab         REPLACE
+lpmbtype        pmbtype        REPLACE
+lpmbsup         pmbsup         REPLACE
+lpmbtglfak      pmbtglfak      REPLACE
+gv_INPG         pmbsts         REPLACE
+gv_OPEN         pmbstsprc      REPLACE
+
+MAP(mupdbim)
+gv_CLSD     bimsts   REPLACE
+gv_VOID     bimsts   REPLACE_IF cbatalpst
+
+SPCALCS(sptrans)
+DO_LIB ap_adjrn(l1,bimrekbia,bimnobuk,pmbket,gv_D,gv_PB,bimhrg,pmbtglfak,pmbscr,pmbcab,pmbbisnis,pmbdvs,pmbsup,lurut3,g_strksg);
+DO_LIB ap_adjrn(l0,bimrekhut,bimnobuk,pmbket,gv_K,gv_PB,bimhrg,pmbtglfak,pmbscr,pmbcab,pmbbisnis,pmbdvs,pmbsup,lurut4,g_strksg);
+DO_LIB ap_dbclc(DNAME daddpmb,DCOMMAND ADD,DBC_FILE pmb,DMAP maddpmb);
+DO_LIB ap_dbclc(DNAME dupdbim,DCOMMAND UPDATE,DTARGET bimprmidx bimprm,DMAP mupdbim);
+DO_LIB_IF cbatalpst ap_dbclc(DNAME ddelpmb,DCOMMAND DELETE,DTARGET pmbbukidx bimnobuk2);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+END_SCREEN

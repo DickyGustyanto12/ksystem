@@ -1,0 +1,119 @@
+SCREEN 3253 QUERY_TYPE t.RinciStok
+SCR_FILE amt
+SCR_LOGFLD amtbukoto
+
+IMAGE(master)
+/------------------------------------------------------------------------------\
+ i.NoBuk      : ____________________          	____________		_____
+\------------------------------------------------------------------------------/
+/------------------------------------------------------------------------------\
+ i.Sts        : _______                                                                                
+ i.Cab        : _________________  
+ i.Lok        : _________________  
+ i.Kat        : ________________       
+ i.NoFak      : ________________       
+ i.Tgl        : ___________                                
+ i.Brg        : ______________________________              
+ i.Hrg        : ____________.__ 
+ i.Sisa       : ____________.__ 
+ i.SisRen     : ____________.__ 
+\------------------------------------------------------------------------------/
+
+FIELD(master)
+/* Symbol Name   Input Attribute  Output Attribute  Input Order  Special */
+   amtbukoto         NONE             NONE             1 /* No Otomatis */
+   amttgl5           NONE             NONE             1 /* No Otomatis */
+   amtdata           PROTECT          NONE             1 /* No Otomatis */
+
+   amtstr4           NONE             NONE             6 /* Status */
+   amtstr7           NONE             NONE             8 /* Cabang */
+   amtstr2           NONE             NONE             9 /* Kode Lokasi */
+   amtstr3           NONE             NONE             12 /* Kategori */
+   amtstr8           NONE             NONE             12 /* Kategori */
+
+
+   amttgl1           NONE {DD-MM-YY} NOLIMIT  NONE     29 /* Tanggal */
+   amtstr1           NONE             NONE             30 /* Kode Barang */
+   amtdf1            NONE             NONE             42 /* Sisa */
+   amtdf2            NONE             NONE             42 /* Sisa */
+   amtdf3            NONE             NONE             42 /* Sisa */
+
+
+
+DEFAULTS(master)
+amtdata		INIT_QUERY   KSNS
+
+IMAGE(transt) 
+/------------------------t----------------------t-----------------------------------------t--------\
+|i.Oto                   |i.Brg                 |i.Sisa                                   |i.Sts   |
+\------------------------.----------------------.-----------------------------------------.--------/
+
+IMAGE(trans) 
+|________________________|______________________|_________________________________________|________|
+
+FIELD(trans)
+   brdoto            PROTECT SCROLL      INPUTRI     1 /* Kode Brg */
+   brdbrg            PROTECT SCROLL      INPUTRI     2 /* Kode Brg */
+   brdsisa           NOCHANGE            INPUTRI     3 /* Kode Brg */
+   brdsts            NOCHANGE            INPUTRI     3 /* Kode Brg */
+
+
+DEFAULTS(trans)
+brdsts INIT_QUERY   IN?G
+
+CALCS()
+csama		brdppdoto == amtbukoto
+
+/*****/
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_TITLE(transt)
+SFL_SELECT csama    
+SFL_TARGET
+     brdbrgstsmr amtstr1
+
+IMAGE(trans2t) 
+/------------------------t----------------------t-----------------------------------------t--------\
+|i.NoBuk                 |i.Brg                 |i.Sisa                                   |i.Sts   |
+\------------------------.----------------------.-----------------------------------------.--------/
+
+IMAGE(trans2) 
+|________________________|______________________|_________________________________________|________|
+
+FIELD(trans2)
+   btfnobuk          PROTECT SCROLL      INPUTRI     1 /* Kode Brg */
+   btfbrg            PROTECT SCROLL      INPUTRI     2 /* Kode Brg */
+   btfjml            NOCHANGE            INPUTRI     3 /* Kode Brg */
+   btfsts            NOCHANGE            INPUTRI     3 /* Kode Brg */
+
+
+CALCS()
+csama2		btfbrdoto == brdoto
+
+/*****/
+SUBFILE(trans2)
+SFL_LINES(10)
+SFL_TITLE(trans2t)
+SFL_SELECT csama2    
+SFL_TARGET
+     btfbrdotoidx brdoto 
+
+CALCS()
+c0      0
+
+PERMIT(master)
+PMT_DEL_COND  c0
+PMT_ADD_COND  c0
+PMT_UPDALL_COND  c0
+
+PERMIT(trans)
+PMT_DEL_COND  c0
+PMT_ADD_COND  c0
+PMT_UPDALL_COND  c0
+
+PERMIT(trans2)
+PMT_DEL_COND  c0
+PMT_ADD_COND  c0
+PMT_UPDALL_COND  c0
+
+END_SCREEN

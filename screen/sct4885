@@ -1,0 +1,307 @@
+SCREEN 4885 APP_TYPE s.sendJsonMasterDetailGetReturnStatus
+/*SCR_NXT_POSTING 4881  cstokkurang 4887
+SCR_NXT_MAP mnext
+*/
+
+LOCAL
+PGM_FIELDS
+lcmpdataplg	STRING  11
+lnobukawal	STRING  21
+lnobukawal31	STRING  31
+lKGW21    	STRING  21
+l11		INT2    2
+lBUKUTAMU31	STRING  31
+lBUKUTAMU21	STRING  21
+lDTPLG	        STRING  21
+lINKN    	STRING  5
+lbrdsisprc	DFLOAT  8
+lbrdsisprc2	DFLOAT  8
+lbrdsisprc3     DFLOAT  8
+lSTOKKOS	STRING  11
+lcab1   	STRING  21
+lcab2   	STRING  21
+lprov		STRING  21
+lbisnis		STRING  21
+lversi		STRING  21
+lscancabstok    DFLOAT  8
+/* json */
+
+lurl                    STRING  101
+lnamfil                 STRING  31
+lreturnlabel            STRING  50
+lexpectedreturnvalue    STRING  50
+lrequestreply           STRING  31
+lmsttitle               STRING  31
+ldettitle               STRING  31
+lmstlabel               STRING  201
+lmstfields              STRING  201
+ldetlabel               STRING  201
+ldetfields              STRING  201
+lCABSTOK                STRING  11
+l123	                INT2	2
+ldum		        INT2	2
+lcmpkode		STRING	21
+lnoscr			INT2	2
+lmnext                  STRING  31
+
+/*
+DBCALCS(djoincon)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	condathpidx   lTELP ppmnobuk 
+*/
+
+CALCS()
+ccmpdtplg       cmpdataplg == "DTPLG"
+
+MAP(mcaricmp)
+cmpdataplg	lcmpdataplg	REPLACE
+cmpkode		lcmpkode	REPLACE
+DBCALCS(djoincmp)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	cmptsmsidx lnobukawal
+        DBC_SELECT      ccmpdtplg
+	DBC_MAP   	mcaricmp 
+
+MAP(mnext4881)
+lnobukawal	r_string2  	REPLACE
+g_scrnumstr	r_string10	REPLACE	
+ftmoto		r_string3	REPLACE
+tkdstr3          r_string4       REPLACE
+
+DBCALCS(djoinbrg)
+DBC_COMMAND     JOIN
+DBC_TARGET      brgdatkodidx gv_dtbarang ahmnofak2
+ 
+CALCS()
+/*cstokcukup	lbrdsisprc3 > ahmjml1 */
+c1              1
+/*cstokkurang	ftmsts == "OPEN"
+*/
+
+MAP(mjoincad)
+cadtype         lcab1   REPLACE
+
+MAP(mjoinlcad)
+cadtype         lcab2   REPLACE
+
+MAP(mscancabstok)
+c1              lscancabstok    DO_CALC
+
+DBCALCS(djoincad)
+DBC_COMMAND     JOIN
+DBC_MAP         mjoincad
+DBC_TARGET      caddatkodidx lCABSTOK lprov lbisnis
+
+DBCALCS(djoinlcad)
+DBC_COMMAND     JOIN_LAST_SFL
+DBC_MAP         mjoinlcad
+DBC_TARGET      caddatkodidx lCABSTOK lprov lbisnis
+
+DBCALCS(dcsancabstok)
+DBC_COMMAND     SCANSCAN
+DBC_SUM_MAP     mscancabstok
+DBC_TARGET      caddatkodidx lCABSTOK lprov lbisnis
+
+IMAGE(master) 
+/---------------------------------------------------------\
+| i.NoBuk   : ____________________  ____________________  |
+\---------------------------------------------------------/
+
+FIELDS(master)
+lnobukawal31     NONE    INPUTRI 1 
+lnobukawal       NONE    INPUTRI 1 
+
+
+DEFAULTS(master)
+lnobukawal	INIT	{r_string2}
+lnobukawal31	INIT	{r_string2}
+lKGW21		INIT	KGW21
+l11		INIT	11
+lBUKUTAMU31	INIT	BUKUTAMU31
+lBUKUTAMU21	INIT	BUKUTAMU  
+lDTPLG	        INIT	DTPLG
+lSTOKKOS        INIT	STOKKOS
+l123		INIT	123
+lversi	        INIT    V.27022026.1820
+lurl            INIT    "https://api.kliknss.co.id/hooks/sparepart"
+/* json 
+lurl            INIT    "https://172.16.1.57/ksapisvr"
+lurl            INIT    "https://api-dev2.kliknss.co.id:8443/hooks/order"
+*/
+  lnamfil       INIT    "ppm"
+  lreturnlabel  INIT    "error"
+  lexpectedreturnvalue  INIT   "false"
+  lrequestreply         INIT   "request"
+  lmsttitle    INIT     ""
+
+  lmstlabel     INIT    "Nobuk"
+  lmstfields   INIT     "ftmnofak"
+  /*
+  lmstlabel    INIT     "nobuk"
+  lmstfields   INIT     "ftmnofak"
+  */
+  ldettitle    INIT 	"CekStok"
+  ldetlabel    INIT     "status+telp+kodebarang+provinsi+cabang+tanggal+jmlreq+jmlstok+oto"
+  ldetfields   INIT     "tkdjwbstr1+tkdnobuk+tkdstr2+tkdtmp1+tkdstr1+tkdtgl+tkdjml+tkdjml2+tkdnoll"
+  lINKN	       INIT	INKN
+  lCABSTOK     INIT     CABSTOK 
+
+CALCS()
+cdjoincad1      djoincad == 1
+cdjoinlcad1     djoinlcad == 1
+cscanbrdT1      (dcsancabstok == 1 || dcsancabstok == 0) && lscancabstok > 1 
+
+EDITS(master)
+e.validate lnobukawal VALIDATE_DUP ftmstsfakidx mftm {Pgv_INPG} 
+
+MAP(mftm)
+ftmnofak	ftmnofak	REPLACE
+ftmkat		lprov		REPLACE
+ftmdvs          lbisnis         REPLACE
+
+
+IMAGE(transt) 
+/-----t---------------t-----------------------------------t--------t---------------------\
+|i.Urt|i.Rek          | i.Keterangan                      |  Dk    |    i.Jumlah         |
+\-----.---------------.-----------------------------------.--------.---------------------/
+
+IMAGE(trans) 
+| ___ | _____________ |__________________________________ |        | ________________.__ |
+     
+FIELD(trans)
+   ahmnourt     NUMERIC             INPUTRI           1
+   ahmnofak     ALLCAPS             INPUTRI           2
+   ahmnofak2    PROTECT             NONE              4
+   ahmjml1      NUMERIC             INPUTRI           6
+
+CALCS()
+cjoinbrg	djoinbrg == 1
+cftmno4         "STOKKOS4885"
+
+EDITS(trans)
+e.Validate	ahmnofak2	VALIDATE_IF cjoinbrg brgdatkodidx mbrgt {Pgv_dtbarang}
+
+MAP(mbrgt)
+brgsat	brgsat	REPLACE
+
+SUBFILE(trans)
+SFL_LINES(8)  
+SFL_TITLE(transt) 
+SFL_TARGET
+ahmstsfakidx   gv_INPG  lnobukawal31 lBUKUTAMU31
+
+MAP(mupdahm)
+gv_VOID		ahmsts		REPLACE
+
+MAP(mupdahm2)
+lcmpkode	ahmsup		REPLACE
+
+MAP(mupdftm)
+gv_OPEN		ftmsts		REPLACE
+
+MAP(mscanbrd1)
+brdsisprc	lbrdsisprc	REPLACE
+
+MAP(mscanbrd2)
+brdsisprc	lbrdsisprc2	REPLACE
+
+MAP(mupdftmi)
+gv_VOID		ftmsts		REPLACE
+cftmno4    	ftmno4    	DO_CALC
+
+CALCS()
+csumbrdsisa     (lbrdsisprc + lbrdsisprc2)
+ckurang		(ahmjml1 > lbrdsisprc3)
+cno3153		djoincmp == 0
+cdjoincmp1	djoincmp == 1
+coke		(ahmjml1 <= lbrdsisprc3) && djoincmp == 1
+cftmopen	(ftmsts == "OPEN" || ftmsts=="VOID")
+
+c1stokcukup	"STOKCUKUP"
+c1stokkurang	"STOKKURANG"
+c1tidak3153	"TELP BLM ADA DI 3153"
+c1bukankns 	"TELP BKN PLG DTPLG"
+cjoincmp0	djoincmp == 0
+cstokbsr        lbrdsisprc > lbrdsisprc2
+c2stokbsr       lbrdsisprc2 > lbrdsisprc
+
+MAP(mapmapbrd)
+lcmpkode	lcmpkode	REPLACE_IF cdjoincmp1
+lbrdsisprc	lbrdsisprc3	REPLACE_IF cstokbsr
+lbrdsisprc2	lbrdsisprc3	REPLACE_IF c2stokbsr
+DEBUG lbrdsisprc3		lbrdsisprc3	REPLACE
+
+MAP(maddtkd)
+ftmnofak	tkdnobuk	REPLACE
+lSTOKKOS	tkddata		REPLACE
+ftmoto   	tkdnoll		REPLACE
+ahmjml1		tkdjml		REPLACE
+csumbrdsisa	tkdjml2		DO_CALC
+csumbrdsisa     lbrdsisprc3     DO_CALC
+gv_INPG		tkdsts		REPLACE
+ftmkat          tkdtmp1         REPLACE
+ftmcab		tkdstr1 	REPLACE
+ahmnofak2	tkdstr2		REPLACE
+g_tgltrn	tkdtgl		REPLACE
+l123		tkdnourt	REPLACE
+lbrdsisprc      tkdjml3         REPLACE
+lbrdsisprc2     tkdjml4         REPLACE
+lscancabstok    tkdjml5         REPLACE
+lcab1           tkdstr3         REPLACE_IF cstokbsr
+lcab2           tkdstr3         REPLACE_IF c2stokbsr
+c1stokcukup	tkdjwbstr1	DO_CALC_IF coke
+c1stokkurang	tkdjwbstr1	DO_CALC_IF ckurang
+c1tidak3153 	tkdjwbstr1	DO_CALC_IF cjoincmp0
+
+/*
+MAP(mmapmap0)
+c0		lbrdsisprc	DO_CALC
+DO_LIB    ap_dbclc(DNAME dmapmap0,DCOMMAND MAPMAP,DBC_MAP mmapmap0); 
+*/
+
+MAP(mmapmap)
+ldum	ldum	REPLACE
+
+CALCS()
+c4881		4881
+cmnext4881	"mnext4881"
+
+MAP(mapmapcabang)
+c4881		lnoscr		DO_CALC
+cmnext4881	lmnext		DO_CALC
+lcab1           lcab1           REPLACE_IF cdjoincad1
+lcab2           lcab2           REPLACE_IF cdjoinlcad1
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+   DO_LIB ap_snjsp(lurl,lreturnlabel,lexpectedreturnvalue);
+   DO_LIB ap_jsnmt(lrequestreply,lmsttitle,lmstlabel,lmstfields);
+  
+SPCALCS(sptrans)
+DO_LIB                  ap_dbclc(DNAME dmapmapcab,DCOMMAND MAPMAP,DMAP mapmapcabang);
+DO_LIB                  ap_dbclc(DNAME dbscanbrd1,DCOMMAND SCANSCAN,DTARGET brdbrglokoto lINKN ahmnofak2 lcab1, DBC_SUM_MAP mscanbrd1); 
+DO_LIB_IF cscanbrdT1    ap_dbclc(DNAME dbscanbrd2,DCOMMAND SCANSCAN,DTARGET brdbrglokoto lINKN ahmnofak2 lcab2, DBC_SUM_MAP mscanbrd2); 
+DO_LIB                  ap_dbclc(DNAME dmapmapcabbrd,DCOMMAND MAPMAP,DMAP mapmapbrd);
+DO_LIB                  ap_dbclc(DNAME daddtkd,DCOMMAND ADD,DFILE tkd, DBC_MAP maddtkd); 
+DO_LIB                  ap_jsndt(ldettitle,ldetlabel,ldetfields);
+
+DO_LIB_IF ckurang   ap_dbclc(DNAME dupdftm,DCOMMAND UPDATE,DTARGET ftmprmidx ftmprm,DMAP mupdftm);
+DO_LIB_IF ckurang   ap_dbclc(DNAME dupdftmi,DCOMMAND UPDATE_RANGE,DTARGET ftmstsfakidx gv_INPG ftmnofak lBUKUTAMU21 lBUKUTAMU21,DMAP mupdftmi);
+DO_LIB_IF ckurang   ap_dbclc(DNAME dupdftmo,DCOMMAND UPDATE_RANGE,DTARGET ftmstsfakidx gv_OPEN ftmnofak lBUKUTAMU21 lBUKUTAMU21,DMAP mupdftmi);
+
+DO_LIB_IF cno3153   ap_dbclc(DNAME dupdftm1,DCOMMAND UPDATE,DTARGET ftmprmidx ftmprm,DMAP mupdftm);
+DO_LIB_IF cno3153   ap_dbclc(DNAME dupdftm1i,DCOMMAND UPDATE_RANGE,DTARGET ftmstsfakidx gv_INPG ftmnofak lBUKUTAMU21 lBUKUTAMU21,DMAP mupdftmi);
+DO_LIB_IF cno3153   ap_dbclc(DNAME dupdftm1o,DCOMMAND UPDATE_RANGE,DTARGET ftmstsfakidx gv_OPEN ftmnofak lBUKUTAMU21 lBUKUTAMU21,DMAP mupdftmi);
+
+DO_LIB		    ap_dbclc(DNAME dupdahm2,DCOMMAND UPDATE_RANGE,DTARGET ahmstsfakidx   gv_INPG lnobukawal31 lBUKUTAMU31,DMAP mupdahm2);
+DO_LIB_IF cftmopen  ap_dbclc(DNAME dupdahm,DCOMMAND UPDATE_RANGE,DTARGET ahmstsfakidx   gv_INPG lnobukawal31 lBUKUTAMU31,DMAP mupdahm);
+
+DO_LIB ap_nxpst(lnoscr,lmnext);
+
+POSTING(master)
+   PST_COMMAND     spmaster       
+
+POSTING(trans)
+   PST_COMMAND     sptrans
+
+END_SCREEN

@@ -1,0 +1,179 @@
+SCREEN 107 QUERY_TYPE t.MonSdm
+SCR_GRPMENU i.Monitoring
+SCR_LOGFLD psmktp 
+SCR_FILE psm
+
+LOCAL
+PGM_FIELDS
+ltombol		STRING	21
+ltmpviewsdm21	STRING	21
+lkunciabsen	STRING	11
+ltglakhbl	DATE	4
+ltgl3bln 	DATE	4
+ltomdet2_d 	STRING	31
+latasan         STRING  11
+lpsmkode         STRING  21
+lpsmktp          STRING  21
+lpsmnama        STRING  60
+ltglhariini	DATE	4
+la		STRING	5
+ltesc		STRING  5
+lversi		STRING	21
+
+IMAGE(master)
+/----------------------------------\
+ /--------------------------------\
+  t.Nip      : _______
+  t.Nama     : ___________________
+ \--------------------------------/
+    __________           
+\----------------------------------/
+
+FIELD(master)
+psmkode		NOCHANGE QMANDATORY        INPUTRI 1
+psmnama		PROTECT		INPUTRI	2
+ltombol		TOMBOL		INPUTRI	3
+
+DEFAULTS(master)
+ltombol         INIT                    1d.View
+ltmpviewsdm21	INIT			TMPVIEWSDM
+psmkode		INIT_QUERY		{g_usrkode}
+lkunciabsen	INIT			KUNCIABSEN
+latasan         INIT                     ATASAN
+ltglhariini	INIT			{g_tgltrn}
+la		INIT			A
+ltesc		INIT			TES
+lversi		INIT			07032025
+
+EDITS(master)
+e.ValidateCab   psmkode VALIDATE psmdtkodidx  mpsm spsm {Pgv_dtkaryawan} {Pgv_INPG}
+
+CALCS()
+ctglakhbl	DO_LIB ap_akhbl(g_tgltrn,&ltglakhbl);
+ctgl3bln	g_tgltrn - 90
+
+MAP(mpsm)
+psmkode         psmkode         REPLACE
+psmnama         psmnama         REPLACE
+psmkode          lpsmkode         REPLACE
+ctglakhbl	ltglakhbl	DO_CALC
+ctgl3bln	ltgl3bln	DO_CALC
+
+IMAGE(transt)
+/----------------------------------\
+|____________________              |
+|--------------------------------t-|
+| i.Keterangan                   | |
+\--------------------------------.-/
+FIELD(transt)
+ltomdet2_d               TOMBOL                          INPUTRI 1 
+
+DEFAULTS(transt)
+ltomdet2_d		INIT		"d.UntukMelihatDetil"  
+
+
+IMAGE(trans)
+|__________________________________|
+
+FIELD(trans)
+tmpket                  PROTECT SCROLL                  INPUTRI 4
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_TITLE(transt)
+SFL_TRANS2_FIELD tmpisistr1
+SFL_TRANS2_FIELD2 tmpisistr2
+
+
+SFL_TARGET
+tmpdatkodurt   gv_dttemplate ltmpviewsdm21
+
+SUBFILE(trans2)
+SFL_TEMPLATE(tmp_viewsdmabsenhar)
+
+SUBFILE(trans2g1)
+SFL_TEMPLATE(tmp_viewsdmabsenakum)
+
+SUBFILE(trans2g2)
+SFL_TEMPLATE(tmp_viewsdmkunciabsen)
+
+SUBFILE(trans2g3)
+SFL_TEMPLATE(tmp_viewsdmarea)
+ 
+SUBFILE(trans2g4)
+SFL_TEMPLATE(tmp_viewpic)
+
+SUBFILE(trans2g5)
+SFL_TEMPLATE(tmp_viewrenckunciabsen)
+
+SUBFILE(trans2g6)
+SFL_TEMPLATE(tmp_viewrencabsen)
+
+SUBFILE(trans2g7)
+SFL_TEMPLATE(tmp_viewmsg)
+
+SUBFILE(trans2g8)
+SFL_TEMPLATE(tmp_viewproduktivitas)
+
+CALCS()
+c0           0
+cadhhead     g_grpnam =="ADHHEAD" || g_grpnam=="SYOMAHEAD" || g_grpnam=="ANSYSUAT" || g_usrkode=="1027490" || g_usrkode == "1027492"
+csdm         g_usrkode==msguntuk
+
+
+PERMIT(master)
+PMT_ADD_COND	c0  
+PMT_DEL_COND  c0
+
+PERMIT(trans)
+PMT_ADD_COND	c0  
+PMT_UPDALL_COND c0
+PMT_DEL_COND  c0
+
+PERMIT(trans2)
+PMT_ADD_COND	c0  
+PMT_UPDALL_COND c0
+PMT_DEL_COND  c0
+
+PERMIT(trans2g1)
+PMT_ADD_COND	c0  
+PMT_UPDALL_COND c0
+PMT_DEL_COND  c0
+
+PERMIT(trans2g2)
+PMT_ADD_COND	c0  
+PMT_UPDALL_COND c0
+PMT_DEL_COND  c0
+
+PERMIT(trans2g3)
+PMT_ADD_COND	cadhhead  
+PMT_UPDALL_COND c0
+PMT_DEL_COND  cadhhead
+
+PERMIT(trans2g4)
+PMT_ADD_COND	cadhhead
+PMT_UPDALL_COND cadhhead
+PMT_DEL_COND  cadhhead
+
+PERMIT(trans2g5)
+PMT_ADD_COND	c0  
+PMT_UPDALL_COND c0
+PMT_DEL_COND  c0
+
+PERMIT(trans2g6)
+PMT_ADD_COND    c0
+PMT_UPDALL_COND c0
+PMT_DEL_COND    c0
+
+PERMIT(trans2g7)
+PMT_ADD_COND    c0
+PMT_UPDALL_COND csdm
+PMT_DEL_COND    c0
+
+PERMIT(trans2g8)
+PMT_ADD_COND    c0
+PMT_UPDALL_COND c0
+PMT_DEL_COND    c0
+
+END_SCREEN
+

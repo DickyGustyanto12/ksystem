@@ -1,0 +1,309 @@
+SCREEN 4504 APP_TYPE s.PostRJ
+SCR_NXT_POSTING 4545 
+SCR_NXT_MAP mnext
+
+LOCAL
+PGM_FIELDS
+lnamamap		STRING		 31 
+lindexppd		STRING		20 
+lnamfile		STRING		30
+lnammapakt 		STRING		30
+lnol			INT2		2
+lsatu			INT2		2
+ldf1			INT2		2
+ldf2			INT2		2
+ldf3			INT2		2
+ldf4			INT2		2
+ldf5			INT2		2
+ldf6			INT2		2
+ldf7			INT2		2
+lksg			STRING		2
+lno                  	INT2            2
+ltanggal             	DATE            4
+lmapjrn		        STRING		31
+lmapjrn1		STRING		31
+lRJ                  	STRING          3
+lOP                  	STRING          3
+lD                   	STRING          2
+lK                   	STRING          2
+lDK                  	STRING          2
+lket                 	STRING          40
+lppnklr              	STRING          21
+lselrek              	STRING          21
+lretjual             	STRING          21
+lhpp                 	STRING          21
+lsts                 	STRING          5
+lsts1                	STRING          5
+lnobuk                 	STRING          21
+ltype                	STRING          2
+lppmnobuk            	STRING          21
+lppdnobuk            	STRING          21
+lppdnobbm            	STRING          21
+lsel                 	DFLOAT          8
+lppdsel              	DFLOAT          8
+ltotppd              	DFLOAT          8
+lppdhpp              	DFLOAT          8
+lppmsisa             	DFLOAT          8
+lfieldbrd            	STRING          15
+lversi               	STRING          21
+
+MAP(mnext)
+lnobuk		r_string1	REPLACE
+
+IMAGE(master) 
+/-------------------------------------------------------------------------------\       
+                Status    : ____    Type : _             Tlh Dicek : ____
+	        No.Retur  : ______________ 
+|-------------------------------------------------------------------------------|
+ No. Retur       Kode Brg         Lokasi  Jml Unit Ret     Supplier
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+     lsts        PROTECT                   NONE           1 
+     ltype       PROTECT                   NONE           2
+     lsts1       PROTECT                   NONE           3
+     lnobuk        ALLCAPS                   INPUTRI        4 
+
+MAP(mbukti)
+ppmnobuk		jrnnobuk2	REPLACE
+
+DEFAULTS(master)
+lfieldbrd	INIT	"brdrpjbl"
+ldf1		INIT	1
+ldf2		INIT	2
+ldf3		INIT	3
+ldf4		INIT	4
+ldf5		INIT	5
+ldf6		INIT	6
+ldf7		INIT	7
+lnol		INIT	0
+lsatu		INIT	1
+lsts            INIT    OPEN
+lOP             INIT    OP
+lno             INIT    2
+lppdsel         INIT    0
+ltype           INIT    R
+lRJ             INIT    RJ    
+lD              INIT    D      
+lK              INIT    K      
+ltanggal        INIT    {g_tgltrn}
+lsts1           INIT    BLM
+lppmnobuk       INIT    BLANKS
+lppdnobuk       INIT    BLANKS
+lnobuk		INIT	{r_string1}
+lindexppd	INIT	"ppdbukurtidx"
+lmapjrn1	INIT	"mbukti"
+lversi		INIT	v.20.04.26.1458
+
+IMAGE(trans) 
+ __________ __________ _________________ _____ ____________.__ ________ ______ ____ _______
+
+FIELD(trans)
+   ppdnobuk     NOCHANGE  SCROLL   NONE      1
+   ppdnobuk2    NOCHANGE  SCROLL   NONE      2
+   ppdbrg       NOCHANGE SCROLL	   NONE      3
+   ppdlok       NOCHANGE 	   NONE      4 
+   ppdjml    	PROTECT            NONE      5
+   ppdplg       PROTECT  SCROLL    NONE      6
+   ppdbrdoto    PROTECT SCROLL     NONE      7
+   ppmbisnis       PROTECT SCROLL     NONE      8
+   ppdnobbm     PROTECT SCROLL     NONE      9
+
+DEFAULTS(trans)
+lppdsel    	INIT  		0
+
+EDITS(trans)
+Nomer Bukti Retur tidak ada ppdnobuk VALIDATE ppmbukidx mppm3
+Kode Barang tidak ada ppdbrg VALIDATE brgdatkodidx mbrg 0 {Pgv_dtbarang}
+
+MAP(mppm3)
+ppmnobuk        ppdnobuk         REPLACE  
+
+MAP(mbrg)
+brgkode      	ppdbrg          REPLACE
+brgkode      	brgkode         REPLACE
+brgnama		brgnama		REPLACE
+
+CALCS()
+cOpenRB		ppddata == "DTPIU" 
+
+SUBFILE(trans)
+SFL_LINES(9)   
+SFL_SELECT cOpenRB
+
+SFL_TARGET
+ppdbukbbmidx   lnobuk 
+
+/*------------------------------------------------------------*/
+CALCS()
+cOPEN           "OPEN"
+cgantinomor     ppdnobuk != lppdnobuk
+cgantinomor_bbm ppdnobuk != lppdnobuk && ppdnobbm != lppdnobbm
+cgantinomorP    ppdnobuk != lppdnobuk && ppmsisa != 0.0
+cCLSD           "CLSD"
+cadasel         ppdnobuk != lppdnobuk && lppdsel != 0
+cplus           lppdsel > 0.0
+cmin            lppdsel < 0.0
+cgantibbm 	(ppdnobuk != lppdnobuk || ppdnobbm != lppdnobbm) 
+cadappn         ppdnobuk != lppdnobuk && ppmtotppn > 0.0 
+cD              "D"
+cK              "K"
+
+/*-----------------dupdppmret--------------*/
+CALCS()
+cINPG                   "INPG"
+cminusDN         	0 - ppmsisa
+chitsel       		ppmtotfak - ltotppd
+chitselv       		ppmtotfak + ltotppd
+clppdsel		lppdsel * -1
+crekppnklr		DO_LIB ap_amdvs(gv_dtdivisi21,gv_ppnklr,lppnklr);
+crekselrek		DO_LIB ap_amdvs(gv_dtdivisi21,gv_selrpb,lselrek);
+crekretjual		DO_LIB ap_amdvs(gv_dtdivisi21,gv_retjual,lretjual);
+crekhpp    		DO_LIB ap_amdvs(gv_dtdivisi21,gv_HPP,lhpp);
+csisa0			ppmsisa + ppmcek == 0.0 
+cvoidbtl2      		g_batalpst == 2
+cvoidbtl0		g_batalpst == 0
+
+MAP(mupdppmret)
+ppmsisa			lppmsisa	   REPLACE_IF cvoidbtl0
+ppmtotfak 		lppmsisa	   REPLACE_IF cvoidbtl2			
+cminusDN		ppmsisa	           DO_CALC_IF cvoidbtl0
+ppmsisa  		ppmsisprc          REPLACE_IF cvoidbtl0
+ppmnobbm  		ppmnobbm  	   REPLACE
+lppdsel              	ppmtotnd           REPLACE
+cINPG			ppmsts  	   DO_CALC_IF cvoidbtl0
+cOPEN			ppmstsprc          DO_CALC_IF cvoidbtl0
+cCLSD			ppmsts  	   DO_CALC_IF csisa0
+cCLSD			ppmstsprc  	   DO_CALC_IF csisa0
+gv_VOID         	ppmsts             REPLACE_IF cvoidbtl2
+gv_VOID         	ppmstsprc      	   REPLACE_IF cvoidbtl2
+
+  
+MAP(mupdppdret)
+cCLSD			ppdsts	      	  DO_CALC_IF cvoidbtl0
+gv_VOID         	ppdsts         	  REPLACE_IF cvoidbtl2
+
+CALCS()
+cRB		"RB"
+cjam		SYSTIME
+ctotret		ppmbyrum + ppdtotfak
+cjmuretd        ppdretren + ppdjml
+
+MAP(maddakt)  /* 14 baris */
+ppmplg		aktkode		REPLACE
+ppmnobuk	aktnobuk	REPLACE
+ppmdata		aktdata		REPLACE
+cRB		akttype		DO_CALC
+ppmtglfak	akttgl		REPLACE
+ppmtotfak	akttotal	REPLACE
+cjam		aktcrtjam	DO_CALC
+g_tgltrn	aktcrttgl	REPLACE
+g_usrkode	aktcrtusr	REPLACE
+gv_K		aktdk		REPLACE
+ppmcab		aktcab		REPLACE
+ppmscr		aktscr		REPLACE
+
+CALCS()
+cnamfile_akt   	"akt"
+cnammap_akt    	"maddakt"
+cnamamap	"maddbrd"
+
+MAP(mmaptmp)
+chitsel         lppdsel    	DO_CALC_IF cvoidbtl0
+chitselv        lppdsel    	DO_CALC_IF cvoidbtl2
+cD		lDK        	DO_CALC_IF cplus
+cK		lDK        	DO_CALC_IF cmin 
+lppdsel   	lsel       	REPLACE_IF cplus
+clppdsel	lsel       	DO_CALC_IF cmin 
+crekppnklr	lppnklr	   	DO_CALC
+crekselrek	lselrek	   	DO_CALC
+crekretjual	lretjual   	DO_CALC
+crekhpp    	lhpp       	DO_CALC
+cnamfile_akt	lnamfile	DO_CALC
+cnammap_akt 	lnammapakt 	DO_CALC
+cnamamap	lnamamap	DO_CALC
+
+DBCALCS(dmaptmp)
+DBC_COMMAND MAPMAP
+DBC_MAP     mmaptmp
+
+MAP(mmapfak)
+ppdnobuk    lppdnobuk    REPLACE
+ppdnobbm    lppdnobbm    REPLACE
+
+DBCALCS(dmapfak)
+DBC_COMMAND MAPMAP
+DBC_MAP     mmapfak
+
+MAP(mscanppd)
+ppdtotfak       ltotppd    REPLACE
+
+MAP(mscanppd_brg)
+ppdtothpp       lppdhpp    REPLACE
+
+MAP(maddbrd)
+   ppdtybuk2		brdsts		REPLACE
+   ppdscr		brdscr		REPLACE
+   ppdtglfak		brdtgl   	REPLACE
+   g_tgltrn 		brdtgltrn      	REPLACE
+   ppdbrg		brdbrg		REPLACE
+   ppdplg		brdsup   	REPLACE
+   
+   ppdnobuk		brdnobuk   	REPLACE
+   /*ppdukrwrn		brdukrwrn	REPLACE*/
+   ppdsat               brdsat          REPLACE
+   ppdlok               brdlok          REPLACE
+   ppdsatbsr		brdjmlsat	REPLACE  /* Jumlah x satuan */
+   ppdhpp 		brdhrg   	REPLACE  
+   ppdoto		brdppdoto	REPLACE
+
+   ppdkat               brdkat          REPLACE
+   ppdnobbm             brdnobbm        REPLACE
+   ppmcab		brdcab		REPLACE
+
+   ppdjml		brdrpjbl	REPLACE
+   ppdjml		brdsisa 	REPLACE
+   ppdjml		brdsisprc	REPLACE
+
+MAP(mupdbrdRJ)
+gv_VOID		brdsts		REPLACE
+
+MAP(mupdbrtRJ)
+lnol		brtjml		REPLACE
+
+MAP(mupdppmF)
+ctotret		ppmbyrum	DO_CALC
+
+MAP(mupdppdF)
+DEBUG cjmuretd          ppdretren          DO_CALC
+/*------------SUPER CALCULATIONS------------*/
+SPCALCS(sptrans)
+DO_LIB_IF cgantinomor_bbm ap_dbclc(DNAME dbscanppd,DCOMMAND SCANSCAN,DTARGET ppdbukbbmidx ppdnobuk,DBC_SUM_MAP mscanppd);
+dmaptmp
+DO_LIB_IF cgantibbm ap_dbclc(DNAME dbscanppd_brg,DCOMMAND SCANSCAN,DTARGET ppdbukbbmidx ppdnobuk ppdnobbm,DBC_SUM_MAP mscanppd_brg);
+DO_LIB_IF cgantinomor ap_dbclc(DNAME dupdppmret,DCOMMAND UPDATE,DTARGET ppmbukidx ppdnobuk,DMAP mupdppmret);
+DO_LIB ap_dbclc(DNAME dupdppdret,DCOMMAND UPDATE,DTARGET ppdprmidx ppdprm,DMAP mupdppdret);
+
+DO_LIB_IF cgantibbm ap_adjrn(lsatu,ppdnobbm,ppmnobuk,lket,lD,lRJ,lppdhpp,ppmtglfak,ppmscr,ppmcab,ppmbisnis,ppmdvs,lksg,ldf1,lmapjrn);
+DO_LIB_IF cgantibbm ap_adjrn(lnol,lhpp,ppmnobuk,lket,lK,lRJ,lppdhpp,ppmtglfak,ppmscr,ppmcab,ppmbisnis,ppmdvs,lksg,ldf2,lmapjrn);
+DO_LIB_IF cgantinomorP ap_adjrn(lnol,ppmnobbm,ppmnobuk,lket,lK,lRJ,lppmsisa,ppmtglfak,ppmscr,ppmcab,ppmbisnis,ppmdvs,lksg,ldf4,lmapjrn1);
+DO_LIB_IF cgantinomor ap_adjrn(lnol,lretjual,ppmnobuk,lket,lD,lRJ,ppmtothrg,ppmtglfak,ppmscr,ppmcab,ppmbisnis,ppmdvs,lksg,ldf5,lmapjrn);
+DO_LIB_IF cadasel ap_adjrn(lnol,lselrek,ppmnobuk,lket,lDK,lRJ,lsel,ppmtglfak,ppmscr,ppmcab,ppmbisnis,ppmdvs,lksg,ldf6,lmapjrn);
+DO_LIB_IF cadappn ap_adjrn(lnol,lppnklr,ppmnobuk,lket,lD,lRJ,ppmtotppn,ppmtglfak,ppmscr,ppmcab,ppmbisnis,ppmdvs,lksg,ldf7,lmapjrn);
+
+DO_LIB_IF cvoidbtl0 ap_adbrd(lnamamap,lfieldbrd,gv_RJ);  
+DO_LIB_IF cvoidbtl2 ap_dbclc(DNAME dupdbrdRJ,DCOMMAND UPDATE_RANGE,DTARGET brdbukbrgidx ppdnobuk ppdbrg,DMAP mupdbrdRJ);
+DO_LIB_IF cvoidbtl2 ap_dbclc(DNAME dupdbrtRJ,DCOMMAND UPDATE_RANGE,DTARGET brtbukbrgidx ppdnobuk ppdbrg ppdlok lnol,DMAP mupdbrtRJ);
+DO_LIB_IF cgantinomor ap_adakt(lnamfile,lnammapakt);
+dmapfak
+DO_LIB ap_dbclc(DNAME dupdppmF,DCOMMAND UPDATE,DTARGET ppmbukidx ppdnobuk2,DMAP mupdppmF);
+DO_LIB_IF cvoidbtl2 ap_dbclc(DNAME dupdppdF,DCOMMAND UPDATE_BUF3,DTARGET ppdotoidx ppdpsnoto,DMAP mupdppdF);
+/*-----------------POSTING SECTION-------------*/
+CALCS()
+clstsCHEK         ppddata == "DTPIU" && ((ppdsts =="OPEN" && CHKTG(ppmtglfak) == 1) || g_batalpst == 2)
+
+POSTING(trans)
+	PST_COMMAND sptrans
+	PST_COND    clstsCHEK
+
+END_SCREEN

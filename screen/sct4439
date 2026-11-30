@@ -1,0 +1,142 @@
+SCREEN 4439 APP_TYPE t.PstHasilAudit
+
+LOCAL
+PGM_FIELDS
+ldata		STRING	11
+lnobuk		STRING	21
+lkunciabsen	STRING	11
+lHSLAUDIT	STRING	11
+lHSLFINAR	STRING	11
+l850		STRING	21
+l895		STRING	21
+lkettes		STRING	61
+lkettes2	STRING	61
+lluluk		STRING	21
+lsiesian	STRING	21
+lferi		STRING	21
+lhandar		STRING	21
+lsvistr5	STRING	21
+
+DBCALCS(djoinabk)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatbukidx    lkunciabsen lnobuk    
+
+MAP(mjoinsvi)
+svistr5		lsvistr5	REPLACE
+
+DBCALCS(djoinsvi)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	svidatbuktyp   ldata lnobuk
+	DBC_MAP		mjoinsvi
+
+IMAGE(master)
+/-------------------------------------------------------------------------------------------------\
+|             No. Faktur   : ______________                                                       |
+|                                                                                                 |
+|-------------------------------------------------------------------------------------------------|
+\-------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+   lnobuk           ALLCAPS                   INPUTRI    8
+
+DEFAULTS(master)
+lnobuk          INIT    {r_string1}
+ldata		INIT	{r_string2}
+lkunciabsen     INIT    "KUNCIABSEN"
+lHSLAUDIT       INIT    "HSLAUDIT"
+lHSLFINAR	INIT	"HSLFINAR"
+l850		INIT	850
+l895		INIT	895
+lkettes		INIT	"SELESAIKAN 850 INPG"
+lkettes2	INIT	"SELESAIKAN 895 INPG"
+lluluk		INIT	"1000174"
+lsiesian	INIT	"1200378"
+lferi		INIT	"1103257"
+lhandar		INIT	"1000055"
+
+CALCS()
+cdari895	ldata == "HSLFINAR"
+
+IMAGE(trans)
+ _____________
+
+FIELD(trans)
+   tlmnobuk          NOCHANGE SCROLL         NONE      1
+
+SUBFILE(trans)
+SFL_LINES(2)
+SFL_TARGET
+tlmbukidx lnobuk
+
+CALCS()
+cOPEN	tlmsts == "OPEN" && tlmkode == g_usrkode
+cRINPY	tlmsts == "RINP" && tlmytppn == "Y" && tlmtype1 == "FRAUD" 
+ 
+cRINPT	tlmsts == "RINP" && tlmytppn == "T" && tlmkode != g_usrkode 
+ 
+cINPGY	((tlmsts == "INPG" && tlmstsapr == "Y") || 
+	(tlmsts == "RINP" && tlmtype1 == "VALID") ||
+	(tlmsts == "RINP" && (tlmtypbrg == "36" || tlmtypbrg == "56" || tlmtypbrg == "57" || tlmtypbrg == "59" || tlmtypbrg == "60" || tlmtypbrg == "61" || tlmtypbrg == "62")) || 
+	(tlmsts == "RINP" && tlmtype1 == "ADM" && tlmytppn == "Y") ||
+	(tlmsts == "INPG" && djoinsvi == 1 && lsvistr5 == "NON_FRAUD")) 
+
+cINPGT	tlmsts == "INPG" && tlmstsapr == "T" 
+cCLSD	tlmsts == "CLSD"
+c14	tlmtgl + 14 
+c30	tlmtgl + 30 
+c14hr		tlmsts == "RINP" && (tlmdari == "DESK AUDIT" || tlmdari == "DESK FIN")
+c30hr		tlmsts == "RINP" && tlmdari == "FIELD AUDIT"
+cWBS		tlmsts == "CLSD" && tlmgrup == "WHISTLE BLOWER" && tlmnoasal != BLANKS
+cjoinabk1 	(tlmsts == "INPG" || tlmsts == "CLSD") && djoinabk == 1 
+cunit		(tlmsts == "INPG" && tlmytppn == "Y" && tlmtype1 == "FRAUD" && 
+		(tlmplg == "1310160" || tlmplg == "1606005" || tlmplg == "1606740" || tlmplg == "1700516"))
+cbknunit	(tlmsts == "INPG" && tlmytppn == "Y" && tlmtype1 == "FRAUD" && (tlmplg == "1715600" || tlmplg == "1811202"))
+cdesk		(tlmsts == "INPG" && tlmytppn == "Y" && tlmtype1 == "FRAUD" && 
+		(tlmplg == "1000021" || tlmplg == "1029872" || tlmplg == "1523157"))
+
+cheadaja 	tlmsts == "INPG" && tlmplg != BLANKS && tlmkodeapr != BLANKS && tlmtype1 == "FRAUD" && tlmtgl >= g_tgltrn 
+
+
+MAP(mupdtlm)
+gv_RINP		tlmsts          REPLACE_IF cOPEN
+c14	   	tlmtgljtp	DO_CALC_IF c14hr 
+c30 	  	tlmtgljtp	DO_CALC_IF c30hr 
+gv_OPEN		tlmsts          REPLACE_IF cRINPT
+gv_INPG		tlmsts		REPLACE_IF cRINPY
+gv_TACC		tlmsts		REPLACE_IF cINPGT
+gv_CLSD		tlmsts		REPLACE_IF cINPGY
+g_tgltrn	tlmtgl2		REPLACE_IF cCLSD
+lsiesian	tlmkodeapr	REPLACE_IF cunit 
+lferi    	tlmkodeapr	REPLACE_IF cbknunit
+lluluk   	tlmkodeapr	REPLACE_IF cdesk  
+lhandar		tlmkodeapr	REPLACE_IF cdari895
+DEBUG   tlmnobuk        tlmnobuk        REPLACE
+
+MAP(mupd848)
+gv_CLSD		tlmsts		REPLACE
+
+MAP(mupdabk)
+gv_CLSD		abksts 		REPLACE
+
+MAP(maddabkhead)
+lkunciabsen     abkdata         REPLACE
+lnobuk          abknobuk        REPLACE
+gv_INPG         abksts          REPLACE
+l850            abkscr          REPLACE
+l895		abkscr		REPLACE_IF cdari895
+tlmkodeapr      abkkym          REPLACE
+g_tgltrn        abktgl          REPLACE
+lkettes         abkkym2         REPLACE
+lkettes2	abkkym2		REPLACE_IF cdari895
+
+SPCALCS(spcal)
+DO_LIB			ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmprmidx tlmprm,DMAP mupdtlm);
+DO_LIB_IF cjoinabk1    	ap_dbclc(DNAME dupdabk,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen tlmnobuk,DMAP mupdabk);
+DO_LIB_IF cheadaja 	ap_dbclc(DNAME daddabk2,DCOMMAND ADD,DFILE abk,DMAP maddabkhead);
+DO_LIB_IF cWBS  	ap_dbclc(DNAME dupd901,DCOMMAND UPDATE, DTARGET tlmbukidx tlmnoasal, DMAP mupd848);
+
+
+POSTING(trans)
+	PST_COMMAND     spcal
+
+END_SCREEN

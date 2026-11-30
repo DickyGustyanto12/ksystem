@@ -1,0 +1,189 @@
+SCREEN 3011 QUERY_TYPE s.DaftarDataType
+SCR_FILE dtm
+SCR_LOGFLD dtmkode 
+
+LOCAL
+PGM_FIELDS
+ltomdet_d    	STRING		30
+
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| | i.Data         : __________          i.AdaDet2: ___                                          | |
+| | i.Kode         : ____________________                                                        | |
+| | i.Keterangan   : ______________________________                                              | |
+| \----------------------------------------------------------------------------------------------/ |
+|   __________________                                                                             |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+   dtmdata           PROTECT QPROTECT 	INPUTRI   	 1 
+   dtmtype           NOCHANGE         	INPUTRI          2 
+   dtmkode         ALLCAPS          	INPUTRI          2 
+   dtmket            ALLCAPS          	INPUTRI          4 
+   ltomdet_d  	     TOMBOL	 	INPUTRI     	 5 /* Tombol Detil d*/
+
+DEFAULTS(master)
+ltomdet_d    	INIT   		"1d.Input Type"
+dtmdata         INIT            DATATYPE 
+dtmdata     	INIT_QUERY	DATATYPE
+dtmscr          INIT            {g_scrnumstr} 
+dtmtype		DFALT_LIST	T Y
+
+EDITS(master)
+i.Mandatory dtmkode MANDATORY
+i.Dupkey dtmkode DUPKEY dtmdtkodidx {Pdtmdata} 
+i.Mandatory dtmket MANDATORY
+
+IMAGE(transt) 
+/------------t--------------------------------t----------t-----------t--------t------t------t------\
+|i.Kode      | i.Keterangan                   |i.YtRekBia|i.YtRekNoJl|i.Sistem|i.Type|i.Type|i.Typ2|
+\------------.--------------------------------.----------.-----------.--------.------.------.------/
+
+IMAGE(trans) 
+|____________|________________________________|__________|___________|________|______|______|______|
+    
+FIELD(trans)
+tblkode			ALLCAPS SCROLL			INPUTRI 1
+tblket			ALLCAPS SCROLL			INPUTRI 2
+tbllv1			NOCHANGE      			INPUTRI 3
+tbllv2			NOCHANGE      			INPUTRI 4
+tblsistem		NOCHANGE      			INPUTRI 5
+tbllv3   		NOCHANGE      			INPUTRI 6
+tbllv4    	        NOCHANGE      			INPUTRI 7
+tbltype2  	        PROTECT      			INPUTRI 8
+
+CALCS()
+ctypeCMP		dtmkode == "TYPECMP"
+cbknCMP			dtmkode != "TYPECMP"
+
+DEFAULTS(trans)
+IF ctypeCMP tbllv1	DFALT_LIST	T Y
+IF ctypeCMP tbllv2	DFALT_LIST	T Y
+tblsistem	        DFALT_SCAN  BLANKS DEALER BPR HOSPITAL
+tbllv3                  DFALT_SCAN  BLANKS 
+                                    DAFTAR 
+                                    SERAH  
+                                    BAYAR 
+                                    JADI
+tbllv4                  DFALT_SCAN  BLANKS
+                                    IN18   
+                                    IN28 
+                                    IN38
+                                    IN48
+                                    IN58
+                                    IN68
+                                    IN78
+                                    IN88
+
+CALCS()
+cdealerNS    tblsistem == "DEALER" && stsplg == "NS"
+ctdkdealer   tblsistem != "DEALER"
+cgol12bb     dtmkode == "GOL12BB"
+cBLANKS	     BLANKS
+
+EDITS(trans)
+i.Mandatory tblkode MANDATORY
+i.Mandatory tblket  MANDATORY
+i.Mandatory tbllv3  MANDATORY_IF cdealerNS
+i.Dupkey tblkode DUPKEY tbldtdtmkod {Ptbldata} {Ptbldtmkode}
+
+MAP(mkode11)
+cBLANKS		tbltype2	DO_CALC_IF cgol12bb
+
+HOOKS(trans)
+BEFORE_INPUT		cur_field=tbllv1	DO_SKIP_IF cbknCMP
+BEFORE_INPUT		cur_field=tbllv2	DO_SKIP_IF cbknCMP
+AFTER_INPUT		cur_field=tblkode	DO_MAP SHOW mkode11
+BEFORE_INPUT		cur_field=tbllv3	DO_SKIP_IF ctdkdealer
+BEFORE_INPUT		cur_field=tbllv4	DO_SKIP_IF ctdkdealer
+
+SUBFILE(trans)
+SFL_LINES(10) 
+SFL_TITLE(transt)
+
+SFL_TARGET
+tbldtdtmkod		dtmdata  dtmkode
+
+SFL_MAP
+    dtmdata             tbldata       REPLACE
+    dtmkode             tbldtmkode    REPLACE
+    dtmscr		tblscr	      REPLACE
+
+
+IMAGE(trans2t) 
+/--------------------t---------------------------------------t------------------------------\
+| i.Kode             | i.Keterangan                          | i.DipakaiUtk                 |
+\--------------------.---------------------------------------.------------------------------/
+
+IMAGE(trans2) 
+|____________________|_______________________________________|______________________________|
+    
+FIELD(trans2)
+   tbdkode       ALLCAPS 		INPUTRI     1 
+   tbdket        ALLCAPS SCROLL		INPUTRI     2 
+   tbdkettype    ALLCAPS SCROLL		INPUTRI     3 
+
+EDITS(trans2)
+i.Mandatory tbdkode MANDATORY
+i.Mandatory tbdket  MANDATORY
+i.Dupkey tbdkode DUPKEY tbddatkodidx {Ptbldata} {Ptbldtmkode} {Ptblkode} 
+
+CALCS()
+ctype_bknT	dtmtype != "T"
+
+SUBFILE(trans2)
+SFL_LINES(5) 
+SFL_TITLE(trans2t)
+SFL_COND ctype_bknT
+
+SFL_TARGET
+tbddtmstidx    		 tbldata tbldtmkode tblkode    
+
+SFL_MAP
+tbldata          tbddata       REPLACE  
+tbldtmkode       tbddtmkode    REPLACE
+tblkode          tbdtblkode    REPLACE
+tblket           tbdtblket     REPLACE
+g_scrnumstr	 tbdscr	       REPLACE
+
+IMAGE(report) 
+/----------------------------------------------\
+
+	i.Kode      : _____________
+                                               
+\----------------------------------------------/
+
+FIELD(report)
+    dtmkode         NOCHANGE         INPUTRI 4
+
+CALCS()
+c1	1
+
+RTREE(report)
+USES_SCRIPT(scr3011.rptdesign)
+
+POSTING(master)
+PST_UPD_DET_COND c1
+
+POSTING(trans)
+PST_UPD_DET_COND c1
+
+END_SCREEN

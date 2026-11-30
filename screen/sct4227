@@ -1,0 +1,263 @@
+SCREEN 4227 APP_TYPE s.PostingKmPiu
+SCR_NXT_POSTING_IF ctotalsama 4205  /* Next Posting tcm*/
+SCR_NXT_MAP mnext
+
+LOCAL
+PGM_FIELDS
+ltotalbkd		DFLOAT		8
+ltotaltcm		DFLOAT		8
+lnobuk			STRING		21
+llayar			STRING		5
+lkunciabsen		STRING		11
+lnoabk215upl		STRING		21
+lnoabk215setor		STRING		21
+lblanks			STRING		5
+lsystime		TIME		4
+l1330			TIME		4
+l1230			TIME		4
+lkodecab		STRING		4
+lnobuk840		STRING		21
+lnipadh			STRING		21
+lADH			STRING		21
+lthbl			STRING		21
+lcabkdjam		STRING		11
+
+DBCALCS(djoinpgm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	pgmbukidx	bkmnobuk
+
+CALCS()
+ctotalsama	((ltotalbkd == ltotaltcm) || (((ltotalbkd + bkmpend + bkmbia) == ltotaltcm) && djoinpgm == 1))
+cthbl           THBLS(g_tgltrn)
+
+MAP(mnext)
+lnobuk	r_string1	REPLACE
+llayar	r_string2	REPLACE
+
+
+/*------------------JOIN ABK-----------------------*/
+
+DBCALCS(djoinabk215foto)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatbukidx   lkunciabsen lnoabk215upl
+
+DBCALCS(djoinabk215setor)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatbukidx   lkunciabsen lnoabk215setor
+
+
+/*-----------------JOIN SGM--------------------*/
+
+MAP(mjoinsgmadh)
+sgmstr5         lnipadh         REPLACE
+
+DBCALCS(djoinsgmadh)
+    DBC_COMMAND JOIN
+    DBC_TARGET  sgmdatstrbrg gv_dtpiccab bkmdvs lADH lthbl bkmcab bkmcab
+    DBC_MAP     mjoinsgmadh
+
+/*---------------JOIN CAB----------------------*/
+
+MAP(mjoincab)
+cabkdjam	lcabkdjam	REPLACE
+
+DBCALCS(djoincab)
+    DBC_COMMAND JOIN
+    DBC_TARGET  cabkodidx bkmcab
+    DBC_MAP     mjoincab
+
+/*--------------JOIN TCM--------------------*/
+
+CALCS()
+cCS             tcmtype == "CS"
+
+DBCALCS(djointcmCS)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tcmbukurtidx   lnobuk
+        DBC_SELECT      cCS
+
+
+IMAGE(master) 
+/-------------------------------------------------------------------------------\
+               i.NoBuk      : ______________  
+|-------------------------------------------------------------------------------|
+ i.NoBuk        i.NoRek    i.Ket                    i.Total        i.Sts 
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+   lnobuk   NOCHANGE SCROLL             INPUTRI  1 /* No. Mutasi */
+
+DEFAULTS(master)
+lnobuk		INIT		{r_string1}
+llayar		INIT		{r_string2}
+lkunciabsen	INIT		KUNCIABSEN
+lblanks		INIT		BLANKS
+lsystime        INIT    	SYSTIME
+l1330		INIT		133000
+l1230           INIT    	123000
+lADH		INIT		ADH
+lthbl		INIT		{cthbl}
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(trans) 
+ ______________ 
+
+FIELD(trans)
+   bkmnobuk         NOCHANGE SCROLL     INPUTRI         1 /* jumlah */
+
+EDITS(trans)
+. bkmnobuk VALIDATE bkmbukidx mbkm 
+
+MAP(mbkm)
+bkmnobuk         bkmnobuk       REPLACE
+
+MAP(mscanbkd)
+bkdtotal        ltotalbkd          REPLACE
+
+MAP(mscantcm)
+tcmtotbuk       ltotaltcm          REPLACE
+
+SUBFILE(trans)
+SFL_LINES(8)
+
+SFL_TARGET
+bkmbukidx    lnobuk
+
+MAP(mmapmap)
+bkmnobuk	bkmnobuk	REPLACE
+
+DBCALCS(dmapmap)
+	DBC_COMMAND	MAPMAP
+	DBC_MAP		mmapmap
+
+CALCS()
+cbeda		ltotalbkd != ltotaltcm
+chitcmp		cmpdf4 - bkmjmld
+ctdknol		cmpdf4 > 0
+
+cabkfoto        djoinabk215foto == 0 && bkmtcm == "T215"
+cabksetor       djoinabk215setor == 0 && bkmtcm == "T215" && bkmdk == "T"
+c215		"215"
+cnogababkfoto   "UPL-" + STRIP(lnobuk)
+cnogababksetor  "STR-" + STRIP(lnobuk)
+cketabkfoto     "UPLD BUKTI KWITANSI"
+cketabksetor    "SETOR KAS SALES"
+cketabkserahcek	"SERAH TRM CEK KE ADH"
+cdjoincab	djoincab
+chariini	(lsystime <= l1330 && lcabkdjam == "WIB") || (lsystime <= l1230 && lcabkdjam == "WITA")
+cbesok		(lsystime > l1330 && lcabkdjam == "WIB") || (lsystime > l1230 && lcabkdjam == "WITA")		
+ctglbsk		g_tgltrn + 1
+chplus7		g_tgltrn + 7
+cbukanONLINE	djoinpgm == 0
+
+MAP(mupdbkm)
+ltotalbkd	bkmjmld		REPLACE
+ltotaltcm	bkmtotal	REPLACE
+g_usrkode	bkmkode2	REPLACE_IF cbukanONLINE
+
+MAP(mupdcmpexp)
+chitcmp		cmpdf4		DO_CALC_IF ctdknol
+
+MAP(mmapabk215)
+lblanks         lnoabk215upl    REPLACE
+cnogababkfoto   lnoabk215upl    DO_CALC
+lblanks		lnoabk215setor	REPLACE
+cnogababksetor	lnoabk215setor	DO_CALC
+lblanks		lcabkdjam	REPLACE
+lcabkdjam	lcabkdjam	REPLACE_IF cdjoincab
+
+MAP(maddabkuplfoto)
+bkmkode2       abkkym           REPLACE
+lkunciabsen     abkdata         REPLACE
+gv_INPG         abksts          REPLACE_IF chariini
+gv_RINP         abksts          REPLACE_IF cbesok
+c215            abkscr          DO_CALC
+g_tgltrn        abktgl          REPLACE_IF chariini
+ctglbsk         abktgl          DO_CALC_IF cbesok
+cnogababkfoto   abknobuk        DO_CALC
+cketabkfoto     abkkym2         DO_CALC
+
+MAP(maddabksetorkas)
+bkmkode2       abkkym           REPLACE
+lkunciabsen     abkdata         REPLACE
+gv_INPG         abksts          REPLACE_IF chariini
+gv_RINP         abksts          REPLACE_IF cbesok
+c215            abkscr          DO_CALC
+g_tgltrn        abktgl          REPLACE_IF chariini
+ctglbsk         abktgl          DO_CALC_IF cbesok
+cnogababksetor  abknobuk        DO_CALC
+cketabksetor    abkkym2         DO_CALC
+
+
+/*-------------------SERAH TERIMA CEK/GIRO---------------------*/
+
+CALCS()
+cnobuk840	"SRH" + STRIP(lkodecab) + THBLS(bkmtgl)
+c840		"840"
+cabkserahcek    bkmtcm == "T215" && djointcmCS == 1
+cSRHCEK		"SRHCEK"
+cket840		"SERAH TERIMA CEK/GIRO" + " " + STRIP(bkmnobuk)
+cdjoinsgmadh	djoinsgmadh == 1
+cnoabktrm840	"TRM-" + STRIP(tlmnobuk)
+
+MAP(mmap840)
+lblanks		lkodecab	REPLACE
+bkmcab		lkodecab	REPLACE
+cnobuk840       lnobuk840       DO_CALC
+lnobuk840       tlmnobuk        REPLACE
+lblanks         lnipadh         REPLACE
+lnipadh         lnipadh         REPLACE_IF cdjoinsgmadh
+
+MAP(maddtlm840srh)
+tlmnobuk	tlmnobuk	REPLACE
+gv_OPEN		tlmsts		REPLACE
+cSRHCEK		tlmdata		DO_CALC
+bkmkode2	tlmdari		REPLACE
+lnipadh		tlmuntuk	REPLACE
+g_tgltrn	tlmtgl		REPLACE
+bkmcab		tlmcab		REPLACE
+bkmdvs		tlmdvs		REPLACE
+bkmkode		tlmplg		REPLACE
+bkmnobuk	tlmnoasal	REPLACE
+cket840		tlmket		DO_CALC
+
+MAP(maddabkserahcek)
+bkmkode2        abkkym          REPLACE
+lkunciabsen     abkdata         REPLACE
+gv_RINP         abksts          REPLACE
+c840            abkscr          DO_CALC
+chplus7         abktgl          DO_CALC
+tlmnobuk	abknobuk        REPLACE
+cketabkserahcek abkkym2         DO_CALC
+
+MAP(maddabkserahcek2)
+lnipadh         abkkym          REPLACE
+lkunciabsen     abkdata         REPLACE
+gv_RINP         abksts          REPLACE
+c840            abkscr          DO_CALC
+chplus7         abktgl          DO_CALC
+cnoabktrm840    abknobuk        DO_CALC
+cketabkserahcek abkkym2         DO_CALC
+
+
+SPCALCS(spdetail)
+dmapmap
+DO_LIB ap_dbclc(DNAME dbscanbkd,DCOMMAND SCANSCAN,DTARGET bkdbukbbmidx lnobuk,DBC_SUM_MAP mscanbkd);
+DO_LIB ap_dbclc(DNAME dbscantcm,DCOMMAND SCANSCAN,DTARGET tcmbukurtidx lnobuk,DBC_SUM_MAP mscantcm);
+DO_LIB_IF cbeda ap_dbclc(DNAME dupdbkm,DCOMMAND UPDATE,DTARGET bkmprmidx bkmprm,DMAP mupdbkm);
+DO_LIB ap_dbclc(DNAME dupdcmpexp,DCOMMAND UPDATE,DTARGET cmpkodidx bkmkode,DMAP mupdcmpexp);
+DO_LIB ap_dbclc(DNAME dmapabk,DCOMMAND MAPMAP,DMAP mmapabk215);
+DO_LIB_IF cabkfoto ap_dbclc(DNAME daddabkuplfoto,DCOMMAND ADD,DFILE abk, DMAP maddabkuplfoto);
+DO_LIB_IF cabksetor ap_dbclc(DNAME daddabksetorkas,DCOMMAND ADD,DFILE abk, DMAP maddabksetorkas);
+
+
+
+DO_LIB ap_dbclc(DNAME dmap840,DCOMMAND MAPMAP,DMAP mmap840);
+DO_LIB_IF cabkserahcek ap_dbclc(DNAME daddtlm840,DCOMMAND ADD,DFILE tlm,DLTARGET tlmbukidx tlmnobuk ,DLLEN {stspjbuk},DMAP maddtlm840srh);
+DO_LIB_IF cabkserahcek ap_dbclc(DNAME daddabkserahcek,DCOMMAND ADD,DFILE abk, DMAP maddabkserahcek);
+DO_LIB_IF cabkserahcek ap_dbclc(DNAME daddabkserahcek2,DCOMMAND ADD,DFILE abk, DMAP maddabkserahcek2);
+
+POSTING(trans)
+    PST_COMMAND spdetail
+
+END_SCREEN

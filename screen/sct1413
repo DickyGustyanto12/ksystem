@@ -1,0 +1,293 @@
+SCREEN 1413 QUERY_TYPE t.MasterSDMperArea
+SCR_FILE tbd
+SCR_LOGFLD tbdkode  
+SCR_QRY_INDEX_IF ctbdisi1 tbddatkodidx ctbdisi2  tbddtdtmkod
+
+
+CALCS()
+ctbdisi1 	tbddata != BLANKS && tbddtmkode != BLANKS && tbdtblkode != BLANKS &&  tbdkode != BLANKS
+ctbdisi2 	tbddata != BLANKS && tbddtmkode != BLANKS && tbdtblkode == BLANKS &&  tbdkode != BLANKS
+
+LOCAL
+PGM_FIELDS
+lpil		INT2		 2
+ljmltoko	INT2		 2
+lpancing	INT2		 2
+l0      	INT2		 2
+lthbl  		STRING		11
+lDTKOTA		STRING		11
+lDTPICCAB	STRING		11
+lALAMAT		STRING		11
+lDTKELAS	STRING		11
+lgrup  		STRING		21
+lnama  		STRING		21
+lnamagrup	STRING		21
+lklas    	STRING		21
+/*lklas2    	STRING		21*/
+lGM       	STRING		21
+lGMDIV		STRING		21
+lnipGM       	STRING		21
+lnipGMDIV	STRING		21
+lcek         	STRING		51
+lversi 		STRING 		21
+ltomdet_1d      STRING          30
+ltomdet_2d      STRING          30
+lAREAKEL 	STRING 		11
+
+/*
+CALCS()
+c1		1
+
+CALCS()
+calamatsama	(almscr != "603" && almscr != "2502" && almscr != "230" && almscr != "812") && almnourt == 1 && almprop == tbetype && almkota == tbetblkode && almkec == tbetbdkode && almkel == tbetbtkode
+
+MAP(mscanalm)
+c1		ljmltoko	DO_CALC_IF calamatsama
+
+DBCALCS(dbscanalm)
+   	DBC_COMMAND     SCANSCAN  
+	DBC_TARGET 	almdatotourt		lALAMAT 
+        DBC_SUM_MAP     mscanalm 
+
+*/
+
+IMAGE(master) 
+/-----------t.MasterSDMperArea-------------------------------------------------\
+| /--------------------------------------------------------------------------\ |
+| |i.Cab           : __________                      _______ _______ _______ | |
+| |i.Dvs           : __________                      _______________________ | |
+| |t.Area          : ________________                                        | |
+| |t.AreaBsr       : ________________                                        | |
+| |t.Gm            : ________________                                        | |
+| |t.GmDiv	   : ________________					     | |
+| |t.Pic           : ________________                                        | |
+| |t.Spv           : ________________                                        | |
+| |t.Sales         : ________________                                        | |
+| |t.Admin         : ________________                                        | |
+| \--------------------------------------------------------------------------/ |
+| /--------------------------------------------------------------------------\ |
+| |                  ________________                                        | |
+| |                  ________________                            __________  | |
+| \--------------------------------------------------------------------------/ |
+\------------------------------------------------------------------------------/
+
+FIELD(master)
+tbdlv1     		PROTECT SCROLL			INPUTRI 1	/* Propinsi	*/
+tbddata   		PROTECT SCROLL			INPUTRI 2	/* Nama Propinsi*/
+tbdtype   		PROTECT SCROLL			INPUTRI 3	/* Nama Propinsi*/
+tbddtmkode		PROTECT SCROLL			INPUTRI 4	/* Nama Propinsi*/
+tbdlv2    		PROTECT SCROLL			INPUTRI 5	/* Nama Propinsi*/
+tbdtblkode		PROTECT SCROLL			INPUTRI	6 	/* Nama Kota	*/
+tbdkode    		NOCHANGE      			INPUTRI 7	/* Kode Kota	*/
+tbdlv4   		ALLCAPS SCROLL			INPUTRI	8	/* Nama Kota	*/
+lnipGM      		PROTECT SCROLL			INPUTRI	9	/* Nama Kota	*/
+lnipGMDIV		PROTECT	SCROLL			INPUTRI 9	
+tbdkode2 		ALLCAPS SCROLL			INPUTRI	10	/* Nama Kota	*/
+tbdkettype		ALLCAPS SCROLL			INPUTRI	11	/* Nama Kota	*/
+tbdket         		ALLCAPS SCROLL			INPUTRI	12	/* Nama Kota	*/
+tbdrekbk 		ALLCAPS SCROLL			INPUTRI	13	/* Nama Kota	*/
+ltomdet_1d              TOMBOL                  	INPUTRI 15
+ltomdet_2d              TOMBOL                  	INPUTRI 16
+lversi 			PROTECT SCROLL			INPUTRI 14	/* versi 	*/
+
+DEFAULTS(master)
+l0			INIT			0
+lGM			INIT			GM
+lGMDIV			INIT			GMDIV
+lDTKOTA			INIT			DTKOTA
+lALAMAT			INIT			ALAMAT
+lDTKELAS		INIT			DTKELAS
+lDTPICCAB		INIT			DTPICCAB
+tbddata			INIT_ADD		DTTABEL
+tbddata			INIT_QUERY		DTTABEL
+tbddata			INIT_UPDATE		DTTABEL
+tbdtype			INIT_ADD     	        DTTABEL
+tbdtype			INIT_QUERY     	        DTTABEL
+tbdtype			INIT_UPDATE    	        DTTABEL
+tbddtmkode		INIT_QUERY     	        AREAKEL
+lAREAKEL		INIT      		AREAKEL
+ltomdet_1d      	INIT                    "1d. Jumlah Toko     "
+ltomdet_2d      	INIT                    "2d. Target Noo      "
+
+lversi			INIT 			v08.12.23
+
+CALCS()
+cthbl			THBLS(g_tgltrn)
+/*cthbl			"0000"*/
+cGM			sgmstr1 == "GM"
+cGMDIV			sgmstr1 == "GMDIV"
+ccek			STRIP(lDTPICCAB) + STRIP(tbdlv2) + STRIP(lthbl) + STRIP(lGM)
+
+EDITS(master)
+e.Validatecab tbdlv1 VALIDATE cabkodidx mcab scab
+e.Validatesgm tbdlv1 VALIDATE_DUP sgmdatplgth msgm {PlDTPICCAB} {Ptbdlv2} {Slthbl} {SlGM}
+e.ValidateGMDIV	tbdlv1	VALIDATE_DUP	sgmdatplgth	mgmdiv	{PlDTPICCAB} {Ptbdlv2} {Slthbl} {SlGMDIV}
+
+MAP(mcab)
+cabkode			tbdlv1			REPLACE
+cthbl			lthbl			DO_CALC
+
+MAP(msgm)
+sgmstr5			lnipGM			REPLACE_IF cGM
+ccek			lcek			DO_CALC
+
+MAP(mgmdiv)
+sgmstr5			lnipGMDIV		REPLACE_IF cGMDIV
+
+IMAGE(transt) 
+/--.-------------------------t---------------------------------------------\
+|t.| i.Kel                   |t.JmlToko                                    |
+\--.-------------------------.---------------------------------------------/
+
+
+IMAGE(trans) 
+|__|_________________________|______________                               |
+
+
+
+FIELD(trans)
+lpancing          	NOCHANGE          INPUTRI          	1 	/* Kelurahan */
+tbetbtkode        	NOCHANGE          INPUTRI          	1 	/* Kelurahan */
+ljmltoko          	PROTECT           INPUTRI          	2 	/* Propinsi  */
+
+CALCS()
+careasama		tbeket == tbdkode
+/*
+cpancing		dbscanalm == 1
+
+DEFAULT(trans)
+IF cpancing lpancing	INIT	1
+*/
+SUBFILE(trans)
+SFL_LINES(10)       /* Rumusnya : 22 - base_row trans2 */
+SFL_TITLE(transt)
+SFL_SELECT careasama
+SFL_TARGET
+tbedtkodidx 		lDTKOTA tbdtblkode
+
+
+IMAGE(trans2t) 
+/------------t--------------------------t------------t---------------------------t-----------\
+| t.KodeGrup | t.NamaGrup               | t.KodeToko | t.NamaToko                | t.KlsToko |
+\------------.--------------------------.------------.---------------------------.-----------/
+
+
+IMAGE(trans2) 
+|____________|__________________________|____________|___________________________|___________|
+
+
+
+FIELD(trans2)
+lgrup             	PROTECT           INPUTRI          	1 	/* Kelurahan */
+lnamagrup             	PROTECT           INPUTRI          	1 	/* Kelurahan */
+almbukoto         	NOCHANGE          INPUTRI          	3 	/* Kelurahan */
+lnama             	PROTECT           INPUTRI          	4 	/* Kelurahan */
+lklas             	PROTECT           INPUTRI          	4 	/* Kelurahan */
+
+EDITS(trans2)
+e.ValidateToko almbukoto VALIDATE cmpkodidx mcmp2 0
+e.ValidateGrup lgrup     VALIDATE cmpkodidx mcmp2a 0
+e.ValidateKls  almbukoto VALIDATE cmddatcmpkod mcmd2 {PlDTKELAS} {Stbdtblkode}
+
+MAP(mcmd2)
+cmdkat		lklas		REPLACE
+
+MAP(mcmp2a)
+cmpnama		lnamagrup	REPLACE
+
+MAP(mcmp2)
+cmpkode2	lgrup		REPLACE
+cmpnama		lnama		REPLACE
+
+CALCS()
+calamat  		(almscr != "603" && almscr != "2502" && almscr != "230" && almscr != "812") && almnourt == 1 && almprop == tbetype && almkota == tbetblkode && almkec == tbetbdkode && almkel == tbetbtkode
+
+SUBFILE(trans2)
+SFL_LINES(10)       /* Rumusnya : 22 - base_row trans2 */
+SFL_TITLE(trans2t)
+SFL_SELECT calamat
+SFL_TARGET
+almdatotourt		lALAMAT 
+
+
+
+IMAGE(transat)
+/----------------------------------\
+|/-----------t--------------------\|
+|| t.KlsToko | t.Target           ||
+||-----------|--------------------||
+|| t.GRU     | _____              ||
+|| t.GRM     | _____              ||
+|| t.GRL     | _____              ||
+|| t.SGR     | _____              ||
+|| t.RT      | _____              ||
+|| t.SRT     | _____              ||
+|\-----------.--------------------/|
+\----------------------------------/
+
+IMAGE(transa)
+
+FIELD(transat)
+tbljml          NUMERIC                 INPUTRI     1
+tbljml2         NUMERIC                 INPUTRI     2
+tbljml3         NUMERIC                 INPUTRI     2
+tbljml4         NUMERIC                 INPUTRI     2
+tbljml5         NUMERIC                 INPUTRI     2
+tbltot          NUMERIC                 INPUTRI     3
+
+SUBFILE(transa)
+SFL_LINES(1)
+SFL_TITLE(transat)
+SFL_TARGET     
+        tbldtdtmkod lAREAKEL tbdtblkode tbdkode                                                
+
+SFL_MAP
+        lAREAKEL        tbldata   
+        tbdtblkode	tbldtmkode
+        tbdkode         tblkode
+
+
+
+
+
+CALCS()
+c0      0
+cRAS	g_grpnam == "RAS" || g_grpnam == "RI" || g_grpnam == "IT"
+
+PERMIT(master)
+	PMT_ADD_COND	cRAS
+	PMT_UPDALL_COND	cRAS
+	PMT_DEL_COND	c0
+
+
+IMAGE(report)
+/------------------------------------------------------------------\
+  /--------------------------------------------------------------\
+  	spasi
+  	i.Pil	: ___
+	spasi
+  \--------------------------------------------------------------/
+\------------------------------------------------------------------/
+
+FIELD(report)
+lpil	NOCHANGE INPUTRI	1
+
+DEFAULTS(report)
+lpil	DFALT_SCAN	1. "Tampilkan Di layar"
+			2. "Download & Simpan di Excel"
+
+CALCS()
+cpil1   lpil == 1
+cpil2   lpil == 2
+
+RTREE(report1)
+RT_COND cpil1
+USES_SCRIPT(scr31101-p1.rptdesign)
+RT_HTML
+
+RTREE(report2)
+RT_COND cpil2
+USES_SCRIPT(scr31101-p1.rptdesign)
+RT_XLS
+
+END_SCREEN

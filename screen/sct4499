@@ -1,0 +1,64 @@
+SCREEN 4499 APP_TYPE s.PostingPRNSHIPPING
+
+LOCAL  
+PGM_FIELDS
+ltglawl         DATE        4
+ltglakh         DATE        4
+lHUTBF          STRING      11
+lmap            STRING      31
+l4402           INT2        2
+lpmbpst         STRING      21
+lversi          STRING      31
+
+IMAGE(master)
+/-----------------------------------\
+|/---------------------------------\|
+|| t.Tgl1________ t.Tgl2__________ ||
+|\---------------------------------/|
+||                                 ||
+\-----------------------------------/
+
+FIELD(master)
+ltglawl     NOLIMIT  {DD-MM-YY}     INPUTRI 1
+ltglakh     NOLIMIT  {DD-MM-YY}     INPUTRI 2
+
+DEFAULTS(master)
+ltglawl     INIT       {g_tgltrn}
+ltglakh     INIT       {g_tgltrn}
+lHUTBF      INIT        HUTBF
+lmap        INIT        mmap
+l4402       INIT        4402
+lpmbpst     INIT        {r_string1}
+lversi      INIT        v.07.08.25.1026
+
+IMAGE(trans) 
+| _______________   | _______________ 
+
+FIELDS(trans)
+pmbnobuk        NOCHANGE        INPUTRI 1       
+pmbtothrg       PROTECT         INPUTRI 2
+
+CALCS()
+ctglhariini pmbpst==lpmbpst
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_SELECT  ctglhariini
+SFL_TARGET  pmbdatbukidx   lHUTBF gv_OPEN
+
+
+MAP(mmap)
+pmbnobuk        r_string1    REPLACE
+pmbtype         r_string2    REPLACE  /* DN / LN*/
+pmbndk          r_string3    REPLACE  /* MT/SP */
+pmbtglfak       r_date1      REPLACE
+pmbtglfak       r_date2      REPLACE
+
+SPCALCS(sptrans)
+DO_LIB      ap_nxpst(l4402,lmap);
+
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+END_SCREEN

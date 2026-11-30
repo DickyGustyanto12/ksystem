@@ -1,0 +1,118 @@
+SCREEN 4799 APP_TYPE t.BtlBiaArmada
+
+LOCAL
+PGM_FIELDS
+lnobuk          STRING          21
+ltlmbrdoto	STRING		21
+lblanks		STRING		5
+lkunciabsen	STRING		11
+lscr            STRING          11
+
+/*-----------JOIN------------*/
+
+MAP(mmaptlm820)
+tlmbrdoto	ltlmbrdoto	REPLACE
+
+DBCALCS(djointlm820)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tlmbukidx bkdbukll
+        DBC_MAP         mmaptlm820
+
+MAP(mmapmts)
+mtsscr          lscr            REPLACE
+
+DBCALCS(djoinmts460)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      mtsbukidx ltlmbrdoto
+        DBC_MAP         mmapmts
+
+DBCALCS(djoinabk301)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	abkdatbukidx lkunciabsen lnobuk
+
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/---------------------------------------\
+|/-------------------------------------\|
+||i.NoBuk    : ____________________    ||
+|\-------------------------------------/|
+\---------------------------------------/
+
+FIELD(master)
+lnobuk          ALLCAPS             INPUTRI     1
+
+
+EDITS(master)
+e.ValidateNobuk lnobuk VALIDATE bkmbukidx mbkm 0
+
+MAP(mbkm)
+bkmnobuk	bkmnobuk         REPLACE
+
+DEFAULTS(master)
+lnobuk          INIT    {r_string1}
+lblanks		INIT	BLANKS
+lkunciabsen	INIT	KUNCIABSEN
+
+/*----------------DETAIL-------------------------*/
+
+IMAGE(trans)
+|___________________|___________________|
+
+FIELD(trans)
+bkdnobuk        NOCHANGE            INPUTRI     1
+bkdbukll        NOCHANGE            INPUTRI     2
+
+CALCS()
+cdjointlm820	djointlm820 == 1
+
+EDITS(trans)
+e.ValidateNobuk bkdnobuk VALIDATE bkmbukidx mbkm2 0
+
+MAP(mbkm2)
+bkmnobuk        bkmnobuk       	REPLACE
+lblanks		ltlmbrdoto	REPLACE
+ltlmbrdoto	ltlmbrdoto	REPLACE_IF cdjointlm820
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_TARGET bkdbukapridx lnobuk
+
+/*--------------MAP-----------------*/
+
+CALCS()
+c460		"460"
+cada820		djointlm820 == 1
+cada460		djoinmts460 == 1
+cdjoinabk301	djoinabk301 == 1
+cscr471         lscr == "471"
+
+MAP(mupdbkm)
+gv_VOID		bkmsts		REPLACE
+
+MAP(mupdbkd)
+gv_VOID		bkdsts		REPLACE
+
+MAP(mupdtlm820)
+gv_VOID		tlmsts		REPLACE
+
+MAP(mupd460)
+c460		mtssts		DO_CALC
+gv_INPG         mtssts          REPLACE_IF cscr471
+
+MAP(mupdabk301)
+gv_VOID		abksts		REPLACE
+
+/*-----------------------POSTING------------------*/
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dupdbkm,DCOMMAND UPDATE,DTARGET bkmbukidx lnobuk ,DMAP mupdbkm);
+DO_LIB ap_dbclc(DNAME dupdbkd,DCOMMAND UPDATE,DTARGET bkdprmidx bkdprm ,DMAP mupdbkd);
+DO_LIB_IF cada820 ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmbukidx bkdbukll ,DMAP mupdtlm820);
+DO_LIB_IF cada460 ap_dbclc(DNAME dupdmts,DCOMMAND UPDATE,DTARGET mtsbukidx ltlmbrdoto ,DMAP mupd460);
+DO_LIB_IF cdjoinabk301 ap_dbclc(DNAME dupdabk301,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen lnobuk, DMAP mupdabk301);
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+END_SCREEN
+                                                                     

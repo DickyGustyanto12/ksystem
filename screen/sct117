@@ -1,0 +1,555 @@
+SCREEN 117 QUERY_TYPE s.PenyusutanAkt 
+SCR_FILE mts
+SCR_JRNFLD mtsnobuk mtstgl
+SCR_LOGFLD mtsnobuk 
+
+LOCAL
+PGM_FIELDS
+ltomdet_d    	        STRING		30
+ltomdet_2d   	        STRING		30
+ljrnket      	        STRING		60
+ljrnket2      	        STRING		60
+lkettotal               STRING          11
+lkodebukti		STRING		21
+lpusat     		STRING		21
+lTHR2024  		STRING		11
+lcetak    		STRING		11
+l0     		        INT2  		2 
+l1     		        INT2  		2 
+lurut1		        INT2		2
+lurut2		        INT2		2
+lblanks                 STRING          2
+lJM                     STRING          3
+lnamamap		STRING		31
+lSST			STRING		11
+lpil			INT2		2
+lRENC			STRING		5
+lpmbperdis		DFLOAT		8
+ltlmperdis		DFLOAT		8
+l117Type            	STRING          21	
+lversi 			STRING 		21
+lDTTHR              	STRING          11	
+
+MAP(mjoincab)
+cabpst			lpusat		REPLACE
+
+DBCALCS(djoincab)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	cabstskodidx gv_INPG brgcab
+	DBC_MAP   	mjoincab
+
+DBCALCS(djoincabrenc)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	cabstskodidx lRENC brgcab
+DBCALCS(djoinbbg1)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	bbgnoidx brgbbmsst
+DBCALCS(djoinbbg2)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	bbgnoidx brgbbmbiasst
+DBCALCS(djoinbbg3)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	bbgnoidx brgbbmprs
+
+IMAGE(master) 
+/------------------------------------------------------------------------------------------\
+| /----------------------------------------------------\ /------------------------------\  |
+| |i.NoBuk   : ____________________     i.Sts: _______ | |i.Typ   :___________ ________ |  |
+| |i.Ket     : _______________________________________ | |i.Tgl   :___________          |  |
+| | spasi                                              | |i.Cab   :_______ ________     |  |
+| | spasi                                              | |i.Bis   :________________     |  |
+| |t.No3127  : ____________________                    | |                              |  |
+| \----------------------------------------------------/ \------------------------------/  |
+|   ________________  ______________         ____                                          |
+|                                                                                          |
+|                                                                                          |
+|                                                                                          |
+|                                                                                          |
+| /-------------------------------------------------------------------------\              |
+| |                                                                         |              |
+| | _______________   _________________________________________________.__  |              |
+| |                                                                         |              |
+| \-------------------------------------------------------------------------/ ____________ |
+\------------------------------------------------------------------------------------------/
+
+FIELD(master)
+   mtsnobuk          PROTECT           INPUTRI          1 
+   mtssts            PROTECT           NONE             2
+   mtstype1           NOCHANGE          NONE              3
+   mtstype2           ALLCAPS SCROLL    NONE              3
+   mtsket            ALLCAPS SCROLL    INPUTRI          4 
+   mtstgl            NONE NOLIMIT {DD-MM-YY}   INPUTRI          5
+   mtsgrup           ALLCAPS SCROLL    INPUTRI          6 
+   mtscab            PROTECT SCROLL    INPUTRI          6 
+   mtsdvs            ALLCAPS SCROLL    INPUTRI          7 
+   mtsnopsn          ALLCAPS SCROLL    INPUTRI          7 
+   ltomdet_d  	     TOMBOL	       INPUTRI	        8   /* Tombol Detil d*/
+   ltomdet_2d 	     TOMBOL	       INPUTRI	        9   /* Tombol Detil d*/
+   mtsdata           PROTECT QPROTECT UNSEEN  	NONE    10 
+
+   lkettotal         PROTECT           BIG              11
+   mtstotal          PROTECT           BIG              12    /* Debet */
+   lversi 	     PROTECT 	       INPUTRI 		13	
+
+CALCS()
+cgsglbisdvs1	g_sglbisdvs == 1 
+cgsglcab1	g_sglcab == 1 
+cgsglcabbisdvs1	g_sglcabbisdvs == 1 
+
+DEFAULTS(master)
+lDTTHR		INIT		DTTHR
+lkettotal    INIT            TOTAL
+lTHR2024	INIT		THR2024
+ltomdet_d    INIT   	     "1d.Daftar Aktiva"       
+ltomdet_2d   INIT   	     "2d.Histori Aktiva"      
+IF cgsglcab1    mtscab  INIT  	{g_grpcab}
+IF cgsglbisdvs1  mtsdvs     INIT  	{g_grpbisdvs}
+mtsdari       INIT            {g_scrnumstr}
+mtsdata      INIT            {gv_DTSST}
+mtsdata      INIT_QUERY      {gv_DTSST}
+mtssts       INIT            OPEN     
+mtstgl       INIT            {g_tgltrn}
+l1		INIT		1
+l0		INIT		0
+lurut1		INIT		1
+lurut2		INIT		2
+lnamamap	INIT		"mbukti"
+lSST		INIT		SST
+lRENC		INIT		RENC
+l117Type        INIT 		117TYPE
+lversi 		INIT 		v.29.02.24.1037
+
+CALCS()
+ctgl5		20200531
+ctgl5x		g_tgltrn==20201012
+cthbl           THBLS(jrntgl)
+
+MAP(mbukti)
+mtstgl          jrncrttgl       REPLACE
+mtstgl          jrntgl          REPLACE
+ctgl5           jrncrttgl       DO_CALC_IF ctgl5x
+ctgl5           jrntgl          DO_CALC_IF ctgl5x
+cthbl           jrnthbl         DO_CALC
+
+EDITS(master)
+Tombol d tidak ltomdet_d SHOW_SFL trans
+/*e.Dupkey    mtsnobuk  DUPKEY mtsbukidx*/
+e.MandatoryKet mtsket MANDATORY
+e.MandatoryCab mtscab MANDATORY
+e.MandatoryDvs mtsdvs    MANDATORY
+e.ValidateCab tidak ada mtsgrup VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+e.ValidateDvs mtsdvs    VALIDATE cadcabdtidx mcadDV scad {Pmtscab} {Pgv_cabbis} {Pmtscab}
+e.ValidateDvs mtsdvs    VALIDATE dtmkodidx mdtmDV 0
+e.ValidateType117 mtstype1 VALIDATE tbldtdtmkod mtbl stbl {Pgv_dttabel} {Pl117Type}
+
+MAP(mcadDV)
+cadkode		mtsdvs		REPLACE
+
+MAP(mdtmDV)
+dtmcab   	mtsbisnis	REPLACE
+
+MAP(mcab)
+cabkode		mtsgrup		REPLACE
+cabpst		mtscab		REPLACE
+cabkdfak	cabkdfak	REPLACE
+g_cabbisdvs	mtsdvs   	REPLACE_IF cgsglcabbisdvs1
+
+MAP(mtbl)
+tblkode         mtstype1        REPLACE
+
+
+CALCS()
+cnomer          STRIP(lkodebukti) + THBLS(mtstgl) + "-"
+ctypadd         g_curcmd == 1 && stsotobukti == "Y"
+ckodebukti	DO_LIB ap_amdvs(mtsdvs,mtsdari,lkodebukti); 
+cadd_otY	g_curcmd == 1 && stsotobukti == "Y" && mtsdvs != BLANKS
+cotY            stsotobukti == "Y"
+cststglmmT     	stssettglmm == "T"
+
+MAP(mnomer)
+ckodebukti	lkodebukti	DO_CALC_IF cadd_otY
+cnomer         	mtsnobuk   	DO_CALC_IF ctypadd
+
+HOOKS(master)
+BEFORE_INPUT    cur_field=mtscab   	DO_SKIP_IF cgsglcab1  
+BEFORE_INPUT    cur_field=mtsdvs   	DO_SKIP_IF cgsglcabbisdvs1  
+BEFORE_INPUT	 cur_field=mtsnobuk   	DO_SKIP_IF cotY  
+BEFORE_INPUT	 cur_field=mtstgl  	DO_SKIP_IF cststglmmT
+AFTER_INPUT	 cur_field=mtstgl   	DO_MAP SHOW mnomer
+BEFORE_INPUT	 cur_field=mtsket   	DO_MAP SHOW mnomer
+
+IMAGE(transt) 
+/--------------------t-----------t-----------t-----------t---------t-----t-----------------t---------------\
+|i.Kode              |i.RekInv   |i.AkmSst   |i.RekBia   |i.TglSst |i.Sts| i.Saldo         |i.SstBln       |
+\--------------------.-----------.-----------.-----------.---------.-----.-----------------.---------------/
+
+
+IMAGE(trans) 
+|____________________|___________|___________|___________|_________|_____|_________________|_______________|
+     
+FIELD(trans)
+   brgkode           ALLCAPS             INPUTRI           1 
+   brgbbmprs         ALLCAPS             INPUTRI           2 
+   brgbbmsst         ALLCAPS             INPUTRI           3 
+   brgbbmbiasst      ALLCAPS             INPUTRI           3 
+   brgtgl2     	     PROTECT {DD-MM-YY}	 NONE		   4
+   brgsts            NOCHANGE            INPUTRI           5 
+   brgnsdakh         NUMERIC             INPUTRI           6
+   brgsstbl          NUMERIC             INPUTRI           7 
+
+CALCS()
+ctglok         djoincab==1 && djoinbbg1==1 && djoinbbg2==1 && brgnsdakh > 1 && brgsstbl > 1 && mtstgl > brgtgl2 && brgkat2==mtsdvs && 
+		(g_tgltrn!=20201012 || (g_tgltrn==20201012 && brgtglpb<=20200531))
+		
+ctglok2        mtsnopsn == BLANKS && (mtstype1 == "DTBIAYA " && djoincab==1 && djoinbbg2==1 && djoinbbg3==1 && brgnsdakh >= brgsstbl  && mtstgl > brgtglpj && brgkat2==mtsdvs && brgcab == mtsgrup) || (mtstype1 == "DTBIAYAREN" && djoincabrenc==1 && djoinbbg2==1 && djoinbbg3==1 && brgnsdakh >= brgsstbl  && mtstgl > brgtglpj && brgkat2==mtsdvs)
+		
+cOPEN_akt      mtssts == gv_OPEN && mtstype1 == "DTAKTIVA"
+cOPEN_bia      mtsnopsn == BLANKS && mtssts == gv_OPEN && (mtstype1 == "DTBIAYA" || mtstype1 == "DTBIAYAREN")
+cOPEN_thr       mtssts == gv_OPEN && mtstype1 == "DTBITHR"
+
+SUBFILE(trans)
+SFL_APP_TYPE
+SFL_LINES(8)  
+SFL_TITLE(transt)
+SFL_SELECT ctglok
+SFL_COND   cOPEN_akt
+SFL_TARGET
+brgstsdatjb	gv_INPG	gv_dtaktiva lSST
+
+
+IMAGE(transg1t) 
+/--------------------t-----------t-----------t-----------t---------t-----t-----------------t---------------\
+|i.Kode              |i.RekAkt   |i.RekSst   |i.RekBia   |i.TglSst |i.Sts| i.Saldo         |i.SstBln       |
+\--------------------.-----------.-----------.-----------.---------.-----.-----------------.---------------/
+
+
+IMAGE(transg1) 
+|____________________|___________|___________|___________|_________|_____|_________________|_______________|
+     
+FIELD(transg1)
+   brgkode           ALLCAPS             INPUTRI           1 
+   brgbbmprs         ALLCAPS             INPUTRI           2 
+   brgbbmsst         ALLCAPS             INPUTRI           3 
+   brgbbmbiasst      ALLCAPS             INPUTRI           3 
+   brgtgl2     	     PROTECT {DD-MM-YY}	 NONE		   4
+   brgsts            NOCHANGE            INPUTRI           5 
+   brgnsdakh         NUMERIC             INPUTRI           6
+   brgsstbl          NUMERIC             INPUTRI           7 
+
+
+SUBFILE(transg1)
+SFL_APP_TYPE
+SFL_LINES(8)  
+SFL_TITLE(transg1t)
+SFL_SELECT ctglok2
+SFL_COND   cOPEN_bia
+
+SFL_TARGET
+brgdatstskat   gv_dtbiaya gv_INPG lSST
+
+
+/*
+IMAGE(transg2t) 
+/--------------------t-----------t-----------t-----------t---------t----------\
+|i.Kode              |t.Rek      |i.RekBi    |t.Rp       |i.TglSst |t.Cab     |
+\--------------------.-----------.-----------.-----------.---------.----------/
+
+
+IMAGE(transg2) 
+|____________________|___________|___________|___________|_________|__________|
+     
+FIELD(transg2)
+   pmbnobuk          ALLCAPS             INPUTRI           1 
+   pmbnobbm          ALLCAPS             INPUTRI           2 
+   pmbrekdis         ALLCAPS             INPUTRI           3 
+   pmbperdis         ALLCAPS             INPUTRI           4 
+   pmbtglfak   	     PROTECT {DD-MM-YY}	 NONE		   5
+   pmbcab            ALLCAPS             INPUTRI           6 
+
+CALCS()
+ckondthr		pmbrekdis != "" && pmbcab!="" 
+
+SUBFILE(transg2)
+SFL_APP_TYPE
+SFL_LINES(8)  
+SFL_SELECT	ckondthr
+SFL_TITLE(transg2t)
+SFL_COND   cOPEN_thr
+
+SFL_TARGET_GTE
+pmbdatbukidx	lTHR2024 {lTHR2024} 
+*/
+
+IMAGE(transg2t) 
+/--------------------t-----------t-----------t-----------t---------t----------\
+|i.Kode              |t.Rek      |i.RekBi    |t.Rp       |i.TglSst |t.Cab     |
+\--------------------.-----------.-----------.-----------.---------.----------/
+
+
+IMAGE(transg2) 
+|____________________|___________|___________|___________|_________|__________|
+     
+FIELD(transg2)
+   tlmnobuk          ALLCAPS             INPUTRI           1 
+   tlmnobbm          ALLCAPS             INPUTRI           2 
+   tlmkode           ALLCAPS             INPUTRI           3 
+   tlmperdis         ALLCAPS             INPUTRI           4 
+   tlmtgl      	     PROTECT {DD-MM-YY}	 NONE		   5
+   tlmcab            ALLCAPS             INPUTRI           6 
+
+CALCS()
+ckondthr		tlmkode  != "" && tlmcab!="" && mtstype2 == tlmgrup2 
+
+SUBFILE(transg2)
+SFL_APP_TYPE
+SFL_LINES(8)  
+SFL_SELECT	ckondthr
+SFL_TITLE(transg2t)
+SFL_COND   cOPEN_thr
+
+SFL_TARGET_GTE
+tlmdatstsbuk	lDTTHR {lDTTHR} 
+
+
+IMAGE(transg3t) 
+/--------------------t-----------t-----------t-----------t---------t-----t-----------------t---------------\
+|i.Kode              |i.RekAkt   |i.RekSst   |i.RekBia   |i.TglSst |i.Sts| i.Saldo         |i.SstBln       |
+\--------------------.-----------.-----------.-----------.---------.-----.-----------------.---------------/
+
+
+IMAGE(transg3) 
+|____________________|___________|___________|___________|_________|_____|_________________|_______________|
+     
+FIELD(transg3)
+   brgkode           ALLCAPS             INPUTRI           1 
+   brgbbmprs         ALLCAPS             INPUTRI           2 
+   brgbbmsst         ALLCAPS             INPUTRI           3 
+   brgbbmbiasst      ALLCAPS             INPUTRI           3 
+   brgtgl2     	     PROTECT {DD-MM-YY}	 NONE		   4
+   brgsts            NOCHANGE            INPUTRI           5 
+   brgnsdakh         NUMERIC             INPUTRI           6
+   brgsstbl          NUMERIC             INPUTRI           7 
+
+CALCS()
+ctglok3        brgkode == mtsnopsn && ((mtstype1 == "DTBIAYA " && djoincab==1 && djoinbbg2==1 && djoinbbg3==1 && brgnsdakh > 1 && brgsstbl > 1 && mtstgl > brgtglpj && brgkat2==mtsdvs && brgcab == mtsgrup) || (mtstype1 == "DTBIAYAREN" && djoincabrenc==1 && djoinbbg2==1 && djoinbbg3==1 && brgnsdakh > 1 && brgsstbl > 1 && mtstgl > brgtglpj && brgkat2==mtsdvs))
+cOPEN_bia3     mtsnopsn != BLANKS && mtssts == gv_OPEN && (mtstype1 == "DTBIAYA" || mtstype1 == "DTBIAYAREN")
+
+SUBFILE(transg3)
+SFL_APP_TYPE
+SFL_LINES(8)  
+SFL_TITLE(transg3t)
+SFL_SELECT ctglok3
+SFL_COND   cOPEN_bia3
+
+SFL_TARGET
+brgdatstskat   gv_dtbiaya gv_INPG lSST
+
+IMAGE(transat) 
+/========t===========t=============t======t===========t=========================t=====t============\
+| i.Tgl  |i.JnsBia   |   i.Typ     |i.Ke  | i.Total   |i.Keterangan             |i.Scr|i.NoBuk     |
+\========.===========.=============.======.===========.=========================.=====.============/
+
+IMAGE(transa) 
+|________|___________|_____________|______|___________|_________________________|_____|____________|
+
+FIELD(transa)
+   akttgl       NONE {DD-MM-YY}         INPUTRI          1
+   aktkode      ALLCAPS  SCROLL  	INPUTRI          2
+   akttype      NOCHANGE        	INPUTRI          3
+   aktjml       PROTECT         	INPUTRI          4
+   akttotal     PROTECT         	INPUTRI          5
+   aktket       PROTECT         	INPUTRI          6
+   aktscr       PROTECT         	INPUTRI          7
+   aktnobuk     PROTECT         	INPUTRI          7
+
+SUBFILE(transa)
+SFL_LINES(3)   
+SFL_TITLE(transat)
+
+SFL_TARGET
+aktkodtypidx   mtsnobuk
+
+
+MAP(maddbuk)
+mtsnobuk   mtsnobuk  REPLACE
+
+CALCS()
+ctotalSST       mtstotal + brgsstbl
+ctotalTHR       mtstotal + tlmperdis
+/*ctotalTHR       mtstotal + pmbperdis*/
+cpilSST		mtstype1 == "DTBIAYA"
+cpilTHR		mtstype1 == "DTBITHR"
+
+MAP(mupdmts)
+gv_CLSD    mtssts    REPLACE
+ctotalSST  mtstotal  DO_CALC_IF cpilSST
+ctotalTHR  mtstotal  DO_CALC_IF cpilTHR
+
+CALCS()
+ctotsst             brgtotsst + brgsstbl
+ctotakh             brgnsdakh - brgsstbl
+cplus1              brgsstke + 1
+cket                "Penyusutan Aktiva " + STRIP(brgkode) 
+csystime            SYSTIME
+cSST                "SST"
+cdtaktiva		mtstype1=="DTAKTIVA"
+cdtbiaya 		mtstype1=="DTBIAYA"
+csisa0		   brgnsdakh <= 0
+
+MAP(mupdbrg)
+ctotsst             brgtotsst       DO_CALC
+ctotakh             brgnsdakh       DO_CALC
+cplus1              brgsstke        DO_CALC
+mtstgl              brgtgl2         REPLACE_IF cdtaktiva
+mtstgl              brgtglpj        REPLACE_IF cdtbiaya
+gv_CLSD		    brgsts	    REPLACE_IF csisa0
+
+MAP(maddakt)
+mtsnobuk            aktnobuk        REPLACE
+mtstgl              akttgl          REPLACE
+brgkode             aktbrg          REPLACE
+mtsnobuk            aktkode         REPLACE  /* untuk kepentingan transa */
+mtsdata             aktdata         REPLACE
+brgsstbl            akttotal        REPLACE
+brgcab              aktcab          REPLACE
+gv_K                aktdk           REPLACE
+mtsdari             aktscr          REPLACE
+cket                aktket          DO_CALC
+brgnama             aktkode2        REPLACE
+mtstgl              aktcrttgl       REPLACE
+g_usrkode           aktcrtusr       REPLACE
+csystime            aktcrtjam       DO_CALC
+cSST                akttype         DO_CALC
+brgsstke            aktjml          REPLACE
+
+
+CALCS()
+caktiva             brgdata == "DTAKTIVA"
+cbiaya              brgdata == "DTBIAYA"
+/*cpmbsisa		pmbsisa + lpmbperdis*/
+ctlmsisa		tlmjml + ltlmperdis
+cppssisa		ppssisa + ltlmperdis
+cjrnket			STRIP(mtsket) + " - " + STRIP(pmbnobuk)	
+cjrnket2		STRIP(brgkode) + " - " + STRIP(mtsket)	
+/*cnonm4w			pmbdvs != "M4W"
+cM4W   			pmbdvs == "M4W"
+cpmbperdis		pmbperdis  
+cCAD			pmbnoll == "CAD"
+cnonCAD			pmbnoll != "CAD"
+
+MAP(mupdpmb)
+cpmbsisa		pmbsisa		DO_CALC
+pmbsisa			pmbsisprc	REPLACE
+mtstgl     		pmbtgljtp	REPLACE
+*/
+
+MAP(mupdtlm)
+ctlmsisa		tlmjml 		DO_CALC
+tlmjml 			tlmjml2  	REPLACE
+mtstgl     		tlmtgljtp	REPLACE
+
+MAP(mupdpps)
+cppssisa		ppssisa		DO_CALC
+ppssisa			ppssisprc	REPLACE
+mtstgl     		ppstgljtp	REPLACE
+
+MAP(mmapmap)
+cjrnket		ljrnket		DO_CALC
+cjrnket2	ljrnket2	DO_CALC
+pmbperdis	lpmbperdis	REPLACE
+tlmperdis	ltlmperdis	REPLACE
+
+SPCALCS(sadd)
+DO_LIB_IF cotY	ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE mts,DLTARGET mtsbukidx mtsnobuk,DLLEN {stspjbuk},DMAP maddbuk);
+
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmap2,DCOMMAND MAPMAP,DMAP mmapmap);
+DO_LIB ap_dbclc(DNAME dupdmts,DCOMMAND UPDATE,DTARGET mtsprmidx mtsprm ,DMAP mupdmts);
+DO_LIB ap_adjrn(l1,brgbbmbiasst,mtsnobuk,ljrnket2,gv_D,lJM,brgsstbl,mtstgl,mtsdari,brgcab,mtsbisnis,mtsdvs,lblanks,lurut1,lnamamap);
+DO_LIB_IF caktiva ap_adjrn(l0,brgbbmsst,mtsnobuk,ljrnket2,gv_K,lJM,brgsstbl,mtstgl,mtsdari,brgcab,mtsbisnis,mtsdvs,lblanks,lurut2,lnamamap);
+DO_LIB_IF cbiaya  ap_adjrn(l0,brgbbmprs,mtsnobuk,ljrnket2,gv_K,lJM,brgsstbl,mtstgl,mtsdari,brgcab,mtsbisnis,mtsdvs,lblanks,lurut2,lnamamap);
+DO_LIB ap_dbclc(DNAME dupdbrg,DCOMMAND UPDATE,DTARGET brgprmidx brgprm ,DMAP mupdbrg);
+DO_LIB ap_dbclc(DNAME daddakt,DCOMMAND ADD,DFILE akt,DMAP maddakt);
+
+SPCALCS(sptransg2)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+DO_LIB ap_dbclc(DNAME dupdmtsg2,DCOMMAND UPDATE,DTARGET mtsprmidx mtsprm ,DMAP mupdmts);
+DO_LIB ap_adjrn(l1,tlmkode,mtsnobuk,ljrnket,gv_D,lJM,ltlmperdis,mtstgl,mtsdari,tlmcab,mtsbisnis,tlmdvs,lblanks,lurut1,lnamamap);
+DO_LIB ap_adjrn(l0,tlmnobbm,mtsnobuk,ljrnket,gv_K,lJM,ltlmperdis,mtstgl,mtsdari,tlmcab,mtsbisnis,tlmdvs,lblanks,lurut2,lnamamap);
+DO_LIB ap_dbclc(DNAME dupdpps,DCOMMAND UPDATE,DTARGET ppsbukidx tlmnobuk ,DMAP mupdpps);
+DO_LIB ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmprmidx tlmprm ,DMAP mupdtlm);
+
+/*
+DO_LIB ap_adjrn(l1,pmbrekdis,mtsnobuk,ljrnket,gv_D,lJM,lpmbperdis,mtstgl,mtsdari,pmbcab,mtsbisnis,pmbdvs,lblanks,lurut1,lnamamap);
+DO_LIB ap_adjrn(l0,pmbnobbm,mtsnobuk,ljrnket,gv_K,lJM,lpmbperdis,mtstgl,mtsdari,pmbcab,mtsbisnis,pmbdvs,lblanks,lurut2,lnamamap);
+DO_LIB ap_dbclc(DNAME dupdpmb,DCOMMAND UPDATE,DTARGET pmbprmidx pmbprm ,DMAP mupdpmb);
+*/
+
+POSTING(master)
+PST_SUB_ADDCMD 	sadd
+				
+POSTING(trans)
+PST_COMMAND sptrans
+
+POSTING(transg1)
+PST_COMMAND sptrans
+
+POSTING(transg2)
+PST_COMMAND sptransg2
+
+POSTING(transg3)
+PST_COMMAND sptrans
+
+CALCS()
+cstsOPEN      mtssts == "OPEN"
+c1            1
+
+PERMIT(master)
+  PMT_UPDALL_COND cstsOPEN
+  PMT_IGNDET_COND cstsOPEN  
+  PMT_DEL_COND cstsOPEN
+
+PERMIT(transa)
+  PMT_UPDALL_COND c1
+  PMT_DEL_COND c1
+  PMT_ADD_COND c1
+
+IMAGE(report) 
+/------------------------------------------------\
+        i.NoBuk   : ________________
+	t.Pil     : __________
+	t.Cetak   : __________
+\------------------------------------------------/
+								               
+FIELD(report)
+    mtsnobuk 	    PROTECT	       INPUTRI		1
+    lpil     	    NOCHANGE	       INPUTRI		2
+    lcetak   	    NOCHANGE	       INPUTRI		3
+   
+DEFAULTS(report)
+lpil		INIT		1
+lcetak		DFALT_LIST	TIDAK YA 
+
+MAP(mparam)
+mtstype1              r_string2          REPLACE
+mtsnobuk            r_string1          REPLACE
+
+
+CALCS()
+ccetak		lcetak == "YA" && lpil == 1
+cnotcetak	lcetak == "TIDAK" && lpil == 1
+
+RTREE(report1)
+RT_COND	cnotcetak
+USES_SCRIPT(scr1171-p1.rptdesign)
+RT_MAP   mparam
+RT_HTML
+
+RTREE(report2)
+RT_COND ccetak
+USES_SCRIPT(scr1171-p1.rptdesign)
+RT_MAP   mparam
+RT_XLSX
+
+END_SCREEN

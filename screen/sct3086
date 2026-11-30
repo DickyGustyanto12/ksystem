@@ -1,0 +1,91 @@
+SCREEN 3086 APP_TYPE api_jsonbyrnsc
+SCR_NXT_POSTING    4205
+SCR_NXT_MAP mnext
+
+LOCAL
+PGM_FIELDS
+   lnamfil               STRING                 31
+   lrequestreply         STRING                 31
+   lmstlabels               STRING                201
+   ldetlabels               STRING                201
+   lmstfields               STRING                201
+   ldetfields               STRING                201
+   lmstnamamap               STRING                31
+   ldetnamamap               STRING                31
+   ldatetype             INT2                    2
+   lmapnam		  STRING		21
+   lcalcnam               STRING                21
+   lsavedata		  INT2			2
+   ltransisinsc		STRING			21
+   lrmdgab		STRING			61
+   ltransisi		STRING			9
+   ltcmnocard		STRING			31
+
+MAP(mnext)
+bkmnobuk  	r_string1    	REPLACE
+g_scrnumstr	r_string2	REPLACE
+ltcmnocard	r_string3	REPLACE
+
+MAP(misirmd)
+rmdtext1        ltransisinsc            REPLACE
+
+DBCALCS(djoinrmd)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      rmdstsgabidx   gv_INPG lrmdgab
+        DBC_MAP         misirmd
+
+DBCALCS(djointcm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tcmbukurtidx   bkmnobuk
+
+IMAGE(master) 
+/--------------------------------------------------------\
+| /----------------------------------------------------\ |
+| |i.NoBuk   : ____________________                    | |
+| \----------------------------------------------------/ |
+\--------------------------------------------------------/
+
+FIELDS(master)
+   lnamfil            NONE           INPUTRI          1 
+
+CALCS()
+crmdgab		STRIP(ltransisi) + STRIP(bkmgrup)
+cadarmd		djoinrmd == 1
+cTR		"TR"
+
+MAP(misibkm)
+crmdgab		lrmdgab		DO_CALC
+ltransisinsc	bkmnobbm	REPLACE_IF cadarmd
+cTR		bkmkb		DO_CALC_IF cadarmd
+ltcmnocard      ltcmnocard      REPLACE
+
+DEFAULTS(master)
+  lnamfil   		INIT    {r_string1}
+  ldatetype 		INIT	1
+  lmapnam    		INIT    BLANKS
+  lcalcnam    		INIT    BLANKS
+  lmstlabels            INIT    "NoBukti+AnRkBank"
+  lmstfields            INIT    "bkmnobuk+ltcmnocard"
+  lrequestreply    	INIT    "reply"
+  lsavedata		INIT	0
+  ldetnamamap   	INIT    ""
+  ltransisi		INIT	TRANSISI
+  lmstnamamap	        INIT	"misibkm"
+
+HOOKS(master)
+   BEFORE_INPUT cur_field=lnamfil DO_LIB ap_rdjsn(lnamfil,lmstlabels,lmstfields,lmstnamamap,ldetlabels,ldetfields,ldetnamamap,lsavedata);
+
+CALCS()
+cketemu		djointcm == 1 && bkmnobuk != BLANKS
+
+SPCALCS(spmaster)
+   DO_LIB ap_jspok();
+   DO_LIB_IF cketemu   ap_dbclc(DNAME ddeltcm,DCOMMAND DELETE_RANGE,DTARGET tcmbukurtidx bkmnobuk);
+
+POSTING(master)
+   PST_COMMAND     spmaster       
+
+END_SCREEN
+
+
+

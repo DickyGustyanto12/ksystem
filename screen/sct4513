@@ -1,0 +1,55 @@
+SCREEN 4513 APP_TYPE s.Mengurutkanhasilosrm
+
+LOCAL
+PGM_FIELDS
+lnobuk4513 		STRING		 21 
+lnomer			INT2		2
+
+
+IMAGE(master) 
+/-----------------------------------------------------\
+| /--------------------------------------------------\|
+| |            i.NoBuk    : ______________           ||
+| \--------------------------------------------------/|
+\-----------------------------------------------------/
+
+FIELD(master)
+lnobuk4513   	ALLCAPS             INPUTRI  	3 
+
+DEFAULTS(master)
+lnobuk4513		INIT	{r_string2}
+lnomer			INIT	0
+
+
+IMAGE(trans) 
+|____________________________|_____________.__|
+    
+FIELD(trans)
+mtdnobuk		NOCHANGE		INPUTRI 1
+mtdprm			PROTECT			INPUTRI 2
+
+CALCS()
+cruteisi		mtdjml > 0
+
+SUBFILE(trans)
+SFL_SELECT	cruteisi
+SFL_LINES(5)        /* Jml record yang kelihatan di layar */
+
+SFL_TARGET
+mtdbukurtidx		lnobuk4513
+
+
+CALCS()
+curutan			lnomer + 1
+
+MAP(mupdmtdurut)
+curutan			mtdtmp1		DO_CALC
+curutan 		lnomer		DO_CALC
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dupdmtdurut,DCOMMAND UPDATE,DTARGET mtdprmidx mtdprm,DMAP mupdmtdurut);
+
+POSTING(trans)
+	PST_COMMAND	sptrans
+
+END_SCREEN

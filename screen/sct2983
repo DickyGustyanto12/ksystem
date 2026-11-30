@@ -1,0 +1,265 @@
+SCREEN 2983 APP_TYPE s.sendJsonMasterDetailGetReturnStatus
+
+LOCAL
+PGM_FIELDS
+lsvikode 	STRING		21
+lppmnobuk	STRING		21
+ldum		INT2		2
+ltotbayar  	DFLOAT		8
+l5000      	DFLOAT		8
+lALAMAT		STRING		11
+lalmjalan	STRING		251
+lalmprop	STRING		21
+lalmkota	STRING		21
+lalmkec 	STRING		21
+lalmkel 	STRING		21
+lcmpnama	STRING		61
+lcmphp  	STRING		21
+lcmpktp 	STRING		21
+lBLANKS		STRING		21
+lhasil1		DFLOAT		8
+lrmdgab		STRING		61
+lsviket		STRING		251
+lgabnova	STRING		251
+ltkdstr1 	STRING		21
+lNOVA		STRING		11
+ldaritkmnobuk	STRING		21
+lnomerva	STRING		21
+lppmnobbm	STRING		21
+lversi		STRING		21
+ltanggal	STRING		7
+lftmalamat1	STRING		101
+lthbl		STRING		5
+lftmjam1	TIME		4
+ljam		STRING		5
+lnobukawal	STRING		21
+lnobukawal31	STRING		31
+lcabpst   	STRING		21
+lKGW21    	STRING		21
+lppmdvs   	STRING		21
+l11		INT2		2
+l15		INT2		2
+lBUKUTAMU31	STRING		31
+lKLIKNSS	STRING		21
+lstr2		STRING		3
+lstr4		STRING		5
+lstr5		STRING		6
+l1		INT2		2
+l2		INT2		2
+l3		INT2		2
+l4		INT2		2
+l5		INT2		2
+l6		INT2		2
+l7		INT2		2
+l9		INT2		2
+l12		INT2		2
+
+
+/* 665*/
+
+l4536           INT2            2
+l4537           INT2            2
+lm4536          STRING          15
+lketbyr         STRING          16  
+lbrctype	STRING		21
+ldipenuhi     	DFLOAT          8
+ltothpp       	DFLOAT          8
+lINKN    		STRING		 5
+lcablok      	STRING		21
+lmapbtf         STRING          30   
+lhrgrata        DFLOAT          8  /* Untuk Kondisi hookS lihat */
+lbrchrgjl	DFLOAT		8
+lbrchrgjl2	DFLOAT		8
+
+
+lcmpkode      	STRING		21
+lcmpytppn2	STRING		2 
+lcmpperppn2	DFLOAT		8
+lcmpytdis	STRING 		2
+lcmpbu		STRING		21 
+lcmpkode2 	STRING		21
+lBU         	STRING		21
+
+
+/* json */
+
+   lurl	        	STRING		101
+   lnamfil              STRING                 31
+   lreturnlabel 		STRING		   50
+   lexpectedreturnvalue 	STRING		   50
+   lrequestreply        STRING                 31
+   lmsttitle         STRING                 31
+   ldettitle         STRING                 31
+   lmstlabel               STRING                201
+   lmstfields               STRING                201
+   ldetlabel               STRING                201
+   ldetfields               STRING                201
+
+/*
+DBCALCS(djoincon)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	condathpidx   lTELP ppmnobuk 
+*/
+
+MAP(mftmbaru)
+ftmalamat1	lftmalamat1	REPLACE
+
+DBCALCS(djoinftmbaru)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	ftmstsfakidx   gv_INPG lnobukawal lnobukawal lnobukawal
+	DBC_MAP		mftmbaru
+
+MAP(msvibaru)
+sviket		lsviket		REPLACE
+DBCALCS(djoinsvibaru)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	svidatkodtyp   lNOVA lnobukawal lNOVA gv_INPG
+	DBC_MAP		msvibaru
+
+
+DBCALCS(djoinbrg)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      brgdatkodidx   gv_dtbarang ahmnofak2
+ 
+MAP(mcariva)
+tkdstr1 	ltkdstr1 	REPLACE /* nomor va*/
+
+DBCALCS(djointkd)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      tkddatllidx   lNOVA lnobukawal
+	DBC_MAP		mcariva
+ 
+MAP(mdiskon)
+rmdtotal1 	lhasil1 	REPLACE /* dis */
+
+DBCALCS(djoinrmdprofit)
+        DBC_COMMAND     JOIN
+        DBC_TARGET     rmdstsgabidx   gv_INPG lrmdgab
+	DBC_MAP		mdiskon
+
+MAP(malamat)
+cmpnama		lcmpnama	REPLACE
+cmphp		lcmphp		REPLACE
+cmpktp		lcmpktp		REPLACE
+
+DBCALCS(djoincmp665)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	cmpkodidx   ftmnobuk4
+	DBC_MAP		malamat
+
+MAP(malm665)
+almjalan	lalmjalan	REPLACE
+almprop		lalmprop	REPLACE
+almkota		lalmkota	REPLACE
+almkec		lalmkec		REPLACE
+almkel		lalmkel		REPLACE
+
+DBCALCS(djoinalm665)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	almdatotourt   lALAMAT ftmnobuk4 l1
+	DBC_MAP		malm665
+
+IMAGE(master) 
+/----------------------------------------\
+| i.NoBuk   : ____________________       |
+| i.Faktur  : ____________________       |
+\----------------------------------------/
+
+FIELDS(master)
+   lppmnobuk             NONE           INPUTRI          1 
+   lnobukawal            NONE           INPUTRI          1 
+
+
+DEFAULTS(master)
+lBLANKS		INIT	BLANKS
+lversi		INIT	v26122025.1100
+lppmnobbm	INIT	131.001.101
+lNOVA		INIT	NOVA
+lppmnobuk   	INIT	{r_string1}
+lnobukawal	INIT	{r_string2}
+lnobukawal31	INIT	{r_string2}
+lsvikode    	INIT	{r_string4}
+lKGW21		INIT	KGW21
+l11		INIT	11
+l15		INIT	15
+lBUKUTAMU31	INIT	BUKUTAMU31
+lKLIKNSS	INIT	KLIKNSS
+
+/* json */
+  lurl          INIT   "https://api.kliknss.co.id/hooks/sparepart"
+/*
+  lurl          INIT   "https://api-dev2.kliknss.co.id:8443/hooks/order"
+*/
+  lnamfil       INIT        "ppm"
+  lreturnlabel  INIT   "error"
+  lexpectedreturnvalue  INIT   "false"
+  lrequestreply    INIT   "request"
+  lmsttitle    INIT 	   ""
+  lmstlabel   INIT     "nobuk+tglfak+status+invoice+ktp+npwp+NoVa+totfaktur+BiTF"
+  lmstfields   INIT     "ppmnobuk+ppmtglfak+ppmsts+ppmnama+ppmktp+ppmnopjk+lgabnova+ppmtotfak+l5000"
+  ldettitle    INIT 	   "listparts665"
+  ldetlabel   INIT     "nourut+cabang+kodebarang+jumlah+Harga+Subtot+PerDics+Disc+TotDisc+TotStlhDisc"
+  ldetfields   INIT     "ppdnourt2+ppdcab+ppdbrg+ppdjml+ppdhrg+ppdsubtot+ppdperdis+ppdtotdis+ppddf1+ppdtotfak"
+  l5000		INIT	5000
+
+EDITS(master)
+e.Validate lppmnobuk VALIDATE ppmbukidx mppmm
+e.validate lnobukawal VALIDATE_DUP ftmstsfakidx mftm {Pgv_INPG} 
+
+MAP(mftm)
+ftmnofak	ftmnofak	REPLACE
+ftmnofak	lnobukawal31	REPLACE
+
+MAP(mppmm)
+ppmnobuk	lppmnobuk	REPLACE
+ppmtotfak	ppmtotfak	REPLACE
+
+IMAGE(transt) 
+/---------------t-----------------------------------\
+|i.Nobuk        | i.Subtot                          |
+\---------------.-----------------------------------/
+
+IMAGE(trans) 
+| _____________ |__________________________________ |
+     
+FIELD(trans)
+   ppdnobuk           NOCHANGE            INPUTRI           1
+   ppdsubtot         NOCHANGE            INPUTRI           2
+
+SUBFILE(trans)
+SFL_LINES(8)  
+SFL_TITLE(transt) 
+SFL_TARGET
+ppdbukurtidx   ppmnobuk
+
+CALCS()
+ctotbayar	ppmtotfak + l5000
+cgabnova	"20679" + STRIP(lsvikode)
+
+MAP(mmapmap)
+ctotbayar	ltotbayar	DO_CALC
+cgabnova	lgabnova	DO_CALC
+
+MAP(mupdftm)
+gv_CLSD		ftmsts		REPLACE
+
+
+SPCALCS(spmaster)
+   DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+   DO_LIB ap_dbclc(DNAME dupdftm,DCOMMAND UPDATE,DTARGET ftmprmidx ftmprm,DMAP mupdftm);
+   DO_LIB ap_snjsp(lurl,lreturnlabel,lexpectedreturnvalue);
+   DO_LIB ap_jsnmt(lrequestreply,lmsttitle,lmstlabel,lmstfields);
+
+SPCALCS(sptrans)
+DO_LIB ap_jsndt(ldettitle,ldetlabel,ldetfields);
+
+POSTING(master)
+   PST_COMMAND     spmaster       
+
+POSTING(trans)
+   PST_COMMAND     sptrans
+
+END_SCREEN
+
+
+

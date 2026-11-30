@@ -1,0 +1,151 @@
+SCREEN 4824 APP_TYPE  t.PostKblTrack
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING		 21 
+lsts        	STRING		 5  
+lbtlno      	STRING		 21 
+ltlmnobuk       STRING		 21 
+lkunciabsen     STRING		 11 
+l453buk 	STRING		 21 
+
+DBCALCS(djointlm)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tlmbukidx  ltlmnobuk 
+
+DBCALCS(djoinabk453)
+   	DBC_COMMAND     JOIN
+   	DBC_TARGET      abkdatbukidx   lkunciabsen l453buk 	
+
+IMAGE(master) 
+/--SCR4824----------------s.PostingJual------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            No.Bukti   : ______________                                                       | |
+| \----------------------------------------------------------------------------------------------/ |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+|                                                                                                  |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+   lnobuk   ALLCAPS             INPUTRI  	3 
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+lbtlno		INIT	{r_string10}
+lsts		INIT	{r_string2}
+lkunciabsen     INIT    KUNCIABSEN
+
+IMAGE(transt) 
+/-------------------t-----------------t-----------t------------------t---------t-------------------\
+|    No.Faktur      | Kode Barang     |   Tgl     |    Total         |Divisi   | Keterangan        |
+\-------------------.-----------------.-----------.------------------.---------.-------------------/
+
+IMAGE(trans) 
+| _______________   | _______________ | _________ |_______________.__|_________|___________________|
+
+FIELD(trans)
+   ppdnobuk      NOCHANGE		INPUTRI     1 
+   ppdbrg        NOCHANGE SCROLL	INPUTRI     2 
+   ppdjml        PROTECT SCROLL		INPUTRI     3 
+   ppdhrg        PROTECT        	INPUTRI     4 
+   ppdlok        PROTECT        	INPUTRI     5 
+   ppdoto            PROTECT        	INPUTRI     6 
+
+EDITS(trans)
+nofak tdk ada ppdnobuk VALIDATE ppmbukidx mppm 0
+
+CALCS()
+cnotlm      "E" + STRIP(ppdnobuk)
+c453buk    "453" + STRIP(ppdnobuk)
+
+MAP(mppm)
+ppmndk	ppmndk	    REPLACE
+cnotlm  ltlmnobuk   DO_CALC
+c453buk    l453buk   DO_CALC
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_LINES(15)    /* Rumusnya : 23 - base_row trans */
+
+SFL_TARGET
+ppdbukbbmidx   lnobuk  
+
+IMAGE(trans2t) 
+/-------------------t-----------------\
+|  i.Kode           | Kode Barang     |
+\-------------------.-----------------/
+
+IMAGE(trans2) 
+| _______________   | _______________ |
+
+FIELD(trans2)
+   aktkode       NOCHANGE		INPUTRI     1 
+   aktdata       NOCHANGE SCROLL	INPUTRI     2 
+
+CALCS()
+cok        akttype >= lsts
+
+SUBFILE(trans2)
+SFL_TITLE(trans2t)
+SFL_SELECT cok
+SFL_LINES(15)    /* Rumusnya : 23 - base_row trans */
+
+SFL_TARGET
+aktkodtypidx   lnobuk 
+
+MAP(mupdbtl)
+gv_CLSD        btlsts   	   REPLACE
+
+MAP(mupdppd)
+lsts           ppdsts   	   REPLACE
+
+MAP(mupdppm)
+lsts           ppmstskrm	   REPLACE
+
+MAP(mupdabk)
+gv_VOID         abksts          REPLACE
+
+CALCS()
+cdjointlm    djointlm==1
+cdjoinabk453    djoinabk453==1
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dupdtbl,DCOMMAND UPDATE,DTARGET btlnoidx lbtlno ,DBC_MAP mupdbtl);
+DO_LIB_IF cdjoinabk453 ap_dbclc(DNAME dupdabk,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen l453buk, DMAP mupdabk);
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dupdppd,DCOMMAND UPDATE,DTARGET ppdprmidx ppdprm ,DBC_MAP mupdppd);
+DO_LIB ap_dbclc(DNAME dupdppm,DCOMMAND UPDATE,DTARGET ppmbukidx ppdnobuk ,DBC_MAP mupdppm);
+DO_LIB ap_dbclc(DNAME ddelppt,DCOMMAND DELETE,DTARGET  pptbukotosts ppdnobuk);
+DO_LIB_IF cdjointlm ap_dbclc(DNAME ddeltlm,DCOMMAND DELETE,DTARGET  tlmbukidx ltlmnobuk);
+
+SPCALCS(sptrans2)
+DO_LIB ap_dbclc(DNAME ddelakt,DCOMMAND DELETE,DTARGET aktprmidx aktprm);
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+PST_COMMAND sptrans
+PST_CMD_EXE_TIME AFTER_DETAIL 
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+
+END_SCREEN

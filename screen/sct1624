@@ -1,0 +1,141 @@
+SCREEN 1624 APP_TYPE t.ViewWarehouse           
+
+LOCAL
+PGM_FIELDS
+ltipe           INT2    	2
+lcab   		STRING		21
+ldvs   		STRING		21
+l450            STRING          5
+l451            STRING          5
+l452            STRING          5
+l453            STRING          5
+l455            STRING          5
+l456            STRING          5
+l457            STRING          5
+
+IMAGE(master)
+/--------------------------------------\
+|/------------------------------------\|
+||t.Type   : ____                     ||
+||t.Cab    : __________________       ||
+||t.Dvs    : __________________       ||
+|\------------------------------------/|
+\--------------------------------------/
+
+FIELD(master)
+ltipe 		NOCHANGE	INPUTRI		1
+lcab  		ALLCAPS		INPUTRI		5
+ldvs  		ALLCAPS		INPUTRI		5
+
+DEFAULT(master)
+ltipe    	DFALT_SCAN_BLANKS	1 "PS Siap Diambil Picker"
+					2 "Picker Ambil brg di Lok"
+					3 "PS siap diAmbil Packer"
+					4 "Packer Masukkan brg keDus"
+					5 "Penalian"
+					6 "Gdg Serahkan ke Expedisi"
+					7 "Gdg Terima Resi Dr Expedisi"
+l450            INIT                 450
+l451            INIT                 451
+l452            INIT                 452
+l453            INIT                 453
+l455            INIT                 455
+l456            INIT                 456
+l457            INIT                 457 
+
+
+EDITS(master)
+e.Mandatory	ltipe	MANDATORY
+e.Mandatory	lcab  	MANDATORY
+e.ValidateCab lcab VALIDATE cabstskodidx mcabm scab {Pgv_INPG}
+
+MAP(mcabm)
+cabkode		lcab  		REPLACE
+
+/*
+HOOKS(master)
+BEFORE_INPUT	cur_field=lkode	        DO_SKIP_IF c5 */
+
+
+IMAGE(transt)
+/--------------------------------------\
+|/------------------------------------\|
+||t.NoFak  :_____________ ___________ ||
+||t.Cab    :_________ _______________ ||
+||t.Dvs    :_________                 ||
+||i.Plg    :_________ _______________ ||
+||t.Sts    :____                      ||
+|\------------------------------------/|
+\--------------------------------------/
+IMAGE(trans)
+
+FIELD(transt)
+ppdnobuk 	NOCHANGE		INPUTRI	2
+ppdtglfak	PROTECT {DD-MM-YYYY}	INPUTRI	3
+ppdcab   	NOCHANGE		INPUTRI	2
+cabnama  	PROTECT 		INPUTRI	3
+ppddvs   	NOCHANGE		INPUTRI	4
+ppdplg    	NOCHANGE		INPUTRI	1
+cmpnama   	PROTECT 		INPUTRI	6
+ppdsts    	PROTECT 		INPUTRI	8
+
+EDITS(transt)
+e.Validate	ppdcab   	VALIDATE cabkodidx mcab  0
+e.Validate	ppdplg   	VALIDATE cmpkodidx  mcmp  0
+
+MAP(mcmp)
+cmpkode 	ppdplg   	REPLACE
+
+MAP(mcab)
+cabkode         ppdcab          REPLACE
+
+CALCS()
+ctrans  	ltipe==1 || ltipe==2 || ltipe==3 || ltipe==4 || ltipe==5 || ltipe==6 || ltipe==7
+cpil1           ltipe == 1
+cpil2           ltipe == 2
+cpil3           ltipe == 3
+cdiv            (ldvs==ppddvs || ldvs==BLANKS) && ppdjml > 0
+/*cpil4           ltipe == 4
+cpil5           ltipe == 5
+cpil6           ltipe == 6
+cpil7           ltipe == 7*/
+
+SUBFILE(trans)
+SFL_LINES(1)
+SFL_TITLE(transt)
+SFL_COND        ctrans  
+SFL_SELECT      cdiv
+SFL_REKAP       ppdnobuk
+SFL_SORT_BY_FIELD ppdtglfak
+
+SFL_TARGET_IF 	cpil1
+ppdstsplgbuk   l450  lcab 
+
+SFL_TARGET_IF 	cpil2
+ppdstsplgbuk   l451  lcab 
+
+SFL_TARGET_IF 	cpil3
+ppdstsplgbuk   l452  lcab 
+/*
+SFL_TARGET_IF 	cpil4
+ppdstsplgbuk   l453  lcab 
+
+SFL_TARGET_IF 	cpil5
+ppdstsplgbuk   l455  lcab 
+
+SFL_TARGET_IF 	cpil6
+ppdstsplgbuk   l456  lcab 
+
+SFL_TARGET_IF 	cpil7
+ppdstsplgbuk   l457  lcab 
+*/
+
+CALCS()
+c0     0
+
+PERMIT(trans)
+        PMT_ADD_COND          c0
+        PMT_UPDALL_COND       c0
+        PMT_DEL_COND          c0
+
+END_SCREEN

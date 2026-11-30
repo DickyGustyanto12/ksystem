@@ -1,0 +1,146 @@
+SCREEN 3147 QUERY_TYPE t.DataBiaInternet
+SCR_FILE bia
+SCR_LOGFLD biakode
+SCR_QRY_SCAN  dbscanbkd
+
+LOCAL
+PGM_FIELDS
+lnama			STRING		31
+lket                    STRING          61
+lalamat                 STRING          61
+ltombol                 STRING          10
+lbinternet              STRING          11
+lBI                     STRING          21
+lTR                     STRING          21
+ljmlbayar               DFLOAT          8
+
+MAP(mjmltotal)
+bkdtotal        ljmlbayar       REPLACE
+
+DBCALCS(dbscanbkd)
+        DBC_COMMAND     SCANSCAN
+        DBC_TARGET      bkdbukllidx   biakode 
+        DBC_SUM_MAP     mjmltotal
+
+IMAGE(master) 
+/---------------t.DataBiaInternet-----------------------------\
+| /---------------------------------------------------------\ |
+| | i.Data           :__________              i.Sts :_____  | |
+| | i.JenisBia       :_________                             | |
+| | i.IdPel          :_____________________                 | |
+| | i.Cab            :_____  __________________             | |
+| | i.Alamat         :_________________________             | |
+| | i.NoRek          :_____________                         | |
+| | i.BiaTot         :__________.__                         | |
+| | t.Bandwidth      :_____________ t.Mbps                  | |
+| \---------------------------------------------------------/ |
+| /---------------------------------------------------------\ |
+| |     __________                                          | |
+| \---------------------------------------------------------/ |
+\-------------------------------------------------------------/
+
+FIELD(master)
+biadata			PROTECT QPROTECT	INPUTRI		1
+biasts                  NOCHANGE                INPUTRI         1
+biajns                  NOCHANGE                INPUTRI         2
+biakode                 ALLCAPS SCROLL          INPUTRI         3
+biacab                  NOCHANGE                INPUTRI         4
+lket                    ALLCAPS SCROLL          INPUTRI         5
+lalamat                 ALLCAPS SCROLL          INPUTRI         6
+bianobbm                ALLCAPS                 INPUTRI         7
+ljmlbayar               PROTECT                 INPUTRI         8
+biadf1                  ALLCAPS                 INPUTRI         9
+
+ltombol                 TOMBOL                  INPUTRI         13
+
+DEFAULTS(master)
+biasts			INIT_ADD        INPG
+biasts                  DFALT_LIST      INPG
+                                        CLSD
+                                        RCLS
+biajns                  DFALT_LIST      SPEEDY
+                                        VPN
+biadata			INIT            BINTERNET
+biadata			INIT_QUERY      BINTERNET
+biadata			INIT_UPDATE     BINTERNET
+lnama                   INIT            {g_usrkode}
+ltombol                 INIT            1d.detail
+lbinternet              INIT            BINTERNET
+lBI                     INIT            BI
+lTR                     INIT            TR
+
+CALCS()
+/*cSPD            biajns == "SPEEDY"
+cVPN            biajns == "VPN"*/
+ccabtdkksg      biacab != BLANKS
+c0              0
+
+EDITS(master)
+/*e.Checksfl      biaplafon       CHECKSFL SFLNAME=trans SFLFIELD=bkdtotal dupdbiaa*/
+e.ValidateCab 	biacab 		VALIDATE cabstskodidx mcab scab  {Pgv_INPG}
+e.ValidateNoRek bianobbm        VALIDATE bbgnoidx mbbg 0
+/*e.ValidateNoRek bianobbm        VALIDATE_IF cVPN bbgbbtnoidx mbbg sbbgGj {PlTR}*/
+
+MAP(mcab)
+cabkode         biacab          REPLACE
+cabnama         lket            REPLACE
+cabalamat       lalamat         REPLACE
+
+MAP(mbbg)
+bbgno           bianobbm        REPLACE
+
+HOOKS(master)
+BEFORE_INPUT    cur_field=lket          DO_SKIP_IF ccabtdkksg
+BEFORE_INPUT    cur_field=lalamat       DO_SKIP_IF ccabtdkksg
+
+IMAGE(transt)
+/------t--------------t--------------t---------t---------t------------------t--------------\
+|i.Tgl |i.NoBuk       |i.Kode        |i.Cab    |i.Dvs    |i.Keterangan      | i.Jml        |
+\------.--------------.--------------.---------.---------.------------------.--------------/
+
+IMAGE(trans)
+|______|______________|______________|_________|_________|__________________|______________|
+
+FIELD(trans)
+        bkdtgl                  PROTECT {DD-MM-YYYY}    INPUTRI         1
+        bkdnobuk                PROTECT                 INPUTRI         2
+        bkdbukll                PROTECT                 INPUTRI         3
+        bkdcab                  PROTECT                 INPUTRI         4
+        bkddvs                  PROTECT                 INPUTRI         5
+        bkdket                  PROTECT                 INPUTRI         6
+        bkdtotal                PROTECT                 INPUTRI         7
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_TITLE(transt)
+SFL_SORT_BY_FIELD bkdtglbuk
+SFL_SORT_UPDOWN DOWN
+
+SFL_TARGET
+bkdbukllidx   biakode
+
+CALCS()
+/*cbiayatotal     biaplafon + bkdtotal*/
+cboleh          g_usrkode == "1053481" || g_usrkode == "1935049"
+/*
+MAP(mupdbiaa)
+cbiayatotal     biaplafon       DO_CALC
+
+SPCALCS(splsupd)
+DO_LIB ap_dbclc(DNAME dupdbiaa,DCOMMAND UPDATE,DTARGET biaprmidx biaprm,DMAP mupdbiaa);
+
+POSTING(trans)
+PST_UPDCMD splsupd
+*/
+PERMIT(master)
+PMT_ADD_COND    cboleh
+PMT_UPDALL_COND cboleh
+PMT_DEL_COND    c0
+
+PERMIT(trans)
+PMT_ADD_COND    c0
+PMT_UPDALL_COND c0
+PMT_DEL_COND    c0
+
+
+END_SCREEN

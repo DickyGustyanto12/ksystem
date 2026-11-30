@@ -1,0 +1,374 @@
+SCREEN 608 QUERY_TYPE t.layarKasus
+SCR_LOGFLD tkmnobuk
+SCR_FILE tkm
+SCR_JOIN_FILE1 ketbukurtidx gv_kasus tkmnobuk 
+SCR_NXT_POSTING 4528
+SCR_NXT_MAP mnext
+SCR_APRFLD tkmnobuk 
+SCR_APR_COND cstsapr 
+SCR_APR capprove
+SCR_UPLFLD tkmnobuk    
+SCR_UPL_DIRFLD tkmdata
+SCR_UPL_DELCOND cboleh
+SCR_NXT_COND ctkmOPEN
+SCR_NXT_MSG  IF cbknOPEN1 t.StsTdkOpen
+	     IF cbknOPEN2 t.Transaksidalamtahapapproval
+	     IF cbknOPEN3 t.Belummenjalankanvy
+	     IF cbknOPEN4 t.Belumisifakturdidetil
+	
+
+
+/* ppmkdpiu	*/
+/* ppdjasbrg tidak di keluarkan dalam cetakan faktur */
+
+CALCS()
+ctkmOPEN	tkmsts == "OPEN" &&
+		tkmstsapr == "OK" &&
+		tkmtotal > 0
+
+cbknOPEN1	tkmsts != "OPEN"
+cbknOPEN2	tkmstsapr == "IN"
+cbknOPEN3	tkmstsapr == BLANKS
+cbknOPEN4	tkmtotal == 0
+
+
+MAP(mnext)
+tkmnobuk	r_string1	REPLACE
+
+LOCAL
+PGM_FIELDS
+lnama 		STRING		61
+lnama2		STRING		61
+lnamafldsts       STRING		13
+lnamafldfak       STRING		13
+lnamaidxfak       STRING		13
+lyturutapr      STRING		3
+lblanks  	STRING		21
+l0		DFLOAT		8
+ltombol1	STRING		61
+l1		DFLOAT		8
+ldum		INT2		2
+
+
+DBCALCS(djointld)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tldbukbrglok		tkmnobuk tkdnoll
+CALCS()
+cstsapr		tkmstsapr == BLANKS && tkmsts == "OPEN"
+capprove   	DO_LIB ap_aprmt(tkmnobuk,gv_aprumum,tkmlok2,tkmkode,l1,lnamafldsts,lnamafldfak,lnamaidxfak,tkmjmltlk,lyturutapr,g_usrstr,g_usrstr);
+
+cboleh		g_usrkode == "1027492"
+
+IMAGE(master) 
+/--------------------------------------\
+ t.NoBuk     : ________________
+ t.Tanggal   : ________ 
+ t.Status    : ______
+ t.Kodeapr   : ________________
+ t.StatusApr : ____ 
+ t.Sdmapr    : _______ ________________
+ t.Cabang    : ___________
+ i.TotalBiaya: _______________.__
+ t.Keterangan
+  ___________________________________
+ t.Pangaju : _________
+ t.Nama    : ________________________
+|/----UPLOAD--------------------------\|
+||                                    ||
+||                                    ||
+||                                    ||
+||                                    ||
+||                                    ||
+||                                    ||
+||                                    ||
+|\------------------------------------/|
+  ____________________      ________
+\--------------------------------------/
+
+FIELD(master)
+tkmnobuk	PROTECT SCROLL		INPUTRI 1
+tkmtgl		PROTECT {DD-MM-YYYY} 	INPUTRI 2
+tkmsts		NOCHANGE		INPUTRI 3
+tkmkode		PROTECT SCROLL		INPUTRI 3
+tkmstsapr	PROTECT SCROLL		INPUTRI 4
+tkmusrapr	PROTECT	SCROLL		INPUTRI 5
+lnama		PROTECT			INPUTRI 6
+tkmlok2		ALLCAPS SCROLL		INPUTRI 6
+tkmtotal	PROTECT 		INPUTRI 7
+
+ketisi_1	TEXTAREA		INPUTRI 8
+
+tkmlok1		PROTECT SCROLL		INPUTRI 12
+lnama2		PROTECT SCROLL		INPUTRI 15
+ltombol1	PROTECT QPROTECT	INPUTRI 16
+
+tkmdata              PROTECT              INPUTRI     100
+
+
+CALCS()
+capproval0      g_flyfrom != 120
+capproval       g_flyfrom == 120
+
+DEFAULTS(master)
+IF capproval0 tkmtgl  INIT_QUERY {g_tgltrn}
+IF capproval  tkmtgl  INIT_QUERY {aprtgl}
+l1		INIT		1
+tkmdata	      INIT      	KASUS
+tkmdata	      INIT_QUERY      	KASUS
+tkmtgl	      INIT		{g_tgltrn}
+tkmsts		INIT		OPEN
+tkmsts		INIT_QUERY	OPEN
+tkmlok1		INIT		{g_usrkode}
+tkmkode		INIT		APRKASUS
+tkmkode		INIT_UPDATE	APRKASUS
+lblanks		INIT		BLANKS
+lyturutapr	INIT		Y
+l0		INIT		0
+lnamafldsts     INIT            "tkmstsapr"
+lnamafldfak     INIT            "tkmnobuk"
+lnamaidxfak     INIT            "tkmbukidx"
+ltombol1	INIT		"1d.Detil Faktur"
+
+
+
+EDITS(master)
+e.Validatesdm 	tkmlok1		VALIDATE psmkodidx mpsm 0
+e.Validateapr608	tkmusrapr	VALIDATE psmkodidx mpsm2 0
+e.Validatecab	tkmlok2	VALIDATE cabstsposidx   mcab scab {Pgv_INPG} {Pgv_CAB} 
+
+MAP(mcab)
+cabkode		tkmlok2		REPLACE
+
+
+MAP(mpsm)
+psmkode		tkmlok1		REPLACE
+psmnama		lnama2		REPLACE
+
+MAP(mpsm2)
+psmkode		tkmusrapr	REPLACE
+psmnama		lnama		REPLACE
+
+IMAGE(master2) 
+/--------------------------------------\
+ t.NoBuk    : ________________
+ t.Tanggal  : ________
+ t.Status   : ____
+\--------------------------------------/
+
+FIELD(master2)
+tkmnobuk	PROTECT SCROLL		INPUTRI 1
+tkmtgl		PROTECT {DD-MM-YYYY} 	INPUTRI 2
+tkmsts		PROTECT			INPUTRI 3
+
+IMAGE(transt) 
+/----------t--------------t-------------\
+| t.Toko   | t.Nama       | t.Total     |
+\----------.--------------.-------------/
+
+IMAGE(trans) 
+|__________|______________|_____________|
+    
+FIELD(trans)
+tkdnoll		ALLCAPS SCROLL	INPUTRI 1
+tkdket		PROTECT SCROLL	INPUTRI 2
+tkdjml		PROTECT 	INPUTRI 3
+
+EDITS(trans)
+e.Mandatoryfaktur	tkdnoll	MANDATORY
+e.Validatefaktur	tkdnoll	VALIDATE cmpplgkodidx   mcmp 0 {Pgv_dtplg}  
+e.Dupkeyfaktur		tkdnoll DUPKEY tkddatbukll   {Ptkmdata} {Ptkmnobuk} 
+
+MAP(mcmp)
+cmpkode		tkdnoll		REPLACE
+cmpnama		tkdket		REPLACE
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_LINES(10)        
+
+SFL_TARGET
+tkdbukidx   tkmnobuk 
+
+SFL_MAP
+tkmdata		tkddata		REPLACE
+tkmnobuk	tkdnobuk	REPLACE
+
+
+IMAGE(trans2t) 
+/--------------t-----------t------------\
+| t.NoFak      |t.Jtp      | t.Sisa     |
+\--------------.-----------.------------/
+
+IMAGE(trans2) 
+|______________|___________|____________|
+    
+FIELD(trans2)
+tldlok		ALLCAPS SCROLL	INPUTRI 1
+tldtgl2		NONE {DD-MM-YYYY} NOLIMIT INPUTRI 2
+tldjml		PROTECT 	INPUTRI 3
+
+EDITS(trans2)
+e.Mandatoryfaktur	tldlok	MANDATORY
+e.Validatefaktur	tldlok	VALIDATE ppmdatstsbuk	mppm 0 {Pgv_dtpiu} {Pgv_F} {Pgv_INPG}
+
+MAP(mppm)
+ppmnobuk	tldlok		REPLACE
+ppmtgljtp	tldtgl2		REPLACE
+
+CALCS()
+ctokoada	djointld == 1
+
+MAP(mdum)
+ldum		ldum		REPLACE
+
+HOOKS(trans2)
+AFTER_INPUT		cur_keybd=EN		DO_MAP SHOW
+			IF ctokoada  mdum
+			ELSE HKCURSOR STAY
+			HKMSG t.Tokoinisudahada
+
+DBCALCS(djointokotld)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	tldbukbrglok		tkmnobuk tkdnoll
+
+CALCS()
+csudahrekam		djointokotld == 1
+
+SUBFILE(trans2)
+SFL_TITLE(trans2t)
+SFL_COND csudahrekam
+SFL_LINES(10)        
+
+SFL_TARGET
+tldbukbrglok   tkmnobuk tkdnoll 
+
+SFL_MAP
+tkmdata		tlddata		REPLACE
+tkmnobuk	tldnobuk	REPLACE
+tkdnoll		tldbrg		REPLACE
+
+IMAGE(trans2g1t) 
+/-------------t--------t------------t--\
+| t.NoFak     |t.Jtp   |   t.Sisa   |  |
+\-------------.--------.------------.--/
+
+
+IMAGE(trans2g1) 
+|_____________|________|____________|__|
+
+FIELD(trans2g1)
+ppmnobuk		PROTECT SCROLL		INPUTRI 1
+ppmtgljtp	PROTECT {DD-MM-YYYY} NOLIMIT	INPUTRI 2
+ppmsisa		PROTECT 		INPUTRI 3
+ppmblttype	NOCHANGE	INPUTRI 4
+
+DEFAULTS(trans2g1)
+ppmblttype	DFALT_LIST	T Y
+
+
+CALCS()
+cbelumrekam	djointokotld == 0
+cnonkasus	ppmkdpiu != "KASUS"
+
+SUBFILE(trans2g1)
+SFL_SELECT cnonkasus
+SFL_COND cbelumrekam
+SFL_TITLE(trans2g1t)
+SFL_APP_TYPE
+SFL_LINES(15)    
+
+SFL_TARGET
+ppmplgstsbuk	tkdnoll gv_INPG gv_dtpiu tkmlok2
+
+CALCS()
+cnomer		"KSS" + THBLS(tkmtgl) + "-"
+cadd		g_curcmd == 1
+
+MAP(mnomer)
+cnomer		tkmnobuk		DO_CALC_IF cadd
+
+HOOKS(master)
+BEFORE_INPUT	cur_field=tkmsts   	DO_MAP SHOW mnomer
+
+MAP(maddsub)
+tkmnobuk	tkmnobuk		REPLACE
+
+CALCS()
+cdeltrans	tkmtotal - tldjml
+cdeltkdtrans	tkdjml - tldjml
+cisiY		ppmblttype == "Y"
+
+ctambahfaktur	tkdjml + ppmsisa
+cttkmtotal	tkmtotal + ppmsisa
+
+MAP(mdeltkmtrans)
+cdeltrans		tkmtotal		DO_CALC
+
+MAP(mdeltkdtrans)
+cdeltkdtrans		tkdjml 			DO_CALC
+
+
+MAP(maddtld)
+tkmdata		tlddata		REPLACE
+tkmnobuk	tldnobuk	REPLACE
+ppmnobuk	tldlok		REPLACE
+ppmtgljtp	tldtgl2		REPLACE
+ppmsisa		tldjml		REPLACE
+tkdnoll		tldbrg		REPLACE
+tkdoto		tldbrdoto	REPLACE
+
+MAP(mupdtkd)
+ctambahfaktur	tkdjml		DO_CALC
+
+MAP(mupdtkm)
+cttkmtotal	tkmtotal	DO_CALC	
+
+SPCALCS(sadd)
+DO_LIB ap_dbclc(DNAME daddsub,DCOMMAND ADD_SUBSTITUTE,DFILE tkm,DLLEN 12,DLTARGET tkmbukidx tkmnobuk,DMAP maddsub);
+
+SPCALCS(spdeltrans2)
+DO_LIB ap_dbclc(DNAME dupdtkmdel,DCOMMAND UPDATE,DTARGET tkmprmidx tkmprm,DMAP mdeltkmtrans);
+DO_LIB ap_dbclc(DNAME dupdtkddel,DCOMMAND UPDATE,DTARGET tkdprmidx tkdprm,DMAP mdeltkdtrans);
+
+SPCALCS(spaddtld)
+DO_LIB_IF cisiY ap_dbclc(DNAME daddtld,DCOMMAND ADD,DFILE tld ,DMAP maddtld);
+DO_LIB_IF cisiY ap_dbclc(DNAME dupdtkd,DCOMMAND UPDATE,DTARGET tkdprmidx tkdprm ,DMAP mupdtkd);	
+DO_LIB_IF cisiY ap_dbclc(DNAME dupdtkm,DCOMMAND UPDATE,DTARGET tkmprmidx tkmprm ,DMAP mupdtkm);	
+
+POSTING(master)
+   PST_SUB_ADDCMD sadd
+
+POSTING(trans2g1)
+	PST_COMMAND spaddtld
+
+POSTING(trans2)
+	PST_DELCMD spdeltrans2
+
+
+CALCS()
+copenksg	tkmsts == "OPEN" && tkmstsapr == BLANKS
+cupdtr1		tkmstsapr != BLANKS
+cupdtr2		tkmsts != "OPEN"
+cdeltr1		tkmstsapr != BLANKS
+cdeltr2		tkmsts != "OPEN"
+
+
+PERMIT(master)
+	PMT_UPDALL_COND copenksg
+	PMT_DEL_COND    copenksg
+	PMT_UPD_MSG 	IF cupdtr1 t.Sudahpengajuanapproval
+	            	IF cupdtr2 t.Sudahdiposting
+	PMT_DEL_MSG 	IF cdeltr1 t.Sudahpengajuanapproval
+	               	IF cdeltr2 t.Sudahdiposting
+					     
+
+PERMIT(trans)
+	PMT_UPDALL_COND copenksg
+	PMT_DEL_COND    copenksg
+	PMT_UPD_MSG 	IF cupdtr1 t.Sudahpengajuanapproval
+	            	IF cupdtr2 t.Sudahdiposting
+	PMT_DEL_MSG 	IF cdeltr1 t.Sudahpengajuanapproval
+	               	IF cdeltr2 t.Sudahdiposting
+					     
+
+END_SCREEN

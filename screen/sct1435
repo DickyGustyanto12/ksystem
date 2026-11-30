@@ -1,0 +1,605 @@
+SCREEN 1435 APP_TYPE t.ProsesAdhho
+SCR_GRPMENU t.ProsesanAdh
+SCR_ENTER_COND cboleh
+SCR_ENTER_MSG  t.BknLyrAnda
+
+CALCS()
+cboleh		g_grpnam == "ADHDVH" || g_grpnam == "ADHHEAD" || g_grpnam == "RI" || g_grpnam == "IT"
+
+LOCAL
+PGM_FIELDS
+lpil            INT2            2
+ltgl            DATE            4
+ltgl2           DATE            4
+lcab		STRING		21
+lkunciabsen     STRING          11
+ltgmke		INT2		2
+lno459		STRING		21
+ln5		INT2		2
+ln20		INT2		2
+lblanks		STRING		5
+lppmcab		STRING		21
+lnofaktur	STRING		21
+lstskrm		STRING		5
+lADH            STRING          21
+lthbl           STRING          21
+lmtfp		STRING		11
+lnipadh838	STRING		21
+lnofakdlp	STRING		21
+lruteexp	STRING		21
+lINFOEXP        STRING          21
+lRUTE           STRING          21
+lKOLI		STRING		11
+lversi		STRING		21
+lOP   		STRING		3 
+lppmsts		STRING		5 
+lDTAKTIVA	STRING		11
+
+/*--------------JOIN--------------*/
+
+MAP(mjointgm)
+tgmke           ltgmke          REPLACE
+
+DBCALCS(djointgm)
+DBC_COMMAND     JOIN
+DBC_TARGET      tgmdattglidx   gv_dttgl g_tgltrn
+DBC_MAP         mjointgm
+
+MAP(mjoinppmbrd)
+ppmsts		lppmsts		REPLACE
+
+DBCALCS(djoinppmbrd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	ppmbukidx btfnobuk
+	DBC_MAP   	mjoinppmbrd
+
+DBCALCS(djoinppdbrd)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	ppdotoidx btfbukoto
+
+
+CALCS()
+cthbl           THBLS(g_tgltrn)
+
+IMAGE(master)
+/---------------------------\
+|/-------------------------\|
+||i.Pil     : ___          ||
+||i.Tgl     : ___________  ||
+||t.Tgl2    : ___________  ||
+||i.Cab	    : ___________  ||
+||t.NoFak   : _____________||
+||t.StsKrm  : _____________||
+||t.Rute    : _____________||
+|\-------------------------/|
+\---------------------------/
+
+FIELD(master)
+   lpil                 NOCHANGE SCROLL        INPUTRI  1
+   ltgl                 NONE {DD-MM-YY}        INPUTRI  2
+   ltgl2                NONE {DD-MM-YY}        INPUTRI  2
+   lcab			NOCHANGE SCROLL	       INPUTRI  3
+   lnofaktur		ALLCAPS	SCROLL	       INPUTRI  4
+   lstskrm		NOCHANGE	       INPUTRI  5
+   lruteexp		ALLCAPS SCROLL	       INPUTRI  6
+
+DEFAULTS(master)
+lpil		DFALT_SCAN_BLANKS       1 "Proses Update Reminder 459 Menjadi H+1"
+					2 "Proses Isi Lokasi Pembawa Faktur 603"
+					3 "Proses Ubah Status Kirim AWB"
+					4 "Proses Update Rute Express"
+					5 "Proses Update Nobuk Penugasan Jadi Kosong"
+					6 "Proses AWB Tidak Bisa Loading 1D"
+					7 "Proses balikin brg bln lalu nsh OP"
+					8 "Proses void sts 603 open"
+					9 "Proses nol master 603 detil kosong"
+                                        10 "Proses Update Cabang 661/660"
+                                        11 "Proses Update Lokasi Paket"
+					12 "Proses Update Cabang Aktiva 3126"
+
+lcab		DFALT_SCAN	        BLANKS
+					KGW13 "NSS EXPRESS KALIGAWE"
+					SLP13 "NSS EXPRESS SLIPI"
+					SBL13 "EXPRESS DEPO SURABAYA"
+                                        KGI13 "EXPRESS KARAWANG"
+                                        CPH13 "EXPRESS JURUMUDI TANGERANG"
+                                        BDG13 "EXPRESS BANDUNG"
+                                        JMR13  "EXPRESS JEMBER"
+
+lstskrm		DFALT_SCAN_BLANKS	HOLD
+					459
+
+lOP		INIT	OP
+lADH            INIT    ADH
+lthbl           INIT    {cthbl}
+lmtfp		INIT	MTFP
+
+lkunciabsen     INIT    KUNCIABSEN
+ln5		INIT	5
+ln20		INIT	20
+lblanks		INIT	BLANKS
+lINFOEXP        INIT    INFOEXP
+lRUTE           INIT    RUTE
+lKOLI		INIT	KOLI
+lDTAKTIVA	INIT	DTAKTIVA
+lversi		INIT	v.16.05.26.1006
+
+CALCS()
+cpil1           lpil == 1
+cpil2		lpil == 2
+cpil3		lpil == 3
+cpil4		lpil == 4
+cpil5		lpil == 5
+cpil6		lpil == 6
+cpil10          lpil == 10
+cpil11          lpil == 11
+cpil12          lpil == 12
+
+ckonisi		lpil == 2 || lpil == 3 || lpil == 4 || lpil == 5 || lpil == 6 || lpil == 12
+clewat		lpil == 2 || lpil == 3 || lpil == 4 || lpil == 5 || lpil == 6 
+ckonisi2	lpil == 1 || lpil == 12
+
+EDITS(master)
+e.Pilihan Tidak Boleh Kosong lpil MANDATORY
+e.Tanggal Tidak Boleh Kosong ltgl MANDATORY_IF cpil1
+e.Cabang Tidak Boleh Kosong lcab MANDATORY_IF ckonisi2
+e.NoFaktur Tidak Boleh Kosong lnofaktur MANDATORY_IF ckonisi
+e.Status Kirim Tidak Boleh Kosong lstskrm MANDATORY_IF cpil3
+e.Rute Express Tidak Boleh Kosong lruteexp MANDATORY_IF cpil4
+e.Validate lruteexp VALIDATE tbddatkodidx mtbdrute stbd {Pgv_dttabel} {PlINFOEXP} {PlRUTE}
+
+MAP(mtbdrute)
+tbdkode        lruteexp       REPLACE
+
+HOOKS(master)
+BEFORE_INPUT cur_field=lnofaktur DO_SKIP_IF cpil1
+
+BEFORE_INPUT cur_field=ltgl DO_SKIP_IF ckonisi
+BEFORE_INPUT cur_field=ltgl DO_SKIP_IF cpil10
+
+BEFORE_INPUT cur_field=ltgl2 DO_SKIP_IF cpil10
+
+BEFORE_INPUT cur_field=lcab DO_SKIP_IF clewat
+
+BEFORE_INPUT cur_field=lstskrm DO_SKIP_IF cpil1
+BEFORE_INPUT cur_field=lstskrm DO_SKIP_IF cpil2
+BEFORE_INPUT cur_field=lstskrm DO_SKIP_IF cpil4
+BEFORE_INPUT cur_field=lstskrm DO_SKIP_IF cpil5
+BEFORE_INPUT cur_field=lstskrm DO_SKIP_IF cpil6
+BEFORE_INPUT cur_field=lstskrm DO_SKIP_IF cpil10
+
+BEFORE_INPUT cur_field=lruteexp DO_SKIP_IF cpil1
+BEFORE_INPUT cur_field=lruteexp DO_SKIP_IF cpil2
+BEFORE_INPUT cur_field=lruteexp DO_SKIP_IF cpil3
+BEFORE_INPUT cur_field=lruteexp DO_SKIP_IF cpil5
+BEFORE_INPUT cur_field=lruteexp DO_SKIP_IF cpil6
+BEFORE_INPUT cur_field=lruteexp DO_SKIP_IF cpil10
+
+
+/*--------------UPDATE REMINDER 459 H+1---------------*/
+
+IMAGE(trans)
+ _________________ ________ __________ ________ ____ ____________________
+
+FIELD(trans)
+abknobuk        NOCHANGE                INPUTRI         1
+abkkym          NOCHANGE                INPUTRI         2
+abktgl          NOCHANGE {DD-MM-YY}     INPUTRI         3
+abksts          NOCHANGE                INPUTRI         4
+abkscr          NOCHANGE                INPUTRI         5
+abkkym2         NOCHANGE                INPUTRI         6
+
+CALCS()
+cremdr459       abkscr == "459" && abktgl == ltgl
+cbesok          g_tgltrn  + 1
+cbesok2         g_tgltrn  + 2
+csabtu		djointgm == 1 && ltgmke == 6
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_COND cpil1
+SFL_SELECT cremdr459
+SFL_TARGET abkdatstskym lkunciabsen gv_INPG
+
+MAP(mjoinppmexp)
+ppmcab         lppmcab        REPLACE
+
+DBCALCS(djoinppmexp)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      ppmbukidx lno459
+        DBC_MAP         mjoinppmexp
+
+CALCS()
+camblnobuk      DO_LIB ap_amstr(abknobuk,ln5,ln20,&lno459);
+cdjoinppmexp	djoinppmexp == 1
+ccabsama	lcab == lppmcab
+
+MAP(mambilnobuk)
+lblanks		lno459		REPLACE
+camblnobuk	lno459		DO_CALC
+lblanks         lppmcab         REPLACE
+lppmcab         lppmcab         REPLACE_IF cdjoinppmexp
+
+MAP(mupdabk459)
+gt_RINP         abksts          REPLACE
+cbesok          abktgl          DO_CALC
+cbesok2         abktgl          DO_CALC_IF csabtu
+
+
+/*--------------AMT MUTASI FAKTUR PENJUALAN-----------*/
+
+IMAGE(transg1)
+_______________ __________ ___ ______  ____
+
+FIELD(transg1)
+ppmnobuk        NOCHANGE        INPUTRI         1
+ppmsts          NOCHANGE        INPUTRI         2
+ppmfr           NOCHANGE        INPUTRI         3
+ppmdata         NOCHANGE        INPUTRI         4
+ppmscr          NOCHANGE        INPUTRI         6
+
+SUBFILE(transg1)
+SFL_LINES(2)
+SFL_COND cpil2
+SFL_TARGET  ppmbukidx lnofaktur
+
+MAP(mjoinsgmadh838)
+sgmstr5         lnipadh838         REPLACE
+
+DBCALCS(djoinsgmadh838)
+    DBC_COMMAND JOIN
+    DBC_TARGET  sgmdatstrbrg gv_dtpiccab ppmdvs lADH lthbl ppmcab ppmcab
+    DBC_MAP     mjoinsgmadh838
+
+DBCALCS(djoinamt383)
+    DBC_COMMAND JOIN
+    DBC_TARGET  amtdatotoidx lmtfp ppmnobuk
+
+CALCS()
+cdjoinsgmadh838 djoinsgmadh838 == 1
+cdjoinamt383    djoinamt383 == 0
+cdjoinamt383a   djoinamt383 == 1
+
+MAP(mmap2)
+lblanks         lnipadh838      REPLACE
+lnipadh838      lnipadh838      REPLACE_IF cdjoinsgmadh838
+
+MAP(maddamt838)
+lmtfp           amtdata         REPLACE
+ppmnobuk        amtbukoto       REPLACE
+lnipadh838      amtstr1         REPLACE
+
+MAP(mupdamt838)
+lnipadh838	amtstr1		REPLACE
+
+/*--------------UBAH STATUS KIRIM AWB-----------*/
+
+IMAGE(transg2)
+_______________ ______ ____ ___ ______  ____
+
+FIELD(transg2)
+ppmnobuk        NOCHANGE        INPUTRI         1
+ppmsts          NOCHANGE        INPUTRI         2
+ppmstskrm       NOCHANGE        INPUTRI         3
+ppmfr           NOCHANGE        INPUTRI         4
+ppmdata         NOCHANGE        INPUTRI         5
+ppmscr          NOCHANGE        INPUTRI         6
+
+CALCS()
+ckon3		(ppmscr == "660" || ppmscr == "661") && (ppmstskrm == "459" || ppmstskrm == "471" || ppmstskrm == "HOLD")
+
+SUBFILE(transg2)
+SFL_LINES(2)
+SFL_COND cpil3
+SFL_SELECT ckon3
+SFL_TARGET  ppmbukidx lnofaktur
+
+MAP(mjointlmdlp)
+tlmnoasal	lnofakdlp	REPLACE
+
+DBCALCS(djointlmdlp)
+DBC_COMMAND     JOIN
+DBC_TARGET      tlmbukidx ppmnobuk
+DBC_MAP         mjointlmdlp
+
+CALCS()
+cdjointlmdlp	djointlmdlp == 1 
+cawb661		ppmscr == "661"
+
+MAP(mmappil3)
+lblanks		lnofakdlp	REPLACE
+lnofakdlp	lnofakdlp	REPLACE_IF cdjointlmdlp
+
+MAP(mupdppmpil3)
+lstskrm		ppmstskrm	REPLACE
+
+
+/*--------------UPDATE RUTE EXPRESS-----------*/
+
+IMAGE(transg3)
+_______________ ______ ____ ___ ______  ____ _______________
+
+FIELD(transg3)
+ppmnobuk        NOCHANGE        INPUTRI         1
+ppmsts          NOCHANGE        INPUTRI         2
+ppmstskrm       NOCHANGE        INPUTRI         3
+ppmfr           NOCHANGE        INPUTRI         4
+ppmdata         NOCHANGE        INPUTRI         5
+ppmscr          NOCHANGE        INPUTRI         6
+ppmcabinduk	NOCHANGE	INPUTRI		7
+
+CALCS()
+ckon4           (ppmscr == "660" || ppmscr == "661")
+cHISUBHRUTE	"HISUBHRUTE"	
+cketubhrute	STRIP(ppmcabinduk) + " " + "DI UBAH KE" + " " + STRIP(lruteexp)
+
+SUBFILE(transg3)
+SFL_LINES(2)
+SFL_COND cpil4
+SFL_SELECT ckon4
+SFL_TARGET  ppmbukidx lnofaktur
+
+MAP(maddhisubhrute)
+ppmnobuk	aktkode		REPLACE
+cHISUBHRUTE	aktdata		DO_CALC
+g_usrkode	aktkode2	REPLACE
+cketubhrute	aktket		DO_CALC
+
+MAP(mupdppmrute)
+lruteexp	ppmcabinduk	REPLACE
+
+/*--------------UPDATE NOBUK PENUGASAN JADI KOSONG-----------*/
+
+IMAGE(transg4)
+_______________ ______ ____ ___ ______  ____ _______________
+
+FIELD(transg4)
+ppmnobuk        NOCHANGE        INPUTRI         1
+ppmsts          NOCHANGE        INPUTRI         2
+ppmstskrm       NOCHANGE        INPUTRI         3
+ppmfr           NOCHANGE        INPUTRI         4
+ppmdata         NOCHANGE        INPUTRI         5
+ppmscr          NOCHANGE        INPUTRI         6
+ppmgrup2        NOCHANGE        INPUTRI         7
+
+CALCS()
+ckon5           (ppmscr == "660" || ppmscr == "661")
+
+SUBFILE(transg4)
+SFL_LINES(2)
+SFL_COND cpil5
+SFL_SELECT ckon5
+SFL_TARGET  ppmbukidx lnofaktur
+
+MAP(mupdppmpil5)
+lblanks		ppmgrup2	REPLACE
+
+
+/*--------------PROSES AWB TIDAK BISA LOADING-----------*/
+
+IMAGE(transg5)
+_______________ ______ ________ ___________
+
+FIELD(transg5)
+tkdnobuk        NOCHANGE        INPUTRI         1
+tkddata         NOCHANGE        INPUTRI         2
+tkdsts          NOCHANGE        INPUTRI         3
+tkdjwbstr1      NOCHANGE        INPUTRI         4
+
+SUBFILE(transg5)
+SFL_LINES(2)
+SFL_COND cpil6
+SFL_TARGET tkddatllidx lKOLI lnofaktur
+
+CALCS()
+cQR470		"QR470"
+cketemu		tbtdata == "DTKOTA" && tbtkode == ppmktp && tbttbdkode == ppmpst && tbttblkode == ppmnopjk
+
+MAP(mupdtkdpil6)
+cQR470          tkdjwbstr1      DO_CALC
+
+
+IMAGE(transg6)
+ ____________ _____________________ _____________________ ____________  ____ _______
+
+FIELD(transg6)
+   btfnobuk         NOCHANGE SCROLL     INPUTRI         1
+   btfbukoto        PROTECT  SCROLL     INPUTRI         2
+   btfbrdoto        PROTECT  SCROLL     INPUTRI         2
+   btfbrg           PROTECT  SCROLL     INPUTRI         2
+   btfsts           PROTECT  SCROLL     INPUTRI         2
+   btfjml           PROTECT  SCROLL     INPUTRI         2
+
+CALCS()
+cond_transg6	lpil == 7
+cond_transg6ok	btfsts == "OP" && btftgl >= ltgl && btftgl <= ltgl2 &&
+		(btfscr == "603" || btfscr == "4678" || btfscr == "812" || btfscr == "665" || btfscr == "230")
+
+SUBFILE(transg6)
+SFL_COND        cond_transg6
+SFL_SELECT      cond_transg6ok
+SFL_LINES(8)
+SFL_TARGET_GTE
+btfststglidx   lOP ltgl {lOP} {ltgl2}
+
+IMAGE(transg7)
+_____ _______________ ____________ _______________ ______
+
+FIELD(transg7)
+   ppmcab           NOCHANGE SCROLL     INPUTRI         1
+   ppmnobuk         NOCHANGE SCROLL     INPUTRI         2
+   ppmtglfak        PROTECT  SCROLL     INPUTRI         3
+   ppmplg           PROTECT  SCROLL     INPUTRI         4
+   ppmsts           PROTECT  SCROLL     INPUTRI         5
+
+CALCS()
+cond_transg7	lpil == 8 || lpil == 9 || lpil == 10
+cpilih8		lpil == 8
+cpilih9		lpil == 9
+
+SUBFILE(transg7)
+SFL_COND        cond_transg7
+SFL_LINES(8)
+SFL_TARGET
+ppmbukidx lnofaktur
+
+IMAGE(transg8)
+_____ _______________ ____________ _______________ ______
+
+FIELD(transg8)
+   ppmcab           NOCHANGE SCROLL     INPUTRI         1
+   ppmnobuk         NOCHANGE SCROLL     INPUTRI         2
+   ppmcabinduk      PROTECT  SCROLL     INPUTRI         3
+   ppmcabon         PROTECT  SCROLL     INPUTRI         4
+   ppmstskrm        PROTECT  SCROLL     INPUTRI         5
+
+CALCS()
+ctrg8        ppmdata == "DTPIU" && ppmcab == lcab && ppmstskrm == "459" && (ppmcabon == "" || ppmcabon != lcab)
+
+SUBFILE(transg8)
+SFL_COND        cpil11
+SFL_LINES(8)
+SFL_SELECT ctrg8
+SFL_TARGET_GTE
+ppmtglstsplg ltgl {ltgl2}
+
+
+/*--------------PROSES UPDATE CABANG AKTIVA-----------*/
+
+IMAGE(transg9)
+_______________ ________ ___________
+
+FIELD(transg9)
+brgkode         NOCHANGE        INPUTRI         1
+brgcab          NOCHANGE        INPUTRI         2
+brgprefik       NOCHANGE        INPUTRI         3
+
+SUBFILE(transg9)
+SFL_LINES(2)
+SFL_COND cpil12
+SFL_TARGET brgdatkodidx lDTAKTIVA lnofaktur
+
+MAP(mupdbrg12)
+lcab		brgcab		REPLACE
+
+/*---------------------POSTING----------------------*/
+CALCS()
+cjoinppm7_1	djoinppmbrd == 1 && lppmsts == "OPEN"
+cjoinppd7_1	djoinppdbrd == 1
+cBT		"BT"
+cVOID		"VOID"
+cbalikinsisa	brdsisprc + btfjml
+csdhCLSD	brdsts == "CLSD"
+cnolin		0
+
+MAP(mupdppm7)
+cVOID     	ppmsts  	DO_CALC
+
+MAP(mupdppd7)
+cVOID     	ppdsts  	DO_CALC
+
+MAP(mupdbtf7)
+cBT		btfsts		DO_CALC
+
+MAP(mupdbrd7)
+cbalikinsisa  	brdsisprc	DO_CALC
+gv_INPG		brdsts 		REPLACE_IF csdhCLSD
+
+MAP(mupdrute3110)
+DEBUG lruteexp	tbtusrcrt	REPLACE_IF cketemu
+
+MAP(mupdppmvoid)
+cVOID     	ppmsts  	DO_CALC
+
+MAP(mupdppmopen)
+cnolin		ppmtotbr	DO_CALC
+cnolin		ppmtotfak	DO_CALC
+cnolin		ppmtothrg	DO_CALC
+cnolin		ppmsisa		DO_CALC
+cnolin		ppmsisprc	DO_CALC
+cnolin		ppmtotppn	DO_CALC
+cnolin		ppmtotdisdet	DO_CALC
+cnolin		ppmhpp		DO_CALC
+cnolin		ppmtothutll	DO_CALC
+cnolin		ppmtotnk   	DO_CALC
+cnolin		ppmtotnd   	DO_CALC
+
+MAP(mupdcabppm)
+lcab            ppmcab          REPLACE
+lcab            ppmcabon        REPLACE
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapambilnobuk,DCOMMAND MAPMAP,DMAP mambilnobuk);
+DO_LIB_IF ccabsama ap_dbclc(DNAME dupdabk459 ,DCOMMAND UPDATE,DTARGET abkprmidx abkprm,DMAP mupdabk459);
+
+SPCALCS(sptransg1)
+DO_LIB ap_dbclc(DNAME dmap2,DCOMMAND MAPMAP,DMAP mmap2);
+DO_LIB_IF cdjoinamt383 ap_dbclc(DNAME daddamt838,DCOMMAND ADD,DFILE amt, DMAP maddamt838);
+DO_LIB_IF cdjoinamt383a ap_dbclc(DNAME dupdamt838 ,DCOMMAND UPDATE,DTARGET amtdatotoidx lmtfp ppmnobuk DMAP mupdamt838);
+
+SPCALCS(sptransg2)
+DO_LIB ap_dbclc(DNAME dmap3,DCOMMAND MAPMAP,DMAP mmappil3);
+DO_LIB ap_dbclc(DNAME dupdppmpil3 ,DCOMMAND UPDATE,DTARGET ppmprmidx ppmprm,DMAP mupdppmpil3);
+DO_LIB_IF cawb661 ap_dbclc(DNAME dupdppmpil3a ,DCOMMAND UPDATE,DTARGET ppmbukidx lnofakdlp,DMAP mupdppmpil3);
+
+SPCALCS(sptransg3)
+DO_LIB ap_dbclc(DNAME daddaktubhrute,DCOMMAND ADD,DFILE akt, DMAP maddhisubhrute);
+DO_LIB ap_dbclc(DNAME dupdppmpil4 ,DCOMMAND UPDATE,DTARGET ppmprmidx ppmprm,DMAP mupdppmrute);
+DO_LIB ap_dbclc(DNAME dupdtbtkel,DCOMMAND UPDATE_RANGE,DTARGET tbtkodeidx ppmktp,DBC_SELECT cketemu,DMAP mupdrute3110); 
+
+SPCALCS(sptransg4)
+DO_LIB ap_dbclc(DNAME dupdppmpil5 ,DCOMMAND UPDATE,DTARGET ppmprmidx ppmprm,DMAP mupdppmpil5);
+
+SPCALCS(sptransg5)
+DO_LIB ap_dbclc(DNAME dupdtkdpil6,DCOMMAND UPDATE,DTARGET tkdprmidx tkdprm, DMAP mupdtkdpil6);
+
+SPCALCS(sptransg6)
+DO_LIB_IF cjoinppm7_1   ap_dbclc(DNAME dupdbtf7,DCOMMAND UPDATE,DTARGET btfprmidx btfprm,DMAP mupdbtf7);
+DO_LIB_IF cjoinppm7_1   ap_dbclc(DNAME dupdbrd7,DCOMMAND UPDATE,DTARGET brdotoidx btfbrdoto,DMAP mupdbrd7);
+DO_LIB_IF cjoinppd7_1   ap_dbclc(DNAME dupdppd7,DCOMMAND DELETE,DTARGET ppdotoidx btfbukoto,DMAP mupdppd7);
+DO_LIB_IF cjoinppm7_1   ap_dbclc(DNAME dupdppm7,DCOMMAND UPDATE,DTARGET ppmbukidx btfnobuk,DMAP mupdppm7);
+
+SPCALCS(sptransg7)
+DO_LIB_IF cpilih8 ap_dbclc(DNAME dupdppmvoid,DCOMMAND UPDATE,DTARGET ppmprmidx ppmprm, DMAP mupdppmvoid);
+DO_LIB_IF cpilih9 ap_dbclc(DNAME dupdppmopen,DCOMMAND UPDATE,DTARGET ppmprmidx ppmprm, DMAP mupdppmopen);
+DO_LIB_IF cpil10  ap_dbclc(DNAME dupdcabppm,DCOMMAND UPDATE,DTARGET ppmprmidx ppmprm, DMAP mupdcabppm);
+
+SPCALCS(sptransg8)
+DO_LIB_IF cpil11 ap_dbclc(DNAME dupdlokpaket, DCOMMAND UPDATE_RANGE, DTARGET ppmprmidx ppmprm, DMAP mupdcabppm);
+
+SPCALCS(sptransg9)
+DO_LIB ap_dbclc(DNAME dupdbrg12,DCOMMAND UPDATE,DTARGET brgprmidx brgprm, DMAP mupdbrg12);
+
+
+POSTING(trans)
+  PST_COMMAND      sptrans
+
+POSTING(transg1)
+  PST_COMMAND      sptransg1
+
+POSTING(transg2)
+  PST_COMMAND      sptransg2
+
+POSTING(transg3)
+  PST_COMMAND      sptransg3
+
+POSTING(transg4)
+  PST_COMMAND      sptransg4
+
+POSTING(transg5)
+  PST_COMMAND      sptransg5
+
+POSTING(transg6)
+  PST_COMMAND      sptransg6
+
+POSTING(transg7)
+  PST_COMMAND      sptransg7
+
+POSTING(transg8)
+  PST_COMMAND      sptransg8
+
+POSTING(transg9)
+  PST_COMMAND      sptransg9
+
+END_SCREEN
+

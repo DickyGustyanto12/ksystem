@@ -1,0 +1,249 @@
+SCREEN 3129 QUERY_TYPE t.InfoToko
+SCR_FILE cmp
+SCR_LOGFLD cmpkode 
+/*SCR_AUTO_QRYFLD cmptelpsms      
+SCR_AUTO_EQLFLD g_usrkode   */
+
+LOCAL
+PGM_FIELDS
+ltomdet_d    	STRING		21
+ltomdet_2d    	STRING		21
+ltomdet_3d    	STRING		21
+ltomdet_lht   	STRING		21
+ltomdet_lht2   	STRING		21
+ltomdet_lht3   	STRING		21
+lstskrm        	STRING		21
+l2590           INT2             2
+lm2590          STRING          15
+
+IMAGE(master) {BASE_ROW=2} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/------------------------------------\
+ /----------------------------------\ 
+                                   
+     _______________________        
+     _______________________        
+     _______________________        
+    spasi
+     _______________________
+     _______________________
+     _______________________
+    spasi
+ \----------------------------------/ 
+\------------------------------------/
+
+FIELD(master)
+cmptelpsms    PROTECT QPROTECT   INPUTRI          1
+cmpkode              ALLCAPS            INPUTRI          2
+cmpnama              ALLCAPS            INPUTRI          2
+ltomdet_d  	     TOMBOL	        INPUTRI     	  11 /* Tombol Detil d*/
+ltomdet_2d  	     TOMBOL	        INPUTRI     	  11 /* Tombol Detil d*/
+ltomdet_3d  	     TOMBOL	        INPUTRI     	  11 /* Tombol Detil d*/
+
+IMAGE(master2) {BASE_ROW=2} {FRSFLD_BACKUP} {LSTFLD_ADVANCE} {IMG_DEFAULT=master}
+/------------------------------------\
+ /----------------------------------\ 
+                                   
+     _______________________        
+     _______________________        
+     _______________________        
+
+    spasi
+    spasi
+    spasi
+ \----------------------------------/ 
+\------------------------------------/
+
+FIELD(master2)
+cmptelpsms    PROTECT QPROTECT   INPUTRI          1
+cmpkode              ALLCAPS            INPUTRI          2
+cmpnama              ALLCAPS            INPUTRI          2
+
+DEFAULTS(master)
+ltomdet_d    	INIT        "1d.Hutang"
+ltomdet_2d    	INIT        "2d.Pembayaran"
+ltomdet_3d    	INIT        "3d.Pengiriman"
+ltomdet_lht   	INIT        "Lihat Detil"
+ltomdet_lht2   	INIT        "Lihat Detil"
+ltomdet_lht3   	INIT        "Lihat Detil"
+/*cmptelpsms      INIT_QUERY  {g_usrkode}*/
+l2590           INIT        2590
+lm2590          INIT        m2590
+
+EDITS(master)
+e.mandatoryToko  	cmpkode  		MANDATORY
+
+MAP(m2590)
+g_usrkode       r_string1  REPLACE
+g_scrnumstr     r_string2  REPLACE
+
+HOOKS(master)
+CLICKED		cur_field=ltomdet_d 	DO_LIB ap_nxpst(l2590,lm2590);
+
+IMAGE(transt) 
+/------------------------------------\
+ /----------------------------------\ 
+  t.Fak   ______________
+  i.Tgl   ______________ 
+  i.Jtp   ______________
+  i.Total ______________
+  i.Sisa  ______________
+  t.Dvs   ______________
+         ______________             
+ \----------------------------------/ 
+\------------------------------------/
+
+IMAGE(trans)
+    
+FIELD(transt)
+ppmnobuk        ALLCAPS                 INPUTRI 1
+ppmtglfak	NOCHANGE {DD-MM-YY} NOLIMIT      INPUTRI 2
+ppmtgljtp	PROTECT	{DD-MM-YY}      INPUTRI 2
+ppmtothrg       PROTECT			INPUTRI 3
+ppmsisa         PROTECT			INPUTRI 3
+ppmdvs          PROTECT			INPUTRI 3
+ltomdet_lht	TOMBOL	        INPUTRI    11 /* Tombol Detil d*/
+
+CALCS()
+c1          "1"
+
+MAP(mmap)
+ppmnobuk   r_string1   REPLACE
+c1         r_string2   DO_CALC
+
+HOOKS(transt)
+CLICKED   cur_field=ltomdet_lht 	DO_FLY 2508 mmap    
+
+CALCS()
+cpiutang    ppmdata=="DTPIU"
+
+SUBFILE(trans)
+SFL_SELECT   cpiutang
+SFL_LINES(30)        
+SFL_TITLE(transt)
+SFL_SORT_UPDOWN UP
+SFL_SORT_BY_FIELD ppmtgljtp       
+SFL_NO_BLANK_LINES
+
+SFL_TARGET
+ppmstsplgidx   gv_INPG cmpkode 
+
+IMAGE(transat) 
+/------------------------------------\
+ /----------------------------------\ 
+  t.NoBuk  : ______________
+  i.Tgl    : ______________
+  i.Total  : ______________
+            ______________      
+ \----------------------------------/ 
+\------------------------------------/
+
+IMAGE(transa)
+    
+FIELD(transat)
+bkmnobuk        NOCHANGE                INPUTRI 1
+bkmtgl   	PROTECT	{DD-MM-YY}      INPUTRI 2
+bkmtotal        PROTECT			INPUTRI 3
+ltomdet_lht2	TOMBOL	        INPUTRI    11 /* Tombol Detil d*/
+ 
+CALCS()
+c2        "2" 
+
+MAP(mmapa)
+bkmnobuk   r_string1   REPLACE
+c2         r_string2   DO_CALC
+
+HOOKS(transat)
+CLICKED		cur_field=ltomdet_lht2 	DO_FLY 2508 mmapa
+
+CALCS()
+cbulanini   bkmtgl>=ststglprjgl
+
+SUBFILE(transa)
+SFL_SELECT   cbulanini
+SFL_LINES(30)        
+SFL_TITLE(transat)
+SFL_NO_BLANK_LINES
+
+SFL_TARGET
+bkmkodstsjns   cmpkode gv_CLSD
+
+IMAGE(transbt) 
+/------------------------------------\
+ /----------------------------------\ 
+  t.Fak          ______________
+  t.Tgl          ______________
+  t.Dvs          ______________
+  t.StsKrman     ______________
+  t.TglTibTuj    ______________
+                ______________             
+ \----------------------------------/ 
+\------------------------------------/
+
+IMAGE(transb)
+    
+FIELD(transbt)
+ppmnobuk        NOCHANGE                INPUTRI 1
+ppmtglfak       PROTECT {DD-MM-YYYY}    INPUTRI 4
+ppmdvs          PROTECT			INPUTRI 3
+lstskrm         PROTECT			MEDIUM  3
+ppmtglkrm       PROTECT {DD-MM-YYYY}    MEDIUM  4
+ltomdet_lht3	TOMBOL	        INPUTRI    11 /* Tombol Detil d*/
+
+EDITS(transbt)
+e.Validate   ppmnobuk   VALIDATE ppmbukidx mppm 0
+
+CALCS()
+cproses   "Dalam Proses"
+ckirim    "Dikirim"
+ctiba     "Tiba Di Tujuan"
+cksg       BLANKS
+cprosesok  ppmstskrm=="450" || ppmstskrm=="451" || ppmstskrm=="453" ||ppmstskrm=="455"
+ckirimok     ppmstskrm=="456" || ppmstskrm=="457" || ppmstskrm=="458" 
+ctibaok      ppmstskrm =="KRM"
+cksgok     ppmstskrm!="450" && ppmstskrm!="451" && ppmstskrm!="453" && ppmstskrm!="455" &&ppmstskrm!="456" && ppmstskrm!="457" && ppmstskrm!="458" && ppmstskrm!="KRM"
+
+MAP(mppm)
+ppmnobuk  ppmnobuk    REPLACE
+cksg      lstskrm     DO_CALC_IF cksgok
+cproses   lstskrm     DO_CALC_IF cprosesok
+ckirim    lstskrm     DO_CALC_IF ckirimok  
+ctiba     lstskrm     DO_CALC_IF ctibaok  
+
+MAP(mmapb)
+ppmnobuk   r_string1   REPLACE
+c1         r_string2   DO_CALC
+
+HOOKS(transbt)
+CLICKED   cur_field=ltomdet_lht3 	DO_FLY 2508 mmapb    
+   
+CALCS()
+cincl       ppmstskrm != BLANKS && ppmstskrm!="CLSD" && (ppmsts=="INPG" || ppmsts=="CLSD")
+
+SUBFILE(transb)
+SFL_SELECT   cincl    
+SFL_LINES(30)        
+SFL_TITLE(transbt)
+SFL_NO_BLANK_LINES
+
+SFL_TARGET
+ppmdatpossts   gv_dtpiu cmpkode 
+
+
+CALCS()
+c0          0
+
+PERMIT(master)
+PMT_ADD_COND   c0
+PMT_UPDALL_COND   c0
+PMT_DEL_COND   c0
+
+PERMIT(trans)
+PMT_ADD_COND   c0
+PMT_DEL_COND   c0
+
+PERMIT(trans2)
+PMT_ADD_COND   c0
+PMT_UPDALL_COND   c0
+PMT_DEL_COND   c0
+  
+END_SCREEN

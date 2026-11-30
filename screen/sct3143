@@ -1,0 +1,175 @@
+SCREEN 3143 QUERY_TYPE t.SalesEvent
+SCR_FILE bia
+SCR_LOGFLD biakode  
+SCR_NXT_POSTING 4578
+SCR_NXT_MAP	mnext
+SCR_NXT_COND	cpost
+
+MAP(mnext)
+biakode		r_string1	REPLACE
+
+CALCS()
+cpost		biasts == "OPEN"
+	
+LOCAL
+PGM_FIELDS
+ltitikkeramaian         STRING          21
+ltipeaktivitas          STRING          21
+   lurl  		STRING		40 
+   ltoken		STRING		50 
+   luid  		STRING		25 
+   lcustom_id           STRING		25 
+
+   lreturnlabel 	STRING		50
+   lexpectedreturnvalue STRING		50
+   lreqmstlabels        STRING          201
+   lreqmstfields        STRING          201
+   lmsttitle            STRING          21
+   lmstlabels           STRING          201
+   lmstfields           STRING          201
+   lmstnamamap		STRING		21
+   ldetlabels           STRING          201
+   ldetfields           STRING          201
+   ldetnamamap		STRING		21
+   lsaveflg		INT2		2
+
+   lurl2  		STRING		80 
+   ldb2   		STRING		40 
+   lusrname2  		STRING		40 
+   lpassword2  		STRING		40 
+   lreqmstlabels2       STRING          201
+   lreqmstfields2       STRING          201
+   lmstlabels2          STRING          201
+   lmstfields2          STRING          201
+
+IMAGE(master) 
+/------------t.SalesEvent----------\
+|/--------------------------------\|
+||i.Data      :_______________    ||
+||i.Status    :_____              ||
+||i.Cab       :______________     ||
+||i.Nomor     :_______________    ||
+||t.TiKer     :_______________    ||
+||t.TypeAct   :_______________    ||
+|\--------------------------------/|
+|/--------------------------------\|
+||t.TglMulai  :_______________    ||
+||t.TglSls    :_______________    ||
+||t.TgtUnit   :_______________    ||
+||t.TgtCust   :_______________    ||
+||t.EstBia    :_______________    ||
+||i.Rek       :_______________    ||
+|\--------------------------------/|
+\----------------------------------/
+
+FIELD(master)
+biadata			PROTECT			INPUTRI		2
+biasts			PROTECT			INPUTRI		3 
+biacab			ALLCAPS			INPUTRI		5
+biakode			PROTECT SCROLL		INPUTRI		6
+bianip 			ALLCAPS SCROLL		INPUTRI		7
+biajns 			ALLCAPS SCROLL		INPUTRI		8
+
+biatglbyr		NONE	{DD-MM-YY}	INPUTRI		21
+biatgljtp		NONE	{DD-MM-YY}	INPUTRI		22
+biaplafon		NUMERIC			INPUTRI		23
+biatotabn		NUMERIC			INPUTRI		24
+biatotal		NUMERIC			INPUTRI		25
+bianobbm		ALLCAPS SCROLL		INPUTRI		26
+
+DEFAULTS(master)
+biasts			INIT_ADD	OPEN
+biadata			INIT        	EVENT
+biadata			INIT_QUERY	EVENT
+biadata			INIT_UPDATE	EVENT
+ltitikkeramaian         INIT            TITIKKERAMAIAN
+ltipeaktivitas          INIT            TIPEAKTIVITAS 
+   lurl         INIT    "https://www.waboxapp.com/api/send/chat"
+   ltoken       INIT    "78caf3d90c943be9c5e77bef50eba1705b57eabfa2f32"
+   luid         INIT    "628112761114"
+   lcustom_id   INIT    "MSG-3212"
+
+   lreqmstlabels   INIT   "token+uid+to+custom_id+text"
+   lreqmstfields   INIT   "ltoken+luid+lto+lcustom_id+lpesan"
+   lreturnlabel    INIT   "" /*"succes"*/
+   lexpectedreturnvalue  INIT "" /* "true"*/
+   lmsttitle    INIT   ""
+   lmstlabels   INIT   ""   /*"token+uid+to+custom_id+text"*/
+   lmstfields   INIT   ""   /*"ppmnobuk+ppmtglfak+ppmcab+ppmtothrg"*/
+   lmstnamamap  INIT   ""
+   ldetlabels   INIT   ""   /*"NoUrut+NoBBM+Keterangan+Type+Jumlah"*/
+   ldetfields   INIT   ""   /*"ppdnourt+ppdnobbm+ppdket+ppddk+ppdjml"*/
+   ldetnamamap  INIT   "mdet"
+   lsaveflg	INIT	1
+
+   lurl2         INIT    "https://sandbox.honda-ku.com/api/auth/get_tokens"
+   ldb2          INIT    "hoki"
+   lusrname2     INIT    "b2b_nss"
+   lpassword2    INIT    "b2b_nss"
+   lreqmstlabels2   INIT   "db+usrname+password"
+   lreqmstfields2   INIT   "ldb2+lusrname2+lpassword2"
+   lmstlabels2   INIT   "token"   /*"token+uid+to+custom_id+text"*/
+   lmstfields2   INIT   "ltoken2"   /*"ppmnobuk+ppmtglfak+ppmcab+ppmtothrg"*/
+
+
+EDITS(master)
+e.Mandatory 	biacab		MANDATORY
+e.Mandatory 	bianip		MANDATORY
+e.Mandatory 	biajns		MANDATORY
+e.Mandatory 	biatglbyr       MANDATORY
+e.Mandatory 	biatgljtp       MANDATORY
+e.Mandatory 	biaplafon       MANDATORY
+e.Mandatory 	biatotabn       MANDATORY
+e.Mandatory 	biatotal        MANDATORY
+e.ValidateCab 	biacab 		VALIDATE cabstskodidx mcab scab  {Pgv_INPG}
+/*e.ValidateBbm bianobbm	VALIDATE bbggolnoidx mbbg sbbgRL {Pgv_05}*/
+e.Validate	bianip	VALIDATE tbddatkodidx mtbd stbd {Pgv_dttabel} {Pgv_infoumum} {Pltitikkeramaian}
+e.Validate	biajns	VALIDATE tbddatkodidx mtbd2 stbd2 {Pgv_dttabel} {Pgv_infoumum} {Pltipeaktivitas}
+e.Mandatory 	bianobbm	MANDATORY
+
+MAP(mtbd)
+tbdkode			bianip				REPLACE
+
+MAP(mtbd2)
+tbdkode			biajns				REPLACE
+
+MAP(mcab)
+cabkode			biacab				REPLACE
+
+/*MAP(mbbg)
+bbgno			bianobbm			REPLACE*/
+
+CALCS()
+cnomer     	STRIP(biadata) + STRIP(biacab) 
+cstsOPEN	biasts == "OPEN"
+cotY       	stsotobukti == "Y" 
+cotYadd       	stsotobukti == "Y" && g_curcmd == 1
+cok             g_usrkode != "ROOT" && g_usrkode != "1027490"
+
+MAP(mnomer)
+cnomer		biakode		DO_CALC_IF cotYadd
+
+HOOKS(master)
+AFTER_INPUT 	cur_field=biacab        DO_MAP SHOW mnomer
+
+MAP(maddbia)
+biakode    biakode   REPLACE
+
+PERMIT(master)
+  PMT_UPDALL_COND cstsOPEN
+  PMT_DEL_COND cstsOPEN
+
+SPCALCS(sadd)
+DO_LIB_IF cotY	 	ap_dbclc(DNAME daddbia,DCOMMAND ADD_SUB,DFILE bia,DLTARGET biadatjnskod biadata biajns biakode,DLLEN {stspjbuk},DMAP maddbia);
+
+SPCALCS(spcal1)
+  DO_LIB ap_rqjsp(lurl2,lmsttitle,lreqmstlabels2,lreqmstfields2,lreturnlabel,lexpectedreturnvalue,lmstlabels2,lmstfields2,lmstnamamap,ldetlabels,ldetfields,ldetnamamap,lsaveflg);
+
+  DO_LIB_IF cok  ap_rqjsp(lurl,lmsttitle,lreqmstlabels,lreqmstfields,lreturnlabel,lexpectedreturnvalue,lmstlabels,lmstfields,lmstnamamap,ldetlabels,ldetfields,ldetnamamap,lsaveflg);
+
+POSTING(master)
+  PST_SUB_ADDCMD sadd
+  PST_ADDCMD spcal1
+  PST_UPDCMD spcal1 
+
+END_SCREEN

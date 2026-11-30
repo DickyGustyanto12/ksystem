@@ -1,0 +1,279 @@
+SCREEN 4405 APP_TYPE s.PostingTmBrg  
+SCR_NXT_POSTING 4406 
+SCR_NXT_MAP mnext
+
+/*****************************************
+Screen ini mengerjakan:
+-master local, dengan info nomer bukti=lnobuk, di master ini menjalankan
+	   -jika g_batalpst == 1 (batal posting) melakukan scanbrd utk
+	    menghitung sisa dan sisa rencana, jika sama maka barang masih
+	    belum dipakai. dan batal posting bisa dijalankan
+	   -jika g_batalpst == 1, menghapus semua record brd yg = no.bukti beli.
+	   -jika g_batalpst == 1, menghapus semua record brt yg = no.bukti beli.
+	   -jika g_batalpst == 1, menghapus semua record ssu yg = no.bukti beli.
+           -scanbim untuk menghitung total biaya Import (bim) 
+
+-trans mtd, menghitung rata2 biaya import (bim) dan dibebankan ke barang,
+            dengan perhitungan (mtdtotfak/mtstotal) * totalbiaya import dan
+	    di updatekan ke mtdjml2 (Jumlah Biaya per Barang)
+
+-trans2 ppt, adalah data perlengkapan atau rangka dan mesin. setiap record 
+	    rangka mesin (DTBRM) ditambah ke ssu. dan semua record ppt
+	    (DTBRM + DTPLENAGKAP) ditambahkan ke brd.
+
+******************************************/
+LOCAL
+PGM_FIELDS
+   lnamamap		STRING		31 
+   lfieldbrdmsk  	STRING		31 
+   lnobuk 		STRING		21 
+   lmtdnobuk    	STRING		21 
+   lN     		STRING		2 
+   l01     		DFLOAT		8 
+   lBR     		STRING		3 
+   ljmlbia		DFLOAT		8 
+   lbrdsisprc	    	DFLOAT		8 
+   lbrdsisa  	    	DFLOAT		8 
+   lnobatal	    	STRING		21 
+   lmtsdvs   		STRING		21
+   lmtscab   		STRING		21
+   lthbl21   		STRING		21
+   lversi    		STRING		21
+
+/*--------------djoinbrd--------------*/
+MAP(mscanbrd)
+brdsisa   	lbrdsisa  		REPLACE
+brdsisprc 	lbrdsisprc		REPLACE
+
+DBCALCS(dbscanbrd)
+	DBC_COMMAND	SCANSCAN
+   	DBC_TARGET      brdbukbrgidx      lnobuk
+        DBC_SUM_MAP     mscanbrd 
+
+/*------------------djoinubr--------------*/
+DBCALCS(djoinubr)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	ubrbrgdatkod   mtdbrg gv_dtukrwrn mtdukrwrn
+
+MAP(mnext)
+lnobuk		r_string10	REPLACE
+lmtsdvs		r_string5 	REPLACE
+lthbl21		r_string6 	REPLACE
+
+IMAGE(master) 
+/-------------------------Posting Pembelian------------------------------------\
+|              Nomor. Bukti  : ______________                                  |
+|-------------------t-----------------t-----------t------------------|---------|
+|    No.Faktur      | Kode Barang     |   Tgl     |    Total         |Divisi   |
+\-------------------.-----------------.-----------.------------------.---------/
+
+FIELD(master)
+   lnobuk   ALLCAPS             INPUTRI  	3 
+
+DEFAULTS(master)
+l01		INIT	0.01
+lBR		INIT	BR
+lN		INIT	N
+lnobuk		INIT	{r_string10}
+lnobatal	INIT	{r_string20}
+lfieldbrdmsk	INIT	"brdpbbl"
+lmtsdvs		INIT	{r_string5}
+lmtscab		INIT	{r_string7}
+lthbl21		INIT	{r_string6}
+lversi 		INIT	v.20.04.26.1534
+
+IMAGE(trans) 
+| _______________   | _______________ | _____________________ |_________|_________|
+
+FIELD(trans)
+   mtdnobuk      NOCHANGE SCROLL	INPUTRI     1 
+   mtdnoll       PROTECT SCROLL 	INPUTRI     2 
+   mtdbrg        PROTECT SCROLL		INPUTRI     3 
+   mtdlok        PROTECT SCROLL		INPUTRI     4 
+   mtsjml        PROTECT        	INPUTRI     5 
+
+EDITS(trans)
+No.Faktur tidak ada mtdnobuk VALIDATE mtsbukidx mmts 0
+
+MAP(mmts)
+mtstotal 	mtstotal 	REPLACE
+mtstgl		mtstgl		REPLACE
+
+SUBFILE(trans)
+SFL_LINES(15)    /* Rumusnya : 23 - base_row trans */
+
+SFL_TARGET
+mtdbukbbmidx   lnobuk   
+
+IMAGE(trans2) 
+ _______________ ___________________________ _____________ ________________
+
+FIELD(trans2)
+   pptnobuk          NOCHANGE         		NONE      1 
+   pptbrg   	     NOCHANGE SCROLL  		NONE	  2
+   pptrangka         PROTECT SCROLL          	NONE      3
+   pptmesin          PROTECT SCROLL          	NONE      4
+
+EDITS(trans2)
+. pptbrg VALIDATE brgdatkodidx mbrg 0 {Pgv_dtbarang}
+
+MAP(mbrg)
+brgsat		brgsat		REPLACE
+
+SUBFILE(trans2)
+SFL_LINES(3)   
+
+SFL_TARGET
+pptbukotodat   mtdnobuk mtdoto 
+
+/*----------------dupdmtd--------------*/
+CALCS()
+cbiaya			(mtdsubtot/mtstotal) * ljmlbia
+cbulat      		DO_LIB ap_bulat(mtdjml2,l01,&mtdjml2,lN);
+
+MAP(mupdmtd)
+cbiaya		mtdjml2   DO_CALC
+cbulat		mtdjml2   DO_CALC
+
+MAP(mscanbim)
+bimtotal	ljmlbia		REPLACE
+
+DBCALCS(dbscanbim)
+   	DBC_COMMAND     SCANSCAN
+   	DBC_TARGET      bimbukurtidx   mtdnobuk
+        DBC_SUM_MAP     mscanbim 
+
+MAP(mmapmap)
+mtdnobuk	lmtdnobuk	 REPLACE
+
+DBCALCS(dmapmap)
+DBC_COMMAND MAPMAP
+DBC_MAP     mmapmap
+
+/*--------------daddubr---------------*/
+MAP(maddubr)
+mtdbrg		ubrbrg		 REPLACE
+gv_dtukrwrn	ubrdata		 REPLACE
+mtdukrwrn	ubrkode          REPLACE
+
+/*------------------daddbrd ---------------*/
+CALCS()
+cBRDTBRM	g_batalpst == 0 && pptdata == gv_dtbrm
+cplhINPG	mtstype2 == "INPG"
+cplhINTR	mtstype2 == "INTR"
+cplhINHO	mtstype2 == "INHO"
+cplhINTB	mtstype2 == "INTB"
+cINTR		"INTR"
+cINHO		"INHO"
+cINTB		"INTB"
+
+MAP(maddbrd)
+   gv_INPG		brdsts		REPLACE_IF cplhINPG
+   cINTR  		brdsts		DO_CALC_IF cplhINTR
+   cINHO  		brdsts		DO_CALC_IF cplhINHO
+   cINTB  		brdsts		DO_CALC_IF cplhINTB
+   mtdscr		brdscr		REPLACE
+   mtdtglfak   		brdtgl   	REPLACE
+   g_tgltrn 		brdtgltrn      	REPLACE
+   mtdplg		brdsup   	REPLACE
+   
+   mtdnobuk		brdnobuk   	REPLACE
+   pptbrg		brdbrg   	REPLACE
+/*   pptwarna             brdukrwrn       REPLACE*/
+   mtdlok               brdlok          REPLACE
+   brgsat               brdsat          REPLACE
+   mtdsatbsr		brdjmlsat	REPLACE  /* Jumlah x satuan */
+
+   pptjml		brdpbbl  	REPLACE  /* Jumlah Satuan Kecil */
+   brdpbbl		brdsisa     	REPLACE
+   brdpbbl  		brdsisprc       REPLACE
+   ppthrg 		brdhrg   	REPLACE
+   mtdoto		brdppdoto	REPLACE
+
+   mtdkat               brdkat          REPLACE
+   mtdnobbm             brdnobbm        REPLACE
+   mtscab		brdcab		REPLACE
+
+   pptrangka          	brdnorangka     REPLACE           /* No.Rangka */
+   pptmesin           	brdnomesin      REPLACE           /* No.Mesin */
+   pptbpkb              brdbpkb         REPLACE           /* No.BPKB    */
+   pptnopol             brdnopol        REPLACE           /* No.Pol */
+   ppttahun             brdthbrg        REPLACE           /* Tahun Motor */
+
+/*----------------dupdppt--------------*/
+CALCS()
+cDTBRM_sama		pptdata == gv_dtbrm || pptdf1 == pptjml
+cbedatrm		pptdata == gv_dtplengkap && pptdf1 != pptjml /*pptdf1=Jml Paket Asli*/
+cCLSD			"CLSD"
+
+MAP(mupdppt)
+   brdoto		pptbrdoto	   REPLACE
+   cCLSD		pptsts		   DO_CALC_IF cDTBRM_sama
+   gv_INPG		pptsts		   REPLACE_IF cbedatrm
+
+MAP(maddssu)
+   mtdkat      		ssutype       	REPLACE /* Kategori */
+   mtstgl	        ssutglfak       REPLACE
+   mtsplg		ssuplg		REPLACE
+   mtsnobuk 	        ssunobuk        REPLACE
+   pptbrg               ssubrg          REPLACE     
+   pptrangka            ssurangka       REPLACE     
+   pptmesin             ssumesin        REPLACE     
+   pptwarna             ssuwarna        REPLACE     
+   ppttahun             ssutahun        REPLACE     
+
+   pptbpkb    	        ssubpkb         REPLACE
+   pptnopol             ssunopol        REPLACE
+   gv_blmisi            ssulokbpkb      REPLACE
+   gv_INPG              ssusts          REPLACE
+
+CALCS()
+cbeda		mtdnobuk != lmtdnobuk 
+cbiaexY		stssisbiaex == "Y"
+cBRukrwrn0	mtdukrwrn != BLANKS && brgytukr == "Y" && stssetukrbrg == "Y" && djoinubr == 0 
+
+cBRstsOPEN	g_batalpst == 0 && mtdsts == "OPEN" 
+cbtl       	g_batalpst == 1 
+cok		g_batalpst == 0 || lbrdsisa == lbrdsisprc && CHKTG(mtstgl) == 1
+cbtl_ok		g_batalpst == 1 && lbrdsisa == lbrdsisprc
+cbrtPB		brttype == "PB" 
+cnamamap	"maddbrd"
+
+MAP(mmapmap2)
+DEBUG cnamamap	lnamamap	 DO_CALC
+
+DBCALCS(dmapmap2)
+DBC_COMMAND MAPMAP
+DBC_MAP     mmapmap2
+
+
+SPCALCS(spmaster)
+IF cbtl dbscanbrd
+DO_LIB_IF cbtl_ok ap_dbclc(DNAME ddelbrd,DCOMMAND DELETE_RANGE,DTARGET brdbukbrgidx lnobuk);
+DO_LIB_IF cbtl ap_dbclc(DNAME ddelbrt,DCOMMAND DELETE_RANGE,DTARGET brtbuknoidx lnobuk,DBC_COND cbrtPB);
+DO_LIB_IF cbtl ap_dbclc(DNAME ddelssu,DCOMMAND DELETE_RANGE,DTARGET ssubukidx lnobuk);
+
+SPCALCS(sptrans)
+IF cbeda dbscanbim
+DO_LIB_IF cbiaexY ap_dbclc(DNAME dupdmtd,DCOMMAND UPDATE,DTARGET mtdprmidx mtdprm,DMAP mupdmtd);
+DO_LIB_IF cBRukrwrn0 ap_dbclc(DNAME daddubr,DCOMMAND ADD,DFILE ubr,DMAP maddubr);
+dmapmap
+
+SPCALCS(sptrans2)
+dmapmap2
+DO_LIB_IF cBRstsOPEN ap_adbrd(lnamamap,lfieldbrdmsk,gv_PB);  /*Paramater 2 pptbrdoto, dipakai batal posting */
+DO_LIB_IF cBRDTBRM ap_dbclc(DNAME daddssu,DCOMMAND ADD,DFILE ssu,DMAP maddssu);
+DO_LIB ap_dbclc(DNAME dupdppt,DCOMMAND UPDATE,DTARGET pptprmidx pptprm,DMAP mupdppt);
+
+POSTING(master)
+PST_COMMAND spmaster
+
+POSTING(trans)
+PST_COMMAND sptrans
+PST_COND cok
+
+POSTING(trans2)
+PST_COMMAND sptrans2
+PST_COND cok
+
+END_SCREEN

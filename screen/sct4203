@@ -1,0 +1,114 @@
+SCREEN 4203 APP_TYPE s.PostingJM 
+SCR_TGLTRN_PASS_OK 
+
+LOCAL
+PGM_FIELDS
+   lnobuk 		STRING		 21 
+   lJM    		STRING		 5 
+   lbkdtype    		STRING		 2  
+   lsysdate		DATE		 4
+   ltgl    		DATE		 4
+   ltime		INT2		 2
+   lnamamap		STRING		  31
+   l1     		INT2  		  2 
+
+IMAGE(master) 
+/--------------------------------------------------------------------------------------\
+|              i.NoBuk       : ____    t.Ok                                            |
+|--------------------------------------------------------------------------------------|
+|   Tekan Enter Hingga Data di Bagian Detil muncul, Kemudian Tekan End R               |
+\--------------------------------------------------------------------------------------/
+
+FIELD(master)
+   lnobuk    ALLCAPS             	INPUTRI  2
+
+CALCS()
+cini_rekkasbank		(bbgbbantu == "KK" || bbgbbantu == "KS" || bbgbbantu == "BK")
+
+MAP(mbukti)
+cabgrup		jrncom		REPLACE_IF cini_rekkasbank
+bkdbukll	jrnnobuk2	REPLACE
+
+DEFAULTS(master)
+l1		INIT		1
+ltime		INIT		SYSTIME
+lsysdate	INIT		{g_tgltrn}
+lnobuk  	INIT		{r_string1}
+ltgl    	INIT		{r_date1}
+lJM  		INIT		JM
+lnamamap	INIT		"mbukti"
+
+/****************************************************************************/
+IMAGE(transt) 
+/--------------t--------t----------t---t-------------------t----t-----t-----\
+| No.Bukti     | Tanggal|No.Rek    |Y/T| Jumlah            |Sts |i.Cab|i.Dvs|
+|--------------|--------|----------|---|-------------------|----|-----|-----|
+
+
+
+
+
+
+
+
+
+
+\--------------.--------.----------.---.-------------------.----.-----.-----/
+
+IMAGE(trans) 
+|______________|________|__________| _ |________________.__|____|_____|_____|
+
+FIELD(trans)
+   bkdnobuk  	NOCHANGE   	     NONE    1
+   bkdtgl	PROTECT	{DD-MM-YY}   NONE    2
+   bkdnobbm     PROTECT    	     NONE    3 
+   bkdtype     	PROTECT    	     NONE    4
+   bkdjml       PROTECT    	     NONE    5 
+   bkdsts	PROTECT	   	     NONE    6
+   bkdcab	PROTECT SCROLL       NONE    7
+   bkddvs       PROTECT SCROLL       NONE    8
+
+EDITS(trans)
+e.MandatoryBbm bkdnobbm VALIDATE bbgnoidx mbbg 0
+e.MandatoryCab bkdcab VALIDATE cabstskodidx mcab2 0 {Pgv_INPG}
+
+MAP(mbbg)
+bbgytbbantu	bbgytbbantu	REPLACE
+bbgbbantu	bbgbbantu	REPLACE
+
+MAP(mcab2)
+cabgrup		cabgrup		REPLACE
+
+SUBFILE(trans)
+SFL_LINES(10) 
+SFL_TITLE(transt)
+
+SFL_TARGET
+bkdbukurtidx   lnobuk
+
+CALCS()
+ctglOK		CHKTG(bkdtgl) == 1 
+
+MAP(mupdbkm)
+gv_CLSD		bkmsts	   	   REPLACE
+
+MAP(mupdbkd)
+gv_CLSD		bkdsts	   	   REPLACE
+
+MAP(mmapmap)
+bkdtype		lbkdtype			REPLACE
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+DO_LIB ap_dbclc(DNAME dupdbkm,DCOMMAND UPDATE,DTARGET bkmbukidx bkdnobuk,DMAP mupdbkm);
+DO_LIB ap_dbclc(DNAME dupdbkd,DCOMMAND UPDATE,DTARGET bkdprmidx bkdprm,DMAP mupdbkd);
+DO_LIB ap_adjrn(l1,bkdnobbm,bkdnobuk,bkdket,lbkdtype,lJM,bkdjml,bkmtgl,bkmscr,bkdcab,bkdbisnis,bkddvs,g_str_empty,bkdurt,lnamamap);
+/*
+DO_LIB ap_adjrn(l1,bkdnobbm,bkdnobuk,bkdket,lbkdtype,lJM,bkdjml,bkmtgl,bkmscr,bkmcab,bkmbisnis,bkmdvs,g_str_empty,bkdurt,lnamamap);
+*/
+
+POSTING(trans)
+        PST_COMMAND sptrans
+        PST_COND    ctglOK
+
+END_SCREEN

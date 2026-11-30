@@ -1,0 +1,282 @@
+SCREEN 482 QUERY_TYPE t.JadwalArmadaPod
+SCR_FILE tkm
+SCR_LOGFLD tkmnobuk 
+SCR_NXT_POSTING 4731
+SCR_NXT_COND chanyaOPEN
+SCR_NXT_MAP mnext
+SCR_NXT_MSG  IF cond1 t.StsTdkOpen
+             IF cond2 t.TanggalHarusHariIni
+
+
+
+LOCAL
+PGM_FIELDS
+
+ltomdet_d	STRING		21
+ltombold	STRING		21
+lDTAKTIVA	STRING		11
+ldttabel	STRING		11
+linfoexp	STRING		21
+lrute		STRING		21
+lnamacab	STRING		21
+lblanks		STRING		5
+ltgljadwal	DATE		4
+lnopol		STRING		21
+ldum		STRING		5
+
+CALCS()
+chanyaOPEN		tkmsts == "OPEN" && tkmtgl == g_tgltrn
+cond1			tkmsts != "OPEN"
+cond2			tkmtgl != g_tgltrn
+
+MAP(mnext)
+tkmnobuk		r_string1		REPLACE
+
+
+/*-----------------------JOIN---------------------------------*/
+
+
+CALCS()
+cceknopol	svistr1 == lnopol
+
+DBCALCS(djoinsvicektgl)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      svidatbuktgl tkmdata tkmnobuk ltgljadwal
+        DBC_SELECT      cceknopol
+
+
+
+IMAGE(master) 
+/---------------------------------------------------------\
+ /-------------------------------------------------------\
+  i.NoBuk      : _________________ ______________ _______
+  i.Cabang     : _______  ____________________          
+  i.Keterangan : ________________________________________
+ \-------------------------------------------------------/
+| _____________                                 _________ |
+\---------------------------------------------------------/
+
+FIELD(master)
+tkmnobuk		PROTECT SCROLL		INPUTRI 1
+tkmtgl			PROTECT {DD-MM-YYYY}	INPUTRI 2
+tkmsts			PROTECT 		INPUTRI 3
+tkmcab 			ALLCAPS SCROLL		INPUTRI 4
+lnamacab		PROTECT SCROLL		INPUTRI 5
+tkmket			ALLCAPS SCROLL		INPUTRI 6
+
+ltomdet_d		TOMBOL			INPUTRI 7
+tkmdata			PROTECT QPROTECT 	INPUTRI 8
+
+CALCS()
+cnobuk		"JAP" + STRIP(cabtwr) + THBLS(g_tgltrn) 
+cadd_otY        g_curcmd == 1 && stsotobukti == "Y"
+
+
+DEFAULTS(master)
+tkmdata	        INIT      	JDWLARMD
+tkmdata	        INIT_QUERY    	JDWLARMD
+tkmtgl	        INIT		{g_tgltrn}
+tkmtgl	        INIT_QUERY	{g_tgltrn}
+tkmsts		INIT		OPEN
+lDTAKTIVA	INIT		DTAKTIVA
+ldttabel	INIT		DTTABEL
+linfoexp	INIT		INFOEXP
+lrute		INIT		RUTE
+lblanks		INIT		BLANKS
+ltomdet_d       INIT            "1d.List Armada"
+
+EDITS(master)
+e.Kode Cabang Masih Kosong tkmcab MANDATORY
+e.Keterangan Masih Kosong tkmket MANDATORY
+e.Validatecabang	tkmcab	VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+
+MAP(mcab)
+cabkode		tkmcab		REPLACE
+lblanks		lnamacab	REPLACE
+cabnama		lnamacab	REPLACE
+
+MAP(mnobuk)
+cnobuk          tkmnobuk       DO_CALC_IF cadd_otY
+
+HOOKS(master)
+AFTER_INPUT    cur_field=tkmcab      DO_MAP SHOW mnobuk
+
+
+IMAGE(master2)
+/---------------------------------------------------------\
+ /-------------------------------------------------------\
+  i.NoBuk      : _________________ ______________ _______
+  i.Cabang     : _______  ____________________
+  i.Keterangan : ________________________________________
+ \-------------------------------------------------------/
+\---------------------------------------------------------/
+
+FIELD(master2)
+tkmnobuk                PROTECT SCROLL          INPUTRI 1
+tkmtgl                  PROTECT {DD-MM-YYYY}    INPUTRI 2
+tkmsts                  PROTECT                 INPUTRI 3
+tkmcab                  ALLCAPS SCROLL          INPUTRI 4
+lnamacab                PROTECT SCROLL          INPUTRI 5
+tkmket                  ALLCAPS SCROLL          INPUTRI 6
+
+
+/*-----------------------DETAIL----------------------------------*/
+
+
+IMAGE(transt)
+/--------------------------------------------------------------------------------------\
+|_____________________                                                                 |
+|-------------t----------t--------t-----------t-----------t---------t----------t-------|
+|t.Kode       |t.npol    |t.Cabang|t.Volume   | t.Panjang | t.Lebar | t.Tinggi |t.Berat|
+\-------------.----------.--------.-----------.-----------.---------.----------.-------/
+
+FIELD(transt)
+ltombold       TOMBOL          INPUTRI         1
+
+DEFAULTS(transt)
+ltombold       INIT            "d.UntukMelihatDetil"
+
+IMAGE(trans)
+|_____________|__________|________|___________|___________|________|___________|_______|
+
+FIELD(trans)
+tkdnoll		ALLCAPS SCROLL          INPUTRI 1
+tkdstr1         NOCHANGE                INPUTRI 2
+tkdrek		PROTECT SCROLL		INPUTRI 3
+tkdjml          PROTECT                 INPUTRI 4
+tkdjml2         PROTECT                 INPUTRI 5
+tkdjml3         PROTECT                 INPUTRI 6
+tkdjml4         PROTECT                 INPUTRI 7
+tkdjml5         PROTECT                 INPUTRI 8
+
+
+CALCS()
+cvolume                 tkdjml2 * tkdjml3 * tkdjml4
+
+EDITS(trans)
+e.Kode Masih Kosong tkdnoll MANDATORY
+e.Validatearmada tkdnoll VALIDATE brgstsdatbrg mbrg sbrgarmada  {Pgv_INPG} {PlDTAKTIVA}
+
+MAP(mbrg)
+brgkode                 tkdnoll                 REPLACE
+brgprefik               tkdstr1                 REPLACE
+brgcab                  tkdrek                  REPLACE
+brghrgjl                tkdjml2                 REPLACE
+brghrgjl2               tkdjml3                 REPLACE
+brghrgjlakh             tkdjml4                 REPLACE
+cvolume                 tkdjml                  DO_CALC
+brghrgjlakh2            tkdjml5                 REPLACE
+
+
+SUBFILE(trans)
+SFL_LINES(10)
+SFL_TITLE(transt)
+SFL_TARGET tkdbukidx tkmnobuk
+
+SFL_MAP
+tkmnobuk        tkdnobuk        REPLACE
+tkmdata		tkddata		REPLACE
+
+IMAGE(trans2t)
+/----------t-----------t--------t------------t---------------------t-----------\
+|t.npol    |t.Volume   |t.Berat |t.Tanggal   |   t.Rute            |t.NipDriver|
+\----------.-----------.--------.------------.---------------------.-----------/
+
+IMAGE(trans2)
+|__________|___________|________|____________|_____________________|___________|
+
+FIELD(trans2)
+svistr1		PROTECT SCROLL		  INPUTRI 1
+svidf1		PROTECT SCROLL		  INPUTRI 3
+svidf2		PROTECT SCROLL		  INPUTRI 4
+svitgl1		ALLCAPS SCROLL {DD-MM-YY} INPUTRI 5
+svistr3		ALLCAPS SCROLL		  INPUTRI 6
+svistr4		ALLCAPS SCROLL		  INPUTRI 7
+
+CALCS()
+ckonnopol	svistr1 == tkdstr1
+cperiode	THBLS(svitgl1)
+ctglsdhada	djoinsvicektgl == 0
+ctambah         g_curcmd == 1
+
+DEFAULTS(trans2)
+svistr1		INIT_ADD	{tkdstr1}
+svidf1		INIT_ADD	{tkdjml}
+svidf2		INIT_ADD	{tkdjml5}
+
+EDITS(trans2)
+e.Tanggal Masih Kosong svitgl1 MANDATORY
+e.Rute Masih Kosong svistr3 MANDATORY
+e.Nip Driver Masih Kosong svistr4 MANDATORY
+e.Validaterute	svistr3 VALIDATE tbddatkodidx mtbd stbd {Pldttabel} {Plinfoexp} {Plrute} 
+e.ValidateNipDriver svistr4  VALIDATE psmdtkodidx mpsm spsm {Pgv_dtkaryawan} {Pgv_INPG}
+
+MAP(mtbd)
+tbdkode		svistr3         REPLACE
+
+MAP(mpsm)
+psmkode         svistr4         REPLACE
+
+MAP(mcektgl)
+svitgl1         ltgljadwal      REPLACE
+svistr1		lnopol		REPLACE
+
+MAP(misiket)
+cperiode	svikode		DO_CALC
+
+MAP(mdum)
+ldum		ldum		REPLACE
+
+HOOKS(trans2)
+AFTER_INPUT    cur_field=svitgl1 DO_MAP SHOW IF ctambah mcektgl
+AFTER_INPUT    cur_field=svitgl1 DO_MAP SHOW misiket
+
+AFTER_INPUT     cur_keybd=EN DO_MAP SHOW
+                IF ctglsdhada mdum
+                ELSE HKCURSOR STAY
+                HKMSG Inputan Jadwal Tanggal Ini Sudah Ada
+
+SUBFILE(trans2)
+SFL_LINES(5)        
+SFL_TITLE(trans2t)
+SFL_SELECT ckonnopol
+SFL_TARGET svidatbuktyp tkddata tkdnobuk
+
+SFL_MAP	
+tkdnobuk	svinobuk	REPLACE
+tkddata		svidata		REPLACE
+tkdrek		svistr2		REPLACE
+gv_OPEN		svists		REPLACE
+
+/*-----------------------------MAP DAN KONDISI---------------------------------------------*/
+
+MAP(maddbuk)
+tkmnobuk	tkmnobuk	REPLACE
+
+SPCALCS(sbukoto)
+DO_LIB ap_dbclc(DNAME daddbuk,DCOMMAND ADD_SUB,DFILE tkm,DLTARGET tkmbukidx tkmnobuk,DLLEN {stspjbuk},DMAP maddbuk);
+
+POSTING(master)
+   PST_SUB_ADDCMD sbukoto
+
+CALCS()
+ctkmOPEN	tkmsts == "OPEN"
+c0		0
+cboleh		tkmsts == "OPEN" || tkmsts == "INPG"
+
+PERMIT(master)
+	PMT_UPDALL_COND ctkmOPEN
+	PMT_DEL_COND ctkmOPEN
+
+PERMIT(trans)
+	PMT_ADD_COND cboleh
+	PMT_UPDALL_COND c0
+	PMT_DEL_COND cboleh
+
+PERMIT(trans2)
+        PMT_ADD_COND cboleh
+        PMT_UPDALL_COND c0
+        PMT_DEL_COND cboleh
+
+
+END_SCREEN

@@ -1,0 +1,200 @@
+SCREEN 1690 APP_TYPE t.Dashboard            
+SCR_TGLTRN_PASS_OK
+SCR_POSTING_DIRECT
+
+
+LOCAL
+PGM_FIELDS
+ldash	     	STRING	11
+lenter       	STRING  2
+lparamvalue  	STRING  61
+lproses      	INT2     2
+lgdfurl      	STRING  61
+lgdfbbm      	STRING  21
+lusrkode     	STRING  21
+lKUNCIABSEN	STRING	11
+lnobuk		STRING	21
+ljamskrg	TIME	4
+lpsinama        STRING	61
+lcabskr         STRING  21
+lversi          STRING  21
+
+MAP(mjoingdf)
+gdfurl     lgdfurl    REPLACE
+
+DBCALCS(djoingdf)
+	DBC_COMMAND	JOIN
+        DBC_TARGET      gdfdatgrpidx   ldash    usrgrp 	
+        DBC_MAP         mjoingdf
+
+DBCALCS(djoinabk)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      abkdatbukidx lKUNCIABSEN lnobuk
+
+MAP(mjoinpsi)
+psinama         lpsinama        REPLACE
+psicabskr       lcabskr         REPLACE
+
+DBCALCS(djoinpsi)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      psikodidx g_usrkode 
+        DBC_MAP         mjoinpsi
+
+
+IMAGE(master) {BASE_ROW=2} 
+/--------------------------------------------------------------------------\
+	i.NamaFile    : _______________  __                         
+
+\--------------------------------------------------------------------------/
+FIELD(master)
+   lusrkode             NOCHANGE         INPUTRI            1 /* file name */
+   lenter               PROTECT          INPUTRI            1 /* file name */
+
+EDITS(master)
+e.Validatepsi   lusrkode    VALIDATE  usrkodidx musr 0
+
+CALCS()
+cdjoingdf1     djoingdf == 1
+cparamksg      ""
+cparamksgok       g_grpnam != "M2WAM" && g_grpnam != "BUM"        
+cgdfbbm           MAMPAT_ALPHANUM(gdfbbm)
+cparam1           g_grpnam == "M2WAM" && lgdfbbm=="M2WAM"
+cparam2           g_grpnam=="MSOHEAD" && lgdfbbm=="M2WMSO"
+cparam3           g_grpnam == "HMCAM" && lgdfbbm=="HMCAM"
+cparam4           g_grpnam == "BUM" && lgdfbbm=="HMCNSO"
+cparam5           g_grpnam == "MKTSRGM" && lgdfbbm=="HMCHOHEAD"
+cparam6           g_grpnam == "PICMKTM2W" && lgdfbbm=="M2WCAB"
+cparam7           g_grpnam == "PICMKT" && lgdfbbm=="HMCCAB"
+cparam8		  g_grpnam == "BM" && lgdfbbm=="PIUBM"
+cparam9		  g_grpnam == "ARAMZ1Z2" && lgdfbbm=="PIUARAM"
+cparam10	  g_grpnam == "ARAMZ4Z6" && lgdfbbm=="PIUARAM"
+cparam11	  g_grpnam == "BOM" && lgdfbbm=="PIUBOM"
+cparam12	  g_grpnam == "B.M4WRM" && lgdfbbm=="M4WRM"
+cparam13          g_grpnam == "AHASSHEAD" && lgdfbbm=="AHASSHEAD"
+cparam14          g_grpnam == "AHASSKABENG" && lgdfbbm=="AHASSKABENG"
+cparam15          g_grpnam == "GMDIV" && lgdfbbm=="GM"
+cparam16          g_grpnam == "DIGITAL" && lgdfbbm=="NAMA_PIC"
+cparam17          (g_grpnam == "DIGITAL" && lgdfbbm=="TOKOAKTIFSDM") ||
+                  ((g_grpnam == "DIGMKTSPV" || g_grpnam == "DIGITAL") && lgdfbbm=="TOKOAKTIFSPV")
+
+cparam18          (g_grpnam == "GMDIV" || g_grpnam == "MANAGER" || g_grpnam == "ASSMAN" || g_grpnam == "KDH" || g_grpnam == "SALES") 
+                  && (lgdfbbm == "DBSPKDLP" || lgdfbbm == "DBPCPPIC" || lgdfbbm == "DBPCPKDH" || lgdfbbm == "DBPCPSALES" || lgdfbbm == "NPBTNEW" || lgdfbbm == "PCPSALESNEW" || lgdfbbm == "PCPPICNEW" || lgdfbbm == "PCPKDHNEW" )
+
+cparam19          (g_grpnam == "ADM" && lgdfbbm == "GDGDLP") || (g_grpnam == "B.EXPMNG" && lgdfbbm == "PRODDRVARMADA")
+cparam20          (g_grpnam == "LOADER" && lgdfbbm == "GDGDLP") || (g_grpnam == "B.EXPMNG" && lgdfbbm == "KPIEXPRESS") || (g_grpnam == "B.EXPDRIVER" && lgdfbbm == "PRODDRVARMADA")
+
+cparam21          ((g_grpnam == "ADH" || g_grpnam == "ADM" || g_grpnam == "ADHSPV" || g_grpnam == "B.EXP" || g_grpnam == "B.EXPMNG") && lgdfbbm == "NPBTNEWEXPRESS") 
+cparam22          ((g_grpnam == "ADH" || g_grpnam == "B.EXPMNG" || g_grpnam == "B.EXPDRIVER") && (lgdfbbm == "ARMADAEXPRESS" || lgdfbbm == "DBGUDANGEXPRESS")) 
+cparam23          (g_grpnam == "KDH") && (lgdfbbm == "DBSPKDLP" || lgdfbbm == "PCPSALESNEW" || lgdfbbm == "PCPKDHNEW" || lgdfbbm == "DBPCPKDH")
+cparam24          (g_grpnam == "SALES") && (lgdfbbm == "DBSPKDLP" || lgdfbbm == "PCPSALESNEW" || lgdfbbm == "DBPCPSALES")
+cparam25          (g_grpnam == "B.EXP" && lgdfbbm == "LEADTIMELOADING")
+
+cdjoinpsi1	djoinpsi==1
+cblanks         BLANKS
+
+MAP(musr)
+usrkode      lusrkode     REPLACE
+lgdfurl      lgdfurl      REPLACE_IF cdjoingdf1
+cblanks      lpsinama     DO_CALC
+lpsinama     lpsinama     REPLACE_IF cdjoinpsi1
+cblanks      lcabskr      DO_CALC
+lcabskr      lcabskr      REPLACE_IF cdjoinpsi1
+
+DEFAULTS(master)
+lusrkode 	INIT   {g_usrkode}
+ldash    	INIT  DASHBOARD
+lproses  	INIT  1
+lKUNCIABSEN	INIT	KUNCIABSEN
+ljamskrg	INIT	SYSTIME
+lversi          INIT    v19052026a     
+
+IMAGE(transt) 
+/--------------t-----------------t--------------------t-------------\
+| t.Url        | t.Nama          | t.Id               | t.Param     |
+\--------------.-----------------.--------------------.-------------/
+
+IMAGE(trans) 
+|______________|_________________|____________________|_____________|
+    
+FIELD(trans)
+gdfurl 		ALLCAPS SCROLL		INPUTRI     1
+gdfbbm  	ALLCAPS SCROLL		INPUTRI     2 
+gdfid       	ALLCAPS SCROLL		INPUTRI     3 
+gdfcab 		ALLCAPS SCROLL          INPUTRI     4 
+
+SUBFILE(trans)
+SFL_LINES(8)     
+SFL_TITLE(transt)
+SFL_TARGET
+gdfdatgrpidx   ldash    usrgrp 	
+
+CALCS()
+cpros_ok          lproses <= g_numsfl1
+cnobuk		STRIP(lusrkode) + "-" + "1690"
+cdjoinabk1	djoinabk==1
+
+MAP(mmap)
+cgdfbbm      lgdfbbm      DO_CALC
+cparamksg    lparamvalue  DO_CALC_IF cparamksgok
+lpsinama     lparamvalue  REPLACE_IF cparam1
+lpsinama     lparamvalue  REPLACE_IF cparam2
+lpsinama     lparamvalue  REPLACE_IF cparam3
+lpsinama     lparamvalue  REPLACE_IF cparam4
+lpsinama     lparamvalue  REPLACE_IF cparam5
+lpsinama     lparamvalue  REPLACE_IF cparam6
+lpsinama     lparamvalue  REPLACE_IF cparam7
+lpsinama     lparamvalue  REPLACE_IF cparam8
+lpsinama     lparamvalue  REPLACE_IF cparam9
+lpsinama     lparamvalue  REPLACE_IF cparam10
+lpsinama     lparamvalue  REPLACE_IF cparam11
+lpsinama     lparamvalue  REPLACE_IF cparam12
+lpsinama     lparamvalue  REPLACE_IF cparam13
+lpsinama     lparamvalue  REPLACE_IF cparam14
+lpsinama     lparamvalue  REPLACE_IF cparam15
+lpsinama     lparamvalue  REPLACE_IF cparam16
+lpsinama     lparamvalue  REPLACE_IF cparam17
+lpsinama     lparamvalue  REPLACE_IF cparam18
+lcabskr      lparamvalue  REPLACE_IF cparam19
+lusrkode     lparamvalue  REPLACE_IF cparam20
+lcabskr      lparamvalue  REPLACE_IF cparam21
+lcabskr      lparamvalue  REPLACE_IF cparam22
+lpsinama     lparamvalue  REPLACE_IF cparam23
+lpsinama     lparamvalue  REPLACE_IF cparam24
+lpsinama     lparamvalue  REPLACE_IF cparam25
+
+MAP(mapmap)
+cnobuk		lnobuk	DO_CALC
+
+MAP(mupdabk)
+gv_CLSD		abksts	REPLACE
+ljamskrg	abkjam	REPLACE
+
+MAP(maddakt)
+lusrkode	aktkode	REPLACE
+ldash		aktdata	REPLACE
+g_tgltrn	akttgl	REPLACE
+gdfbbm	        aktkode2 REPLACE
+ljamskrg	aktjam	REPLACE
+g_grpnam	aktbrg	REPLACE
+ldash		akttype	REPLACE
+
+SPCALCS(spmaster)
+DO_LIB			ap_dbclc(DNAME dmapmap, DCOMMAND MAPMAP, DMAP mapmap);
+DO_LIB_IF cdjoinabk1 	ap_dbclc(DNAME dupdabk, DCOMMAND UPDATE_RANGE, DTARGET abkdatbukidx lKUNCIABSEN lnobuk, DMAP mupdabk);
+DO_LIB			ap_dbclc(DNAME daddakt, DCOMMAND ADD,DFILE akt,DMAP maddakt);
+DO_LIB			ap_recmt(g_usrkode,lgdfurl,g_numsfl1);
+
+                     /*user/url/jumlah detil*/
+
+SPCALCS(sptrans) 
+DO_LIB  ap_dbclc(DNAME dmap,DCOMMAND MAPMAP,DMAP mmap);
+DO_LIB_IF cpros_ok ap_recdt(gdfbbm,gdfid,gdfcab,lparamvalue);
+                     /*Nama Dashboard, id dashboard, param, param_value*/
+
+POSTING(master)
+   PST_COMMAND     spmaster 
+
+POSTING(trans)
+   PST_COMMAND     sptrans 
+
+END_SCREEN

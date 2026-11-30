@@ -1,0 +1,163 @@
+SCREEN 112 APP_TYPE s.TutupTahunLR
+SCR_TGLTRN_PASS_OK
+SCR_ENTER_COND chanyaroot
+SCR_ENTER_MSG t.Hanyagruproot
+
+/*
+Keterangan:
+Memindah saldo rl tahun 321.00.1101 berjalan ke rl tahun lalu 321.00.1001
+*/
+
+
+CALCS()
+chanyaroot		g_grpnam == "RI" || g_grpnam == "ROOT"
+
+LOCAL
+PGM_FIELDS
+   ltgl      			DATE  		4
+   lth        			STRING		11
+   lenter    			STRING		11
+   lY       			STRING		2
+   lksg     			STRING		21
+   lksg11     			STRING		11
+lrek1				STRING		21
+lrek2				STRING		21
+   lnotrn 		INT2  		 2 
+   lnol     		INT2  		 2 
+   lasal  		STRING		 3 
+   l1			INT2		 8
+   l2			INT2		 8
+   lD   		STRING		 2 
+   lK   		STRING		 2 
+lnobuk			STRING		21
+lket			STRING		61
+lscr			STRING		11
+lnamamap		STRING		21
+lbbcoto			STRING		21
+lbbccab			STRING		21
+lbbcdvs			STRING		21
+lbbcsdakhbl		DFLOAT		8
+lsaldook		DFLOAT		8
+
+
+
+IMAGE(master) 
+/-------------------------------------------------------------------------------------------------\
+|    /----------------------------------------------------------------------------------------\   | 
+|    |i.Fungsi                                                                                |   |
+|    |i.ThKet                                                                                 |   |
+|    |_______________________________________________________________________________________ |   |
+|    |                                                                                        |   |
+|    |                                                                                        |   |
+|    \----------------------------------------------------------------------------------------/   |
+|    /----------------------------------------------------------------------------------------\   | 
+|    |      i.Tgl        : __________                                                         |   |
+|    |      i.Th         : _____                                                              |   |
+|    \----------------------------------------------------------------------------------------/   |
+|    /----------------------------------------------------------------------------------------\   | 
+|    |      i.Enter      : __________                                                         |   |
+|    \----------------------------------------------------------------------------------------/   |
+|                                                                                                 |
+\-------------------------------------------------------------------------------------------------/
+		
+FIELD(master)
+   lket           PROTECT                     	 INPUTRI            1 
+   ltgl           NONE {DD-MM-YY}            	 INPUTRI            2 
+   lth            PROTECT                     	 INPUTRI            4 
+   lenter         NOCHANGE                    	 INPUTRI            5 
+
+
+MAP(mjrn)
+lbbcoto		jrnnobuk2	REPLACE
+ltgl		jrntgl		REPLACE
+ltgl		jrncrttgl	REPLACE
+ltgl		jrntgl2		REPLACE
+lbbcdvs		jrndvs		REPLACE
+
+DEFAULTS(master)
+lnamamap	INIT		"mjrn"
+lscr		INIT		112
+lY		INIT		Y
+l1		INIT		1
+lksg		INIT		BLANKS
+lrek1		INIT		321.001.101
+lrek2		INIT		320.001.101
+lnol		INIT		0
+l2  		INIT		2
+lD  		INIT		D
+lK  		INIT		K
+lksg11		INIT		BLANKS
+lasal		INIT		KM
+
+
+EDITS(master)
+Tanggal Awal Tahun Harus diisi ltgl MANDATORY
+
+CALCS()
+cth		THBLS(ltgl)
+cnobuk		"PINDAHRL" + STRIP(lth)
+cket		"TUTUPAN RL TAHUN BERJALAN"
+
+MAP(mtgl)
+ltgl		ltgl		REPLACE
+cth           	lth   		DO_CALC	
+cnobuk		lnobuk		DO_CALC
+cket		lket		DO_CALC
+
+
+HOOKS(master)
+AFTER_INPUT     cur_field=ltgl    DO_MAP SHOW mtgl
+		
+
+IMAGE(trans) 
+| _____________________ | _____________________  | ________ | ________ | _____________.__
+
+FIELD(trans)
+bbcno		NOCHANGE		INPUTRI 1
+bbcbbmno	PROTECT SCROLL		INPUTRI 2
+bbccab		PROTECT SCROLL		INPUTRI 3
+bbcthbl		PROTECT SCROLL		INPUTRI 4
+bbcsdakhbl	PROTECT 		INPUTRI 5
+
+CALCS()
+cok		bbcsdakhbl != 0
+
+SUBFILE(trans)
+SFL_SELECT cok
+SFL_LINES(15)    
+
+SFL_TARGET
+bbcdatnoth   gv_dtbln lrek1 lth 
+
+
+CALCS()
+c1		1
+cplus		lbbcsdakhbl >= 0
+cmin		lbbcsdakhbl < 0
+cxmin1		-1 * lsaldook
+
+MAP(mmapmap)
+bbcsdakhbl	lbbcsdakhbl	REPLACE
+bbcoto		lbbcoto		REPLACE
+bbccab		lbbccab		REPLACE
+bbcdvs		lbbcdvs		REPLACE
+c1		lnotrn	   	DO_CALC
+bbcsdakhbl	lsaldook	REPLACE
+cxmin1		lsaldook	DO_CALC_IF cmin
+
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmapmap,DCOMMAND MAPMAP,DMAP mmapmap);
+DO_LIB_IF cplus ap_adjrn(lnotrn,lrek1,lnobuk,lket,lD,lasal,lsaldook,ltgl,lscr,lbbccab,lbbcdvs,lbbcdvs,lksg11,l1,lnamamap);
+DO_LIB_IF cplus ap_adjrn(lnol,lrek2,lnobuk,lket,lK,lasal,lsaldook,ltgl,lscr,lbbccab,lbbcdvs,lbbcdvs,lksg11,l2,lnamamap);
+DO_LIB_IF cmin ap_adjrn(lnotrn,lrek1,lnobuk,lket,lK,lasal,lsaldook,ltgl,lscr,lbbccab,lbbcdvs,lbbcdvs,lksg11,l1,lnamamap);
+DO_LIB_IF cmin ap_adjrn(lnol,lrek2,lnobuk,lket,lD,lasal,lsaldook,ltgl,lscr,lbbccab,lbbcdvs,lbbcdvs,lksg11,l2,lnamamap);
+
+
+
+
+POSTING(trans)
+PST_COMMAND sptrans
+
+END_SCREEN
+

@@ -1,0 +1,204 @@
+SCREEN 105 QUERY_TYPE s.DataRekBukuBesar   
+SCR_FILE tkm
+SCR_LOGFLD tkmoto 
+SCR_PRINT_FAKTUR_COND c1
+SCR_QRY_SCAN dbscanbbc
+
+CALCS()
+c1	1
+
+
+LOCAL
+PGM_FIELDS
+ltomdet_d    	STRING		50
+lnorek        	STRING 		21
+ltrntomLWN 	STRING		11
+lplafon         DFLOAT          8
+lcabgrup        STRING 		21
+lthbl           STRING 		11
+lbbcsdakhbl    	DFLOAT		8	
+
+MAP(mjoincab)
+cabgrup    	lcabgrup			REPLACE
+
+DBCALCS(djoincab)
+	DBC_COMMAND	JOIN
+	DBC_TARGET	cabkodidx    bbccab
+	DBC_MAP		mjoincab
+
+IMAGE(master) 
+/--------------------------------------s.DataRekBukuBesar---------------------\
+| /-------------------------------------------------------------------------\ |
+| |i.Data      : __________  ____ ____                                      | |
+| |i.NoBuk     : ___________________                                        | |
+| |i.SubRek    : __________                                                 | |
+| |i.Ket       : ________________________________                           | |
+| |i.CabKas    : ____                                                       | |
+| |-------------------------------------------------------------------------| |
+| |t.Saldo     : ______________________.__                                  | |
+| \---------------------------.---------------------------------------------/ |
+| __________________________                                                  |
+\-----------------------------------------------------------------------------/
+ 
+
+FIELD(master)
+   tkmdata       PROTECT                INPUTRI   10
+   tkmsts        PROTECT                INPUTRI   10
+   tkmlok2       ALLCAPS                INPUTRI   10
+   tkmnobuk      PROTECT                INPUTRI   11
+   tkmkode       ALLCAPS                INPUTRI   21
+   bbgket        PROTECT                INPUTRI   22
+   tkmlok1       ALLCAPS                INPUTRI   23
+   lbbcsdakhbl   PROTECT                BIG       24
+
+   ltomdet_d  	  TOMBOL	      	INPUTRI	  21 /* Tombol Detil d*/
+
+
+DEFAULTS(master)
+ltrntomLWN  	INIT		"a.Lawan"
+ltomdet_d    	INIT   		"1d.Buku Besar Per Cabang & Tahun"
+tkmdata         INIT            DATABBM
+tkmsts          INIT            INPG
+tkmdata         INIT_QUERY      DATABBM
+tkmsts          INIT_QUERY      INPG
+
+EDITS(master)
+Tombol d tidak ltomdet_d SHOW_SFL trans
+e.Mandatory tkmkode MANDATORY
+e.Mandatory tkmlok1 MANDATORY
+e.Dupkey tkmnobuk DUPKEY tkmbukidx
+e.ValidateGd tkmlok1 VALIDATE tbddatkodidx  mgedung stbd {Pgv_dttabel} {Pgv_infoumum} {Pgv_gedung} 
+e.Validate tkmkode VALIDATE bbgnoidx mbbg 0
+
+CALCS()
+cnomer     	"BB" + STRIP(tkmlok1) + STRIP(tkmlok2) + STRIP(tkmkode) 
+cthbl          THBLS(g_tgltrn)
+
+MAP(mbbg)
+bbgno  	       tkmkode REPLACE
+
+MAP(mgedung)
+tbdkode	       tkmlok1	REPLACE
+tkmlok2        lthbl    REPLACE 
+
+MAP(mnomer)
+cnomer    	 tkmnobuk   	DO_CALC
+cthbl          tkmlok2  DO_CALC
+
+HOOKS(master)
+AFTER_INPUT 	cur_keybd=EN        DO_MAP SHOW mnomer
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(transt) 
+/----------t------------t------t-----------------\
+|i.Rek     | i.Cab      |i.ThBl| t.Saldo         |
+\----------.------------.------.-----------------/
+
+
+IMAGE(trans) 
+|__________|____________|______|______________.__|
+
+
+FIELD(trans)
+bbcno  	        	NOCHANGE SCROLL			INPUTRI 2
+bbccab			NOCHANGE SCROLL			INPUTRI 2
+bbcthbl			NOCHANGE SCROLL			BIG     3
+bbcsdakhbl  		PROTECT 			INPUTRI 8
+
+EDITS(trans)
+. bbccab VALIDATE cabkodidx mcab2
+
+CALCS()
+cplafon        bbcbudget + bbcdf1 - bbcdf2
+ctwrsama       djoincab == 1 && lcabgrup == tkmlok1 /* && bbcsdakhbl != 0 */
+
+MAP(mcab2)
+cabkode        bbccab   REPLACE
+cplafon        lplafon  DO_CALC
+
+SUBFILE(trans)
+SFL_LINES(6)   
+SFL_SELECT ctwrsama
+SFL_TITLE(transt)
+
+SFL_TARGET
+bbcdatnoth   gv_dtbln tkmkode lthbl 
+
+IMAGE(trans2t) 
+/----t----t----------t----------t---------------t-----t------------------t----t--------------t-----\
+|i.No|i.Ty|i.Tgl     |i.TglPost | i.NoBuk       |i.Scr|i.Keterangan      |Dk  | i.Jml        |i.Lwn|
+\----.----.----------.----------.---------------.-----.------------------.----.--------------.-----/
+
+IMAGE(trans2) 
+|____|____|__________|__________|_______________|_____|__________________|_   |______________|_____|
+
+FIELD(trans2)
+   jrntrn        NOCHANGE             NONE        1 
+   jrnjns        PROTECT	      NONE        2
+   jrncrttgl     PROTECT {DD-MM-YY}   NONE        3 
+   jrntgl        PROTECT {DD-MM-YY}   NONE        3 
+   jrnnobuk	 PROTECT	      NONE        4
+   jrnscrtrn 	 PROTECT	      NONE        4
+   jrnket        ALLCAPS              INPUTRI     5 
+   jrndk         PROTECT              NONE        6 
+   jrnjml        PROTECT              NONE        7
+   ltrntomLWN 	  TOMBOL INPUTRI	  	   16
+
+CALCS()
+cbknBT		jrnsts != "BT"
+
+DBCALCS(dbscanjrn)
+   	DBC_COMMAND     SCANSCAN
+	DBC_SCAN	sjrn
+   	DBC_TARGET      jrnbukidx   jrnnobuk
+
+EDITS(trans2)
+Tombol Diskon Detil ltrntomLWN SHOW_SCAN dbscanjrn 
+
+SUBFILE(trans2)
+SFL_LINES(6)   
+SFL_SELECT cbknBT
+SFL_TITLE(trans2t)
+
+SFL_TARGET
+jrnthcabidx   bbcthbl bbccab bbcno 
+
+CALCS()
+cadhspv     g_grpnam =="ADHSPV" || g_grpnam == "ADH" || g_grpnam == "ROOT" || g_grpnam =="RI" || g_grpnam == "FINBANK" || g_grpnam == "B.IVAROHO"
+c0          0
+
+PERMIT(master)
+  PMT_ADD_COND cadhspv
+  PMT_DEL_COND c0
+  PMT_IGNDET_COND cadhspv
+
+PERMIT(trans)
+  PMT_ADD_COND c0
+  PMT_DEL_COND c0
+  PMT_UPDALL_COND c0
+
+MAP(mscanbbc)
+bbcsdakhbl             lbbcsdakhbl		REPLACE
+
+DBCALCS(dbscanbbc)  
+   	DBC_COMMAND     SCANSCAN  
+        DBC_TARGET      bbcdatnoth   gv_dtbln tkmkode lthbl 
+	DBC_SELECT 	ctwrsama   
+        DBC_SUM_MAP     mscanbbc 
+
+
+IMAGE(report) 
+/----------------------------------------------------\
+
+\----------------------------------------------------/
+
+MAP(mparam)
+lnorek 	lnorek 	REPLACE
+
+RTREE(report)
+USES_SCRIPT(scr3101.rptdesign)  /* Aslinya 3101*/
+RT_MAP   mparam
+RT_HTML
+
+/********************PENAMBAHAN NOMOR OTOMATIS ****************/
+END_SCREEN

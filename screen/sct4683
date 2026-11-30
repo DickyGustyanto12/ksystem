@@ -1,0 +1,243 @@
+SCREEN 4683 APP_TYPE s.Posting512     
+
+LOCAL
+PGM_FIELDS
+lnobuk			STRING		21 
+lkodeparfum		STRING 		21
+ljmlparfum 		INT2 		2
+lJENISPARFUM 		STRING 		21
+lrekpiubrg      	STRING 		21
+lrekhutdag		STRING 		21
+l523			STRING 		11
+lversi 			STRING 		21
+l0			INT2 		2
+l1			INT2 		2
+lket			STRING 		35
+lurut1			INT2		2
+lurut2			INT2		2
+lnamamap             	STRING        	31
+ltldnobuk 		STRING 		21
+lcabkdfak		STRING 		21
+lrektrparfum 		STRING 		21
+lthbl11         	STRING          11
+ltypeADH        	STRING          21
+ltipe          	 	STRING          5
+ljmlhr14	        INT2            2
+lkunciabsen     	STRING          11	
+l3105ADH		STRING 		21
+ltglefektif		DATE 		4
+ 
+/* ------------------ djoincab --------------*/
+MAP(mjoincab)
+cabkdfak		lcabkdfak	REPLACE
+
+DBCALCS(djoincab)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	cabkodidx  tlmcab      
+        DBC_MAP         mjoincab
+
+/* ------------------ djoin3105---------------*/
+MAP(mjoinsgmadh)
+sgmstr5                 l3105ADH        REPLACE
+
+DBCALCS(djoinsgmadh)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      sgmdatplgth gv_dtpiccab tlmdvs tlmcab lthbl11 ltypeADH
+        DBC_MAP         mjoinsgmadh
+
+
+IMAGE(master) 
+/------------------------------------------------------------------------\
+| /--------------------------------------------------------------------\ |
+| |i.NoBuk    : ____________________  ____________________ ___________ | |
+| |             ____________________                       ___________ | |
+| \--------------------------------------------------------------------/ |
+\------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS SCROLL        	INPUTRI  	1 
+lkodeparfum	ALLCAPS SCROLL 		INPUTRI 	2
+ljmlparfum 	NUMERIC 		INPUTRI 	3
+lthbl11 	PROTECT 		INPUTRI 	4
+lversi 		PROTECT 		INPUTRI 	5
+
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+lkodeparfum	INIT	{r_string2}
+lJENISPARFUM 	INIT 	JENISPARFUM
+lrekpiubrg 	INIT 	142.001.201 
+lrekhutdag	INIT 	211.101.101
+lrektrparfum 	INIT 	123.101.601
+l0 		INIT 	0
+l1 		INIT 	1
+lurut1		INIT 	1
+lurut2 		INIT 	2
+ljmlhr14 	INIT 	14 
+ltipe 		INIT 	1
+ltypeADH	INIT 	ADH 
+lkunciabsen	INIT 	KUNCIABSEN
+lversi 		INIT 	v.14.06.24
+
+EDIT(master)
+e.validatetlm 	lnobuk 	VALIDATE tlmbukidx mtlm
+
+CALCS()
+ctahun          THBLS(g_tgltrn)
+
+MAP(mtlm)
+tlmjml 		ljmlparfum 	REPLACE
+tlmkode 	lkodeparfum	REPLACE
+tlmcab 		tlmcab 		REPLACE 
+tlmdvs 		tlmdvs 		REPLACE
+ctahun 		lthbl11         DO_CALC
+
+IMAGE(trans)
+ ____________________ ____________________ _________ ________________.___                          
+
+FIELD(trans)
+   tldnobuk     NOCHANGE SCROLL         NONE      1
+   tldbrg       PROTECT  SCROLL         NONE      2
+   tldjml       PROTECT  SCROLL         NONE      3
+   tldsubtot 	PROTECT  SCROLL 	NONE 	  4
+
+SUBFILE(trans)
+SFL_LINES(15)
+SFL_TARGET	            
+	tldbukurtidx  lnobuk 
+
+
+CALCS()
+cnobukpmb       STRIP(tldnobuk) + FLD_TO_STRING(tldnourt)
+cnobukpmbppn    "PPN" + STRIP(tldnobuk) + FLD_TO_STRING(tldnourt)
+cthbl           THBLS(g_tgltrn)
+cK              "K"
+cket 		"Po Parfum " + STRIP(tlmnobuk) 	
+cgantibuk 	tldnobuk != ltldnobuk 
+cVENDOR 	"VENDOR"
+cJASA 		"JASA"
+cTjasa 		tldkat != "JASA"
+cYjasa 		tldkat == "JASA"
+cadappn 	tldtotdis  > 0.0 
+cjoincab1 	djoincab == 1 
+cnobukbkm302	"BHD" + STRIP(lcabkdfak) + THBLS(g_tgltrn)
+cHDN            "HDN"
+c302            "302" 
+cin  		"IN"  
+cTR		"TR"
+chariefektif    DO_LIB ap_jtpkr(ltipe,g_tgltrn,ljmlhr14,&ltglefektif);
+cRINP  		"RINP" 
+cket302 	"selesaikan hut 302"
+cjoinsgmadh1 	djoinsgmadh == 1 
+c524 		"524"
+
+MAP(maddpmb)
+   cnobukpmb       	pmbnobuk        DO_CALC
+   tldnobuk        	pmbnoll         REPLACE
+   gv_dthut        	pmbdata         REPLACE
+   gv_INPG         	pmbsts          REPLACE
+   tlmcab          	pmbcab          REPLACE
+   tlmbisnis         	pmbbisnis       REPLACE
+   tlmdvs          	pmbdvs          REPLACE
+   g_tgltrn        	pmbtglfak       REPLACE
+   cthbl           	pmbthbl         DO_CALC
+   gv_DN           	pmbtype         REPLACE
+   gv_F            	pmbfr           REPLACE
+   tldplg          	pmbsup          REPLACE
+   cK              	pmbtk           DO_CALC
+   tldjml3         	pmbtotfak       REPLACE
+   pmbtotfak 		pmbsisa 	REPLACE
+   pmbtotfak 		pmbsisprc 	REPLACE 
+   lrekhutdag    	pmbnobbm        REPLACE	 /* rek hutang dagang */
+   tlmtgl          	pmbtglganbg     REPLACE
+   tlmtgl          	pmbtgljtp       REPLACE
+   l523            	pmbscr          REPLACE
+   cVENDOR 		pmbgrup2 	DO_CALC_IF cTjasa
+   cJASA 		pmbgrup2 	DO_CALC_IF cYjasa 
+   tldkat 		pmbstsbrg 	REPLACE
+
+MAP(mmap1)
+   lcabkdfak		lcabkdfak	REPLACE_IF cjoincab1
+   cnobukbkm302 		bkmnobuk 	DO_CALC 	
+   cket			lket            DO_CALC
+   chariefektif    	ltglefektif     DO_CALC
+
+MAP(maddbkm302)
+   bkmnobuk        	bkmnobuk        REPLACE
+   ltglefektif        	bkmtgl          REPLACE
+   tlmnobuk 	   	bkmkode2 	REPLACE 
+   tlmcab          	bkmcab          REPLACE
+   tlmcab          	bkmcab2         REPLACE
+   tlmdvs 		bkmdvs 		REPLACE 
+   tlmbisnis 		bkmbisnis 	REPLACE 
+   tldplg 		bkmkode 	REPLACE 
+   cHDN            	bkmjns          DO_CALC
+   gv_OPEN         	bkmsts          REPLACE
+   c302            	bkmscr          DO_CALC
+   gv_dtkkhutd     	bkmdata         REPLACE 
+   tlmnobuk        	bkmket          REPLACE
+   pmbtotfak       	bkmtotal        REPLACE
+   cin             	bkmtype         DO_CALC
+   tlmnobuk        	bkmnomlpo       REPLACE
+   cTR 			bkmkb 		DO_CALC 
+   lrektrparfum		bkmnobbm 	REPLACE 
+
+MAP(maddabk302)
+   lkunciabsen     	abkdata         REPLACE
+   cRINP           	abksts          DO_CALC 
+   l3105ADH        	abkkym          REPLACE_IF cjoinsgmadh1
+   c302            	abkscr          DO_CALC
+   ltglefektif     	abktgl          REPLACE
+   bkmnobuk        	abknobuk        REPLACE 
+   cket302         	abkkym2         DO_CALC
+   bkmnobuk        	abknoll         REPLACE
+
+MAP(maddpmbppn)
+   cnobukpmbppn         pmbnobuk        DO_CALC
+   tldnobuk             pmbnoll         REPLACE
+   gv_dthut             pmbdata         REPLACE
+   gv_INPG              pmbsts          REPLACE
+   tlmcab               pmbcab          REPLACE
+   tlmbisnis            pmbbisnis       REPLACE
+   tlmdvs               pmbdvs          REPLACE
+   g_tgltrn             pmbtglfak       REPLACE
+   cthbl                pmbthbl         DO_CALC
+   gv_DN                pmbtype         REPLACE
+   gv_F                 pmbfr           REPLACE
+   tldplg               pmbsup          REPLACE
+   cK                   pmbtk           DO_CALC
+   tldtotdis            pmbtotfak       REPLACE
+   pmbtotfak            pmbsisa         REPLACE
+   pmbtotfak            pmbsisprc       REPLACE
+   lrekhutdag           pmbnobbm        REPLACE  /* rek hutang dagang */
+   tlmtgl               pmbtglganbg     REPLACE
+   tlmtgl               pmbtgljtp       REPLACE
+   l523                 pmbscr          REPLACE
+   cVENDOR              pmbgrup2        DO_CALC_IF cTjasa
+   cJASA                pmbgrup2        DO_CALC_IF cYjasa
+   tldkat               pmbstsbrg       REPLACE
+
+
+MAP(mupdtlm)
+gv_INPG		tlmsts 	 	REPLACE 
+c524 		tlmsts2 	DO_CALC 
+
+MAP(mmtran)
+tldnobuk 		ltldnobuk 	REPLACE
+
+SPCALCS(sptrans)
+DO_LIB 			ap_dbclc(DNAME dmap1,DCOMMAND MAPMAP,DMAP mmap1);
+DO_LIB 			ap_dbclc(DNAME daddpmb,DCOMMAND ADD,DFILE pmb ,DMAP maddpmb);
+DO_LIB                  ap_dbclc(DNAME daddbkm302,DCOMMAND ADD,DFILE bkm,DLTARGET bkmbukidx bkmnobuk,DLLEN {stspjbuk},DMAP maddbkm302);
+DO_LIB 			ap_dbclc(DNAME daddabk302,DCOMMAND ADD,DFILE abk,DMAP maddabk302);
+DO_LIB_IF cadappn	ap_dbclc(DNAME daddpmbppn,DCOMMAND ADD,DFILE pmb ,DMAP maddpmbppn);
+DO_LIB_IF cgantibuk	ap_adjrn(l1,lrekhutdag,tlmnobuk,lket,gv_K,gv_PJ,tlmtotal,tlmtgl,tlmscr,tlmcab,tlmbisnis,tlmdvs,g_strksg,lurut2,lnamamap);
+DO_LIB_IF cgantibuk 	ap_adjrn(l0,lrekpiubrg,tlmnobuk,lket,gv_D,gv_PJ,tlmtotal,tlmtgl,tlmscr,tlmcab,tlmbisnis,tlmdvs,g_strksg,lurut1,lnamamap);
+DO_LIB 			ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmbukidx tldnobuk,DMAP mupdtlm);
+DO_LIB 			ap_dbclc(DNAME dmaptran,DCOMMAND MAPMAP,DMAP mmtran);
+
+POSTING(trans)
+PST_COMMAND	sptrans
+
+
+END_SCREEN

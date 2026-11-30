@@ -1,0 +1,262 @@
+SCREEN  3031  APPLICATION_TYPE  s.DaftarSidikJari
+
+LOCAL
+PGM_FIELDS
+        lKUNCIABSEN		STRING		   11
+	lkode			STRING		   21
+	lnipsdm  		STRING		   21
+	lname			STRING		   21
+	lgroup			STRING		   11
+	lVERIF3031		STRING		   11
+	lsidikjari		STRING		   21
+	loldpass		STRING		   21
+	loldencpwd		STRING		   21
+	ldaftarsj 		STRING		   25
+	ltekan       		STRING		   15
+	lnipver1		STRING		   21
+	lcekver1 		STRING		   21
+	lnipver2		STRING		   21
+	lcekver2		STRING		   21
+ 	lgroupv1		STRING		   21
+ 	lVER1   		STRING		   21
+ 	lVER2   		STRING		   21
+	/*lgroupv2		STRING		   21*/
+	ldum    		STRING		   2 
+	ldum1    		STRING		   2 
+	ldum2    		STRING		   2 
+	ldum3    		STRING		   2 
+	lpsidvs			STRING		   21
+        lpsicabasal             STRING             21
+        lpsicabskr              STRING             21
+	lthbl			STRING		   11
+	lpsidep			STRING		   21
+	lREINPG			STRING		   11	
+	lSYSTIME        	TIME               4
+
+
+MAP(mjoinpsisdm)
+psidvs          lpsidvs         REPLACE          
+psicabasal      lpsicabasal     REPLACE
+psicabskr       lpsicabskr      REPLACE
+psidep          lpsidep         REPLACE
+
+DBCALCS(djoinpsisdm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      psikodidx lkode
+        DBC_MAP         mjoinpsisdm
+
+DBCALCS(djoinpsm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      psmkodidx lkode
+
+CALCS()
+cthbl	THBLS(g_tgltrn)
+
+IMAGE(master) 
+/-------------s.DaftarSidikJari-------------------------------------\ 
+|         /--------------------------------------------------\      |
+|	  |   t.Kode              : ____________________     |      |
+|	  |   t.Nama              : ____________________     |      |
+|	  |   t.Grup              : __________               |      |
+|	  \--------------------------------------------------/      | 
+|         /--------------------------------------------------\      |
+|         |   t.NipVer1           : ___________              |      |
+|         |   t.NipVer2           : ___________              |      |
+|	  |   t.PwdLama           : ____________________     |      |
+|         |   t.SjVer1            : ______________ _____     |      |
+|         |   t.SjVer2            : ______________ _____     |      |
+|	  |   t.DafSj             : ____________________ ___ |      |
+|         \--------------------------------------------------/      |
+|			            __________                      |
+| t.Ket3031 		                                            |
+| t.Ket3031a		                                            |
+| t.Ket3031b		                                            |
+| t.Ket3031c		                                            |
+| t.Ket3031d		                                            |
+| t.Ket3031e		                                            |
+| t.Ket3031f		                                            |
+| t.Ket3031g		                                            |
+| t.Ket3031h		                                            |
+\-------------------------------------------------------------------/
+
+FIELD(master)
+   lkode              ALLCAPS          INPUTRI          1 /* user name */
+   lname              PROTECT          INPUTRI          2 /* user name */
+   lgroup             PROTECT          NONE             3 /* user group */
+   lnipver1	      ALLCAPS	       INPUTRI		4  /*verif 1*/
+   lnipver2	      ALLCAPS	       INPUTRI		5  /*verif 2*/
+   loldpass           UNSEEN           NONE             6 /* user password */
+   lcekver1	      ALLCAPS	       INPUTRI		7  /* sidik verif 1*/
+   ldum1    	      ALLCAPS	       INPUTRI		8  /*verif 1*/
+   lcekver2	      ALLCAPS	       INPUTRI    	9  /* sidik verif 2*/
+   ldum2    	      ALLCAPS	       INPUTRI		10 /*verif 1*/
+   ldaftarsj          ALLCAPS           NONE            12 /* user password */
+   ldum3    	      ALLCAPS	       INPUTRI		13 /*verif 1*/
+   ltekan             NOCHANGE         INPUTRI   14 /* user password */
+
+EDITS(master)
+Harus Masukkan Kode Pemakai lkode MANDATORY 
+Nama Pemakai tidak ada lkode VALIDATE usrkodidx musrmapK susr
+/*Harus Masukkan Nip Verif 1 lnipbm MANDATORY*/
+t.ValidateUsr lnipver1 VALIDATE usrkodidx musrx 0 
+/*Harus Masukkan Nip Verif 2 lnipver2 MANDATORY
+t.ValidateUsr lnipver2 VALIDATE usrkodidx musry 0 */
+
+/*Harus Masukkan password baru ldaftarsj MANDATORY*/
+
+DEFAULTS(master)
+lthbl		INIT	{cthbl}
+lREINPG		INIT	REINPG
+lVERIF3031	INIT	VERIF3031
+lsidikjari	INIT	SIDIKJARI
+lKUNCIABSEN	INIT	KUNCIABSEN
+lVER1		INIT	VER1	
+lVER2		INIT	VER2
+lSYSTIME        INIT    SYSTIME
+
+
+CALCS()
+cjoinpsisdm	djoinpsisdm == 1
+
+MAP(musrx)
+usrkode         lnipver1         REPLACE                        
+usrgrp          lgroupv1         REPLACE
+/*
+MAP(musry)
+usrkode         lnipver2        REPLACE
+usrgrp          lgroupv2        REPLACE
+*/
+
+MAP(musrmapK)
+    usrgrp              lgroup                  REPLACE
+    usrpwd              loldencpwd              REPLACE
+    usrnam              lname                   REPLACE
+    usrkode             lkode                   REPLACE
+    lkode               lkode                   REPLACE_IF cjoinpsisdm
+    lkode               lnipsdm                 REPLACE
+
+HELP(master)
+Tekan tombol End untuk mendaftar user lain ltekan
+
+CALCS()
+  ctekan	"Tekan End"
+  clama_ksg	loldencpwd == BLANKS
+
+MAP(mtekan)
+  ctekan	ltekan		DO_CALC
+
+CALCS()
+cbfrdaf		"DAFTAR SIDIK JARI VER1"
+cbfrdaf2	"DAFTAR SIDIK JARI VER2"
+cbfrdaf3   	"DAFTAR SIDIK JARI"
+cdafok		"DAFTAR BERHASIL  "
+ccekok1		"SIDIK JARI OK"
+ccekok2		"SIDIK JARI OK"
+cblanks		BLANKS 
+/*cver2kos	lnipver2!=""  
+*/
+MAP(mbfrdaf)
+  cbfrdaf	ldaftarsj	DO_CALC
+  ldaftarsj	ldaftarsj	REPLACE
+
+MAP(mdafok)
+  cdafok	ldaftarsj	DO_CALC
+  ldaftarsj	ldaftarsj	REPLACE
+
+MAP(mbfrcek)
+  /*cblanks       lcekver1  DO_CALC test ubah*/
+ldum     	ldum    	REPLACE
+
+MAP(mcekok1)
+  ccekok1       lcekver1  DO_CALC
+
+MAP(mcekok2)
+  ccekok2       lcekver2 DO_CALC
+  cbfrdaf3	ldaftarsj	DO_CALC
+
+MAP(mbfrdaf2)
+  cbfrdaf2	ldaftarsj	DO_CALC
+
+MAP(minit)
+  cblanks	lkode	DO_CALC
+  cblanks	lname	DO_CALC
+  cblanks	lgroup	DO_CALC
+  cblanks	loldpass DO_CALC
+  cblanks	ldaftarsj DO_CALC
+  cblanks	lcekver1 DO_CALC
+  cblanks	lcekver2 DO_CALC
+ 
+DBCALCS(dmapmap)
+DBC_COMMAND MAPMAP
+DBC_MAP  minit
+
+CALCS()
+cSIDK      	"SIDIKJARI"
+cbeda      	lnipver1 != lnipver2
+cPsm1		djoinpsm == 1
+cY   		"Y"
+csidik1ok	lcekver1 == "SIDIK JARI OK"
+csidik2ok	lcekver2 == "SIDIK JARI OK"
+
+MAP(maddakt)
+lVERIF3031      aktdata         REPLACE
+cSIDK           akttype         DO_CALC
+lSYSTIME        aktcrtjam       REPLACE
+lnipsdm    	aktkode		REPLACE
+g_tgltrn        akttgl          REPLACE
+lnipver1	aktcrtusr       REPLACE
+lnipver2	aktkode2        REPLACE
+
+MAP(mupdpsm)
+cY		psmsuffix	DO_CALC
+
+MAP(mdum)
+ldum     	ldum    	REPLACE
+
+HOOKS(master)
+  BEFORE_INPUT 	cur_field=loldpass      DO_SKIP_IF clama_ksg
+
+  AFTER_INPUT 	cur_field=loldpass	DO_LIB ap_pwchk(lkode,loldpass,loldencpwd);
+  AFTER_INPUT  	cur_field=loldpass	DO_MAP SHOW mbfrdaf
+  BEFORE_INPUT  cur_field=lcekver1      DO_MAP SHOW mbfrcek
+  AFTER_INPUT   cur_field=lcekver1      DO_LIB ap_ceksj(lnipver1); 
+ 
+  AFTER_INPUT   cur_field=ldum1         DO_MAP SHOW mcekok1
+  AFTER_INPUT   cur_field=ldum1         DO_MAP SHOW mbfrdaf2
+  AFTER_INPUT   cur_field=lcekver2          DO_LIB ap_ceksj(lnipver2);  
+ 
+  AFTER_INPUT   cur_field=ldum2         DO_MAP SHOW mcekok2
+
+  BEFORE_INPUT	cur_field=ldum1   	DO_SKIP_IF csidik1ok
+  BEFORE_INPUT	cur_field=lcekver1	DO_SKIP_IF csidik1ok
+
+  BEFORE_INPUT	cur_field=ldum2   	DO_SKIP_IF csidik2ok
+  BEFORE_INPUT	cur_field=lcekver2	DO_SKIP_IF csidik2ok
+  
+  BEFORE_INPUT  cur_field=ldum3 DO_MAP SHOW mtekan
+
+  AFTER_INPUT 	cur_field=lnipver2    	DO_MAP SHOW 
+		IF cbeda  mdum
+		ELSE HKCURSOR STAY
+		HKMSG t.NipVer2TdkBlhSamaNipVer1
+  AFTER_INPUT 	cur_keybd=EN    	DO_MAP SHOW 
+		IF cbeda  mdum
+		ELSE HKCURSOR STAY lnipver2
+		HKMSG h.NipVer2TdkBlhSamaNipVer1
+AFTER_INPUT 	cur_field=ldaftarsj	DO_LIB ap_dafsj(lkode,g_usrkode);
+BEFORE_INPUT 	cur_field=ldum3    	DO_MAP SHOW mdafok
+
+
+  /*BEFORE_INPUT 	cur_field=ltekan	DO_MAP SHOW mtekan
+*/
+
+SPCALCS(spcal)
+   dmapmap
+   DO_LIB ap_dbclc(DNAME daddakt,DCOMMAND ADD,DFILE akt,DMAP maddakt);
+   DO_LIB_IF cPsm1  ap_dbclc(DNAME dupdpsm,DCOMMAND UPDATE,DTARGET psmkodidx lkode,DMAP mupdpsm);
+
+
+POSTING(master)
+   PST_COMMAND     spcal       /* APPLICATION_TYPE */
+				
+END_SCREEN

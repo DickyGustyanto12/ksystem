@@ -1,0 +1,198 @@
+SCREEN 3541 APP_TYPE t.SqlExp
+
+LOCAL
+PGM_FIELDS
+lversi		STRING		31
+lRUTE		STRING		21
+lINFOEXP	STRING		21
+lDTTABEL	STRING		11
+lDTTABEL21	STRING		21
+lpilawl         STRING          21
+lpil            INT2            2
+lDASHBOARDEXP   STRING          21
+lDBEXP          STRING          11
+lnamadb         STRING          20
+lnamamapsql     STRING          20
+lnamamapmap     STRING          20
+lnoip           STRING          20
+ljam            TIME            4
+l2		INT2		2
+
+ltmpkode        STRING          21
+ltgl1           DATE            4
+ltgl2           DATE            4
+ltgl3           DATE            4
+lthbl           STRING          5
+lsgmdata        STRING          11
+lsgmthbl        STRING          11
+lsgmplg         STRING          21
+lsgmtype        STRING          21
+lsgmstr2        STRING          21
+
+lperintahsql    STRING          5000
+lperintahdel1   STRING          1000
+
+lawlbl0         DATE    	4
+lakhbl0         DATE    	4
+lthbl0          STRING  	21
+lthbl0_yyyy     STRING  	21
+lthbl0_mm       STRING  	21
+
+
+ldsbjml1	DFLOAT		8
+ldsbjml2	DFLOAT		8
+
+lDTKOTA		STRING		11
+lEXPRESSKRM	STRING		21
+lEXP459		STRING		21
+
+IMAGE(master)
+/-----------------------------------------------------\
+| /--------------------------------------------------\|
+| |i.Pil        : ________ _________ _____           ||
+   t.Tanggal    : ___________ t.sd : ___________
+   __________ _______________ _______ _______ _______
+| \--------------------------------------------------/|
+\-----------------------------------------------------/
+
+FIELD(master)
+lpil            ALLCAPS                 INPUTRI         1
+ltmpkode        ALLCAPS                 INPUTRI         2
+lpilawl         ALLCAPS                 INPUTRI         3
+ltgl1           NONE {DD-MM-YYYY}       INPUTRI         4
+ltgl2           NONE {DD-MM-YYYY}       INPUTRI         5
+lsgmdata        ALLCAPS                 INPUTRI         10
+lsgmplg         ALLCAPS                 INPUTRI         11
+ltmpkode        ALLCAPS                 INPUTRI         12
+lsgmstr2        ALLCAPS                 INPUTRI         13
+lsgmtype        ALLCAPS                 INPUTRI         14
+
+CALCS()
+cpil22          lpil == 22
+
+DEFAULTS(master)
+lversi		INIT		v.300625.1431
+lRUTE		INIT		RUTE
+lINFOEXP	INIT		INFOEXP
+lDTTABEL	INIT		DTTABEL
+lDTTABEL21	INIT		DTTABEL
+ltmpkode        INIT            {r_string1}
+lpil            INIT            {r_long1}
+lpilawl         DFALT_SCAN      SQL
+lnoip           INIT            "198.168.2.217"
+lnamadb         INIT            "ksdbexp"
+lDASHBOARDEXP   INIT            DASHBOARDEXP
+lDBEXP          INIT            DBEXP
+lsgmdata        INIT            DTPICCAB
+ljam            INIT            SYSTIME
+lnamamapmap     INIT            "mmapmap"
+l2		INIT		2
+lDTKOTA		INIT		DTKOTA
+lEXPRESSKRM	INIT		EXPRESSKRM
+lEXP459		INIT		EXP459
+
+CALCS()
+cthbl           THBLS(ltgl1)
+cdate1n0        r_date1 != BLANKS
+cdate2n0        r_date2 != BLANKS
+cdate3n0        r_date3 != BLANKS
+
+
+cdel22         "delete from dsb where dsbtgl1 = curdate() and dsbdata = 'DBEXP' and dsbtype1 = 'EXPRESSKRM'"
+
+cawlbl0         DO_LIB ap_awlbl(g_tgltrn,&lawlbl0);
+cakhbl0         DO_LIB ap_akhbl(g_tgltrn,&lakhbl0);
+cthbl0          THBLS(g_tgltrn)
+cthbl0_yyyy     THBLS_YYYY(g_tgltrn)
+cthbl0_mm       THBLS_MM(g_tgltrn)
+
+MAP(misi)
+r_date1         ltgl1           REPLACE_IF cdate1n0
+r_date2         ltgl2           REPLACE_IF cdate2n0
+r_date3         ltgl3           REPLACE_IF cdate3n0
+cthbl           lthbl           DO_CALC_IF cdate1n0
+lthbl           lsgmthbl        REPLACE_IF cdate1n0
+lthbl           lsgmstr2        REPLACE_IF cdate1n0
+
+cawlbl0         lawlbl0         DO_CALC
+cakhbl0         lakhbl0         DO_CALC
+cthbl0          lthbl0          DO_CALC
+cthbl0_yyyy     lthbl0_yyyy     DO_CALC
+cthbl0_mm       lthbl0_mm       DO_CALC
+
+cdel22          lperintahdel1   DO_CALC_IF cpil22
+
+HOOKS(master)
+BEFORE_INPUT    cur_field=lpil          DO_MAP SHOW misi
+
+
+/*==============================================START PIL 22====================================================================*/
+
+IMAGE(trans)
+|________________|________________
+
+FIELD(trans)
+tbtkode         NOCHANGE        INPUTRI         1
+tbtdtmkode	NOCHANGE 	INPUTRI		2
+
+CALCS()
+cnamamap2g1     "mmapmap2g1"
+cnamamapsql2g1  "mmapsql2g1"
+
+MAP(mmap2g1)
+cnamamap2g1    lnamamapmap     DO_CALC
+cnamamapsql2g1 lnamamapsql     DO_CALC
+
+
+MAP(mmapmap2g1)
+lDBEXP          dsbdata         REPLACE
+lEXPRESSKRM     dsbtype1        REPLACE
+lEXP459         dsbtype2        REPLACE
+g_usrkode       dsbusrcrt       REPLACE
+g_tgltrn        dsbtglcrt       REPLACE
+DEBUG ljam            dsbjamcrt       REPLACE
+g_tgltrn        dsbtgl1         REPLACE
+ljam            dsbjam1         REPLACE
+tbtkode		dsbtype3	REPLACE
+tbtcab		dsbtype4	REPLACE
+
+MAP(mmapsql2g1)
+ldsbjml1        dsbjml1         REPLACE
+ldsbjml2        dsbjml2         REPLACE
+
+
+DEFAULTS(trans)
+lperintahsql    INIT  "select
+                                      sum(ppm.ppmjmlctk3) as berat,
+                                      sum(ppm.ppmperdis4) as volume
+       
+                                      from ppm
+                                      where ppm.ppmdata = 'DTPIU' and ppm.ppmcabinduk <> '' and ppm.ppmstskrm = '459'
+                                      and ppm.ppmscr in ('660','661') and ppmcabinduk = {tbtkode} and ppm.ppmcab = {tbtcab}
+				      "
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_COND cpil22
+SFL_TARGET tbtdattypkod   lDTTABEL lDTTABEL21 lINFOEXP lRUTE
+/*================================================END PIL 22====================================================================*/
+
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dmapM,DCOMMAND MAPMAP,DMAP misi);
+DO_LIB ap_dsdel(lperintahdel1,lnoip,lnamadb);
+
+SPCALCS(sptrans)
+DO_LIB ap_dbclc(DNAME dmap2g1,DCOMMAND MAPMAP,DMAP mmap2g1);
+DO_LIB ap_dssql(lperintahsql,lnamamapsql,l2);
+DO_LIB ap_dsmap(lnamamapmap);
+DO_LIB ap_dsadd(lnoip,lnamadb);
+
+POSTING(master)
+PST_COMMAND     spmaster
+
+POSTING(trans)
+PST_COMMAND     sptrans
+
+
+END_SCREEN

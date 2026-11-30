@@ -1,0 +1,189 @@
+SCREEN 863 QUERY_TYPE t.PgjDataCoretax
+SCR_FILE tlm
+SCR_LOGFLD tlmnobuk
+SCR_QRYCMD_IGNORE_CABDVS
+SCR_NXT_POSTING 4838
+SCR_NXT_MAP mnext
+SCR_NXT_COND ckond
+SCR_NXT_MSG  IF ckond1	t.StgAprBlm
+
+SCR_APR capprove
+SCR_APRFLD tlmnobuk
+SCR_APR_COND ckonapr
+
+LOCAL
+PGM_FIELDS
+
+lnamapengaju	STRING	21
+lnamacab	STRING	21
+lnamaplg	STRING  21
+lblanks		STRING	5
+ldum		STRING	5
+
+llimit          DFLOAT  8
+lyturutapr      STRING  3
+lnamafldsts     STRING  30
+lnamafldfak     STRING  30
+lnamaidxfak     STRING  30
+
+
+
+/*-------------JOIN--------------*/
+
+DBCALCS(djointlm863)
+DBC_COMMAND     JOIN
+DBC_TARGET      tlmdatplgtgl tlmdata tlmplg
+
+CALCS()
+ckond		tlmsts == "OPEN" && tlmstsapr == "OK"
+ckond1		tlmstsapr != "OK"
+ckonapr		tlmsts == "OPEN" && tlmstsapr == BLANKS
+capprove        DO_LIB ap_aprmt(tlmnobuk,gv_aprumum,tlmcab,tlmkodeapr,llimit,lnamafldsts,lnamafldfak,lnamaidxfak,tlmjmltlk,lyturutapr,g_usrstr,g_usrstr);
+
+
+MAP(mnext)
+tlmnobuk        r_string1       REPLACE
+
+
+IMAGE(master)
+/----------------------------------------------\
+|/--------------------------------------------\|
+||i.Tgl		: __________                  ||
+||t.NoBuk       : __________________          ||
+||i.Sts         : _____                       ||_
+||t.NipPengaju	: _________ __________________||
+||t.Tipe	: _____________               ||
+||t.Cabang      : ________  __________________||
+||t.KodePlngn	: ________  __________________||
+||t.JtpCoretax  : __________                  ||
+|\--------------------------------------------/|
+|/--------------------------------------------\|
+||i.KdApr       : ____ ________ __________    ||
+|\--------------------------------------------/|
+\----------------------------------------------/
+
+FIELD(master)
+tlmtgl        PROTECT {DD-MM-YY}     INPUTRI         1
+tlmnobuk      PROTECT SCROLL         INPUTRI         2
+tlmsts        PROTECT SCROLL         INPUTRI         3
+tlmdata       PROTECT UNSEEN         INPUTRI         4
+tlmkode	      PROTECT		     INPUTRI	     5
+lnamapengaju  PROTECT		     INPUTRI         6
+tlmtype1      NOCHANGE		     INPUTRI	     7
+tlmcab	      ALLCAPS		     INPUTRI         8
+lnamacab      PROTECT		     INPUTRI         9
+tlmplg	      ALLCAPS		     INPUTRI	     10
+lnamaplg      PROTECT		     INPUTRI	     12
+tlmtgljtp     ALLCAPS {DD-MM-YY}     INPUTRI	     12
+
+tlmstsapr     PROTECT QPROTECT       INPUTRI         13  /* Sts APR   */
+tlmusrapr     PROTECT QPROTECT       INPUTRI         14  /* User APR  */
+tlmkodeapr    PROTECT QPROTECT 	     INPUTRI         15  /* Kode APR  */
+
+
+DEFAULTS(master)
+tlmdata         INIT            PGJCORETAX
+tlmdata         INIT_QUERY      PGJCORETAX
+tlmsts          INIT            OPEN
+tlmsts          INIT_QUERY      OPEN
+tlmtgl          INIT            {g_tgltrn}
+tlmtgl          INIT_QUERY      {g_tgltrn}
+tlmkode		INIT_ADD	{g_usrkode}
+lblanks		INIT		BLANKS
+
+tlmtype1	DFALT_SCAN	BLANKS " "
+				DISCORETAX "DISPENSASI DATA CORETAX"
+
+tlmkodeapr	INIT		APR_CORETAX
+
+llimit          INIT            1
+lnamafldsts     INIT            "tlmstsapr"
+lnamafldfak     INIT            "tlmnobuk"
+lnamaidxfak     INIT            "tlmbukidx"
+lyturutapr      INIT            Y
+
+
+CALCS()
+cadd_otY        g_curcmd == 1 && stsotobukti == "Y"
+cnomer		"PJC" + STRIP(cabkdfak) + THBLS(g_tgltrn) + "-"
+cbtstgljtp	tlmtgljtp > g_tgltrn && tlmtgljtp <= 20250331 
+csdhinput	((g_curcmd == 1 && djointlm863 == 0) || g_grpnam == "ADHHEAD" || g_grpnam == "GMDIV" || g_grpnam == "RI")
+
+EDITS(master)
+e.Nip Pengaju Masih Kosong tlmkode MANDATORY
+e.Tipe Masih Kosong tlmtype1 MANDATORY
+e.Kode Cabang Masih Kosong tlmcab MANDATORY
+e.Kode Pelanggan Masih Kosong tlmplg MANDATORY
+e.Tanggal Jtp Coretax Masih Kosong tlmtgljtp MANDATORY
+e.ValidateNip tlmkode VALIDATE psmdtkodidx mpsm 0 {Pgv_dtkaryawan} {Pgv_INPG}
+e.ValidateCab tlmcab VALIDATE cabstskodidx mcab scab2 {Pgv_INPG}
+e.ValidateKodePelanggan tlmplg VALIDATE cmpplgkodidx mcmp scmpDLP {Pgv_dtplg}
+
+MAP(mpsm)
+psmkode         tlmkode         REPLACE
+lblanks		lnamapengaju	REPLACE
+psmnama         lnamapengaju    REPLACE
+
+MAP(mcab)
+cabkode		tlmcab		REPLACE
+lblanks		lnamacab	REPLACE
+cabnama		lnamacab	REPLACE
+
+MAP(mcmp)
+cmpkode		tlmplg		REPLACE
+lblanks		lnamaplg	REPLACE
+cmpnama		lnamaplg	REPLACE
+
+MAP(mnomer)
+cnomer          tlmnobuk        DO_CALC_IF cadd_otY
+
+MAP(mdum)
+ldum		ldum		REPLACE
+
+HOOKS(master)
+AFTER_INPUT    cur_field=tlmcab      DO_MAP SHOW mnomer
+
+AFTER_INPUT    cur_keybd=EN DO_MAP SHOW
+                IF cbtstgljtp mdum
+                ELSE HKCURSOR STAY
+                HKMSG Tanggal JTP CORETAX Tidak Boleh Lebih Dari 31-05-2025 / Tidak Boleh Dari Tanggal Berjalan
+
+
+AFTER_INPUT    cur_keybd=EN DO_MAP SHOW
+                IF csdhinput mdum
+                ELSE HKCURSOR STAY
+                HKMSG Sudah Pernah Input Kode Pelanggan Ini !!
+
+MAP(maddsub)
+tlmnobuk        tlmnobuk        REPLACE
+
+
+
+/*---------------POSTING-----------------*/
+
+SPCALCS(sadd)
+DO_LIB ap_dbclc(DNAME daddsub,DCOMMAND ADD_SUB,DFILE tlm,DLTARGET tlmbukidx tlmnobuk,DLLEN {stspjbuk},DMAP maddsub);
+
+
+POSTING(master)
+PST_SUB_ADDCMD  sadd
+
+
+
+/*-------------PERMIT--------------------------*/
+
+CALCS()
+
+cboleh1		g_grpnam == "RI" || g_grpnam == "KDH" || g_grpnam == "ASSMAN" || g_grpnam == "MANAGER" || g_grpnam == "ADH" || g_grpnam == "ADM" || 
+		g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD" || g_grpnam == "GMDIV" || g_grpnam == "GM" || g_grpnam == "RAS" || g_grpnam == "PDCA"
+
+cboleh2		(tlmsts == "OPEN" && tlmstsapr == BLANKS && (g_grpnam == "RI" || g_grpnam == "KDH" || g_grpnam == "ASSMAN" || g_grpnam == "MANAGER" || 
+		g_grpnam == "ADH" || g_grpnam == "ADM" || g_grpnam == "ADHSPV" || g_grpnam == "ADHHEAD" || g_grpnam == "GMDIV" || g_grpnam == "GM" ||
+		g_grpnam == "RAS" || g_grpnam == "PDCA"))
+
+PERMIT(master)
+        PMT_ADD_COND    cboleh1
+        PMT_UPDALL_COND cboleh2
+        PMT_DEL_COND    cboleh2
+
+END_SCREEN

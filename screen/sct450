@@ -1,0 +1,342 @@
+SCREEN 450 APP_TYPE t.PickingMulai
+
+LOCAL
+PGM_FIELDS
+l450  		STRING		5 
+lnofak		STRING		21 
+ltoko		STRING		21
+lcabang		STRING		21
+ldivisi		STRING		21
+lkunciabsen     STRING		11
+lpickmul        STRING          11
+ltyp450         STRING          21
+labknobuk       STRING		21 
+ltglakhbl       DATE            4
+ltglakhblmin1	DATE		4
+ldum            STRING          2
+ltipe           STRING          5
+ltglawl         DATE            4
+ljmlhr2         INT2            2
+ltglefektif2    DATE            4
+lHK             STRING          11
+lversi 		STRING 		21
+ltotHT		DFLOAT		8
+lppmpersen	DFLOAT		8
+lbtfjml   	DFLOAT		8
+lppdjml   	DFLOAT		8
+lcmdkat         STRING          11
+lDTJTP          STRING          11
+lgabcabdiv      STRING          21
+lblanks		STRING		5
+l4887           INT2            2                                                                                                                                                                              
+lm4887          STRING          15
+lppmplg         STRING          21
+
+/*----------------JOIN-----------------------*/
+CALCS()
+cppddf3		ppddf3 * ppdjml
+cstsCL		btfsts == "CL"
+
+MAP(mjoinppm)
+ppmplg          lppmplg         REPLACE
+DBCALCS(djoinppm)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      ppmbukidx ppdnobuk
+        DBC_MAP         mjoinppm
+
+DBCALCS(djoinabk)
+DBC_COMMAND	JOIN
+DBC_TARGET      abkdatbukidx   lkunciabsen labknobuk 	
+
+DBCALCS(djointgm)
+DBC_COMMAND     JOIN
+DBC_TARGET      tgmdattglidx gv_dttgl ltglakhbl lHK
+
+MAP(msumppd)
+cppddf3		ltotHT		DO_CALC
+ppdjml		lppdjml		REPLACE
+
+DBCALCS(dbscanppd) 
+DBC_COMMAND	SCANSCAN 
+DBC_TARGET	ppdbukurtidx	ppmnobuk 
+DBC_SUM_MAP	msumppd
+
+MAP(mscanbtf)
+btfjml		lbtfjml		REPLACE_IF cstsCL
+
+DBCALCS(dbscanbtf)
+DBC_COMMAND	SCANSCAN 
+DBC_TARGET	btfbukstsidx ppmnobuk 
+DBC_SUM_MAP	mscanbtf
+
+MAP(mjoincmd)
+cmdkat          lcmdkat		REPLACE
+
+
+DBCALCS(djoincmd)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      cmddatcmpkod lDTJTP ppmplg lgabcabdiv
+        DBC_MAP         mjoincmd
+
+IMAGE(master) 
+/---------------------------------------\
+|/-------------------------------------\|
+|| t.NoFak  :__________________        ||  
+|| t.KdToko :_________________         ||
+|| t.Cabang :_________________         ||  
+|| t.Divisi :_________________         ||  
+|\-------------------------------------/|
+\---------------------------------------/
+
+FIELD(master)
+   lnofak   ALLCAPS SCROLL           INPUTRI  1 /* No. Mutasi */
+   ltoko    PROTECT	             INPUTRI  2 /* No. Mutasi */
+   lcabang  PROTECT	             INPUTRI  2 /* No. Mutasi */
+   ldivisi  PROTECT	             INPUTRI  4 /* No. Mutasi */
+
+DEFAULTS(master)
+l450    	INIT	450
+lkunciabsen     INIT    KUNCIABSEN
+lpickmul        INIT    PICKMUL
+ltyp450         INIT    450     
+ltipe           INIT    1
+ljmlhr2         INIT    2
+ltglawl         INIT    {g_tgltrn}
+lHK		INIT	HK
+lversi 		INIT 	v.04022026.1550
+lblanks		INIT	BLANKS
+lDTJTP		INIT	DTJTP
+
+l4887           INIT    4887
+lm4887          INIT    m4887
+
+EDITS(master)
+t.ValidateFak lnofak VALIDATE ppmbukidx mppm 0
+e.ValidateCmpPD ltoko VALIDATE cmpplgkodidx mcmpPLG scmpDTPLG {Pgv_dtplg} 
+e.ValidateCab lcabang VALIDATE cabstskodidx mcab scab {Pgv_INPG}
+e.ValidateDvs ldivisi VALIDATE cadcabdtidx mcadDV scadUM {Plcabang} {Pgv_cabbis} {Plcabang}
+
+CALCS()
+cabknobuk   "450" + STRIP(lnofak)
+ctglakhbl   DO_LIB ap_akhbl(g_tgltrn,&ltglakhbl);
+
+chariefektif2   DO_LIB ap_jtpkr(ltipe,ltglawl,ljmlhr2,&ltglefektif2);
+charilibur      djointgm == 0
+chmin1akhbl     ltglakhbl - 1
+cppmpersen	(((ppmtotfak - (ppmhpp / 100 * 111)) / (ppmhpp/ 100 * 111)) * 100)
+ctothppOk       ppmtotfak > 0 && ppmhpp > 0
+
+MAP(mmaphariefektif2)
+chariefektif2   ltglefektif2    DO_CALC
+
+MAP(mppm)
+ppmnobuk	lnofak     	REPLACE
+cabknobuk       labknobuk  	DO_CALC
+ctglakhbl       ltglakhbl  	DO_CALC
+chmin1akhbl     ltglakhblmin1   DO_CALC_IF charilibur
+cppmpersen	lppmpersen	DO_CALC_IF ctothppOk
+
+MAP(mcadDV)
+cadkode		ldivisi		REPLACE
+
+MAP(mcab)
+cabkode        	lcabang 	REPLACE   
+
+MAP(mcmpPLG)
+cmpkode      	ltoko        	REPLACE
+
+MAP(mdum)
+ldum    ldum   REPLACE
+
+CALCS()
+cmulpic           (lnofak != BLANKS && (ppmstskrm=="450" || ppmstskrm==BLANKS) && ppmsts !="OPEN") || lnofak == BLANKS
+
+/*
+csoaklik 	  lnofak != BLANKS && 
+                  (
+                   ((ppmpry == "KLIKNSS" || ppmpry == "KLIKTOKO" || ppmpry == "KLIKORG") && ppmsts == "CLSD") ||
+                   (ppmpry != "KLIKNSS" && ppmpry != "KLIKTOKO" && ppmpry != "KLIKORG")  
+                  )
+*/
+
+ckrgByrPk	  lnofak != BLANKS && ((ppmsup == "PK" && ((lppmpersen < 0 && (ppmtotbyr >= ltotHT || ppmsyr > 0)) || lppmpersen >= 0)) || ppmsup != "PK")
+cselisihjml	  lppdjml == lbtfjml 
+
+cgabcabdiv        STRIP(ppmcab) + STRIP(ppmdvs)
+cdjoincmd	  djoincmd == 1
+ckonbyrtn	  (ppmsts == "CLSD" && lcmdkat == "T") || lcmdkat != "T"
+
+MAP(mcekplg)
+lblanks		lgabcabdiv	REPLACE
+cgabcabdiv	lgabcabdiv	DO_CALC
+lblanks		lcmdkat		REPLACE
+lcmdkat		lcmdkat		REPLACE_IF cdjoincmd
+
+HOOKS(master)
+AFTER_INPUT	cur_field=lnofak	DO_SCAN dbscanppd
+AFTER_INPUT	cur_field=lnofak	DO_SCAN dbscanbtf
+AFTER_INPUT    cur_field=lnofak         DO_MAP SHOW mcekplg
+AFTER_INPUT 	cur_field=lnofak     	DO_MAP SHOW 
+		IF cmulpic mdum
+		ELSE HKCURSOR STAY
+		HKMSG t.StsKrmBkn450
+
+/*
+AFTER_INPUT     cur_field=lnofak        DO_MAP SHOW
+                IF csoaklik mdum
+                ELSE HKCURSOR STAY
+                HKMSG t.SoaKlikStsClsd 
+
+*/
+
+AFTER_INPUT	cur_field=lnofak	DO_MAP SHOW 
+		IF ckrgByrPk mdum 
+		ELSE HKCURSOR STAY 
+		HKMSG t.KrgByrPKmin
+
+AFTER_INPUT	cur_field=lnofak  	DO_MAP SHOW 
+		IF cselisihjml mdum 
+		ELSE HKCURSOR STAY 
+		HKMSG t.JumlahBrgTdkSesuai
+
+
+AFTER_INPUT     cur_field=lnofak        DO_MAP SHOW
+                IF ckonbyrtn mdum
+                ELSE HKCURSOR STAY
+                HKMSG 3121 Bayar TUNAI Status Faktur Belum CLSD
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(transt)
+/-------------t------------------t-------t----\ 
+|i.NoBuk      | i.Brg            |i.Jml  |t.YT|
+\---------------.----------------.-------.----/ 
+IMAGE(trans) 
+|_____________|__________________|_______|__  |
+
+FIELD(trans)
+   ppdnobuk         PROTECT  SCROLL     INPUTRI         1 /* Kode Rekening */
+   ppdbrg           PROTECT  SCROLL     INPUTRI         2 /* Kode Rekening */
+   ppdjml           PROTECT       	INPUTRI         3 /* diskripsi */
+   ppdthbrg         NOCHANGE      	INPUTRI         4 /* diskripsi */
+
+CALCS()
+ctokoisi	ltoko != BLANKS || lnofak != BLANKS
+cpil1ok1        lnofak==BLANKS
+cpil1ok2        lnofak!=BLANKS
+cpil1ok3        ppdsts=="450" && (ppddvs == ldivisi || ldivisi==BLANKS)
+                 
+DEFAULT(trans)
+ppdthbrg	DFALT_LIST            Y 
+
+SUBFILE(trans)
+SFL_COND ctokoisi
+SFL_TITLE(transt)
+SFL_SELECT	cpil1ok3   
+SFL_LINES(8)
+
+SFL_TARGET_IF cpil1ok1
+ppdstsplgbuk l450 lcabang ltoko 
+
+SFL_TARGET_IF cpil1ok2
+ppdbukurtidx   lnofak 
+
+
+/*** SUBFILE INFORMATION ***/
+IMAGE(trans2) 
+ ____________________ ____________________ ___________ __________
+
+FIELD(trans2)
+   btfnobuk         PROTECT  SCROLL     INPUTRI         2 /* Kode Rekening */
+   btfbrg           PROTECT  SCROLL     INPUTRI         2 /* Kode Rekening */
+   btflok           PROTECT       	INPUTRI         3 /* diskripsi */
+   btfjml           PROTECT       	INPUTRI         3 /* diskripsi */
+
+SUBFILE(trans2)
+SFL_LINES(8)
+
+SFL_TARGET_GTE
+btfbrglokidx ppdnobuk ppdbrg {ppdnobuk} {ppdbrg} 
+
+DBCALCS(djoinakt)
+   	DBC_COMMAND     JOIN
+   	DBC_TARGET      aktkodtypidx   ppdnobuk lpickmul ltyp450 
+
+CALCS()
+cPICKMUL		"PICKMUL"
+cPICKINGMULAI		"PICKING MULAI"
+cSYSTIME		SYSTIME
+c450 			"450"
+c451 			"451"
+cnobukabk               "451"+ STRIP(lnofak)
+cketabk                 "Sls Picking Di 451"
+cnofakisi               lnofak != BLANKS && ppmsts !="OPEN"
+cdjoinakt0              djoinakt==0
+cdjoinabk       	djoinabk==1
+
+
+chariini		g_tgltrn != ltglakhbl
+cjkakhbulan		(g_tgltrn == ltglakhbl || g_tgltrn == ltglakhblmin1)
+
+MAP(mupdppd)
+c451 			ppdsts  		DO_CALC
+
+MAP(mupdppm)
+c451 			ppmstskrm  		DO_CALC
+
+MAP(mupdabk)
+gv_CLSD         abksts          REPLACE
+
+MAP(maddakt)
+lnofak           	aktkode			REPLACE
+cPICKMUL		aktdata			DO_CALC
+c450  			akttype			DO_CALC
+g_tgltrn		aktcrttgl		REPLACE
+g_tgltrn		akttgl			REPLACE
+ppmplg		        aktkode2		REPLACE
+cPICKINGMULAI		aktket			DO_CALC
+g_usrkode		aktcrtusr		REPLACE
+cSYSTIME		aktjam			DO_CALC
+lnofak                  aktnobuk		REPLACE
+
+MAP(maddabk)
+g_usrkode       abkkym		REPLACE
+lkunciabsen     abkdata         REPLACE
+gv_INPG         abksts          REPLACE_IF chariini
+gv_RINP         abksts          REPLACE_IF cjkakhbulan
+c451            abkscr          DO_CALC
+g_tgltrn        abktgl          REPLACE_IF chariini
+ltglefektif2    abktgl          REPLACE_IF cjkakhbulan
+lnofak          abknoll         REPLACE
+cnobukabk       abknobuk        DO_CALC
+cketabk         abkkym2         DO_CALC
+cketabk         abkkym2         DO_CALC
+
+CALCS()
+cklikns         djoinppm==1 && lppmplg=="KLIKNSS"
+cPACKING	"PACKING"
+
+MAP(m4887)
+cPACKING        r_string1      DO_CALC
+ppdnobuk        r_string2       REPLACE
+g_tgltrn        r_date1         REPLACE
+cSYSTIME        r_time1         DO_CALC 
+c450            r_string10      DO_CALC
+
+SPCALCS(spmaster)
+DO_LIB ap_dbclc(DNAME dmaphariefektifb,DCOMMAND MAPMAP, DMAP mmaphariefektif2);
+DO_LIB_IF cnofakisi     ap_dbclc(DNAME daddabk,DCOMMAND ADD,DFILE abk, DMAP maddabk);
+DO_LIB_IF cklikns       ap_nxpst(l4887,lm4887);
+
+SPCALCS(spdetail)
+DO_LIB ap_dbclc(DNAME dupdppd,DCOMMAND UPDATE,DTARGET ppdprmidx ppdprm, DMAP mupdppd);
+DO_LIB ap_dbclc(DNAME dupdppm,DCOMMAND UPDATE,DTARGET ppmbukidx ppdnobuk, DMAP mupdppm);
+DO_LIB_IF cdjoinakt0 ap_dbclc(DNAME daddakt,DCOMMAND ADD,DFILE akt, DMAP maddakt);
+DO_LIB_IF cdjoinabk ap_dbclc(DNAME dupdabk,DCOMMAND UPDATE_RANGE,DTARGET abkdatbukidx lkunciabsen labknobuk, DMAP mupdabk);
+
+POSTING(master)
+    PST_COMMAND spmaster
+
+POSTING(trans)
+    PST_COMMAND spdetail
+
+END_SCREEN

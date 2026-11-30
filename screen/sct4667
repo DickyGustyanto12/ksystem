@@ -1,0 +1,101 @@
+SCREEN 4667 APP_TYPE  s.Nxt666
+
+LOCAL
+PGM_FIELDS
+lspknobuk       STRING          21
+lspknobukk      STRING          21
+lnobuk        	STRING		21
+ldata	      	STRING		11 
+ldata2	      	STRING		11 
+lINPG           STRING  	21
+lNOTU           STRING  	21
+lADM            STRING  	21
+lADM1           STRING  	21
+lRVHD           STRING  	21
+lRVGM           STRING  	21
+lversi          STRING  	21
+lno20           INT2            2
+
+MAP(mmapambilnobuk)
+spknobuk        lspknobukk      REPLACE      
+
+DBCALCS(djoinlastspk1d)
+	DBC_COMMAND	JOIN_LAST_SFL
+	DBC_MAP		mmapambilnobuk
+	DBC_TARGET 	spkasldattyp lnobuk ldata
+
+IMAGE(master) {BASE_ROW=1} {FRSFLD_BACKUP} {LSTFLD_ADVANCE}
+/--------------------------------------------------------------------------------------------------\
+| /----------------------------------------------------------------------------------------------\ |
+| |            i.NoBuk    : ______________							 | |				
+| |            t.Data	  : ______________							 | |			
+| \------------------------------------------------------------------------------------------1---/ |
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk          NONE                INPUTRI     1
+ldata2	        PROTECT             INPUTRI     2
+
+DEFAULTS(master)
+ldata           INIT           	SPKONLINE
+lnobuk 		INIT		{r_string1}
+ldata2 		INIT		{r_string2}
+lINPG           INIT           	INPG
+lNOTU           INIT           	NOTU
+lADM            INIT           	ADM
+lADM1           INIT           	ADM1
+lRVHD           INIT           	RVHD
+lRVGM           INIT           	RVGM
+lversi          INIT		v.03022026.0916
+lno20           INIT            20
+
+CALCS()
+clanjutfu       ldata2 == "LNJTFUSPV" || ldata2 == "LNJTFUHD" || ldata2 == "LNJTFUGM"
+ctlanjutfuhd    ldata2 == "TLNJTFUHD"
+cinpgadm        ldata2 == "TRVHDADM"
+cnobukspktbd    STRIP(lnobuk) + "-"
+cBLANKS         BLANKS
+cjoinlastspk1d  djoinlastspk1d == 1
+
+MAP(mupdstsnotu)
+lINPG           tkmsts          REPLACE
+lADM            tkmtype         REPLACE_IF clanjutfu
+lRVHD           tkmtype         REPLACE_IF cinpgadm
+gv_CLSD         tkmsts          REPLACE_IF ctlanjutfuhd
+gv_CLSD         tkmtype         REPLACE_IF ctlanjutfuhd
+
+MAP(mupdstsspk)
+lRVHD           spkkode10       REPLACE_IF cinpgadm
+gv_CLSD         spkkode10       REPLACE_IF ctlanjutfuhd
+DEBUG spkkode10 spkkode10       REPLACE
+
+MAP(mupdstsspklst)
+lADM1           spkkode10       REPLACE
+
+MAP(mmapmaprepnobuk)
+cBLANKS         lspknobukk      DO_CALC
+cBLANKS         lspknobuk       DO_CALC
+cnobukspktbd    lspknobuk       DO_CALC
+lspknobuk       spknobuk        REPLACE
+lspknobukk      lspknobukk      REPLACE_IF cjoinlastspk1d
+
+MAP(maddspk)
+spknobuk        spknobuk        REPLACE
+ldata           spkdata         REPLACE
+lnobuk          spknoasal       REPLACE
+g_tgltrn	spktgl		REPLACE
+lADM            spkkode10       REPLACE
+DEBUG   spktgl  spktgl          REPLACE
+
+SPCALCS(spmaster)
+DO_LIB                  ap_dbclc(DNAME dmapmapspk6661,DCOMMAND MAPMAP,DMAP mmapmaprepnobuk);
+DO_LIB  	        ap_dbclc(DNAME dupdsgdJlKlik,DCOMMAND UPDATE_RANGE ,DTARGET tkmbukidx lnobuk ,DMAP mupdstsnotu);
+DO_LIB  	        ap_dbclc(DNAME dupdspkadm,DCOMMAND UPDATE_RANGE ,DTARGET spkdatbuktyp ldata lspknobukk,DMAP mupdstsspk);
+DO_LIB_IF clanjutfu     ap_dbclc(DNAME dupdspkadm1,DCOMMAND UPDATE_RANGE ,DTARGET spkdatbuktyp ldata lspknobukk,DMAP mupdstsspklst);
+DO_LIB_IF clanjutfu     ap_dbclc(DNAME daddtbd666,DCOMMAND ADD ,DFILE spk, DLTARGET spkdatbuktyp ldata spknobuk ,DLLEN {lno20},DMAP maddspk);
+
+
+POSTING(master)
+PST_COMMAND	spmaster
+
+END_SCREEN

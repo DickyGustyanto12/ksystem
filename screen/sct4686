@@ -1,0 +1,143 @@
+SCREEN 4686 APP_TYPE s.Posting525    
+
+LOCAL
+PGM_FIELDS
+lnobuk		STRING		21 
+lnopo       	STRING 		21
+ljmlparfum 	INT2 		2
+l1		DFLOAT		8
+lK 		STRING 		2
+lBR 		STRING 		3
+lmapbtf         STRING          30
+lcablok         STRING          21
+ldipenuhi       DFLOAT          8
+ltothpp         DFLOAT          8
+lhrgrata        DFLOAT          8
+ltype 		STRING		3
+lbrgbbmprs	STRING 		21
+lbrgbbmprsJS	STRING 		21
+lversi 		STRING 		21
+
+
+/* ------------------ djoinbrg --------------*/
+MAP(mjoinbrg)
+brgbbmprs		lbrgbbmprs		REPLACE
+
+DBCALCS(djoinbrg)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	brgdatkodidx          gv_dtbarang tldbrg  
+        DBC_MAP         mjoinbrg 
+
+/* ------------------ djoinbrg --------------*/
+MAP(mjoinbrgJS)
+brgbbmprs               lbrgbbmprsJS          REPLACE
+
+DBCALCS(djoinbrgJS)
+        DBC_COMMAND     JOIN
+        DBC_TARGET      brgdatkodidx          gv_jasaex tldbrg
+        DBC_MAP         mjoinbrgJS
+ 
+IMAGE(master) 
+/------------------------------------------------------------------------\
+| /--------------------------------------------------------------------\ |
+| |i.NoBuk    : ____________________  ____________________ ___________ | |
+| \--------------------------------------------------------------------/ |
+\------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk   	ALLCAPS SCROLL        	INPUTRI  	1 
+lnopo       	ALLCAPS SCROLL 		INPUTRI 	2
+ljmlparfum 	NUMERIC 		INPUTRI 	3
+
+DEFAULTS(master)
+lnobuk		INIT	{r_string1}
+lnopo      	INIT	{r_string2}
+l1	 	INIT 	1
+lK	 	INIT 	K
+lBR 		INIT 	BR 
+ltype 		INIT 	{stssetsisbrg}
+lversi 		INIT 	v.12.02.26
+
+EDIT(master)
+e.validatemts 	lnobuk 	VALIDATE mtsbukidx mmts 
+
+MAP(mmts)
+mtsjml 		ljmlparfum 	REPLACE
+
+IMAGE(trans)
+ ____________________ ____________________ _________ _________                                               
+
+FIELD(trans)
+   tldnobuk     NOCHANGE SCROLL         NONE      1
+   tldbrg       PROTECT  SCROLL         NONE      2
+   tldjml       PROTECT  SCROLL         NONE      3
+   tldjml2      PROTECT  SCROLL         NONE      4
+
+
+
+
+SUBFILE(trans)
+SFL_LINES(15)
+SFL_TARGET	            
+	tldllbrgurt lnopo  
+
+
+CALCS()
+chitjml 	mtsjml * tldperdis2 	
+csubtot 	mtdjml * mtdhrg 
+chittotal 	mtstotal + mtdsubtot
+cmapbtf 	"mapbtf"
+cjoinbrg 	djoinbrg == 1 
+cjoinbrgJS 	djoinbrgJS == 1 
+cjkBR		tldjasbrg == "BR"
+cAWAL 		"AWAL"
+
+MAP(mapbtf)
+mtstgl 		btftglfak 		REPLACE
+
+
+MAP(maddmtd)
+lnobuk        	mtdnobuk		REPLACE
+stssetsisbrg   	mtdsisbrg		REPLACE
+mtssts         	mtdsts			REPLACE
+mtstgl         	mtdtglfak		REPLACE
+mtscab         	mtdcab			REPLACE
+mtsdata        	mtddata			REPLACE
+mtsbisnis      	mtdbisnis		REPLACE
+mtsdvs         	mtddvs			REPLACE
+mtsscr         	mtdscr			REPLACE
+l1 		mtdsatbsr      		REPLACE
+lK 		mtddk          		REPLACE
+tldnourt 	mtdnourt          	REPLACE
+tldjasbrg	mtdjasbrg        	REPLACE 
+tldkat 		mtdkat           	REPLACE	
+tldbrg 		mtdbrg           	REPLACE
+tldplg 		mtdlok           	REPLACE 
+tldsat 		mtdsat           	REPLACE
+chitjml 	mtdjml           	DO_CALC 
+tldhrg 		mtdhrg           	REPLACE
+csubtot 	mtdsubtot        	DO_CALC 
+lbrgbbmprs	mtdnobbm 		REPLACE_IF cjoinbrg
+lbrgbbmprsJS	mtdnobbm 		REPLACE_IF cjoinbrgJS
+cAWAL 		mtdgrup 		DO_CALC 
+
+MAP(mupdmts)
+chittotal	mtstotal 		DO_CALC
+mtstotal	mtstothrg		REPLACE 
+
+MAP(mmap1)
+cmapbtf 	lmapbtf 		DO_CALC 
+
+
+SPCALCS(sptrans)
+DO_LIB 			ap_dbclc(DNAME dmap1,DCOMMAND MAPMAP,DMAP mmap1);
+DO_LIB 			ap_dbclc(DNAME daddmtd,DCOMMAND ADD,DFILE mtd ,DMAP maddmtd);
+DO_LIB_IF cjkBR        	ap_adbtf(mtdsisbrg,mtdbrdoto,mtsnobuk,mtdbrg,mtdlok,mtdoto,mtdukrwrn,mtdsat,mtdjml,&ldipenuhi,&ltothpp,&lhrgrata,g_strksg,g_strksg,lmapbtf,g_str_empty,lcablok,mtstgl);
+DO_LIB 			ap_dbclc(DNAME dupdmts,DCOMMAND UPDATE,DTARGET mtsprmidx mtsprm,DMAP mupdmts);
+
+
+POSTING(trans)
+PST_COMMAND	sptrans
+
+
+END_SCREEN

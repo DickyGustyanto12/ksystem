@@ -1,0 +1,79 @@
+SCREEN 2940 APP_TYPE t.Proses1004315
+SCR_ENTER_COND chanyarootri
+
+
+LOCAL
+PGM_FIELDS
+lpil		INT2		2
+ltgl_awl  	DATE		8
+ltgl_akh	DATE		8
+lthbl		STRING		11
+ldata 		STRING 		11
+lKDONLINE	STRING		11
+
+CALCS()
+chanyarootri            g_grpnam == "RI" || g_usrkode == "1004315"
+
+/*DBCALCS(djoincmdkls)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	cmddatcmpkod lDTKELAS cmpkode lcmdkode 
+*/
+IMAGE(master) 
+/-------------------------------------------------------------------------------\
+|              t.Pilihan     ___                                                |  
+|              t.Data        _________                                          |
+|              i.Tgl         _________  s/d  _________                          |
+|              i.Tahun       _________                                          |
+|-------------------------------------------------------------------------------|
+|i.NoBuk                   i.Ket                    i.Sts                       |
+\-------------------------------------------------------------------------------/
+
+FIELD(master)
+   lpil    	NONE                        INPUTRI  1 
+   ldata 	NOCHANGE 		    INPUTRI  2
+   ltgl_awl 	NOCHANGE {DD-MM-YY}         INPUTRI  2 
+   ltgl_akh 	NOCHANGE {DD-MM-YY}         INPUTRI  3 
+   lthbl  	NONE                        INPUTRI  4 
+
+CALCS()
+cthbl		THBLS(ltgl_awl)
+
+DEFAULTS(master)
+ltgl_awl        INIT            {g_tgltrn}
+ltgl_akh        INIT            {g_tgltrn}
+lpil		DFALT_SCAN   	1 "proses hapus ubrkdonline salah"
+lKDONLINE	INIT		KDONLINE
+
+MAP(mthbl)
+cthbl 		lthbl		DO_CALC
+
+HOOKS(master)
+AFTER_INPUT 	cur_field=ltgl_awl 	DO_MAP SHOW mthbl
+
+CALCS()
+cpil1		lpil == 1
+
+IMAGE(trans) 
+ ___________ _______________ ______________
+
+FIELD(trans)
+   ubrdata  	NOCHANGE SCROLL    	INPUTRI         1 
+   ubrbrg  	PROTECT  SCROLL    	INPUTRI         2 
+   ubrkode  	PROTECT  SCROLL    	INPUTRI         3 
+
+SUBFILE(trans)
+SFL_LINES(8)
+SFL_COND	cpil1
+SFL_TARGET
+	ubrdatbbmidx   lKDONLINE
+
+
+SPCALCS(sptrans)
+DO_LIB 	ap_dbclc(DNAME ddelubr,DCOMMAND DELETE,DTARGET ubrprmidx ubrprm);
+
+
+POSTING(trans)
+   PST_COMMAND     sptrans  
+
+
+END_SCREEN

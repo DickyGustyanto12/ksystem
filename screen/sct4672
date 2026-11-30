@@ -1,0 +1,129 @@
+SCREEN 4672 APP_TYPE  t.Nxt667
+
+LOCAL
+PGM_FIELDS
+lnobuk 		STRING 		21
+lstatus 	STRING 		5
+ltanggal 	DATE 		4
+lversi 		STRING 		21
+ltkmlok1	STRING 		21
+ltkmkode 	STRING 		21
+lnobukbaru	STRING 		21
+lDTSTOKMP	STRING 		11
+
+IMAGE(master)
+/--------------------------------------------------------------------------------------------------\
+ /------------------------------------------------------------------------------------------------\
+  i.Nobuk : _______________________________   ______________       i.Tanggal : ________     
+ \------------------------------------------------------------------------------------------------/
+\--------------------------------------------------------------------------------------------------/
+
+FIELD(master)
+lnobuk               ALLCAPS SCROLL                  INPUTRI 1
+lstatus 	     ALLCAPS SCROLL		     INPUTRI 2
+ltanggal             PROTECT {DD-MM-YYYY}            INPUTRI 3
+
+
+
+DEFAULTS(master)
+lnobuk      	INIT		{r_string1}
+lstatus      	INIT		{r_string2}
+ltanggal	INIT		{r_date1}	
+lversi 		INIT 		v13.12.23
+lDTSTOKMP 	INIT 		DTSTOKMP 
+
+IMAGE(trans)
+|_________________________ ___________ |
+
+FIELD(trans)
+tkmnobuk		NOCHANGE SCROLL		INPUTRI	1
+tkmtgl   		NOCHANGE SCROLL 	INPUTRI 2
+
+
+
+CALCS()
+cond_trans	lstatus == "OPEN" || lstatus == "INPG"
+
+SUBFILE(trans)
+SFL_LINES(5)
+SFL_COND   cond_trans
+SFL_TARGET
+	tkmbukidx 	lnobuk   	
+
+IMAGE(transg1)
+|_________________________ ___________ |
+
+FIELD(transg1)
+tkmnobuk                NOCHANGE SCROLL         INPUTRI 1
+tkmtgl                  NOCHANGE SCROLL         INPUTRI 2
+
+
+CALCS()
+cond_transg1	 lstatus == "CLSD"
+csel_transg1     tkmsts == "CLSD" && tkmstsapr == "OK"
+
+SUBFILE(transg1)
+SFL_LINES(5)
+SFL_COND   cond_transg1
+SFL_SELECT csel_transg1
+SFL_TARGET
+        tkmbukidx       lnobuk
+
+
+
+
+
+CALCS()
+cOPEN		"OPEN"
+cCLSD		"CLSD"
+cVOID 		"VOID"
+cBTL1		"BTL1"
+
+ckondclsd	tkmsts == "OPEN" && tkmstsapr == "OK" && g_tgltrn < tkmtgl1 
+ckondvoid	tkmsts == "OPEN" && tkmstsapr == "TL" && g_tgltrn < tkmtgl1
+ckondbtl1	(tkmsts == "OPEN" || tkmsts == "INPG") && g_tgltrn > tkmtgl1
+
+cnobukbaru 	"SM" + THBLS(g_tgltrn) + "-"
+
+MAP(mupdtkm)
+cCLSD		tkmsts 		DO_CALC_IF ckondclsd
+cVOID 		tkmsts 		DO_CALC_IF ckondvoid
+cBTL1		tkmsts 		DO_CALC_IF ckondbtl1
+
+MAP(mmap1)
+tkmkode 	ltkmkode 	REPLACE
+tkmlok1 	ltkmlok1	REPLACE
+cnobukbaru	tkmnobuk 	DO_CALC
+
+MAP(maddtkmbaru)
+tkmnobuk 	tkmnobuk 	REPLACE
+cOPEN 		tkmsts 		DO_CALC
+ltkmkode	tkmkode 	REPLACE
+ltkmlok1 	tkmlok1 	REPLACE
+lDTSTOKMP 	tkmdata 	REPLACE
+g_tgltrn	tkmtgl 		REPLACE
+
+MAP(mmap2)
+tkmnobuk 	lnobukbaru 	REPLACE
+
+MAP(mupdtkmvoid)
+cVOID           tkmsts          DO_CALC
+lnobukbaru 	tkmbuk1		REPLACE
+
+SPCALCS(sptrans)
+DO_LIB 		ap_dbclc(DNAME dupdtkm,DCOMMAND UPDATE,DTARGET tkmprmidx tkmprm,DMAP mupdtkm);
+
+SPCALCS(sptransg1)
+DO_LIB 		ap_dbclc(DNAME dmap1,DCOMMAND MAPMAP,DMAP mmap1);
+DO_LIB 		ap_dbclc(DNAME daddtkmbaru,DCOMMAND ADD,DFILE tkm,DLTARGET tkmbukidx tkmnobuk,DLLEN {stspjbuk},DMAP maddtkmbaru);
+DO_LIB 		ap_dbclc(DNAME dmap2,DCOMMAND MAPMAP,DMAP mmap2);
+DO_LIB 		ap_dbclc(DNAME dupdtkmvoid,DCOMMAND UPDATE,DTARGET tkmbukidx lnobuk,DMAP mupdtkmvoid);
+
+POSTING(trans)
+	PST_COMMAND sptrans
+
+POSTING(transg1)
+	PST_COMMAND sptransg1
+
+
+END_SCREEN

@@ -1,0 +1,199 @@
+SCREEN 874 QUERY_TYPE t.GantiNipSpkAdmin   
+SCR_FILE tkm 
+SCR_LOGFLD tkmnobuk 
+
+LOCAL
+PGM_FIELDS
+ltomdet_1d      STRING          30
+ltomdet_2d      STRING          30
+lnama1		STRING 		61
+lnama2 		STRING 		61
+lDTSPKADMIN 	STRING 		11
+lKUNCIABSEN 	STRING 		11
+lversi 		STRING 		11
+
+
+
+/* ------------------ djoinabk --------------*/
+DBCALCS(djoinabk)
+	DBC_COMMAND	JOIN
+	DBC_TARGET 	abkdatbukidx  lKUNCIABSEN tlmnobuk 
+
+IMAGE(master) 
+/--------------------------------------\
+|/------------------------------------\|
+||t.UbahNipAdmin                      ||
+||i.Tgl      ____________ i.Sts _____ ||
+||t.NoBuk    ________________________ ||
+||t.Usr      ________________________ ||
+|\------------------------------------/|
+|/------------------------------------\|
+||i.Nip      ________________________ ||
+||i.Nama     ________________________ ||
+||t.NipGanti ________________________ ||
+||i.Nama     ________________________ ||
+|\------------------------------------/|
+|/------------------------------------\|
+|| _______________ __________________ ||
+|\------------------------------------/|
+||               _________  _________ ||
+\--------------------------------------/
+
+FIELD(master)
+tkmtgl 			PROTECT {DD-MM-YY} 	INPUTRI  1
+tkmsts			PROTECT    		INPUTRI  2
+tkmnobuk 		PROTECT 		INPUTRI  3
+tkmplg  		PROTECT    		INPUTRI  4
+
+tkmlok1			ALLCAPS 		INPUTRI  5
+lnama1			PROTECT SCROLL		INPUTRI  6
+tkmlok2			ALLCAPS 		INPUTRI  7
+lnama2 			PROTECT SCROLL 		INPUTRI  8
+
+ltomdet_1d		TOMBOL 			INPUTRI  9
+ltomdet_2d		TOMBOL 			INPUTRI  10
+tkmdata 		PROTECT QPROTECT 	INPUTRI  11
+lversi 			PROTECT 		INPUTRI  12
+
+DEFAULTS(master)
+tkmsts 		INIT_ADD 		OPEN
+tkmsts 		INIT_QUERY 		OPEN
+tkmtgl 		INIT_ADD 		{g_tgltrn}
+tkmtgl 		INIT_QUERY 		{g_tgltrn}
+tkmdata	      	INIT      		UPDNIP     
+tkmdata	      	INIT_QUERY      	UPDNIP      
+tkmplg		INIT_ADD		{g_usrkode}
+
+ltomdet_1d	INIT 			"1d. Detail        "
+ltomdet_2d	INIT 			"2d. Historis Ganti"
+
+lDTSPKADMIN	INIT 			DTSPKADMIN
+lKUNCIABSEN 	INIT 			KUNCIABSEN 
+lversi 		INIT 			v29.08.22
+
+EDITS(master)
+t.validatenip1 		tkmlok1 VALIDATE psikodidx mpsi1
+t.validatenip2 		tkmlok2 VALIDATE psikodidx mpsi2
+
+MAP(mpsi1)
+psinama 	lnama1 		REPLACE
+
+MAP(mpsi2)
+psinama 	lnama2 		REPLACE
+	
+
+CALCS()
+cnomer          "UPDNIP" + THBLS(g_tgltrn)
+cadd            g_curcmd == 1
+
+MAP(mnomer)
+cnomer          tkmnobuk        DO_CALC_IF cadd
+
+HOOKS(master)
+AFTER_INPUT     cur_field=tkmlok1      DO_MAP SHOW mnomer
+
+
+IMAGE(transt)
+/----------------t----------------------------------------\
+|t.SpkAdmin      |________________  __________  __________|
+\----------------.----------------------------------------/
+
+IMAGE(trans)
+
+FIELD(transt)
+tlmnobuk        NOCHANGE SCROLL       	INPUTRI         1
+tlmplg          PROTECT  SCROLL        	INPUTRI         2
+tlmtgl          PROTECT  SCROLL       	INPUTRI         3
+
+CALCS()
+csel_trans 	tlmsts == "OPEN"
+cond_trans 	tkmsts == "OPEN"
+
+SUBFILE(trans)
+SFL_TITLE(transt)
+SFL_LINES(1)
+SFL_COND        cond_trans
+SFL_SELECT	csel_trans
+SFL_APP_TYPE
+SFL_TARGET      tlmdatplgtgl  lDTSPKADMIN tkmlok1 tkmtgl
+
+IMAGE(transat)
+/----------------t---------------t---------------\
+|t.Nobuk877      |  t.NipAdmin   | t.NipAdmGanti |
+\----------------.---------------.---------------/
+
+IMAGE(transa)
+|________________|_______________|_______________|
+
+FIELD(transa)
+svikode 	PROTECT SCROLL 		INPUTRI 1
+svistr1 	PROTECT SCROLL	 	INPUTRI 2
+svistr2 	PROTECT SCROLL 		INPUTRI 3
+
+
+SUBFILE(transa)
+SFL_LINES(10)
+SFL_TITLE(transat)
+SFL_TARGET
+	svidatbuktgl   tkmdata  svinobuk 
+
+
+/*********************************************************/
+CALCS()
+cotY            stsotobukti == "Y"
+cCLSD 		"CLSD"
+
+MAP(maddsub)
+tkmnobuk        tkmnobuk        REPLACE
+
+MAP(mupdtlm)
+tkmlok2 	tlmplg  	REPLACE
+
+MAP(maddsvi)
+tkmdata 	svidata 	REPLACE
+tkmnobuk 	svinobuk 	REPLACE
+tlmnobuk	svikode 	REPLACE
+tkmlok1 	svistr1 	REPLACE
+tkmlok2 	svistr2 	REPLACE
+tkmtgl 		svitgl1		REPLACE
+
+MAP(mupdtkm)
+cCLSD 		tkmsts 		DO_CALC
+
+MAP(mupdabk)
+tkmlok2 	abkkym 		REPLACE
+
+
+CALCS()
+cjoinabk1 	djoinabk == 1 
+
+SPCALCS(saddsub)
+DO_LIB_IF cotY  ap_dbclc(DNAME daddsub,DCOMMAND ADD_SUB,DFILE tkm,DLTARGET tkmbukidx tkmnobuk,DLLEN {stspjbuk},DMAP maddsub);
+
+SPCALCS(sptrans)
+DO_LIB 			ap_dbclc(DNAME dupdtlm,DCOMMAND UPDATE,DTARGET tlmotoidx tlmoto,DMAP mupdtlm);
+DO_LIB 			ap_dbclc(DNAME daddsvi,DCOMMAND ADD,DFILE svi ,DMAP maddsvi);
+DO_LIB 			ap_dbclc(DNAME dupdtkm,DCOMMAND UPDATE,DTARGET tkmotoidx tkmoto,DMAP mupdtkm);
+DO_LIB_IF cjoinabk1 	ap_dbclc(DNAME dupdabk,DCOMMAND UPDATE,DTARGET abkdatbukidx lKUNCIABSEN tlmnobuk,DMAP mupdabk);
+
+POSTING(master)
+        PST_SUB_ADDCMD  saddsub
+
+POSTING(trans)
+	PST_COMMAND sptrans
+CALCS()
+cupd_master 	tkmsts == "OPEN" && tkmplg == g_usrkode
+cdel_master 	tkmsts == "OPEN" && tkmplg == g_usrkode
+c0 		0
+
+PERMIT(master)
+PMT_UPDALL_COND	cupd_master 
+PMT_DEL_COND 	cdel_master
+
+
+PERMIT(transa)
+PMT_ADD_COND    c0
+PMT_UPDALL_COND c0
+PMT_DEL_COND    c0
+	
+END_SCREEN
