@@ -1,0 +1,82 @@
+IMAGE(tmptranst)
+/------------------t-----------------------------t------t-------t--------t------t-------t-------t---------t----------\
+|t.Awb             | t.Penerima                  |t.Koli|t.Berat|t.Volume|t.Urut|t.ltawb|t.balik|t.JamBuka|t.JamTutup|
+\------------------.-----------------------------.------.-------.--------.------.-------.-------.---------.----------/
+
+IMAGE(tmptrans)
+|__________________|_____________________________|______|_______|_____.__|______|_______|_______|_________|__________|
+
+
+FIELD(tmptrans)
+tldbrg                  ALLCAPS SCROLL          INPUTRI 2
+tldket                  PROTECT SCROLL          INPUTRI 3
+tldhrg                  PROTECT                 INPUTRI 4
+tldsubtot               PROTECT                 INPUTRI 5
+tldjml                  PROTECT                 INPUTRI 6
+tldnourt                NUMERIC                 INPUTRI 7
+lltawb                  PROTECT                 INPUTRI 8      /*leadtime awb(hari)*/
+ltotblk                 PROTECT                 INPUTRI 9      /*total balik*/
+lJamBukaD1		        PROTECT		        	INPUTRI	10
+lJamTutupD1		        PROTECT			        INPUTRI 11
+
+MAP(mjoinppmfakturD1)
+ppmplg          lkodeplgD1     REPLACE
+
+DBCALCS(djoinppmfakturD1)
+DBC_COMMAND     JOIN
+DBC_TARGET      ppmbukidx tldlok
+DBC_MAP         mjoinppmfakturD1
+
+MAP(mjointkmD1)
+tkmjam          lJamBukaD1     REPLACE
+tkmjam2         lJamTutupD1    REPLACE
+
+DBCALCS(djointkmD1)
+DBC_COMMAND     JOIN
+DBC_TARGET      tkmdtkdstlok lALAMAT lkodeplgD1 gv_INPG 
+DBC_MAP         mjointkmD1
+
+MAP(mjoinamtjam660D1)
+amtjam		lJamBukaD1	REPLACE
+amtjam2		lJamTutupD1	REPLACE
+
+DBCALCS(djoinamtjam660D1)
+DBC_COMMAND     JOIN
+DBC_TARGET      amtdatotoidx gv_dtplengkap tldbrg
+DBC_MAP         mjoinamtjam660D1
+
+CALCS()
+clistloadD1               tlddata == "LISTLOAD"
+cdjoinppmfakturD1         djoinppmfakturD1 == 1
+cdjointkm3121D1           lppmscrD1 == "661" && djointkmD1 == 1
+cdjoinamtjam660D1         lppmscrD1 == "660" && djoinamtjam660D1 == 1
+
+DEFAULTS(tmptrans)
+lltawb          INIT        BLANKS
+ltotblk         INIT        BLANKS
+lJamBukaD1      INIT        BLANKS
+lJamTutupD1     INIT        BLANKS
+
+MAP(mtmptrans)
+ppmsts			tldtydis	    REPLACE
+ppmscr			lppmscrD1	    REPLACE
+lblanks			lltawb		    REPLACE
+chitltawb		lltawb		    DO_CALC
+lblanks			ltotblk		    REPLACE
+lblanks         lkodeplgD1        REPLACE
+lblanks         lJamBukaD1        REPLACE
+lblanks         lJamTutupD1       REPLACE     
+ltotblk			ltotblk		    REPLACE_IF chitbl661
+ltotblk			ltotblk		    REPLACE_IF chitbl660
+lkodeplgD1      lkodeplgD1      REPLACE_IF cdjoinppmfakturD1
+lJamBukaD1      lJamBukaD1      REPLACE_IF cdjointkm3121D1
+lJamBukaD1      lJamBukaD1      REPLACE_IF cdjoinamtjam660D1
+
+EDITS(tmptrans)
+e.No AWB Sudah Ada Di Penugasan Lain tldbrg VALIDATE ppmdatstsbuk   mtmptrans sppmsamarute {PlDTPIU} {PlF} {Ptldtydis}
+
+SUBFILE(tmptrans)
+SFL_LINES(8)    
+SFL_SELECT clistloadD1
+SFL_TITLE(tmptranst)
+SFL_TARGET tldbukbrglok mtsnobuk
